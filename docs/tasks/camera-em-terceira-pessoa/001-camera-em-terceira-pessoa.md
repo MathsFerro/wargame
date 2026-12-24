@@ -1,6 +1,6 @@
 # 001 - Câmera em terceira pessoa
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -106,16 +106,16 @@ Preparação no Studio (usuário): reiniciar o `rojo serve` e reconectar, por ca
 
 ## Critérios de aceite
 
-- [ ] O botão alterna entre 1ª e 3ª pessoa no celular e no PC, e o jogo começa em 1ª.
-- [ ] Não há zoom por scroll nem pinça, nem Shift Lock.
-- [ ] A câmera em 3ª pessoa fica sobre o ombro direito e não atravessa paredes.
-- [ ] Tiro e pá acertam o que está no centro da mira, salvo obstáculo entre a cabeça e o alvo.
-- [ ] Os outros jogadores veem o personagem girar e inclinar cabeça e braços com a mira.
-- [ ] A pistola aparece na mão, visível para todos em 3ª pessoa, e some com a pá equipada.
-- [ ] Em 1ª pessoa, o jogador vê só o ViewModel, sem uma segunda arma.
-- [ ] A câmera balança como na 1ª pessoa.
-- [ ] O modo se mantém após o respawn.
-- [ ] O server valida o tiro como hoje e descarta valores de inclinação inválidos.
+- [x] O botão alterna entre 1ª e 3ª pessoa no celular e no PC, e o jogo começa em 1ª.
+- [x] Não há zoom por scroll nem pinça, nem Shift Lock.
+- [x] A câmera em 3ª pessoa fica sobre o ombro direito e não atravessa paredes.
+- [x] Tiro e pá acertam o que está no centro da mira, salvo obstáculo entre a cabeça e o alvo.
+- [x] Os outros jogadores veem o personagem girar e inclinar cabeça e braços com a mira.
+- [x] A pistola aparece na mão, visível para todos em 3ª pessoa, e some com a pá equipada.
+- [x] Em 1ª pessoa, o jogador vê só o ViewModel, sem uma segunda arma.
+- [x] A câmera balança como na 1ª pessoa.
+- [x] O modo se mantém após o respawn.
+- [x] O server valida o tiro como hoje e descarta valores de inclinação inválidos.
 
 ## Checklist
 
@@ -136,7 +136,7 @@ Preparação no Studio (usuário): reiniciar o `rojo serve` e reconectar, por ca
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
 
 ## QA
 
