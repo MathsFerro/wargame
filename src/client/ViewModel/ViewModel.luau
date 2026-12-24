@@ -1,10 +1,12 @@
 --!strict
--- Arma provisória em 1ª pessoa, com recuo e balanço. Só o próprio jogador a vê.
+-- Um item em 1ª pessoa, com os braços, o recuo e o balanço. Só o próprio jogador o vê.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local ViewModelAnimator = require(script.Parent.ViewModelAnimator)
+local ViewModelBuilder = require(script.Parent.ViewModelBuilder)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 type Springs = {
@@ -15,9 +17,12 @@ type Springs = {
 }
 
 type State = {
+	_item: ViewModelConfig.Item,
 	_model: Model,
+	_colorConnections: { RBXScriptConnection },
+	_animator: ViewModelAnimator.ViewModelAnimator,
 	_random: Random,
-	_springs: Springs?,
+	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
 }
 
@@ -26,32 +31,7 @@ ViewModel.__index = ViewModel
 
 export type ViewModel = typeof(setmetatable({} :: State, ViewModel))
 
-local function buildGun(): Model
-	local model = Instance.new("Model")
-	model.Name = "ViewModel"
-
-	for _, spec in ViewModelConfig.Gun.Parts do
-		local part = Instance.new("Part")
-		part.Name = spec.Name
-		part.Size = spec.Size
-		part.CFrame = spec.Offset
-		part.Color = spec.Color
-		part.Material = Enum.Material.SmoothPlastic
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-		part.Parent = model
-	end
-	model.WorldPivot = CFrame.identity
-
-	return model
-end
-
-type SpringSettings = { Frequency: number, DampingRatio: number }
-
-local function createSpring<T>(initialValue: T, parameters: SpringSettings)
+local function createSpring<T>(initialValue: T, parameters: ViewModelConfig.SpringSettings)
 	return SpringModule.new(initialValue, {
 		Frequency = parameters.Frequency,
 		DampingRatio = parameters.DampingRatio,
@@ -67,57 +47,61 @@ local function clampLength(vector: Vector3, maxLength: number): Vector3
 	return vector.Unit * maxLength
 end
 
-function ViewModel.new(): ViewModel
-	return setmetatable({
-		_model = buildGun(),
-		_random = Random.new(),
-		_springs = nil :: Springs?,
-		_lastCameraCFrame = nil :: CFrame?,
-	}, ViewModel)
-end
-
-function ViewModel.unequip(self: ViewModel)
-	self._model.Parent = nil
-	self._lastCameraCFrame = nil
-
-	local springs = self._springs
-	if not springs then
-		return
+-- A cor de pele pode chegar depois do personagem
+local function watchArmColors(arms: { ViewModelBuilder.Arm }): { RBXScriptConnection }
+	local connections = {}
+	for _, arm in arms do
+		local connection = arm.source:GetPropertyChangedSignal("Color"):Connect(function()
+			arm.part.Color = arm.source.Color
+		end)
+		table.insert(connections, connection)
 	end
 
-	springs.kick:Destroy()
-	springs.rotation:Destroy()
-	springs.motion:Destroy()
-	springs.turn:Destroy()
-	self._springs = nil
+	return connections
 end
 
--- Molas novas a cada vida, para o movimento não se acumular depois do respawn
-function ViewModel.equip(self: ViewModel)
-	self:unequip()
-	self._springs = {
+function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
+	local model, arms = ViewModelBuilder.build(item, character)
+	local springs: Springs = {
 		kick = createSpring(Vector3.zero, ViewModelConfig.Recoil.Spring),
 		rotation = createSpring(Vector3.zero, ViewModelConfig.Recoil.Spring),
 		motion = createSpring(Vector3.zero, ViewModelConfig.Motion.Spring),
 		turn = createSpring(Vector2.zero, ViewModelConfig.Turn.Spring),
 	}
+
+	return setmetatable({
+		_item = item,
+		_model = model,
+		_colorConnections = watchArmColors(arms),
+		_animator = ViewModelAnimator.new(item.Animations),
+		_random = Random.new(),
+		_springs = springs,
+		_lastCameraCFrame = nil :: CFrame?,
+	}, ViewModel)
 end
 
 function ViewModel.recoil(self: ViewModel)
-	local springs = self._springs
-	if not springs then
-		return
-	end
-
 	local recoil = ViewModelConfig.Recoil
-	springs.kick:Impulse(recoil.KickImpulse)
-	springs.rotation:Impulse(
+	self._springs.kick:Impulse(recoil.KickImpulse)
+	self._springs.rotation:Impulse(
 		Vector3.new(
 			recoil.PitchImpulse,
 			self._random:NextNumber(-recoil.YawImpulse, recoil.YawImpulse),
 			self._random:NextNumber(-recoil.RollImpulse, recoil.RollImpulse)
 		)
 	)
+end
+
+function ViewModel.swing(self: ViewModel)
+	self._animator:swing()
+end
+
+function ViewModel.reload(self: ViewModel, duration: number)
+	self._animator:reload(duration)
+end
+
+function ViewModel.cancelReload(self: ViewModel)
+	self._animator:cancelReload()
 end
 
 local function updateMotion(springs: Springs, motion: MovementTracker.Motion)
@@ -133,13 +117,8 @@ local function updateMotion(springs: Springs, motion: MovementTracker.Motion)
 	end
 end
 
--- A arma fica para trás do giro da câmera, na proporção da velocidade do giro
-local function updateTurn(
-	self: ViewModel,
-	springs: Springs,
-	cameraCFrame: CFrame,
-	deltaTime: number
-)
+-- O item fica para trás do giro da câmera, na proporção da velocidade do giro
+local function updateTurn(self: ViewModel, cameraCFrame: CFrame, deltaTime: number)
 	local lastCFrame = self._lastCameraCFrame
 	self._lastCameraCFrame = cameraCFrame
 	if not lastCFrame or deltaTime <= 0 then
@@ -149,7 +128,7 @@ local function updateTurn(
 	local settings = ViewModelConfig.Turn
 	local pitch, yaw = lastCFrame:ToObjectSpace(cameraCFrame):ToEulerAnglesYXZ()
 	local factor = -settings.AnglePerSpeed / deltaTime
-	springs.turn:SetTarget(
+	self._springs.turn:SetTarget(
 		Vector2.new(
 			math.clamp(pitch * factor, -settings.MaxAngle, settings.MaxAngle),
 			math.clamp(yaw * factor, -settings.MaxAngle, settings.MaxAngle)
@@ -157,7 +136,8 @@ local function updateTurn(
 	)
 end
 
-local function getGunCFrame(springs: Springs, cameraCFrame: CFrame): CFrame
+local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame): CFrame
+	local springs = self._springs
 	local recoil = ViewModelConfig.Recoil
 	local offset = clampLength(springs.kick:GetPosition(), recoil.MaxKick)
 		+ clampLength(springs.motion:GetPosition(), ViewModelConfig.Motion.MaxOffset)
@@ -165,29 +145,45 @@ local function getGunCFrame(springs: Springs, cameraCFrame: CFrame): CFrame
 	local turn = springs.turn:GetPosition()
 
 	return cameraCFrame
-		* (ViewModelConfig.Gun.RestOffset + offset)
+		* CFrame.new(self._item.RestOffset + offset)
 		* CFrame.Angles(rotation.X + turn.X, rotation.Y + turn.Y, rotation.Z)
+		* self._animator:getCFrame()
 end
 
 function ViewModel.update(self: ViewModel, deltaTime: number, motion: MovementTracker.Motion)
-	local springs = self._springs
 	local camera = workspace.CurrentCamera
-	if not springs or not camera then
+	if not camera then
 		return
 	end
 
+	local springs = self._springs
 	updateMotion(springs, motion)
-	updateTurn(self, springs, camera.CFrame, deltaTime)
+	updateTurn(self, camera.CFrame, deltaTime)
 
 	springs.kick:Step(deltaTime)
 	springs.rotation:Step(deltaTime)
 	springs.motion:Step(deltaTime)
 	springs.turn:Step(deltaTime)
+	self._animator:step(deltaTime)
 
-	self._model:PivotTo(getGunCFrame(springs, camera.CFrame))
+	self._model:PivotTo(getItemCFrame(self, camera.CFrame))
 	if self._model.Parent ~= camera then
 		self._model.Parent = camera
 	end
+end
+
+function ViewModel.Destroy(self: ViewModel)
+	for _, connection in self._colorConnections do
+		connection:Disconnect()
+	end
+	self._model:Destroy()
+	self._animator:Destroy()
+
+	local springs = self._springs
+	springs.kick:Destroy()
+	springs.rotation:Destroy()
+	springs.motion:Destroy()
+	springs.turn:Destroy()
 end
 
 return ViewModel

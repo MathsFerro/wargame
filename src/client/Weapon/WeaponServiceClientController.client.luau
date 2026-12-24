@@ -1,15 +1,13 @@
 --!strict
--- Entrada da arma no client: câmera em 1ª pessoa, gatilho, recarga e atualização visual.
+-- Entrada da arma no client: câmera em 1ª pessoa, gatilho, recarga e HUD.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local CameraSway = require(script.Parent.Parent.Camera.CameraSway)
-local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
-local ViewModel = require(script.Parent.ViewModel)
+local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponServiceClient = require(script.Parent.WeaponServiceClient)
@@ -23,8 +21,6 @@ local RENDER_STEP_NAME = "Weapon"
 -- O que só existe enquanto o personagem está vivo
 type Life = {
 	humanoid: Humanoid,
-	tracker: MovementTracker.MovementTracker,
-	cameraSway: CameraSway.CameraSway,
 	diedConnection: RBXScriptConnection,
 	toolConnections: { RBXScriptConnection },
 }
@@ -35,7 +31,6 @@ player.CameraMode = Enum.CameraMode.LockFirstPerson
 UserInputService.MouseIconEnabled = false
 
 local hud = WeaponHud.new(player:WaitForChild("PlayerGui"))
-local viewModel = ViewModel.new()
 -- O primeiro personagem demora a nascer, porque o server define o time antes
 hud:setAlive(false)
 
@@ -62,9 +57,6 @@ local function endLife()
 	for _, connection in life.toolConnections do
 		connection:Disconnect()
 	end
-	life.tracker:Destroy()
-	life.cameraSway:Destroy()
-	viewModel:unequip()
 end
 
 local function refreshStowed(character: Model)
@@ -73,11 +65,11 @@ local function refreshStowed(character: Model)
 
 	if isStowed then
 		triggerInput = nil
-		viewModel:unequip()
 		return
 	end
 
-	viewModel:equip()
+	-- Saque: segurando o gatilho, o primeiro tiro sai quando ele termina
+	nextShotTime = math.max(nextShotTime, os.clock() + WeaponConfig.DrawDuration)
 end
 
 local function watchStowed(character: Model): { RBXScriptConnection }
@@ -97,7 +89,6 @@ local function startLife(character: Model)
 	endLife()
 
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	local rootPart = character:WaitForChild("HumanoidRootPart") :: BasePart
 	-- Pode ter morrido ou renascido durante a espera
 	if player.Character ~= character or humanoid.Health <= 0 then
 		return
@@ -107,8 +98,6 @@ local function startLife(character: Model)
 	refreshStowed(character)
 	currentLife = {
 		humanoid = humanoid,
-		tracker = MovementTracker.new(humanoid, rootPart),
-		cameraSway = CameraSway.new(humanoid),
 		diedConnection = humanoid.Died:Connect(endLife),
 		toolConnections = watchStowed(character),
 	}
@@ -130,22 +119,13 @@ local function tryFire(life: Life)
 	nextShotTime = (if isLate then now else nextShotTime) + SHOT_INTERVAL
 
 	WeaponServiceClient.fire(camera.CFrame.Position, camera.CFrame.LookVector)
-	viewModel:recoil()
+	ViewModelHands.recoil()
 end
 
-local function update(deltaTime: number)
-	local life = currentLife
-	if not life then
-		return
+local function update()
+	if currentLife and triggerInput then
+		tryFire(currentLife)
 	end
-
-	if triggerInput then
-		tryFire(life)
-	end
-
-	local motion = life.tracker:update(deltaTime)
-	viewModel:update(deltaTime, motion)
-	life.cameraSway:update(deltaTime, motion)
 end
 
 local function pressTrigger(input: InputObject)
@@ -199,6 +179,9 @@ hud:onReloadPressed(requestReload)
 
 WeaponServiceClient.onAmmoChanged(function(newAmmo, newIsReloading)
 	ammo = newAmmo
+	if newIsReloading ~= isReloading then
+		ViewModelHands.setReload(if newIsReloading then WeaponConfig.ReloadDuration else nil)
+	end
 	isReloading = newIsReloading
 	hud:setAmmo(newAmmo, newIsReloading)
 end)
@@ -206,7 +189,7 @@ WeaponServiceClient.onHitConfirmed(function()
 	hud:showHit()
 end)
 
--- Depois da câmera, para o tiro e a arma usarem a visão do frame atual
+-- Depois da câmera, para o tiro usar a visão do frame atual
 RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 1, update)
 
 player.CharacterAdded:Connect(startLife)

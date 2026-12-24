@@ -44,3 +44,4 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [001 - Spring Module](tasks/spring-module/001-spring-module.md)
 - [002 - Pá, tiros nos blocos e pop](tasks/destruicao-de-blocos/002-pa-tiros-e-pop.md)
 - [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)
+- [001 - ViewModel em primeira pessoa](tasks/camera-em-primeira-pessoa/001-viewmodel-em-primeira-pessoa.md)

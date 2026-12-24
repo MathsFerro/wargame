@@ -70,6 +70,8 @@ A seleção aparece quando o jogador conecta.
 - **Fogo amigo:** não há.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 10 studs.
 - **Troca de item:** pela barra de itens do Roblox. Com a pá equipada, a pistola fica guardada.
+- **Tempo de saque:** 0,25 s na pistola e na pá. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira nem se cava. A recarga não é bloqueada.
+- **Troca durante a recarga:** guardar a pistola cancela a recarga e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
 
 ## Construção
@@ -131,6 +133,7 @@ A seleção aparece quando o jogador conecta.
 
 - **Estilo visual:** estilo Roblox. Detalhes: A definir
 - **Personagens:** todos no modelo R6, inclusive os bonecos de teste.
+- **Braços na 1ª pessoa:** só com a cor de pele do avatar, sem camisa.
 - **Áudio:** A definir
 
 ## Ideias futuras

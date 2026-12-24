@@ -1,5 +1,5 @@
 --!strict
--- Entrada da pá no client: a cada toque, golpeia o bloco no centro da tela.
+-- Entrada da pá no client: todo toque golpeia, e só o bloco no centro da tela é enviado.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
+local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 local player = Players.LocalPlayer
 
@@ -16,6 +17,7 @@ raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 raycastParams.RespectCanCollide = true
 
 local nextSwingTime = 0
+local drawEndTime = 0
 local characterConnections: { RBXScriptConnection } = {}
 local toolConnections: { [Instance]: RBXScriptConnection } = {}
 
@@ -46,17 +48,17 @@ end
 
 local function swing(character: Model)
 	local now = os.clock()
-	if now < nextSwingTime then
-		return
-	end
-
-	local block, point = findTargetBlock(character)
-	if not block or not point then
+	if now < nextSwingTime or now < drawEndTime then
 		return
 	end
 
 	nextSwingTime = now + ShovelConfig.SwingInterval
-	ShovelServiceClient.hit(block, point)
+	ViewModelHands.swing()
+
+	local block, point = findTargetBlock(character)
+	if block and point then
+		ShovelServiceClient.hit(block, point)
+	end
 end
 
 local function watchTool(character: Model, child: Instance)
@@ -64,6 +66,7 @@ local function watchTool(character: Model, child: Instance)
 		return
 	end
 
+	drawEndTime = os.clock() + ShovelConfig.DrawDuration
 	toolConnections[child] = child.Activated:Connect(function()
 		swing(character)
 	end)

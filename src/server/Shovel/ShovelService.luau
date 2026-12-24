@@ -9,10 +9,13 @@ local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelFactory = require(script.Parent.ShovelFactory)
 
 export type Response = { Success: boolean, Message: string }
+
+local MINIMUM_DRAW_AGE = ShovelConfig.DrawDuration - ShovelConfig.DrawTolerance
 
 local nextSwingTimes: { [Player]: number } = {}
 
@@ -87,6 +90,10 @@ function ShovelService.hit(player: Player, block: BasePart, point: Vector3): Res
 	local character, head = findDigger(player)
 	if not character or not head then
 		return { Success = false, Message = "You can't dig right now" }
+	end
+
+	if not DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE) then
+		return { Success = false, Message = "Still drawing your shovel" }
 	end
 
 	if not DestructibleBlockService.canBeDamaged(block) then
