@@ -30,7 +30,12 @@ local function findTarget(character: Model): (Vector3?, Vector3?)
 		return nil, nil
 	end
 
-	return BlockTargeting.findCell(character)
+	local cell, point, refusal = BlockTargeting.findCell(character)
+	if RunService:IsStudio() then
+		hud:setHint(refusal or "")
+	end
+
+	return cell, point
 end
 
 local function place(character: Model)
@@ -123,6 +128,10 @@ local function watchCharacter(character: Model)
 		characterConnections,
 		humanoid.Died:Connect(function()
 			hud:setVisible(false)
+			-- Sem isso, o clique segurado na morte continua por trás da tela de loadout
+			for tool in toolConnections do
+				unwatchTool(tool)
+			end
 		end)
 	)
 	table.insert(

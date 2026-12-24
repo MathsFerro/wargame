@@ -27,6 +27,12 @@
         "SwitchTeam": {
           "$className": "RemoteFunction"
         },
+        "Deploy": {
+          "$className": "RemoteFunction"
+        },
+        "EditLoadout": {
+          "$className": "RemoteEvent"
+        },
         "PlayerEliminated": {
           "$className": "RemoteEvent"
         },

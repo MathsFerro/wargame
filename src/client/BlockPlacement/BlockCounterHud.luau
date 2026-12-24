@@ -10,6 +10,7 @@ local LABEL_POSITION = UDim2.new(0.5, 0, 1, -115)
 type State = {
 	_screen: ScreenGui,
 	_label: TextLabel,
+	_hint: TextLabel,
 }
 
 local BlockCounterHud = {}
@@ -36,7 +37,17 @@ function BlockCounterHud.new(playerGui: Instance): BlockCounterHud
 	label.TextStrokeTransparency = 0.5
 	label.Parent = screen
 
-	return setmetatable({ _screen = screen, _label = label }, BlockCounterHud)
+	-- Diagnóstico temporário, preenchido só no Studio
+	local hint = label:Clone()
+	hint.Position = LABEL_POSITION - UDim2.fromOffset(0, TEXT_SIZE * 2)
+	hint.TextSize = TEXT_SIZE - 4
+	hint.Parent = screen
+
+	return setmetatable({ _screen = screen, _label = label, _hint = hint }, BlockCounterHud)
+end
+
+function BlockCounterHud.setHint(self: BlockCounterHud, hint: string)
+	self._hint.Text = hint
 end
 
 function BlockCounterHud.setCount(self: BlockCounterHud, count: number, limit: number)

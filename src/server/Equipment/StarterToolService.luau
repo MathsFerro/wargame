@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockToolFactory = require(script.Parent.Parent.BlockPlacement.BlockToolFactory)
+local LoadoutService = require(script.Parent.Parent.Loadout.LoadoutService)
 local ShovelFactory = require(script.Parent.Parent.Shovel.ShovelFactory)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponToolFactory = require(script.Parent.Parent.Weapon.WeaponToolFactory)
@@ -13,16 +14,9 @@ local weaponTemplates: { [string]: Tool } = {}
 
 local StarterToolService = {}
 
--- Único ponto que decide as armas de um jogador, na ordem da barra
-local function findWeaponIds(_player: Player): { string }
-	local loadout = WeaponConfig.DefaultLoadout
-
-	return { loadout.Primary, loadout.Secondary }
-end
-
 local function createTools(player: Player): { Tool }
 	local tools = {}
-	for _, weaponId in findWeaponIds(player) do
+	for _, weaponId in LoadoutService.getWeaponIds(player) do
 		table.insert(tools, weaponTemplates[weaponId]:Clone())
 	end
 	table.insert(tools, ShovelFactory.create())

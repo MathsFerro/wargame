@@ -128,6 +128,11 @@ local PISTOL: Item = {
 	},
 }
 
+-- Visual de M4A1 (coronha retrátil e carregador curvo), só com os dois metais
+-- Receita completa em docs/3d/models/m4a1/README.md
+local RIFLE_METAL = Color3.fromRGB(55, 58, 60)
+local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
+
 local RIFLE: Item = {
 	ToolName = WeaponConfig.Weapons.Rifle.Id,
 	-- Posição na tela: direita, altura e distância
@@ -135,62 +140,104 @@ local RIFLE: Item = {
 	Parts = {
 		{
 			Name = "Receiver",
-			Size = Vector3.new(0.28, 0.34, 1.2),
-			Offset = CFrame.new(0, 0.15, -0.15),
-			Color = Color3.fromRGB(58, 60, 66),
+			Size = Vector3.new(0.24, 0.24, 0.74),
+			Offset = CFrame.new(0, 0.14, -0.12),
+			Color = RIFLE_METAL,
 		},
 		{
-			Name = "Barrel",
-			Size = Vector3.new(0.12, 0.12, 1),
-			Offset = CFrame.new(0, 0.2, -1.25),
-			Color = Color3.fromRGB(34, 34, 38),
-		},
-		{
-			Name = "Handguard",
-			Size = Vector3.new(0.3, 0.26, 0.65),
-			Offset = CFrame.new(0, 0.12, -1.05),
-			Color = Color3.fromRGB(92, 74, 52),
-		},
-		{
-			Name = "Stock",
-			Size = Vector3.new(0.22, 0.36, 0.7),
-			Offset = CFrame.new(0, 0.05, 0.78),
-			Color = Color3.fromRGB(92, 74, 52),
-		},
-		{
-			Name = "Magazine",
-			Size = Vector3.new(0.18, 0.6, 0.28),
-			Offset = CFrame.new(0, -0.3, -0.35) * CFrame.Angles(math.rad(15), 0, 0),
-			Color = Color3.fromRGB(34, 34, 38),
+			Name = "MagWell",
+			Size = Vector3.new(0.22, 0.2, 0.28),
+			Offset = CFrame.new(0, -0.05, -0.33),
+			Color = RIFLE_METAL,
 		},
 		{
 			Name = "Grip",
-			Size = Vector3.new(0.23, 0.5, 0.3),
-			Offset = CFrame.new(0, -0.22, 0.2) * CFrame.Angles(math.rad(-12), 0, 0),
-			Color = Color3.fromRGB(34, 34, 38),
+			Size = Vector3.new(0.2, 0.38, 0.22),
+			Offset = CFrame.new(0, -0.12, 0.14) * CFrame.Angles(math.rad(-20), 0, 0),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "TriggerGuard",
+			Size = Vector3.new(0.08, 0.05, 0.26),
+			Offset = CFrame.new(0, -0.14, -0.07),
+			Color = RIFLE_METAL,
+		},
+		{
+			Name = "MagazineTop",
+			Size = Vector3.new(0.18, 0.3, 0.24),
+			Offset = CFrame.new(0, -0.24, -0.35) * CFrame.Angles(math.rad(8), 0, 0),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "MagazineBottom",
+			Size = Vector3.new(0.17, 0.26, 0.24),
+			Offset = CFrame.new(0, -0.48, -0.415) * CFrame.Angles(math.rad(22), 0, 0),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "BufferTube",
+			Size = Vector3.new(0.14, 0.14, 0.46),
+			Offset = CFrame.new(0, 0.15, 0.45),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "Stock",
+			Size = Vector3.new(0.2, 0.32, 0.38),
+			Offset = CFrame.new(0, 0.08, 0.84),
+			Color = RIFLE_METAL,
+		},
+		{
+			Name = "StockBrace",
+			Size = Vector3.new(0.12, 0.08, 0.36),
+			Offset = CFrame.new(0, 0.03, 0.58) * CFrame.Angles(math.rad(28), 0, 0),
+			Color = RIFLE_METAL,
+		},
+		{
+			Name = "Handguard",
+			Size = Vector3.new(0.26, 0.22, 0.6),
+			Offset = CFrame.new(0, 0.135, -0.78),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "Barrel",
+			Size = Vector3.new(0.1, 0.1, 0.66),
+			Offset = CFrame.new(0, 0.15, -1.39),
+			Color = RIFLE_METAL,
+		},
+		{
+			Name = "Muzzle",
+			Size = Vector3.new(0.14, 0.14, 0.18),
+			Offset = CFrame.new(0, 0.15, -1.78),
+			Color = RIFLE_DARK_METAL,
 		},
 		{
 			Name = "FrontSight",
-			Size = Vector3.new(0.06, 0.14, 0.08),
-			Offset = CFrame.new(0, 0.33, -1.65),
-			Color = Color3.fromRGB(20, 20, 22),
+			Size = Vector3.new(0.08, 0.3, 0.08),
+			Offset = CFrame.new(0, 0.31, -1.3),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "FrontSightBrace",
+			Size = Vector3.new(0.06, 0.07, 0.28),
+			Offset = CFrame.new(0, 0.31, -1.215) * CFrame.Angles(math.rad(58), 0, 0),
+			Color = RIFLE_DARK_METAL,
 		},
 		{
 			Name = "RearSight",
-			Size = Vector3.new(0.18, 0.1, 0.08),
-			Offset = CFrame.new(0, 0.37, 0.3),
-			Color = Color3.fromRGB(20, 20, 22),
+			Size = Vector3.new(0.14, 0.12, 0.24),
+			Offset = CFrame.new(0, 0.31, 0.08),
+			Color = RIFLE_DARK_METAL,
 		},
 	},
 	Arms = {
 		{
 			Limb = "Right Arm",
-			Hand = Vector3.new(0.05, -0.3, 0.24),
+			Hand = Vector3.new(0.05, -0.2, 0.2),
 			Elbow = Vector3.new(0.2, -0.9, 1.4),
 		},
 		{
 			Limb = "Left Arm",
-			Hand = Vector3.new(-0.1, -0.1, -0.95),
+			Hand = Vector3.new(-0.1, -0.08, -0.82),
 			Elbow = Vector3.new(-1, -0.95, 0.4),
 		},
 	},

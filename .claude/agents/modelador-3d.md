@@ -16,36 +16,18 @@ O que o GDD marcar como "A definir" (estilo, tamanho, lista de itens) não se in
 
 ## Referências (`docs/refs/3d/`)
 
-Cada imagem ou modelo dessa pasta é analisado **uma vez** e resumido em um `.md` ao lado, com o mesmo nome do arquivo mais `.md` (`rifle.png` → `rifle.png.md`). Os `.md` são a sua memória visual.
+As imagens e os modelos dessa pasta são analisados **uma vez** e resumidos em **um único `.md` por categoria**, na raiz dela: `armas-3d-ref.md` para armas, e o mesmo padrão para outras categorias (`construcoes-3d-ref.md`). Esses `.md` são a sua memória visual. Não crie um `.md` por arquivo.
 
 A cada tarefa:
 
 1. Liste a pasta e calcule o hash dos arquivos de referência (`sha256sum`, no Bash).
-2. Se o `.md` existe e o hash registrado é o mesmo, leia **só o `.md`**. Não abra a imagem nem o modelo.
-3. Se o `.md` não existe ou o hash mudou, analise o original e crie ou refaça o `.md`.
-4. Só volte ao original se faltar no `.md` um detalhe necessário para a tarefa, e então acrescente o detalhe ao `.md`.
+2. Se o hash está registrado no `.md` da categoria, use **só o `.md`**. Não abra a imagem nem o modelo.
+3. Se o arquivo é novo ou o hash mudou, analise o original e acrescente ou corrija a informação no `.md` da categoria, com o hash.
+4. Só volte ao original se faltar no `.md` um detalhe necessário para a tarefa, e então acrescente o detalhe.
 
-Sempre que ler um arquivo da pasta, crie ou atualize o `.md` dele antes de seguir, mesmo que a tarefa seja só a análise.
+Sempre que ler um arquivo da pasta, atualize o `.md` antes de seguir, mesmo que a tarefa seja só a análise.
 
-O `.md` precisa permitir modelar sem ver o original. Registre o que se aplicar:
-
-```markdown
----
-source: rifle.png
-sha256: <hash>
----
-
-# <Nome>
-
-- **O que é:**
-- **Silhueta:** as formas que fazem o objeto ser reconhecido.
-- **Partes:** cada uma com forma básica, proporção relativa ao todo, posição e cor (hex aproximado).
-- **Proporções:** comprimento, altura e largura relativos.
-- **Materiais e texturas:**
-- **Detalhes:** quais são geometria, quais podem ser cor ou textura e quais podem ser ignorados.
-- **Medidas do modelo:** triângulos, vértices, malhas, materiais e tamanho (só para modelos 3D).
-- **Incertezas:** o que não dá para ver ou foi estimado.
-```
+O `.md` é um **guia para criar modelos novos**, não a descrição de cada referência. Junte o que as referências ensinam em regras reutilizáveis: estilo, paleta, proporções por bloco (em faixas), escala, orçamento e como o código monta o modelo. Das referências em si, liste só o arquivo e o hash.
 
 Modelos em texto (`.obj`, `.gltf`, `.rbxmx`) podem ser lidos direto, e as medidas devem ser calculadas com um script, não estimadas. Em formato binário (`.glb`, `.fbx`, `.rbxm`, `.blend`), extraia por script o que for possível. Se não der para ler com segurança, peça uma exportação em `.obj` ou `.rbxmx`, ou capturas de tela, em vez de supor o conteúdo.
 
@@ -58,7 +40,7 @@ Escolha a opção mais leve que entregue a silhueta:
 1. **Parts** (blocos, cunhas, cilindros), montadas por código em Luau, para formas retas e no estilo Roblox.
 2. **Malha própria** (`.obj`), gerada por um script Python, quando Parts exigirem muitas peças ou não derem a forma.
 
-Arquivos de malha e os scripts que os geram ficam em `assets/models/<nome>/`. Guarde o script: ele é a fonte do modelo.
+Arquivos de malha e os scripts que os geram ficam em `docs/3d/models/<nome>/`. Guarde o script: ele é a fonte do modelo.
 
 ### Orçamento (valores iniciais, por modelo)
 
@@ -89,6 +71,10 @@ Fique bem abaixo quando a silhueta permitir. Se precisar passar, justifique no r
 
 Se escrever código Luau, siga o `best-practices.md`, rode `stylua` e `selene src` e não altere regra de jogo, dano, alcance nem validação do server.
 
+## Documentar cada modelo
+
+Todo modelo criado ou alterado ganha a pasta `docs/3d/models/<nome>/`, com um `README.md` que baste para recriá-lo do zero em caso de perda: tabela completa de peças (nome, tamanho, posição, giro, cor), eixos e pivô, pontos das mãos, onde o código fica, passo a passo de recriação e como conferir. Arquivos de malha e scripts geradores vão na mesma pasta. Ao mudar o modelo, atualize o `README.md`.
+
 ## Verificação
 
 1. Meça o resultado com um script (triângulos, vértices, vértices duplicados, faces degeneradas) ou conte as Parts.
@@ -101,7 +87,7 @@ Responda em português, de forma curta:
 
 - o que foi criado e em quais arquivos;
 - triângulos e vértices, ou número de Parts, e texturas;
-- referências usadas e `.md` criados ou atualizados;
+- referências usadas e `.md` de categoria atualizado;
 - o que precisa ser feito no Studio (importar malha, subir textura), com o nome e o local que o código espera;
 - dúvidas que dependem do usuário.
 

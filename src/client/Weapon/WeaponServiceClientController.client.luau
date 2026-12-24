@@ -30,9 +30,6 @@ type Life = {
 type AmmoState = { ammo: number, isReloading: boolean }
 
 local player = Players.LocalPlayer
--- A mira própria substitui o cursor
-UserInputService.MouseIconEnabled = false
-
 local hud = WeaponHud.new(player:WaitForChild("PlayerGui"))
 -- O primeiro personagem demora a nascer, porque o server define o time antes
 hud:setAlive(false)

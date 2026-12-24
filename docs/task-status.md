@@ -23,8 +23,6 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
-- [001 - Tela de loadout e Deploy](tasks/loadout/001-tela-de-loadout-e-deploy.md)
-
 ## Dev Doing
 
 ## Dev Done
@@ -50,3 +48,4 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [001 - ViewModel em primeira pessoa](tasks/camera-em-primeira-pessoa/001-viewmodel-em-primeira-pessoa.md)
 - [001 - Câmera em terceira pessoa](tasks/camera-em-terceira-pessoa/001-camera-em-terceira-pessoa.md)
 - [002 - Rifle e troca de armas](tasks/sistema-de-tiro/002-rifle-e-troca-de-armas.md)
+- [001 - Tela de loadout e Deploy](tasks/loadout/001-tela-de-loadout-e-deploy.md)

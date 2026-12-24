@@ -15,8 +15,9 @@ raycastParams.RespectCanCollide = true
 
 local BlockTargeting = {}
 
--- Retorna a célula e o ponto mirado, ou nil se não der para colocar ali
-function BlockTargeting.findCell(character: Model): (Vector3?, Vector3?)
+-- Retorna a célula e o ponto mirado, ou nil se não der para colocar ali.
+-- O terceiro valor é o diagnóstico da recusa, mostrado só no Studio
+function BlockTargeting.findCell(character: Model): (Vector3?, Vector3?, string?)
 	local camera = workspace.CurrentCamera
 	local head = character:FindFirstChild("Head")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -34,7 +35,7 @@ function BlockTargeting.findCell(character: Model): (Vector3?, Vector3?)
 	raycastParams.FilterDescendantsInstances = { character }
 	local result = workspace:Raycast(start, direction * length, raycastParams)
 	if not result then
-		return nil, nil
+		return nil, nil, "Nothing under the crosshair"
 	end
 
 	local cell =
@@ -47,7 +48,10 @@ function BlockTargeting.findCell(character: Model): (Vector3?, Vector3?)
 		maxDistance = BlockPlacementConfig.Range,
 	})
 	if problem then
-		return nil, nil
+		local part = result.Instance :: BasePart
+		local detail = `{part.Name} size {part.Size} at {part.Position} | cell {cell}`
+
+		return nil, nil, `{problem}\n{detail}`
 	end
 
 	return cell, result.Position

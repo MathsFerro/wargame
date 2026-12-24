@@ -12,7 +12,7 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 1. O jogador conecta no servidor.
 2. Seleciona o loadout.
-3. Dá respawn na base do seu time.
+3. Toca em `Deploy` e nasce na base do seu time.
 4. Ataca a base inimiga e cumpre o objetivo do modo de jogo.
 
 ## Modos de jogo
@@ -47,8 +47,9 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 ## Morte e respawn
 
-- Respawn automático após 5 segundos.
-- Botão para trocar de loadout.
+- Respawn automático após 5 segundos, com o mesmo loadout.
+- Botão `Edit Loadout` durante a morte: quem toca nele não renasce sozinho, só ao tocar em `Deploy`, nunca antes dos 5 segundos contados da morte.
+- Queda do mapa e reset contam como morte.
 - **Proteção ao nascer:** `ForceField` de 3 segundos. Atirar durante a proteção a cancela.
 - **Corpo:** some da tela de todos no momento da morte, inclusive o dos bonecos de teste.
 - **Câmera de morte:** fica no local da morte até o respawn e só gira, acompanhando quem eliminou o jogador, que ganha um highlight vermelho visível através das paredes. Sem eliminador (queda, reset, troca de time), fica parada e sem highlight. A mira e os botões Fire e Reload ficam escondidos até o respawn, e também antes do primeiro spawn.
@@ -65,6 +66,10 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 A seleção aparece quando o jogador conecta.
 
+- **Deploy:** exigido só na entrada; ninguém nasce pela primeira vez sem tocar nele. A tela não tem limite de tempo.
+- **Escolha marcada:** já vem marcada; depois, fica marcada a última usada. Vale só para a sessão.
+- **Slot de construção:** visível e bloqueado, com `Coming soon`.
+- **Tela:** provisória e simples.
 - **Escolhas:** uma arma primária, uma arma secundária e uma construção grande.
 - **Armas primárias (versão inicial):** rifle.
 - **Armas secundárias (versão inicial):** pistola.
@@ -151,7 +156,7 @@ A seleção aparece quando o jogador conecta.
 - **Botões na tela (`Fire`, `Reload`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R` e `V`); o contador de munição e a mira continuam.
 - **Mira da pá:** ponto no centro da tela; tocar golpeia o bloco sob ele. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
 - **HUD:** A definir
-- **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed.
+- **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed. Ele aparece também por cima da tela de loadout.
 - **Idioma do jogo:** inglês (UI e mensagens ao jogador).
 - **Suporte a outras plataformas:** A definir
 

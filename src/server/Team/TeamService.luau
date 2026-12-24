@@ -1,5 +1,5 @@
 --!strict
--- Atribui o time de cada jogador e controla o spawn, o respawn e a troca.
+-- Atribui o time de cada jogador e controla o nascimento, o respawn e a troca.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +18,11 @@ type PlayerState = {
 	lifeConnections: { RBXScriptConnection },
 	respawnThread: thread?,
 	isSpawning: boolean,
+	-- O personagem só nasce com um "Deploy": na entrada e depois de "Edit Loadout"
+	isAwaitingDeploy: boolean,
+	-- "Deploy" feito antes de o time ser definido
+	isDeployRequested: boolean,
+	diedAt: number?,
 }
 
 local states: { [Player]: PlayerState } = {}
@@ -45,6 +50,9 @@ local function spawnCharacter(player: Player, state: PlayerState)
 	-- A remoção do corpo antigo não pode agendar outro respawn
 	disconnectLife(state)
 
+	state.isAwaitingDeploy = false
+	state.isDeployRequested = false
+	state.diedAt = nil
 	state.isSpawning = true
 	local isOk, message = pcall(player.LoadCharacterAsync, player)
 	state.isSpawning = false
@@ -64,7 +72,7 @@ local function spawnCharacter(player: Player, state: PlayerState)
 end
 
 function scheduleRespawn(player: Player, state: PlayerState)
-	if state.respawnThread then
+	if state.respawnThread or state.isAwaitingDeploy then
 		return
 	end
 
@@ -75,9 +83,21 @@ function scheduleRespawn(player: Player, state: PlayerState)
 	end)
 end
 
+local function onDeath(player: Player, state: PlayerState)
+	-- Died e a saída do corpo do mapa avisam a mesma morte
+	if state.diedAt then
+		return
+	end
+
+	state.diedAt = os.clock()
+	scheduleRespawn(player, state)
+end
+
 local function onCharacterAdded(player: Player, state: PlayerState, character: Model)
 	disconnectLife(state)
 	cancelRespawn(state)
+	state.isAwaitingDeploy = false
+	state.diedAt = nil
 	-- Com StreamingEnabled, a câmera de morte precisa de um eliminador distante no client
 	character.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
@@ -93,7 +113,7 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 	table.insert(
 		state.lifeConnections,
 		humanoid.Died:Connect(function()
-			scheduleRespawn(player, state)
+			onDeath(player, state)
 		end)
 	)
 	-- Cobre o corpo destruído sem morte, como em uma queda do mapa
@@ -101,13 +121,13 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 		state.lifeConnections,
 		character.AncestryChanged:Connect(function()
 			if not character:IsDescendantOf(workspace) then
-				scheduleRespawn(player, state)
+				onDeath(player, state)
 			end
 		end)
 	)
 
 	if humanoid.Health <= 0 then
-		scheduleRespawn(player, state)
+		onDeath(player, state)
 	end
 end
 
@@ -140,7 +160,9 @@ local function joinTeam(player: Player, state: PlayerState)
 	end
 
 	player.Team = teams[index]
-	spawnCharacter(player, state)
+	if state.isDeployRequested then
+		spawnCharacter(player, state)
+	end
 end
 
 local function addPlayer(player: Player)
@@ -148,7 +170,12 @@ local function addPlayer(player: Player)
 		return
 	end
 
-	local state: PlayerState = { lifeConnections = {}, isSpawning = false }
+	local state: PlayerState = {
+		lifeConnections = {},
+		isSpawning = false,
+		isAwaitingDeploy = true,
+		isDeployRequested = false,
+	}
 	states[player] = state
 
 	state.characterConnection = player.CharacterAdded:Connect(function(character)
@@ -211,6 +238,48 @@ function TeamService.endSpawnProtection(character: Model)
 			child:Destroy()
 		end
 	end
+end
+
+-- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy"
+function TeamService.holdRespawn(player: Player)
+	local state = states[player]
+	if not state or not state.diedAt or state.isSpawning then
+		return
+	end
+
+	state.isAwaitingDeploy = true
+	cancelRespawn(state)
+end
+
+-- Diz se um "Deploy" seria aceito agora, sem criar o personagem
+function TeamService.checkDeploy(player: Player): Response
+	local state = states[player]
+	if not state or not state.isAwaitingDeploy or state.isDeployRequested or state.isSpawning then
+		return { Success = false, Message = "You can't deploy right now" }
+	end
+
+	if state.diedAt and os.clock() - state.diedAt < TeamConfig.RespawnDelay then
+		return { Success = false, Message = "Wait for the respawn timer" }
+	end
+
+	return { Success = true, Message = "Ready to deploy" }
+end
+
+function TeamService.deploy(player: Player): Response
+	local response = TeamService.checkDeploy(player)
+	if not response.Success then
+		return response
+	end
+
+	local state = states[player]
+	if not table.find(teams, player.Team) then
+		state.isDeployRequested = true
+		return { Success = true, Message = "Deploying when your team is ready" }
+	end
+
+	task.spawn(spawnCharacter, player, state)
+
+	return { Success = true, Message = "Deploying" }
 end
 
 function TeamService.switchTeam(player: Player): Response

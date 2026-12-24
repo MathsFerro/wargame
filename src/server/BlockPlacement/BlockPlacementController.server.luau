@@ -2,6 +2,7 @@
 -- Entrada dos Remotes da colocação: valida os argumentos e delega aos services.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BlockGridModule = require(ReplicatedStorage.Shared.Modules.BlockGridModule)
 local BlockInventoryService = require(script.Parent.BlockInventoryService)
@@ -26,7 +27,11 @@ placeBlock.OnServerEvent:Connect(function(player: Player, cell: unknown, point: 
 		return
 	end
 
-	BlockPlacementService.place(player, cell, point)
+	local response = BlockPlacementService.place(player, cell, point)
+	-- Diagnóstico temporário: o fantasma apareceu, mas o server recusou
+	if RunService:IsStudio() and not response.Success then
+		print(`[BlockPlacement] refused: {response.Message} | cell {cell}`)
+	end
 end)
 
 BlockInventoryService.observeCount(function(player, count, limit)

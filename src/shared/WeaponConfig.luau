@@ -6,6 +6,9 @@
 
 export type Slot = "Primary" | "Secondary"
 
+-- Id da arma escolhida em cada slot
+export type Loadout = { Primary: string, Secondary: string }
+
 export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,

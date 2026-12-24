@@ -1,6 +1,6 @@
 # 001 - Tela de loadout e Deploy
 
-- **Status:** Pending
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -101,35 +101,41 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 ## Critérios de aceite
 
-- [ ] Ninguém nasce pela primeira vez sem tocar em "Deploy".
-- [ ] A tela mostra o rifle, a pistola e seus atributos, lidos do catálogo.
-- [ ] O slot de construção aparece bloqueado, com "Coming soon".
-- [ ] "Edit Loadout" aparece na morte e segura o respawn até o "Deploy".
-- [ ] Sem tocar nele, o renascimento continua automático em 5 s.
-- [ ] Ninguém renasce antes dos 5 s.
-- [ ] O server recusa escolhas e pedidos inválidos.
-- [ ] A câmera de morte, o killfeed, os times e a troca de itens continuam funcionando.
-- [ ] Funciona no Mobile, sem erros no Output.
+- [x] Ninguém nasce pela primeira vez sem tocar em "Deploy".
+- [x] A tela mostra o rifle, a pistola e seus atributos, lidos do catálogo.
+- [x] O slot de construção aparece bloqueado, com "Coming soon".
+- [x] "Edit Loadout" aparece na morte e segura o respawn até o "Deploy".
+- [x] Sem tocar nele, o renascimento continua automático em 5 s.
+- [x] Ninguém renasce antes dos 5 s.
+- [x] O server recusa escolhas e pedidos inválidos.
+- [x] A câmera de morte, o killfeed, os times e a troca de itens continuam funcionando.
+- [x] Funciona no Mobile, sem erros no Output.
 
 ## Checklist
 
 ### Implementação
 
-- [ ] `LoadoutService`
-- [ ] Nascimento sob pedido no `TeamService`
-- [ ] Remotes `Deploy` e `EditLoadout`
-- [ ] Entrada e validação dos Remotes
-- [ ] Comunicação no client
-- [ ] Tela de loadout
-- [ ] Botão na morte, contagem, cursor e bloqueio de ações
-- [ ] `docs/game-design.md` atualizado
+- [x] `LoadoutService`
+- [x] Nascimento sob pedido no `TeamService`
+- [x] Remotes `Deploy` e `EditLoadout`
+- [x] Entrada e validação dos Remotes
+- [x] Comunicação no client
+- [x] Tela de loadout
+- [x] Botão na morte, contagem, cursor e bloqueio de ações
+- [x] `docs/game-design.md` atualizado
 
 ### Verificação
 
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
+- [x] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-24: análise de código (sem Studio). Resultado incompleto: nenhum bug encontrado; layout, toque, cursor e tempos dependem de teste em jogo.
+- Dúvidas de regra em aberto: O jogo terá suporte a retrato no Mobile?
+- Decidido na validação: o killfeed aparece por cima da tela de loadout (`KillFeedConfig.DisplayOrder`). Ajuste feito depois do teste do usuário, ainda não testado no Studio.
 
 ## Bugs encontrados
 

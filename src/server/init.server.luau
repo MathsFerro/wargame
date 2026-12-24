@@ -9,6 +9,7 @@ local DestructibleBlockService = require(script.DestructibleBlock.DestructibleBl
 local DirtMoundFactory = require(script.DestructibleBlock.DirtMoundFactory)
 local DrawService = require(script.Equipment.DrawService)
 local GameConfig = require(ReplicatedStorage.Shared.GameConfig)
+local LoadoutService = require(script.Loadout.LoadoutService)
 local ShovelService = require(script.Shovel.ShovelService)
 local StarterToolService = require(script.Equipment.StarterToolService)
 local TeamService = require(script.Team.TeamService)
@@ -23,8 +24,9 @@ DirtMoundFactory.create()
 ShovelService.init()
 BlockInventoryService.init()
 BlockPlacementService.init()
+LoadoutService.init()
 StarterToolService.init()
--- Por último: cria os personagens, que já precisam encontrar os demais services prontos
+-- Por último: passa a criar personagens, que já precisam encontrar os demais services prontos
 TeamService.init()
 
 print(`[{GameConfig.Name}] servidor iniciado`)
