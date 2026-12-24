@@ -77,7 +77,7 @@ local function startLife(character: Model)
 		framing = CameraFraming.new(humanoid, character, rootPart),
 		diedConnection = humanoid.Died:Connect(endLife),
 	}
-	button:setVisible(true)
+	button:setVisible(CameraConfig.ThirdPerson.IsEnabled)
 	applyMode()
 end
 

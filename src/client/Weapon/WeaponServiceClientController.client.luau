@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
@@ -13,6 +14,7 @@ local WeaponAim = require(script.Parent.WeaponAim)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponServiceClient = require(script.Parent.WeaponServiceClient)
+local WeaponSounds = require(script.Parent.Parent.WeaponSound.WeaponSounds)
 
 -- Atraso que o próximo tiro pode compensar. Usa só metade da tolerância do server,
 -- e a outra metade fica para a variação de rede
@@ -162,6 +164,7 @@ local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 
 	WeaponServiceClient.fire(origin, direction)
 	ViewModelHands.recoil()
+	WeaponSounds.play(life.character, weapon.Id, "Shoot")
 end
 
 local function update()
@@ -218,6 +221,10 @@ end)
 
 hud:onFirePressed(pressTrigger)
 hud:onReloadPressed(requestReload)
+hud:onAimPressed(AimDownSightsState.requestToggle)
+AimDownSightsState.onChanged(function()
+	hud:setAiming(AimDownSightsState.isAiming())
+end)
 
 WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 	local previous = ammoStates[weaponId]

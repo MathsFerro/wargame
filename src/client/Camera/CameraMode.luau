@@ -1,6 +1,10 @@
 --!strict
 -- Modo de câmera escolhido pelo jogador local. Vale até ele trocar, inclusive após o respawn.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
+
 local isThirdPerson = false
 local changed = Instance.new("BindableEvent")
 
@@ -11,6 +15,10 @@ function CameraMode.isThirdPerson(): boolean
 end
 
 function CameraMode.toggle()
+	if not CameraConfig.ThirdPerson.IsEnabled then
+		return
+	end
+
 	isThirdPerson = not isThirdPerson
 	changed:Fire()
 end

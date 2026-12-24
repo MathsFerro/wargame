@@ -1,6 +1,7 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AimDownSightsService = require(script.AimDownSights.AimDownSightsService)
 local AimService = require(script.Aim.AimService)
 local BlockInventoryService = require(script.BlockPlacement.BlockInventoryService)
 local BlockPlacementService = require(script.BlockPlacement.BlockPlacementService)
@@ -18,6 +19,7 @@ local WeaponService = require(script.Weapon.WeaponService)
 BodyService.init()
 DrawService.init()
 WeaponService.init()
+AimDownSightsService.init()
 AimService.init()
 DestructibleBlockService.init()
 DirtMoundFactory.create()

@@ -1,0 +1,115 @@
+--!strict
+-- A mira pela arma em 1ª pessoa: leva o item do repouso até o centro da tela, com a alça e a
+-- massa alinhadas, e aproxima o campo de visão.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+
+type State = {
+	_aim: ViewModelConfig.Aim,
+	_restCFrame: CFrame,
+	_aimCFrame: CFrame,
+	_progress: SpringModule.Spring<number>, -- 0 no repouso, 1 mirando
+	_target: number,
+}
+
+local ViewModelAim = {}
+ViewModelAim.__index = ViewModelAim
+
+export type ViewModelAim = typeof(setmetatable({} :: State, ViewModelAim))
+
+local function findTop(item: ViewModelConfig.Item, partName: string): Vector3
+	for _, spec in item.Parts do
+		if spec.Name == partName then
+			return spec.Offset:PointToWorldSpace(Vector3.new(0, spec.Size.Y / 2, 0))
+		end
+	end
+
+	error(`item "{item.ToolName}" sem a peça de mira "{partName}"`)
+end
+
+-- Onde o item fica, em relação à câmera, para a linha alça-massa passar pelo centro da tela
+local function getAimCFrame(item: ViewModelConfig.Item, eyeDistance: number): CFrame
+	local sight = ViewModelConfig.Sight
+	local rear = Vector3.zero
+	for _, partName in sight.RearParts do
+		rear += findTop(item, partName)
+	end
+	rear /= #sight.RearParts
+
+	local sightLine = CFrame.lookAt(rear, findTop(item, sight.FrontPart))
+
+	return CFrame.new(0, 0, -eyeDistance) * sightLine:Inverse()
+end
+
+local function setFieldOfView(fieldOfView: number)
+	local camera = workspace.CurrentCamera
+	if camera and camera.FieldOfView ~= fieldOfView then
+		camera.FieldOfView = fieldOfView
+	end
+end
+
+-- Retorna nil para um item sem mira
+function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
+	local aim = item.Aim
+	if not aim then
+		return nil
+	end
+
+	local progress = SpringModule.new(0, {
+		Frequency = aim.Spring.Frequency,
+		DampingRatio = aim.Spring.DampingRatio,
+		Manual = true,
+	})
+
+	return setmetatable({
+		_aim = aim,
+		_restCFrame = CFrame.new(item.RestOffset),
+		_aimCFrame = getAimCFrame(item, aim.EyeDistance),
+		_progress = progress,
+		_target = 0,
+	}, ViewModelAim)
+end
+
+local function getProgress(self: ViewModelAim): number
+	-- Trocar de alvo no meio do movimento pode fazer a mola passar um pouco das pontas
+	return math.clamp(self._progress:GetPosition(), 0, 1)
+end
+
+function ViewModelAim.update(
+	self: ViewModelAim,
+	deltaTime: number,
+	isAiming: boolean,
+	isVisible: boolean
+)
+	local target = if isAiming then 1 else 0
+	if target ~= self._target then
+		self._target = target
+		self._progress:SetTarget(target)
+	end
+	self._progress:Step(deltaTime)
+
+	local normal = ViewModelConfig.NormalFieldOfView
+	local progress = if isVisible then getProgress(self) else 0
+	setFieldOfView(normal + (self._aim.FieldOfView - normal) * progress)
+end
+
+function ViewModelAim.getBaseCFrame(self: ViewModelAim): CFrame
+	return self._restCFrame:Lerp(self._aimCFrame, getProgress(self))
+end
+
+-- Quanto do recuo e do balanço sobra, para a mira não sair do centro
+function ViewModelAim.getScales(self: ViewModelAim): (number, number)
+	local progress = getProgress(self)
+
+	return 1 + (self._aim.RecoilScale - 1) * progress, 1 + (self._aim.SwayScale - 1) * progress
+end
+
+function ViewModelAim.Destroy(self: ViewModelAim)
+	self._progress:Destroy()
+	setFieldOfView(ViewModelConfig.NormalFieldOfView)
+end
+
+return ViewModelAim

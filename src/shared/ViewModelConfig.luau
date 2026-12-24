@@ -53,12 +53,20 @@ export type Animations = {
 	Swing: Swing?, -- golpe
 	Reload: Reload?, -- pose mantida durante a recarga
 }
+export type Aim = {
+	FieldOfView: number, -- campo de visão mirando
+	Spring: SpringSettings,
+	EyeDistance: number,
+	RecoilScale: number, -- de 0 (sem recuo) a 1 (recuo normal)
+	SwayScale: number,
+}
 export type Item = {
 	ToolName: string, -- Tool que põe o item na mão
 	RestOffset: Vector3, -- onde o item fica parado na tela
 	Parts: { PartSpec }, -- peças que desenham o item
 	Arms: { ArmSpec }, -- braços que o seguram
 	Animations: Animations,
+	Aim: Aim?, -- só nas armas que miram; exige as peças de ViewModelConfig.Sight
 }
 
 -- Animação de sacar, usada por todos os itens: sobe de baixo da tela
@@ -71,7 +79,7 @@ local EQUIP: Pose = {
 local PISTOL: Item = {
 	ToolName = WeaponConfig.Weapons.Pistol.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.55, -1.85),
+	RestOffset = Vector3.new(0.65, -0.55, -1.6),
 	Parts = {
 		{
 			Name = "Slide",
@@ -98,9 +106,15 @@ local PISTOL: Item = {
 			Color = Color3.fromRGB(20, 20, 22),
 		},
 		{
-			Name = "RearSight",
-			Size = Vector3.new(0.18, 0.08, 0.08),
-			Offset = CFrame.new(0, 0.33, 0.24),
+			Name = "RearSightLeft",
+			Size = Vector3.new(0.06, 0.08, 0.08),
+			Offset = CFrame.new(-0.06, 0.33, 0.24),
+			Color = Color3.fromRGB(20, 20, 22),
+		},
+		{
+			Name = "RearSightRight",
+			Size = Vector3.new(0.06, 0.08, 0.08),
+			Offset = CFrame.new(0.06, 0.33, 0.24),
 			Color = Color3.fromRGB(20, 20, 22),
 		},
 	},
@@ -126,6 +140,14 @@ local PISTOL: Item = {
 			ReturnDuration = 0.25,
 		},
 	},
+	Aim = {
+		FieldOfView = 58,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4.5, DampingRatio = 1 },
+		EyeDistance = 1.2, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
 }
 
 -- Visual de M4A1 (coronha retrátil e carregador curvo), só com os dois metais
@@ -136,7 +158,7 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 local RIFLE: Item = {
 	ToolName = WeaponConfig.Weapons.Rifle.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.6, -1.9),
+	RestOffset = Vector3.new(0.65, -0.6, -1.65),
 	Parts = {
 		{
 			Name = "Receiver",
@@ -228,6 +250,18 @@ local RIFLE: Item = {
 			Offset = CFrame.new(0, 0.31, 0.08),
 			Color = RIFLE_DARK_METAL,
 		},
+		{
+			Name = "RearSightLeft",
+			Size = Vector3.new(0.04, 0.09, 0.06),
+			Offset = CFrame.new(-0.05, 0.415, 0.08),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "RearSightRight",
+			Size = Vector3.new(0.04, 0.09, 0.06),
+			Offset = CFrame.new(0.05, 0.415, 0.08),
+			Color = RIFLE_DARK_METAL,
+		},
 	},
 	Arms = {
 		{
@@ -250,6 +284,153 @@ local RIFLE: Item = {
 			Rotation = Vector3.new(0.35, 0.4, 0.6),
 			ReturnDuration = 0.3,
 		},
+	},
+	Aim = {
+		FieldOfView = 50,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+-- Visual clássico (madeira e os dois metais), com coronha maciça e carregador bem curvo
+local AK47_WOOD = Color3.fromRGB(86, 72, 63)
+local AK47_METAL = Color3.fromRGB(55, 58, 60)
+local AK47_DARK_METAL = Color3.fromRGB(32, 34, 36)
+
+local AK47: Item = {
+	ToolName = WeaponConfig.Weapons.AK47.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.65, -0.6, -1.65),
+	Parts = {
+		{
+			Name = "Receiver",
+			Size = Vector3.new(0.24, 0.24, 0.8),
+			Offset = CFrame.new(0, 0.12, -0.13),
+			Color = AK47_METAL,
+		},
+		{
+			Name = "Grip",
+			Size = Vector3.new(0.2, 0.42, 0.22),
+			Offset = CFrame.new(0, -0.13, 0.14) * CFrame.Angles(math.rad(-20), 0, 0),
+			Color = AK47_WOOD,
+		},
+		{
+			Name = "TriggerGuard",
+			Size = Vector3.new(0.08, 0.05, 0.28),
+			Offset = CFrame.new(0, -0.14, -0.07),
+			Color = AK47_METAL,
+		},
+		{
+			Name = "MagazineTop",
+			Size = Vector3.new(0.18, 0.28, 0.26),
+			Offset = CFrame.new(0, -0.12, -0.35) * CFrame.Angles(math.rad(10), 0, 0),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "MagazineMiddle",
+			Size = Vector3.new(0.18, 0.26, 0.26),
+			Offset = CFrame.new(0, -0.37, -0.425) * CFrame.Angles(math.rad(24), 0, 0),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "MagazineBottom",
+			Size = Vector3.new(0.17, 0.24, 0.25),
+			Offset = CFrame.new(0, -0.57, -0.55) * CFrame.Angles(math.rad(40), 0, 0),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "StockNeck",
+			Size = Vector3.new(0.18, 0.2, 0.42),
+			Offset = CFrame.new(0, 0.07, 0.46) * CFrame.Angles(math.rad(8), 0, 0),
+			Color = AK47_WOOD,
+		},
+		{
+			Name = "Stock",
+			Size = Vector3.new(0.2, 0.32, 0.4),
+			Offset = CFrame.new(0, 0.01, 0.84),
+			Color = AK47_WOOD,
+		},
+		{
+			Name = "Handguard",
+			Size = Vector3.new(0.26, 0.2, 0.56),
+			Offset = CFrame.new(0, 0.09, -0.81),
+			Color = AK47_WOOD,
+		},
+		{
+			Name = "GasTube",
+			Size = Vector3.new(0.14, 0.12, 0.7),
+			Offset = CFrame.new(0, 0.25, -0.88),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "Barrel",
+			Size = Vector3.new(0.1, 0.1, 0.66),
+			Offset = CFrame.new(0, 0.13, -1.39),
+			Color = AK47_METAL,
+		},
+		{
+			Name = "Muzzle",
+			Size = Vector3.new(0.14, 0.14, 0.18),
+			Offset = CFrame.new(0, 0.13, -1.78),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "FrontSight",
+			Size = Vector3.new(0.08, 0.22, 0.1),
+			Offset = CFrame.new(0, 0.29, -1.55),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "RearSight",
+			Size = Vector3.new(0.14, 0.08, 0.2),
+			Offset = CFrame.new(0, 0.27, -0.42),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "RearSightLeft",
+			Size = Vector3.new(0.04, 0.09, 0.06),
+			Offset = CFrame.new(-0.05, 0.355, -0.42),
+			Color = AK47_DARK_METAL,
+		},
+		{
+			Name = "RearSightRight",
+			Size = Vector3.new(0.04, 0.09, 0.06),
+			Offset = CFrame.new(0.05, 0.355, -0.42),
+			Color = AK47_DARK_METAL,
+		},
+	},
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.08, -0.82),
+			Elbow = Vector3.new(-1, -0.95, 0.4),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da AK47 durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.2, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.35,
+		},
+	},
+	Aim = {
+		FieldOfView = 50,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 3.8, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
 	},
 }
 
@@ -313,7 +494,7 @@ local BLOCK_TILT = CFrame.Angles(math.rad(10), math.rad(30), 0)
 local BLOCK: Item = {
 	ToolName = BlockPlacementConfig.ToolName,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.85, -0.85, -1.6),
+	RestOffset = Vector3.new(1.25, -1.2, -3),
 	Parts = {
 		{
 			Name = "Block",
@@ -347,6 +528,7 @@ local BLOCK: Item = {
 -- Com indexador, para o controlador poder percorrer os itens
 local ITEMS: { [string]: Item } = {
 	[RIFLE.ToolName] = RIFLE,
+	[AK47.ToolName] = AK47,
 	[PISTOL.ToolName] = PISTOL,
 	Shovel = SHOVEL,
 	Block = BLOCK,
@@ -354,6 +536,16 @@ local ITEMS: { [string]: Item } = {
 
 local ViewModelConfig = {
 	Items = table.freeze(ITEMS),
+
+	-- Campo de visão fora da mira
+	NormalFieldOfView = 70,
+
+	-- Peças que alinham a mira: o topo da massa fica no centro da tela, visto entre os
+	-- postes da alça
+	Sight = table.freeze({
+		FrontPart = "FrontSight",
+		RearParts = table.freeze({ "RearSightLeft", "RearSightRight" }),
+	}),
 
 	-- Formato dos braços
 	Arm = table.freeze({

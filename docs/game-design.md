@@ -56,6 +56,7 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 ## Câmera
 
+- **3ª pessoa desativada por enquanto:** o jogo fica só em 1ª pessoa, sem o botão `View` e sem a tecla `V`. As regras de 3ª pessoa abaixo valem quando ela for reativada (`IsEnabled` em `src/shared/CameraConfig.luau`).
 - **Modos:** 1ª pessoa (padrão ao entrar) e 3ª pessoa, alternados por um botão na tela ou pela tecla `V`. O modo escolhido se mantém após o respawn. Não há zoom por scroll ou pinça nem Shift Lock.
 - **Botão:** embaixo, à esquerda do Reload; fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
 - **3ª pessoa:** câmera sobre o ombro direito, a 10 studs (valor inicial), com o mesmo balanço suave da 1ª pessoa. O personagem gira com a câmera, e o tiro e a pá vão para o centro da mira, salvo obstáculo entre a cabeça e o alvo.
@@ -71,7 +72,7 @@ A seleção aparece quando o jogador conecta.
 - **Slot de construção:** visível e bloqueado, com `Coming soon`.
 - **Tela:** provisória e simples.
 - **Escolhas:** uma arma primária, uma arma secundária e uma construção grande.
-- **Armas primárias (versão inicial):** rifle.
+- **Armas primárias (versão inicial):** rifle (marcado por padrão) e AK47.
 - **Armas secundárias (versão inicial):** pistola.
 - **Ferramentas (versão inicial):** pá, para cavar.
 - **Kits e outros itens:** A definir
@@ -80,27 +81,30 @@ A seleção aparece quando o jogador conecta.
 
 - **Armas (valores iniciais):** cada arma tem os próprios valores, editáveis no catálogo (`src/shared/WeaponConfig.luau`).
 
-| Valor            | Rifle        | Pistola      |
-| ---------------- | ------------ | ------------ |
-| Slot             | Primária     | Secundária   |
-| Dano no corpo    | 17           | 25           |
-| Dano na cabeça   | 34           | 50           |
-| Dano em bloco    | 25 (3 tiros) | 25 (3 tiros) |
-| Tiros por segundo | 7           | 4            |
-| Pente            | 30           | 12           |
-| Recarga          | 2 s          | 1,5 s        |
-| Alcance          | 300 studs    | 300 studs    |
-| Saque            | 0,35 s       | 0,25 s       |
+| Valor             | Rifle        | AK47         | Pistola      |
+| ----------------- | ------------ | ------------ | ------------ |
+| Slot              | Primária     | Primária     | Secundária   |
+| Dano no corpo     | 12,75        | 16,5         | 18,75        |
+| Dano na cabeça    | 25,5         | 33           | 37,5         |
+| Dano em bloco     | 25 (3 tiros) | 25 (3 tiros) | 25 (3 tiros) |
+| Tiros por segundo | 7            | 5,5          | 4            |
+| Pente             | 30           | 30           | 12           |
+| Recarga           | 2 s          | 2,4 s        | 1,5 s        |
+| Alcance           | 300 studs    | 300 studs    | 300 studs    |
+| Saque             | 0,35 s       | 0,35 s       | 0,25 s       |
 
 - **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
 - **Fogo amigo:** não há.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 10 studs.
-- **Troca de item:** pela barra de itens do Roblox, na ordem rifle, pistola, pá e bloco. O jogador nasce com o rifle na mão.
+- **Troca de item:** pela barra de itens do Roblox, na ordem arma primária (rifle ou AK47), pistola, pá e bloco. O jogador nasce com a primária na mão.
 - **Sem arma na mão:** com a pá, o bloco ou as mãos vazias, não há tiro nem recarga, e o contador de munição e os botões `Fire` e `Reload` ficam escondidos.
 - **Tempo de saque:** o da tabela nas armas e 0,25 s na pá e no bloco. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava nem se coloca. A recarga não é bloqueada.
 - **Troca durante a recarga:** guardar uma arma cancela a recarga dela e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
+- **Mira pela arma (rifle, AK47 e pistola, só em 1ª pessoa):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela, com alça e massa alinhadas, o ponto de mira some (o marcador de acerto continua) e o tiro segue para o centro. Dano, precisão, cadência e alcance não mudam.
+- **Efeitos ao mirar (valores iniciais, editáveis em config):** campo de visão de 50 no rifle e na AK47 e 58 na pistola (normal: 70); o jogador anda a 12 (normal: 16); sensibilidade do mouse reduzida na proporção do campo de visão (no toque não muda); recuo e balanço atenuados. É possível mirar durante o saque.
+- **O que desfaz a mira:** recarga, troca de item, morte, 3ª pessoa e perda de foco da janela. Na recarga, o botão direito ainda segurado volta a mirar no fim dela; o `Aim` fica desligado.
 
 ## Construção
 
@@ -153,7 +157,7 @@ A seleção aparece quando o jogador conecta.
 ## Controles e interface
 
 - **Controles no Mobile:** A definir
-- **Botões na tela (`Fire`, `Reload`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R` e `V`); o contador de munição e a mira continuam.
+- **Botões na tela (`Fire`, `Reload`, `Aim`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito e `V`); o contador de munição e a mira continuam.
 - **Mira da pá:** ponto no centro da tela; tocar golpeia o bloco sob ele. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
 - **HUD:** A definir
 - **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed. Ele aparece também por cima da tela de loadout.
@@ -171,7 +175,8 @@ A seleção aparece quando o jogador conecta.
 - **Estilo visual:** estilo Roblox. Detalhes: A definir
 - **Personagens:** todos no modelo R6, inclusive os bonecos de teste.
 - **Braços na 1ª pessoa:** só com a cor de pele do avatar, sem camisa.
-- **Áudio:** A definir
+- **Sons das armas:** saque, tiro e recarga, ouvidos por quem está perto. Cada arma tem uma pasta em `ReplicatedStorage.Sounds` com o nome dela (ex.: `M4A1`, usada pelo rifle), com `<Nome>Equip`, `<Nome>Shoot` e `<Nome>Reload`. Guardar a arma ou morrer interrompe o som da recarga. Alcance (valores iniciais, em `src/shared/WeaponSoundConfig.luau`): tiro 250 studs, saque e recarga 40 studs.
+- **Demais áudios:** A definir
 
 ## Ideias futuras
 

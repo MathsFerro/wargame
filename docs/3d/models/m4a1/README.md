@@ -9,7 +9,7 @@ A M4A1 é só o **visual** do item `Rifle`. `Id`, nome, dano, cadência e pente 
 | Item | Valor |
 | --- | --- |
 | Formato | Parts (blocos), montadas por código. Sem malha e sem textura |
-| Peças | 15 (teto de 15), 180 triângulos |
+| Peças | 17 (acima do teto de 15 do guia, pela alça em dois postes), 204 triângulos |
 | Comprimento (Z) | 2,9 studs, de -1,87 (boca) a 1,03 (soleira) |
 | Altura (Y) | 1,105 studs, de -0,645 (carregador) a 0,46 (mira frontal) |
 | Largura (X) | 0,26 stud (guarda-mão) |
@@ -42,6 +42,10 @@ A M4A1 é só o **visual** do item `Rifle`. `Id`, nome, dano, cadência e pente 
 | FrontSight | 0,08 · 0,3 · 0,08 | 0 · 0,31 · -1,3 | 0° | Metal escuro |
 | FrontSightBrace | 0,06 · 0,07 · 0,28 | 0 · 0,31 · -1,215 | 58° | Metal escuro |
 | RearSight | 0,14 · 0,12 · 0,24 | 0 · 0,31 · 0,08 | 0° | Metal escuro |
+| RearSightLeft | 0,04 · 0,09 · 0,06 | -0,05 · 0,415 · 0,08 | 0° | Metal escuro |
+| RearSightRight | 0,04 · 0,09 · 0,06 | 0,05 · 0,415 · 0,08 | 0° | Metal escuro |
+
+A alça é uma base (`RearSight`) com dois postes. O topo dos postes fica na altura do topo da massa (0,46), e o vão entre eles deixa a massa visível na mira. A posição da arma na mira é calculada a partir de `FrontSight`, `RearSightLeft` e `RearSightRight`.
 
 O que dá a identidade, e não deve se perder: carregador curvo (dois blocos com giros diferentes), mira frontal triangular (poste e escora), coronha retrátil (tubo fino, base e diagonal) e cano curto depois do guarda-mão.
 
@@ -53,7 +57,7 @@ O cano exposto (cerca de 0,27 do comprimento, com a boca) fica um pouco abaixo d
 
 | Campo | Valor |
 | --- | --- |
-| `RestOffset` | (0,65, -0,6, -1,9) |
+| `RestOffset` | (0,65, -0,6, -1,65) |
 | Braço direito (punho) | `Hand` (0,05, -0,2, 0,2), `Elbow` (0,2, -0,9, 1,4) |
 | Braço esquerdo (guarda-mão) | `Hand` (-0,1, -0,08, -0,82), `Elbow` (-1, -0,95, 0,4) |
 | `Equip` | `EQUIP`, compartilhada por todos os itens |
@@ -61,6 +65,11 @@ O cano exposto (cerca de 0,27 do comprimento, com a boca) fica um pouco abaixo d
 | `Reload.Offset` | (-0,2, -0,2, 0,15) |
 | `Reload.Rotation` | (0,35, 0,4, 0,6) radianos |
 | `Reload.ReturnDuration` | 0,3 |
+| `Aim.FieldOfView` | 50 |
+| `Aim.Spring` | `Frequency` 4, `DampingRatio` 1 |
+| `Aim.EyeDistance` | 1 |
+| `Aim.RecoilScale` | 0,12 |
+| `Aim.SwayScale` | 0,15 |
 
 ## Onde fica no código
 
@@ -84,7 +93,7 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 ```lua
 	ToolName = WeaponConfig.Weapons.Rifle.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.6, -1.9),
+	RestOffset = Vector3.new(0.65, -0.6, -1.65),
 	Parts = {
 		{
 			Name = "Receiver",
@@ -176,6 +185,18 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 			Offset = CFrame.new(0, 0.31, 0.08),
 			Color = RIFLE_DARK_METAL,
 		},
+		{
+			Name = "RearSightLeft",
+			Size = Vector3.new(0.04, 0.09, 0.06),
+			Offset = CFrame.new(-0.05, 0.415, 0.08),
+			Color = RIFLE_DARK_METAL,
+		},
+		{
+			Name = "RearSightRight",
+			Size = Vector3.new(0.04, 0.09, 0.06),
+			Offset = CFrame.new(0.05, 0.415, 0.08),
+			Color = RIFLE_DARK_METAL,
+		},
 	},
 	Arms = {
 		{
@@ -195,7 +216,7 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 
 Sem o Studio:
 
-- 15 entradas em `Parts`, com nomes únicos e uma delas chamada `Grip`.
+- 17 entradas em `Parts`, com nomes únicos e uma delas chamada `Grip`.
 - Comprimento: borda de trás da `Stock` (0,84 + 0,38 / 2 = 1,03) menos borda da frente da `Muzzle` (-1,78 - 0,18 / 2 = -1,87) = 2,9.
 - Nenhuma peça solta: cada uma encosta ou se sobrepõe a outra.
 

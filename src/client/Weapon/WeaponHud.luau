@@ -15,6 +15,9 @@ local FIRE_BUTTON_SIZE = 80
 local FIRE_BUTTON_POSITION = UDim2.new(1, -110, 1, -8)
 local RELOAD_BUTTON_SIZE = 60
 local RELOAD_BUTTON_POSITION = UDim2.new(1, -206, 1, -8)
+local AIM_BUTTON_SIZE = 60
+-- Logo acima do botão de recarga
+local AIM_BUTTON_POSITION = UDim2.new(1, -206, 1, -76)
 
 type State = {
 	_screens: { ScreenGui },
@@ -23,6 +26,8 @@ type State = {
 	_controls: ScreenGui,
 	_fireButton: TextButton,
 	_reloadButton: TextButton,
+	_aimButton: TextButton,
+	_crosshair: TextLabel,
 	_ammoLabel: TextLabel,
 	_hitMarker: TextLabel,
 	_hitCount: number,
@@ -99,7 +104,7 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 	-- A mira usa a tela inteira para coincidir com o centro da câmera
 	local aimScreen = createScreen("WeaponAim", playerGui)
 	aimScreen.ScreenInsets = Enum.ScreenInsets.None
-	createLabel("+", 24, aimScreen)
+	local crosshair = createLabel("+", 24, aimScreen)
 	local hitMarker = createLabel("X", 32, aimScreen)
 	hitMarker.Visible = false
 
@@ -126,6 +131,8 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 			RELOAD_BUTTON_POSITION,
 			touchButtons
 		),
+		_aimButton = createButton("Aim", AIM_BUTTON_SIZE, AIM_BUTTON_POSITION, touchButtons),
+		_crosshair = crosshair,
 		_ammoLabel = ammoLabel,
 		_hitMarker = hitMarker,
 		_hitCount = 0,
@@ -153,6 +160,18 @@ function WeaponHud.onReloadPressed(self: WeaponHud, callback: () -> ())
 	table.insert(self._connections, connection)
 end
 
+function WeaponHud.onAimPressed(self: WeaponHud, callback: () -> ())
+	local connection = self._aimButton.Activated:Connect(function()
+		callback()
+	end)
+	table.insert(self._connections, connection)
+end
+
+-- Só o ponto de mira some: o marcador de acerto continua na mesma tela
+function WeaponHud.setAiming(self: WeaponHud, isAiming: boolean)
+	self._crosshair.Visible = not isAiming
+end
+
 function WeaponHud.setAmmo(
 	self: WeaponHud,
 	ammo: number,
@@ -172,6 +191,7 @@ function WeaponHud.setAlive(self: WeaponHud, isAlive: boolean)
 	self._aimScreen.Enabled = isAlive
 	self._fireButton.Visible = isAlive
 	self._reloadButton.Visible = isAlive
+	self._aimButton.Visible = isAlive
 end
 
 function WeaponHud.showHit(self: WeaponHud)

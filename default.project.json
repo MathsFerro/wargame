@@ -48,8 +48,14 @@
         "BlockPlaced": {
           "$className": "RemoteEvent"
         },
+        "WeaponSound": {
+          "$className": "RemoteEvent"
+        },
         "UpdateAim": {
           "$className": "UnreliableRemoteEvent"
+        },
+        "SetAiming": {
+          "$className": "RemoteEvent"
         }
       },
       "Shared": {

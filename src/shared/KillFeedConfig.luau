@@ -26,6 +26,9 @@ local KillFeedConfig = {
 		Rifle = table.freeze({
 			IconId = "",
 		}),
+		AK47 = table.freeze({
+			IconId = "",
+		}),
 		Pistol = table.freeze({
 			IconId = "",
 		}),

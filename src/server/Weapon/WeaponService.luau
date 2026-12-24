@@ -22,6 +22,7 @@ export type AmmoObserver = (
 	ammo: number,
 	isReloading: boolean
 ) -> ()
+export type ReloadObserver = (player: Player, weaponId: string) -> ()
 
 type WeaponState = {
 	magazine: Magazine.Magazine,
@@ -36,6 +37,7 @@ type PlayerState = {
 
 local states: { [Player]: PlayerState } = {}
 local ammoObserver: AmmoObserver? = nil
+local reloadObservers: { ReloadObserver } = {}
 
 local WeaponService = {}
 
@@ -60,6 +62,8 @@ local function findUsableWeapon(character: Model): WeaponConfig.Weapon?
 
 	return HeldItemModule.findWeapon(character)
 end
+
+WeaponService.findUsableWeapon = findUsableWeapon
 
 -- Guardar uma arma cancela a recarga dela. Se o pente ficou vazio, ela recomeça no saque
 local function refreshReloads(state: PlayerState, character: Model)
@@ -105,6 +109,7 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 end
 
 local function createWeaponState(player: Player, weapon: WeaponConfig.Weapon): WeaponState
+	local wasReloading = false
 	local magazine = Magazine.new(
 		weapon.MagazineSize,
 		weapon.ReloadDuration,
@@ -112,6 +117,12 @@ local function createWeaponState(player: Player, weapon: WeaponConfig.Weapon): W
 			if ammoObserver then
 				ammoObserver(player, weapon.Id, ammo, isReloading)
 			end
+			if isReloading and not wasReloading then
+				for _, observer in reloadObservers do
+					observer(player, weapon.Id)
+				end
+			end
+			wasReloading = isReloading
 		end
 	)
 
@@ -173,6 +184,11 @@ function WeaponService.observeAmmo(observer: AmmoObserver)
 			observer(player, weaponId, weaponState.magazine:getState())
 		end
 	end
+end
+
+-- Avisa o começo de cada recarga, pedida ou automática
+function WeaponService.observeReloadStart(observer: ReloadObserver)
+	table.insert(reloadObservers, observer)
 end
 
 local function rejectShot(message: string): FireResponse

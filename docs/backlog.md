@@ -4,7 +4,7 @@ Ideias do jogo anotadas pelo usuário, para refinar em conjunto depois. Nada aqu
 
 Itens novos e alterações entram pela skill `/new-backlog`. **Dificuldade** (Baixa, Média, Alta) mede o risco técnico e **Custo** (P, M, G) o volume de trabalho, considerando a implementação pelo Claude. A escala está em `.claude/skills/new-backlog/SKILL.md`.
 
-## Ideias
+## Release 1.0.0
 
 - [x] **Spring Module:** módulo genérico e configurável de mola (`Frequency` e `DampingRatio`) para animações, com atualização automática ou manual e suporte a `number`, `Vector2`, `Vector3`, `UDim2` e `Color3`, documentado no `architecture.md`. _(Dificuldade: Baixa · Custo: P)_
 - [ ] **Sistema de tiro:** tiro da pistola por Raycast, sem instanciar objetos, com cadência, pente limitado, recarga e reserva de munição sem limite; o client envia a intenção e o server valida e aplica o dano em jogadores, estruturas, terreno e blocos. Valores de dano, cadência e pente a definir. _(Dificuldade: Alta · Custo: M)_
@@ -21,3 +21,8 @@ Itens novos e alterações entram pela skill `/new-backlog`. **Dificuldade** (Ba
 - [ ] **Construções grandes:** estruturas como torreta e barraca médica, escolhidas no loadout, destrutíveis e compradas com moedas, num sistema de moedas que fica para depois. Preço, vida, efeito de cada uma, limites e funcionamento enquanto não há moedas: a definir. _(Dificuldade: Alta · Custo: G)_
 - [ ] **Mapa com monte central:** mapa reto, com uma base de cada lado e um grande monte de terra escavável no centro separando os times. Tamanho, altura do monte, coberturas e limites indestrutíveis: a definir. _(Dificuldade: Média · Custo: M)_
 - [ ] **UI do Inventário:** barra de itens própria, no lugar da barra do Roblox, pensada primeiro para Mobile (toque no slot) e com 6 posições fixas: 1 arma primária, 2 arma secundária, 3 pá, 4 granada, 5 blocos e 6 construção. Os 6 slots aparecem sempre, e os que ainda não têm item ficam visíveis e apagados. O visual segue a referência de inventário a ser adicionada em `docs/refs/ui/Inventario/`. A granada tem aqui apenas o slot reservado; o item em si e suas regras ficam fora deste escopo. Atalhos no teclado, informações em cada slot (ícone, quantidade de blocos, munição) e posição na tela: a definir. _(Dificuldade: Média · Custo: M)_
+- [ ] **Mirar com a arma (1ª pessoa):** com o rifle ou a pistola, segurar o botão direito do mouse mira e soltar volta ao normal; no toque, um botão **Aim** junto do Fire liga e desliga a mira. Ao mirar, o FOV diminui e a arma vai em lerp suave da posição de descanso até o centro da tela, com o olho atrás da alça (`RearSight`) alinhada com a massa (`FrontSight`), e o ponto central da tela fica escondido; o tiro continua indo para o centro. A mira se desfaz ao recarregar, trocar de item, morrer ou mudar para a 3ª pessoa, que fica fora do escopo. FOV, posição e velocidade do lerp são próprios de cada arma, em config. Efeito na velocidade de andar, na sensibilidade da câmera e no recuo: a definir. _(Dificuldade: Média · Custo: M)_
+
+## Release 2.0.0
+
+- [ ] **Sistema de attachments para armas:** peças que o jogador acopla a uma arma, como miras (por exemplo, holográfica), aparecendo na arma em 1ª pessoa e na vista pelos outros jogadores, com a escolha validada no server. Tipos de attachment, armas compatíveis, efeito nos atributos, onde o jogador escolhe e como se obtém (liberação, moedas ou Robux): a definir. _(Dificuldade: Alta · Custo: G)_

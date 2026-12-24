@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local ViewModelAim = require(script.Parent.ViewModelAim)
 local ViewModelAnimator = require(script.Parent.ViewModelAnimator)
 local ViewModelBuilder = require(script.Parent.ViewModelBuilder)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
@@ -21,6 +22,7 @@ type State = {
 	_model: Model,
 	_colorConnections: { RBXScriptConnection },
 	_animator: ViewModelAnimator.ViewModelAnimator,
+	_aim: ViewModelAim.ViewModelAim?,
 	_random: Random,
 	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
@@ -74,6 +76,7 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_model = model,
 		_colorConnections = watchArmColors(arms),
 		_animator = ViewModelAnimator.new(item.Animations),
+		_aim = ViewModelAim.new(item),
 		_random = Random.new(),
 		_springs = springs,
 		_lastCameraCFrame = nil :: CFrame?,
@@ -149,13 +152,23 @@ end
 local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame): CFrame
 	local springs = self._springs
 	local recoil = ViewModelConfig.Recoil
-	local offset = clampLength(springs.kick:GetPosition(), recoil.MaxKick)
+	local baseCFrame = CFrame.new(self._item.RestOffset)
+	local recoilScale, swayScale = 1, 1
+	local aim = self._aim
+	if aim then
+		baseCFrame = aim:getBaseCFrame()
+		recoilScale, swayScale = aim:getScales()
+	end
+
+	local offset = clampLength(springs.kick:GetPosition(), recoil.MaxKick) * recoilScale
 		+ clampLength(springs.motion:GetPosition(), ViewModelConfig.Motion.MaxOffset)
-	local rotation = clampLength(springs.rotation:GetPosition(), recoil.MaxRotation)
-	local turn = springs.turn:GetPosition()
+			* swayScale
+	local rotation = clampLength(springs.rotation:GetPosition(), recoil.MaxRotation) * recoilScale
+	local turn = springs.turn:GetPosition() * swayScale
 
 	return cameraCFrame
-		* CFrame.new(self._item.RestOffset + offset)
+		* CFrame.new(offset)
+		* baseCFrame
 		* CFrame.Angles(rotation.X + turn.X, rotation.Y + turn.Y, rotation.Z)
 		* self._animator:getCFrame()
 end
@@ -165,7 +178,8 @@ function ViewModel.update(
 	self: ViewModel,
 	deltaTime: number,
 	motion: MovementTracker.Motion,
-	isVisible: boolean
+	isVisible: boolean,
+	isAiming: boolean
 )
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -181,6 +195,9 @@ function ViewModel.update(
 	springs.motion:Step(deltaTime)
 	springs.turn:Step(deltaTime)
 	self._animator:step(deltaTime)
+	if self._aim then
+		self._aim:update(deltaTime, isAiming, isVisible)
+	end
 
 	if not isVisible then
 		self._model.Parent = nil
@@ -200,6 +217,9 @@ function ViewModel.Destroy(self: ViewModel)
 	end
 	self._model:Destroy()
 	self._animator:Destroy()
+	if self._aim then
+		self._aim:Destroy()
+	end
 
 	local springs = self._springs
 	springs.kick:Destroy()

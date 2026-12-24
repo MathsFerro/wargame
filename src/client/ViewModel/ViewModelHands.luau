@@ -69,10 +69,11 @@ end
 function ViewModelHands.update(
 	deltaTime: number,
 	motion: MovementTracker.Motion,
-	isVisible: boolean
+	isVisible: boolean,
+	isAiming: boolean
 )
 	if current then
-		current:update(deltaTime, motion, isVisible)
+		current:update(deltaTime, motion, isVisible, isAiming)
 	end
 end
 

@@ -30,12 +30,7 @@ local function findTarget(character: Model): (Vector3?, Vector3?)
 		return nil, nil
 	end
 
-	local cell, point, refusal = BlockTargeting.findCell(character)
-	if RunService:IsStudio() then
-		hud:setHint(refusal or "")
-	end
-
-	return cell, point
+	return BlockTargeting.findCell(character)
 end
 
 local function place(character: Model)

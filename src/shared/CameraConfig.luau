@@ -6,6 +6,7 @@ local SEND_RATE = 10
 
 local CameraConfig = {
 	ThirdPerson = table.freeze({
+		IsEnabled = false, -- desativada por enquanto: sem botão nem tecla
 		ToggleKey = Enum.KeyCode.V,
 		Distance = 10, -- fixa: não há zoom
 		ShoulderOffset = 2, -- para a direita
