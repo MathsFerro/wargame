@@ -53,6 +53,14 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Corpo:** some da tela de todos no momento da morte, inclusive o dos bonecos de teste.
 - **Câmera de morte:** fica no local da morte até o respawn e só gira, acompanhando quem eliminou o jogador, que ganha um highlight vermelho visível através das paredes. Sem eliminador (queda, reset, troca de time), fica parada e sem highlight. A mira e os botões Fire e Reload ficam escondidos até o respawn, e também antes do primeiro spawn.
 
+## Câmera
+
+- **Modos:** 1ª pessoa (padrão ao entrar) e 3ª pessoa, alternados por um botão na tela ou pela tecla `V`. O modo escolhido se mantém após o respawn. Não há zoom por scroll ou pinça nem Shift Lock.
+- **Botão:** embaixo, à esquerda do Reload; fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
+- **3ª pessoa:** câmera sobre o ombro direito, a 10 studs (valor inicial), com o mesmo balanço suave da 1ª pessoa. O personagem gira com a câmera, e o tiro e a pá vão para o centro da mira, salvo obstáculo entre a cabeça e o alvo.
+- **Pose de mira:** cabeça e braços inclinam com a mira (até 60 graus, valor inicial); tronco e pernas ficam retos. Os outros jogadores veem a inclinação mesmo de quem está em 1ª pessoa.
+- **Arma no personagem:** pistola provisória de blocos na mão, visível para os outros e, na 3ª pessoa, para o próprio jogador. Fica escondida com a pá equipada.
+
 ## Loadout
 
 A seleção aparece quando o jogador conecta.
@@ -118,7 +126,7 @@ A seleção aparece quando o jogador conecta.
 ## Controles e interface
 
 - **Controles no Mobile:** A definir
-- **Mira da pá:** ponto no centro da tela; tocar golpeia o bloco sob ele.
+- **Mira da pá:** ponto no centro da tela; tocar golpeia o bloco sob ele. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
 - **HUD:** A definir
 - **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed.
 - **Idioma do jogo:** inglês (UI e mensagens ao jogador).

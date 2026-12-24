@@ -1,6 +1,6 @@
 --!strict
 -- Balanço suave da câmera por Humanoid.CameraOffset: move o ponto de vista sem girar a mira.
--- Depende só do Humanoid e do movimento, para servir também à 3ª pessoa.
+-- baseOffset é o enquadramento sobre o qual o balanço acontece (o ombro, na 3ª pessoa).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -30,7 +30,12 @@ function CameraSway.new(humanoid: Humanoid): CameraSway
 	return setmetatable({ _humanoid = humanoid, _spring = spring }, CameraSway)
 end
 
-function CameraSway.update(self: CameraSway, deltaTime: number, motion: MovementTracker.Motion)
+function CameraSway.update(
+	self: CameraSway,
+	deltaTime: number,
+	motion: MovementTracker.Motion,
+	baseOffset: Vector3
+)
 	local bob = motion.bob * settings.BobAmplitude
 	self._spring:SetTarget(Vector3.new(bob.X, bob.Y, 0))
 
@@ -47,7 +52,7 @@ function CameraSway.update(self: CameraSway, deltaTime: number, motion: Movement
 	if offset.Magnitude > settings.MaxOffset then
 		offset = offset.Unit * settings.MaxOffset
 	end
-	self._humanoid.CameraOffset = offset
+	self._humanoid.CameraOffset = baseOffset + offset
 end
 
 function CameraSway.Destroy(self: CameraSway)

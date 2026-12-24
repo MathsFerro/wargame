@@ -1,23 +1,24 @@
 --!strict
--- Entrada da visão em 1ª pessoa: mostra o item que está na mão e aplica os balanços.
+-- Entrada da visão em 1ª pessoa: mostra o item que está na mão e aplica o balanço dele.
+-- Na 3ª pessoa o item fica escondido.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local CameraSway = require(script.Parent.Parent.Camera.CameraSway)
+local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.ViewModelHands)
 
 local RENDER_STEP_NAME = "ViewModel"
--- Fora do R6 os braços não existem, e a espera não pode travar o item nem a câmera
+-- Fora do R6 os braços não existem, e a espera não pode travar o item
 local ARM_WAIT_TIMEOUT = 5
 
 -- O que só existe enquanto o personagem está vivo
 type Life = {
+	character: Model,
 	tracker: MovementTracker.MovementTracker,
-	cameraSway: CameraSway.CameraSway,
 	connections: { RBXScriptConnection },
 }
 
@@ -38,7 +39,6 @@ local function endLife()
 		connection:Disconnect()
 	end
 	life.tracker:Destroy()
-	life.cameraSway:Destroy()
 end
 
 local function findHeldItem(character: Model): (ViewModelConfig.Item, Instance?)
@@ -52,11 +52,12 @@ local function findHeldItem(character: Model): (ViewModelConfig.Item, Instance?)
 	return ViewModelConfig.DefaultItem, nil
 end
 
--- Só na tela do dono: os outros jogadores continuam vendo a Tool
-local function hideTool(tool: Instance)
+-- Só na tela do dono e na 1ª pessoa: os outros jogadores continuam vendo a Tool
+local function updateToolVisibility(tool: Instance)
+	local transparency = if CameraMode.isThirdPerson() then 0 else 1
 	for _, descendant in tool:GetDescendants() do
 		if descendant:IsA("BasePart") then
-			descendant.LocalTransparencyModifier = 1
+			descendant.LocalTransparencyModifier = transparency
 		end
 	end
 end
@@ -64,7 +65,7 @@ end
 local function refreshItem(character: Model)
 	local item, tool = findHeldItem(character)
 	if tool then
-		hideTool(tool)
+		updateToolVisibility(tool)
 	end
 	ViewModelHands.show(item, character)
 end
@@ -98,8 +99,8 @@ local function startLife(character: Model)
 	local connections = watchItem(character)
 	table.insert(connections, humanoid.Died:Connect(endLife))
 	currentLife = {
+		character = character,
 		tracker = MovementTracker.new(humanoid, rootPart),
-		cameraSway = CameraSway.new(humanoid),
 		connections = connections,
 	}
 	refreshItem(character)
@@ -112,13 +113,26 @@ local function update(deltaTime: number)
 	end
 
 	local motion = life.tracker:update(deltaTime)
-	ViewModelHands.update(deltaTime, motion)
-	life.cameraSway:update(deltaTime, motion)
+	ViewModelHands.update(deltaTime, motion, not CameraMode.isThirdPerson())
+end
+
+-- Sem refazer o item, para a troca de câmera não repetir o saque
+local function onCameraModeChanged()
+	local life = currentLife
+	if not life then
+		return
+	end
+
+	local _, tool = findHeldItem(life.character)
+	if tool then
+		updateToolVisibility(tool)
+	end
 end
 
 -- Depois da câmera e do tiro, para o item usar a visão e o recuo do frame atual
 RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 2, update)
 
+CameraMode.onChanged(onCameraModeChanged)
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
 if player.Character then

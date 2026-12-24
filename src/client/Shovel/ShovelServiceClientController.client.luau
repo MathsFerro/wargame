@@ -4,47 +4,19 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
+local ShovelTargetHighlight = require(script.Parent.ShovelTargetHighlight)
+local ShovelTargeting = require(script.Parent.ShovelTargeting)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 local player = Players.LocalPlayer
-
--- RespectCanCollide atravessa acessórios, como o raio do server
-local raycastParams = RaycastParams.new()
-raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-raycastParams.RespectCanCollide = true
+local targetHighlight = ShovelTargetHighlight.new()
 
 local nextSwingTime = 0
 local drawEndTime = 0
 local characterConnections: { RBXScriptConnection } = {}
 local toolConnections: { [Instance]: RBXScriptConnection } = {}
-
-local function findTargetBlock(character: Model): (BasePart?, Vector3?)
-	local camera = workspace.CurrentCamera
-	local head = character:FindFirstChild("Head")
-	if not camera or not head or not head:IsA("BasePart") then
-		return nil, nil
-	end
-
-	local viewportCenter = camera.ViewportSize / 2
-	local ray = camera:ViewportPointToRay(viewportCenter.X, viewportCenter.Y)
-	-- O raio sai da câmera, mas o alcance é contado da cabeça
-	local length = (ray.Origin - head.Position).Magnitude + ShovelConfig.Range
-
-	raycastParams.FilterDescendantsInstances = { character }
-	local result = workspace:Raycast(ray.Origin, ray.Direction * length, raycastParams)
-	if not result or not result.Instance:HasTag(BlockConfig.Tag) then
-		return nil, nil
-	end
-
-	if (result.Position - head.Position).Magnitude > ShovelConfig.Range then
-		return nil, nil
-	end
-
-	return result.Instance, result.Position
-end
 
 local function swing(character: Model)
 	local now = os.clock()
@@ -55,7 +27,7 @@ local function swing(character: Model)
 	nextSwingTime = now + ShovelConfig.SwingInterval
 	ViewModelHands.swing()
 
-	local block, point = findTargetBlock(character)
+	local block, point = ShovelTargeting.findBlock(character)
 	if block and point then
 		ShovelServiceClient.hit(block, point)
 	end
@@ -67,6 +39,7 @@ local function watchTool(character: Model, child: Instance)
 	end
 
 	drawEndTime = os.clock() + ShovelConfig.DrawDuration
+	targetHighlight:start(character)
 	toolConnections[child] = child.Activated:Connect(function()
 		swing(character)
 	end)
@@ -80,6 +53,7 @@ local function unwatchTool(child: Instance)
 
 	connection:Disconnect()
 	toolConnections[child] = nil
+	targetHighlight:stop()
 end
 
 local function stopWatchingCharacter()

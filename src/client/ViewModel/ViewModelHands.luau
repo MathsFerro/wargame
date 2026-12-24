@@ -51,9 +51,13 @@ function ViewModelHands.setReload(duration: number?)
 	current:cancelReload()
 end
 
-function ViewModelHands.update(deltaTime: number, motion: MovementTracker.Motion)
+function ViewModelHands.update(
+	deltaTime: number,
+	motion: MovementTracker.Motion,
+	isVisible: boolean
+)
 	if current then
-		current:update(deltaTime, motion)
+		current:update(deltaTime, motion, isVisible)
 	end
 end
 

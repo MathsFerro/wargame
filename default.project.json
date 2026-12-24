@@ -32,6 +32,9 @@
         },
         "BlockBroken": {
           "$className": "RemoteEvent"
+        },
+        "UpdateAim": {
+          "$className": "UnreliableRemoteEvent"
         }
       },
       "Shared": {
@@ -73,6 +76,9 @@
     },
 
     "StarterPlayer": {
+      "$properties": {
+        "EnableMouseLockOption": false
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"

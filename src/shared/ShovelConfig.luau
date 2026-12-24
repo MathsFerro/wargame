@@ -3,7 +3,7 @@
 local ShovelConfig = {
 	ToolName = "Shovel",
 	SwingInterval = 0.25,
-	Range = 10,
+	Range = 12,
 	DrawDuration = 0.25, -- tempo de saque: após a pá aparecer, ainda não golpeia
 
 	-- Tolerâncias do server
@@ -12,6 +12,14 @@ local ShovelConfig = {
 	HitPointTolerance = 0.5, -- o bloco muda de tamanho no client durante a reação
 	AimRayOvershoot = 0.5, -- quanto o raio de visão passa do ponto atingido
 	DrawTolerance = 0.05, -- adiantamento aceito no fim do saque, em segundos
+
+	-- Contorno no bloco que o golpe atingiria
+	TargetHighlight = table.freeze({
+		OutlineColor = Color3.fromRGB(255, 255, 255),
+		OutlineTransparency = 0,
+		FillTransparency = 1, -- só o contorno
+		DepthMode = Enum.HighlightDepthMode.Occluded,
+	}),
 
 	-- Aparência provisória, com posições relativas ao cabo
 	Grip = CFrame.new(0, -1, 0),

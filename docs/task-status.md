@@ -23,6 +23,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
+- [001 - Coleta e colocação de blocos](tasks/coleta-e-colocacao-de-blocos/001-coleta-e-colocacao-de-blocos.md)
+
 ## Dev Doing
 
 ## Dev Done
@@ -33,6 +35,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
+- [001 - Câmera em terceira pessoa](tasks/camera-em-terceira-pessoa/001-camera-em-terceira-pessoa.md)
 - [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md)
 - [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md)
 - [001 - Killfeed](tasks/killfeed/001-killfeed.md)

@@ -1,13 +1,15 @@
 --!strict
--- Entrada da arma no client: câmera em 1ª pessoa, gatilho, recarga e HUD.
+-- Entrada da arma no client: gatilho, recarga e HUD.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
+local WeaponAim = require(script.Parent.WeaponAim)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponServiceClient = require(script.Parent.WeaponServiceClient)
@@ -20,13 +22,13 @@ local RENDER_STEP_NAME = "Weapon"
 
 -- O que só existe enquanto o personagem está vivo
 type Life = {
+	character: Model,
 	humanoid: Humanoid,
 	diedConnection: RBXScriptConnection,
 	toolConnections: { RBXScriptConnection },
 }
 
 local player = Players.LocalPlayer
-player.CameraMode = Enum.CameraMode.LockFirstPerson
 -- A mira própria substitui o cursor
 UserInputService.MouseIconEnabled = false
 
@@ -97,10 +99,20 @@ local function startLife(character: Model)
 	hud:setAlive(true)
 	refreshStowed(character)
 	currentLife = {
+		character = character,
 		humanoid = humanoid,
 		diedConnection = humanoid.Died:Connect(endLife),
 		toolConnections = watchStowed(character),
 	}
+end
+
+-- Na 1ª pessoa a câmera está na cabeça, e o tiro sai dela
+local function getShot(camera: Camera, character: Model): (Vector3?, Vector3?)
+	if CameraMode.isThirdPerson() then
+		return WeaponAim.fromHead(camera, character)
+	end
+
+	return camera.CFrame.Position, camera.CFrame.LookVector
 end
 
 local function tryFire(life: Life)
@@ -114,11 +126,16 @@ local function tryFire(life: Life)
 		return
 	end
 
+	local origin, direction = getShot(camera, life.character)
+	if not origin or not direction then
+		return
+	end
+
 	-- Soma ao horário previsto para o arredondamento dos frames não reduzir a cadência
 	local isLate = now - nextShotTime > MAX_CATCH_UP
 	nextShotTime = (if isLate then now else nextShotTime) + SHOT_INTERVAL
 
-	WeaponServiceClient.fire(camera.CFrame.Position, camera.CFrame.LookVector)
+	WeaponServiceClient.fire(origin, direction)
 	ViewModelHands.recoil()
 end
 

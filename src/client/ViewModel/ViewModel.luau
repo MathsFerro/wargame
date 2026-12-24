@@ -150,7 +150,13 @@ local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame): CFrame
 		* self._animator:getCFrame()
 end
 
-function ViewModel.update(self: ViewModel, deltaTime: number, motion: MovementTracker.Motion)
+-- Invisível, o item continua animando, para não voltar em uma pose antiga
+function ViewModel.update(
+	self: ViewModel,
+	deltaTime: number,
+	motion: MovementTracker.Motion,
+	isVisible: boolean
+)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
@@ -166,6 +172,12 @@ function ViewModel.update(self: ViewModel, deltaTime: number, motion: MovementTr
 	springs.turn:Step(deltaTime)
 	self._animator:step(deltaTime)
 
+	if not isVisible then
+		self._model.Parent = nil
+		return
+	end
+
+	-- Posicionado antes de voltar à tela, para não aparecer um frame na posição antiga
 	self._model:PivotTo(getItemCFrame(self, camera.CFrame))
 	if self._model.Parent ~= camera then
 		self._model.Parent = camera

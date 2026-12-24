@@ -1,5 +1,6 @@
 --!strict
--- Lê o movimento do personagem uma vez por frame, para o balanço da arma e o da câmera.
+-- Lê o movimento do personagem uma vez por frame, para um balanço. A arma e a câmera têm cada
+-- uma a sua instância.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

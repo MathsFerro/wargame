@@ -16,6 +16,7 @@ type State = {
 	_animations: ViewModelConfig.Animations,
 	_channels: { Channel }, -- na ordem em que as transformações se compõem
 	_swing: Channel?,
+	_swingThread: thread?,
 	_reload: Channel?,
 	_reloadThread: thread?,
 }
@@ -71,9 +72,17 @@ function ViewModelAnimator.new(animations: ViewModelConfig.Animations): ViewMode
 		_animations = animations,
 		_channels = channels,
 		_swing = swing,
+		_swingThread = nil :: thread?,
 		_reload = reload,
 		_reloadThread = nil :: thread?,
 	}, ViewModelAnimator)
+end
+
+local function stopSwingThread(self: ViewModelAnimator)
+	if self._swingThread then
+		task.cancel(self._swingThread)
+		self._swingThread = nil
+	end
 end
 
 function ViewModelAnimator.swing(self: ViewModelAnimator)
@@ -83,8 +92,15 @@ function ViewModelAnimator.swing(self: ViewModelAnimator)
 		return
 	end
 
-	channel.offset:Impulse(swing.Offset)
-	channel.rotation:Impulse(swing.Rotation)
+	stopSwingThread(self)
+	channel.offset:SetPosition(swing.StartOffset)
+	channel.rotation:SetPosition(swing.StartRotation)
+	setTarget(channel, swing.PeakOffset, swing.PeakRotation)
+
+	self._swingThread = task.delay(swing.RiseDuration, function()
+		self._swingThread = nil
+		setTarget(channel, Vector3.zero, Vector3.zero)
+	end)
 end
 
 local function stopReloadThread(self: ViewModelAnimator)
@@ -135,6 +151,7 @@ end
 
 function ViewModelAnimator.Destroy(self: ViewModelAnimator)
 	stopReloadThread(self)
+	stopSwingThread(self)
 
 	for _, channel in self._channels do
 		channel.offset:Destroy()
