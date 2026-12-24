@@ -19,7 +19,11 @@ function WeaponServiceClient.reload()
 	reloadWeapon:FireServer()
 end
 
-function WeaponServiceClient.onAmmoChanged(callback: (ammo: number, isReloading: boolean) -> ())
+function WeaponServiceClient.onAmmoChanged(callback: (
+	weaponId: string,
+	ammo: number,
+	isReloading: boolean
+) -> ())
 	ammoChanged.OnClientEvent:Connect(callback)
 end
 

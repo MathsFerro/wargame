@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local ROW_HEIGHT = 26
 local ROW_COLOR = Color3.fromRGB(20, 26, 38)
@@ -61,9 +62,10 @@ local function createName(name: string, color: Color3, order: number, parent: In
 end
 
 local function createWeapon(weaponId: string, order: number, parent: Instance)
-	local weapon = (KillFeedConfig.Weapons :: any)[weaponId]
-	if not weapon or weapon.IconId == "" then
-		local text = if weapon then weapon.FallbackText else weaponId
+	local style = (KillFeedConfig.Weapons :: any)[weaponId]
+	if not style or style.IconId == "" then
+		local weapon = WeaponConfig.Weapons[weaponId]
+		local text = if weapon then weapon.DisplayName else weaponId
 		createText(text, WEAPON_TEXT_COLOR, order, parent)
 		return
 	end
@@ -72,7 +74,7 @@ local function createWeapon(weaponId: string, order: number, parent: Instance)
 	icon.LayoutOrder = order
 	icon.Size = ICON_SIZE
 	icon.BackgroundTransparency = 1
-	icon.Image = weapon.IconId
+	icon.Image = style.IconId
 	icon.ScaleType = Enum.ScaleType.Fit
 	icon.Parent = parent
 end

@@ -1,9 +1,7 @@
 --!strict
 -- UI provisória da arma: botões, mira, contador de munição e marcador de acerto.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local HIT_MARKER_DURATION = 0.15
 local TEXT_COLOR = Color3.new(1, 1, 1)
@@ -86,6 +84,17 @@ local function createButton(
 	return button
 end
 
+-- Agrupa os botões de toque para escondê-los sem afetar o contador de munição
+local function createTouchContainer(parent: Instance): Frame
+	local container = Instance.new("Frame")
+	container.Name = "TouchButtons"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.Parent = parent
+
+	return container
+end
+
 function WeaponHud.new(playerGui: Instance): WeaponHud
 	-- A mira usa a tela inteira para coincidir com o centro da câmera
 	local aimScreen = createScreen("WeaponAim", playerGui)
@@ -100,17 +109,22 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 	-- Acima da barra de itens do Roblox
 	ammoLabel.Position = UDim2.new(0.5, 0, 1, -90)
 
+	local touchButtons = createTouchContainer(controls)
+	local touchConnection = TouchInput.observe(function(isTouch)
+		touchButtons.Visible = isTouch
+	end)
+
 	return setmetatable({
 		_screens = { aimScreen, controls },
-		_connections = {} :: { RBXScriptConnection },
+		_connections = { touchConnection },
 		_aimScreen = aimScreen,
 		_controls = controls,
-		_fireButton = createButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, controls),
+		_fireButton = createButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, touchButtons),
 		_reloadButton = createButton(
 			"Reload",
 			RELOAD_BUTTON_SIZE,
 			RELOAD_BUTTON_POSITION,
-			controls
+			touchButtons
 		),
 		_ammoLabel = ammoLabel,
 		_hitMarker = hitMarker,
@@ -139,10 +153,13 @@ function WeaponHud.onReloadPressed(self: WeaponHud, callback: () -> ())
 	table.insert(self._connections, connection)
 end
 
-function WeaponHud.setAmmo(self: WeaponHud, ammo: number, isReloading: boolean)
-	self._ammoLabel.Text = if isReloading
-		then "Reloading..."
-		else `Ammo: {ammo} / {WeaponConfig.MagazineSize}`
+function WeaponHud.setAmmo(
+	self: WeaponHud,
+	ammo: number,
+	magazineSize: number,
+	isReloading: boolean
+)
+	self._ammoLabel.Text = if isReloading then "Reloading..." else `Ammo: {ammo} / {magazineSize}`
 end
 
 -- Esconde botões e contador; a mira continua para a ferramenta em uso

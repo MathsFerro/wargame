@@ -12,6 +12,14 @@ local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
+export type Shot = {
+	shooter: Player,
+	shooterCharacter: Model,
+	weapon: WeaponConfig.Weapon,
+	origin: Vector3,
+	direction: Vector3,
+}
+
 local ShotResolver = {}
 
 -- Acessórios são atravessados para um chapéu não anular o acerto na cabeça
@@ -63,19 +71,15 @@ end
 
 -- Retorna se o disparo causou dano em um personagem (bloco não conta como acerto) e o personagem
 -- que ele eliminou, se houver
-function ShotResolver.resolve(
-	shooter: Player,
-	shooterCharacter: Model,
-	origin: Vector3,
-	direction: Vector3
-): (boolean, Model?)
-	local result = castRay(shooterCharacter, origin, direction * WeaponConfig.Range)
+function ShotResolver.resolve(shot: Shot): (boolean, Model?)
+	local weapon = shot.weapon
+	local result = castRay(shot.shooterCharacter, shot.origin, shot.direction * weapon.Range)
 	if not result then
 		return false, nil
 	end
 
 	if DestructibleBlockService.canBeDamaged(result.Instance) then
-		DestructibleBlockService.applyDamage(result.Instance, WeaponConfig.BlockDamage)
+		DestructibleBlockService.applyDamage(result.Instance, weapon.BlockDamage)
 		return false, nil
 	end
 
@@ -84,16 +88,15 @@ function ShotResolver.resolve(
 		return false, nil
 	end
 
-	if isAlly(shooter, character) then
+	if isAlly(shot.shooter, character) then
 		return false, nil
 	end
 
 	local isHeadshot = result.Instance.Name == "Head" and result.Instance.Parent == character
-	local multiplier = if isHeadshot then WeaponConfig.HeadshotMultiplier else 1
 	local healthBefore = humanoid.Health
 
 	-- TakeDamage respeita o ForceField, e nesse caso não há acerto a confirmar
-	humanoid:TakeDamage(WeaponConfig.Damage * multiplier)
+	humanoid:TakeDamage(if isHeadshot then weapon.HeadDamage else weapon.BodyDamage)
 
 	local hasHit = humanoid.Health < healthBefore
 	local isElimination = hasHit and humanoid.Health <= 0

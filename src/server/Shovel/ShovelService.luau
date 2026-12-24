@@ -1,17 +1,17 @@
 --!strict
--- Regra da pá: entrega a ferramenta e valida cada golpe.
+-- Regra da pá: valida cada golpe.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local StarterPack = game:GetService("StarterPack")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
+local BlockInventoryService = require(script.Parent.Parent.BlockPlacement.BlockInventoryService)
+local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
-local ShovelFactory = require(script.Parent.ShovelFactory)
 
 export type Response = { Success: boolean, Message: string }
 
@@ -30,6 +30,10 @@ local ShovelService = {}
 local function findDigger(player: Player): (Model?, BasePart?)
 	local character, head = CharacterModule.findAlive(player)
 	if not character or not character:FindFirstChild(ShovelConfig.ToolName) then
+		return nil, nil
+	end
+
+	if CharacterModule.hasSeveralTools(character) then
 		return nil, nil
 	end
 
@@ -57,29 +61,7 @@ local function canSee(character: Model, from: Vector3, point: Vector3, block: Ba
 	return result ~= nil and result.Instance == block
 end
 
-local function giveToExistingPlayer(template: Tool, player: Player)
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if not backpack or backpack:FindFirstChild(template.Name) then
-		return
-	end
-
-	local character = player.Character
-	if character and character:FindFirstChild(template.Name) then
-		return
-	end
-
-	template:Clone().Parent = backpack
-end
-
 function ShovelService.init()
-	-- O Roblox copia o StarterPack para a mochila a cada spawn
-	local template = ShovelFactory.create()
-	template.Parent = StarterPack
-
-	for _, player in Players:GetPlayers() do
-		giveToExistingPlayer(template, player)
-	end
-
 	Players.PlayerRemoving:Connect(function(player)
 		nextSwingTimes[player] = nil
 	end)
@@ -118,7 +100,12 @@ function ShovelService.hit(player: Player, block: BasePart, point: Vector3): Res
 	nextSwingTimes[player] = math.max(nextSwingTime, now) + ShovelConfig.SwingInterval
 
 	-- A pá quebra o bloco em um golpe, qualquer que seja a vida que resta
-	return DestructibleBlockService.applyDamage(block, BlockConfig.MaxHealth, true)
+	local response = DestructibleBlockService.applyDamage(block, BlockConfig.MaxHealth, true)
+	if response.Success then
+		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
+	end
+
+	return response
 end
 
 return table.freeze(ShovelService)

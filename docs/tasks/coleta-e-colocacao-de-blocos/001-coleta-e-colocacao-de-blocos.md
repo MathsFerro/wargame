@@ -1,6 +1,6 @@
 # 001 - Coleta e colocação de blocos
 
-- **Status:** Pending
+- **Status:** Dev Doing
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -52,7 +52,7 @@ O jogador gasta blocos para montar cobertura e passagens, e repõe o estoque cav
 | Blocos ao nascer | 10 |
 | Máximo carregado | 10 |
 | Coleta | 1 bloco por terra quebrada com a pá; tiro não dá bloco |
-| Alcance de colocação | 10 studs |
+| Alcance de colocação | 20 studs |
 | Intervalo entre colocações | 0,25 s |
 | Altura máxima | 24 studs (6 blocos) a partir de `Y = 0` |
 | Margem em volta de cada spawn | 12 studs (3 blocos) |
@@ -115,7 +115,7 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 | 4 | Coleta por tiro | Gastar um bloco e quebrar outro com 3 tiros | O contador não muda |
 | 5 | Respawn e troca de time | Gastar blocos, morrer, renascer e trocar de time | Volta a 10, com um único item `Block` na barra |
 | 6 | Bloco colocado | Test > Start Server com 2 jogadores; um coloca, o outro golpeia e atira | Os dois veem o bloco, a reação e o pop; 1 golpe ou 3 tiros quebram |
-| 7 | Locais proibidos | Tentar sobre um jogador, sobre si mesmo, dentro do cenário, acima de 24 studs, a menos de 12 studs de um spawn e além de 10 studs | Sem fantasma, nada é colocado e nada é gasto |
+| 7 | Locais proibidos | Tentar sobre um jogador, sobre si mesmo, dentro do cenário, acima de 24 studs, a menos de 12 studs de um spawn e além de 20 studs | Sem fantasma, nada é colocado e nada é gasto |
 | 8 | Embaixo dos pés | Pular e colocar um bloco embaixo de si | O bloco é colocado e o personagem apoia nele |
 | 9 | Bloco sem apoio | Quebrar o bloco que sustenta outro | O de cima continua no lugar |
 | 10 | Troca de item | Alternar pistola, pá e bloco, segurando o gatilho; tocar logo após equipar o bloco | Só o item em uso age; a pistola volta com a mesma munição; o saque de 0,25 s é respeitado |
@@ -141,22 +141,22 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 ### Implementação
 
-- [ ] Config e grade dos blocos
-- [ ] Fábrica única do bloco de terra
-- [ ] Remotes `PlaceBlock` e `BlockCountChanged`
-- [ ] Estoque de blocos no server
-- [ ] Colocação no server, Tool `Block` e inicialização
-- [ ] Coleta pela pá
-- [ ] Pistola guardada com o bloco na mão
-- [ ] Raio do centro da tela compartilhado
-- [ ] Client: pedido, fantasma e contador
-- [ ] `Block` no ViewModel, com tempo de saque
-- [ ] `docs/game-design.md` atualizado
+- [x] Config e grade dos blocos
+- [x] Fábrica única do bloco de terra
+- [x] Remotes `PlaceBlock` e `BlockCountChanged`
+- [x] Estoque de blocos no server
+- [x] Colocação no server, Tool `Block` e inicialização
+- [x] Coleta pela pá
+- [x] Pistola guardada com o bloco na mão
+- [x] Raio do centro da tela compartilhado
+- [x] Client: pedido, fantasma e contador
+- [x] `Block` no ViewModel, com tempo de saque
+- [x] `docs/game-design.md` atualizado
 
 ### Verificação
 
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
@@ -171,3 +171,7 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - A feature altera arquivos do Sistema de tiro, ainda em Test Pending (studio).
 - Os valores de 600 (teto), altura e margem são iniciais e ficam em config, para ajuste nos testes.
 - Vender limite de blocos por Robux é ideia futura. Antes de planejar, definir o formato (sugestão: aumento modesto e permanente por Game Pass, para reduzir o risco de "pagar para vencer"), verificar a compra no server pelo `PlayerPremiumItemsService`, ainda inexistente, e conferir a política de monetização na documentação oficial do Roblox.
+- A implementação foi concluída depois dessa marcação: os itens de implementação, `stylua` e `selene` foram marcados pelo relatório do desenvolvedor. O raio compartilhado é o `AimRay`, já existente. Testes no Studio não foram executados.
+- 2026-12-24: no teste do usuário, o alcance de 10 studs era curto e o fantasma sumia às vezes. Alcance aumentado para 20 studs; a task voltou de Done para teste.
+- 2026-12-24: a pedido do usuário, entraram a batida leve ao colocar, a fumacinha (Remote `BlockPlaced`, vista por todos) e o bloco some da mão com o estoque zerado. Falta testar no Studio.
+- 2026-12-24: a pedido do usuário, segurar passou a colocar continuamente, o cubo do ViewModel foi recuado e o server ganhou tolerância para colocar embaixo dos pés durante o pulo. Falta testar no Studio.

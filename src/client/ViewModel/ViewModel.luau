@@ -80,6 +80,16 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 	}, ViewModel)
 end
 
+-- Esconde só o item; os braços continuam na tela
+function ViewModel.setItemVisible(self: ViewModel, isVisible: boolean)
+	for _, spec in self._item.Parts do
+		local part = self._model:FindFirstChild(spec.Name)
+		if part and part:IsA("BasePart") then
+			part.Transparency = if isVisible then 0 else 1
+		end
+	end
+end
+
 function ViewModel.recoil(self: ViewModel)
 	local recoil = ViewModelConfig.Recoil
 	self._springs.kick:Impulse(recoil.KickImpulse)

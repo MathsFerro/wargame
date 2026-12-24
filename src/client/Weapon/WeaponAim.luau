@@ -1,11 +1,8 @@
 --!strict
--- Mira da pistola na 3ª pessoa: acha o ponto sob o centro da tela e mira nele a partir da cabeça.
+-- Mira da arma na 3ª pessoa: acha o ponto sob o centro da tela e mira nele a partir da cabeça.
 -- O server recusaria um tiro saindo da câmera, que fica longe do personagem.
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local MIN_AIM_DISTANCE = 0.001
 
@@ -34,14 +31,14 @@ local function findAimPoint(character: Model, from: Vector3, displacement: Vecto
 end
 
 -- Retorna a origem e a direção do tiro, ou nil se o personagem não tiver cabeça
-function WeaponAim.fromHead(camera: Camera, character: Model): (Vector3?, Vector3?)
+function WeaponAim.fromHead(camera: Camera, character: Model, range: number): (Vector3?, Vector3?)
 	local head = character:FindFirstChild("Head")
 	if not head or not head:IsA("BasePart") then
 		return nil, nil
 	end
 
 	local start, direction = AimRay.fromScreenCenter(camera, head)
-	local toPoint = findAimPoint(character, start, direction * WeaponConfig.Range) - head.Position
+	local toPoint = findAimPoint(character, start, direction * range) - head.Position
 	if toPoint.Magnitude < MIN_AIM_DISTANCE then
 		return head.Position, direction
 	end

@@ -20,11 +20,13 @@ local KillFeedConfig = {
 		Frequency = 4,
 		DampingRatio = 1, -- sem ultrapassar, para a linha não voltar
 	}),
-	-- Por identificador de arma. Sem IconId, a linha mostra o FallbackText
+	-- Por identificador de arma. Sem IconId, a linha mostra o DisplayName do WeaponConfig
 	Weapons = table.freeze({
+		Rifle = table.freeze({
+			IconId = "",
+		}),
 		Pistol = table.freeze({
 			IconId = "",
-			FallbackText = "Pistol",
 		}),
 	}),
 }

@@ -7,17 +7,16 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
-local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponAim = require(script.Parent.WeaponAim)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponServiceClient = require(script.Parent.WeaponServiceClient)
 
-local SHOT_INTERVAL = 1 / WeaponConfig.FireRate
 -- Atraso que o próximo tiro pode compensar. Usa só metade da tolerância do server,
 -- e a outra metade fica para a variação de rede
-local MAX_CATCH_UP = WeaponConfig.FireRateTolerance / 2
+local MAX_CATCH_UP = WeaponConfig.Server.FireRateTolerance / 2
 local RENDER_STEP_NAME = "Weapon"
 
 -- O que só existe enquanto o personagem está vivo
@@ -27,6 +26,8 @@ type Life = {
 	diedConnection: RBXScriptConnection,
 	toolConnections: { RBXScriptConnection },
 }
+
+type AmmoState = { ammo: number, isReloading: boolean }
 
 local player = Players.LocalPlayer
 -- A mira própria substitui o cursor
@@ -39,14 +40,14 @@ hud:setAlive(false)
 local currentLife: Life? = nil
 local triggerInput: InputObject? = nil
 local nextShotTime = 0
--- Guardada enquanto a pá está na mão
-local isStowed = false
--- Cópia do estado do server, usada para o contador e para não pedir tiro sem bala
-local ammo = 0
-local isReloading = false
+-- nil com as mãos vazias ou com uma ferramenta que não é arma
+local heldWeapon: WeaponConfig.Weapon? = nil
+-- Cópia do estado do server por arma, usada para o contador e para não pedir tiro sem bala
+local ammoStates: { [string]: AmmoState } = {}
 
 local function endLife()
 	triggerInput = nil
+	heldWeapon = nil
 	hud:setAlive(false)
 
 	local life = currentLife
@@ -61,29 +62,50 @@ local function endLife()
 	end
 end
 
-local function refreshStowed(character: Model)
-	isStowed = character:FindFirstChild(ShovelConfig.ToolName) ~= nil
-	hud:setStowed(isStowed)
+local function getAmmoState(weapon: WeaponConfig.Weapon): AmmoState
+	return ammoStates[weapon.Id] or { ammo = 0, isReloading = false }
+end
 
-	if isStowed then
-		triggerInput = nil
+local function showAmmo(weapon: WeaponConfig.Weapon)
+	local state = getAmmoState(weapon)
+	hud:setAmmo(state.ammo, weapon.MagazineSize, state.isReloading)
+end
+
+local function refreshHeldWeapon(character: Model)
+	heldWeapon = HeldItemModule.findWeapon(character)
+	hud:setStowed(heldWeapon == nil)
+
+	if not heldWeapon then
 		return
 	end
 
+	showAmmo(heldWeapon)
 	-- Saque: segurando o gatilho, o primeiro tiro sai quando ele termina
-	nextShotTime = math.max(nextShotTime, os.clock() + WeaponConfig.DrawDuration)
+	nextShotTime = math.max(nextShotTime, os.clock() + heldWeapon.DrawDuration)
 end
 
-local function watchStowed(character: Model): { RBXScriptConnection }
-	local function onChildChanged(child: Instance)
-		if child.Name == ShovelConfig.ToolName then
-			refreshStowed(character)
+local function watchHeldWeapon(character: Model): { RBXScriptConnection }
+	local function onChildAdded(child: Instance)
+		if not child:IsA("Tool") then
+			return
+		end
+
+		refreshHeldWeapon(character)
+		-- Só uma ferramenta solta o gatilho; na troca entre armas ele continua apertado
+		if not heldWeapon then
+			triggerInput = nil
+		end
+	end
+
+	local function onChildRemoved(child: Instance)
+		if child:IsA("Tool") then
+			refreshHeldWeapon(character)
 		end
 	end
 
 	return {
-		character.ChildAdded:Connect(onChildChanged),
-		character.ChildRemoved:Connect(onChildChanged),
+		character.ChildAdded:Connect(onChildAdded),
+		character.ChildRemoved:Connect(onChildRemoved),
 	}
 end
 
@@ -97,28 +119,34 @@ local function startLife(character: Model)
 	end
 
 	hud:setAlive(true)
-	refreshStowed(character)
+	refreshHeldWeapon(character)
 	currentLife = {
 		character = character,
 		humanoid = humanoid,
 		diedConnection = humanoid.Died:Connect(endLife),
-		toolConnections = watchStowed(character),
+		toolConnections = watchHeldWeapon(character),
 	}
 end
 
 -- Na 1ª pessoa a câmera está na cabeça, e o tiro sai dela
-local function getShot(camera: Camera, character: Model): (Vector3?, Vector3?)
+local function getShot(camera: Camera, character: Model, range: number): (Vector3?, Vector3?)
 	if CameraMode.isThirdPerson() then
-		return WeaponAim.fromHead(camera, character)
+		return WeaponAim.fromHead(camera, character, range)
 	end
 
 	return camera.CFrame.Position, camera.CFrame.LookVector
 end
 
-local function tryFire(life: Life)
+local function canShoot(weapon: WeaponConfig.Weapon): boolean
+	local state = getAmmoState(weapon)
+
+	return not state.isReloading and state.ammo > 0
+end
+
+local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 	local camera = workspace.CurrentCamera
 	local now = os.clock()
-	if not camera or isReloading or ammo <= 0 or now < nextShotTime then
+	if not camera or now < nextShotTime or not canShoot(weapon) then
 		return
 	end
 
@@ -126,27 +154,27 @@ local function tryFire(life: Life)
 		return
 	end
 
-	local origin, direction = getShot(camera, life.character)
+	local origin, direction = getShot(camera, life.character, weapon.Range)
 	if not origin or not direction then
 		return
 	end
 
 	-- Soma ao horário previsto para o arredondamento dos frames não reduzir a cadência
 	local isLate = now - nextShotTime > MAX_CATCH_UP
-	nextShotTime = (if isLate then now else nextShotTime) + SHOT_INTERVAL
+	nextShotTime = (if isLate then now else nextShotTime) + 1 / weapon.FireRate
 
 	WeaponServiceClient.fire(origin, direction)
 	ViewModelHands.recoil()
 end
 
 local function update()
-	if currentLife and triggerInput then
-		tryFire(currentLife)
+	if currentLife and heldWeapon and triggerInput then
+		tryFire(currentLife, heldWeapon)
 	end
 end
 
 local function pressTrigger(input: InputObject)
-	if currentLife and not isStowed then
+	if currentLife and heldWeapon then
 		triggerInput = input
 		-- Um novo aperto não herda o horário antigo, senão o segundo tiro sai cedo demais
 		nextShotTime = math.max(nextShotTime, os.clock())
@@ -154,7 +182,7 @@ local function pressTrigger(input: InputObject)
 end
 
 local function requestReload()
-	if not isStowed then
+	if heldWeapon then
 		WeaponServiceClient.reload()
 	end
 end
@@ -194,13 +222,20 @@ end)
 hud:onFirePressed(pressTrigger)
 hud:onReloadPressed(requestReload)
 
-WeaponServiceClient.onAmmoChanged(function(newAmmo, newIsReloading)
-	ammo = newAmmo
-	if newIsReloading ~= isReloading then
-		ViewModelHands.setReload(if newIsReloading then WeaponConfig.ReloadDuration else nil)
+WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
+	local previous = ammoStates[weaponId]
+	ammoStates[weaponId] = { ammo = ammo, isReloading = isReloading }
+
+	local weapon = heldWeapon
+	if not weapon or weapon.Id ~= weaponId then
+		return
 	end
-	isReloading = newIsReloading
-	hud:setAmmo(newAmmo, newIsReloading)
+
+	local wasReloading = previous ~= nil and previous.isReloading
+	if isReloading ~= wasReloading then
+		ViewModelHands.setReload(if isReloading then weapon.ReloadDuration else nil)
+	end
+	showAmmo(weapon)
 end)
 WeaponServiceClient.onHitConfirmed(function()
 	hud:showHit()

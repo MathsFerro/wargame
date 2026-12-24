@@ -19,4 +19,17 @@ function CharacterModule.findAlive(player: Player): (Model?, BasePart?)
 	return character, head
 end
 
+-- O Roblox só deixa uma Tool na mão, mas um client modificado pode mover várias para o
+-- personagem e usar todas sem trocar de item nem pagar o saque
+function CharacterModule.hasSeveralTools(character: Model): boolean
+	local toolCount = 0
+	for _, child in character:GetChildren() do
+		if child:IsA("Tool") then
+			toolCount += 1
+		end
+	end
+
+	return toolCount > 1
+end
+
 return table.freeze(CharacterModule)

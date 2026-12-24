@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local FriendQuery = require(script.Parent.FriendQuery)
+local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local TeamAssigner = require(script.Parent.TeamAssigner)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule)
@@ -48,10 +49,18 @@ local function spawnCharacter(player: Player, state: PlayerState)
 	local isOk, message = pcall(player.LoadCharacterAsync, player)
 	state.isSpawning = false
 
-	if not isOk and states[player] == state then
+	-- O jogador pode ter saído durante a criação
+	if states[player] ~= state then
+		return
+	end
+
+	if not isOk then
 		warn(`[Team] falha ao criar o personagem: {message}`)
 		scheduleRespawn(player, state)
+		return
 	end
+
+	StarterToolService.deliver(player)
 end
 
 function scheduleRespawn(player: Player, state: PlayerState)

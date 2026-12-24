@@ -1,6 +1,8 @@
 --!strict
 -- Botão provisório que alterna a câmera. Tem tela própria para continuar visível com a pá.
 
+local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+
 local BUTTON_TEXT = "View"
 local BUTTON_SIZE = UDim2.fromOffset(60, 60)
 -- Distância do canto inferior direito: à esquerda do botão de recarga
@@ -48,10 +50,15 @@ function CameraModeButton.new(playerGui: Instance): CameraModeButton
 	screen.Enabled = false
 	screen.Parent = playerGui
 
+	local button = createButton(screen)
+	local touchConnection = TouchInput.observe(function(isTouch)
+		button.Visible = isTouch
+	end)
+
 	return setmetatable({
 		_screen = screen,
-		_button = createButton(screen),
-		_connections = {} :: { RBXScriptConnection },
+		_button = button,
+		_connections = { touchConnection },
 	}, CameraModeButton)
 end
 

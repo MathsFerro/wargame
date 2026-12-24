@@ -33,6 +33,15 @@
         "BlockBroken": {
           "$className": "RemoteEvent"
         },
+        "PlaceBlock": {
+          "$className": "RemoteEvent"
+        },
+        "BlockCountChanged": {
+          "$className": "RemoteEvent"
+        },
+        "BlockPlaced": {
+          "$className": "RemoteEvent"
+        },
         "UpdateAim": {
           "$className": "UnreliableRemoteEvent"
         }

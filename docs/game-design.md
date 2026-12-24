@@ -59,27 +59,42 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Botão:** embaixo, à esquerda do Reload; fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
 - **3ª pessoa:** câmera sobre o ombro direito, a 10 studs (valor inicial), com o mesmo balanço suave da 1ª pessoa. O personagem gira com a câmera, e o tiro e a pá vão para o centro da mira, salvo obstáculo entre a cabeça e o alvo.
 - **Pose de mira:** cabeça e braços inclinam com a mira (até 60 graus, valor inicial); tronco e pernas ficam retos. Os outros jogadores veem a inclinação mesmo de quem está em 1ª pessoa.
-- **Arma no personagem:** pistola provisória de blocos na mão, visível para os outros e, na 3ª pessoa, para o próprio jogador. Fica escondida com a pá equipada.
+- **Arma no personagem:** rifle ou pistola provisórios de blocos na mão, conforme o item equipado, visíveis para os outros e, na 3ª pessoa, para o próprio jogador.
 
 ## Loadout
 
 A seleção aparece quando o jogador conecta.
 
 - **Escolhas:** uma arma primária, uma arma secundária e uma construção grande.
-- **Armas (versão inicial):** pistola.
-- **Armas primárias e secundárias disponíveis:** A definir
+- **Armas primárias (versão inicial):** rifle.
+- **Armas secundárias (versão inicial):** pistola.
 - **Ferramentas (versão inicial):** pá, para cavar.
 - **Kits e outros itens:** A definir
 
 ## Combate
 
-- **Pistola (valores iniciais):** 25 de dano no corpo e 50 na cabeça, 4 tiros por segundo, pente de 12, recarga de 1,5 s, alcance de 300 studs e reserva sem limite.
+- **Armas (valores iniciais):** cada arma tem os próprios valores, editáveis no catálogo (`src/shared/WeaponConfig.luau`).
+
+| Valor            | Rifle        | Pistola      |
+| ---------------- | ------------ | ------------ |
+| Slot             | Primária     | Secundária   |
+| Dano no corpo    | 17           | 25           |
+| Dano na cabeça   | 34           | 50           |
+| Dano em bloco    | 25 (3 tiros) | 25 (3 tiros) |
+| Tiros por segundo | 7           | 4            |
+| Pente            | 30           | 12           |
+| Recarga          | 2 s          | 1,5 s        |
+| Alcance          | 300 studs    | 300 studs    |
+| Saque            | 0,35 s       | 0,25 s       |
+
+- **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
 - **Fogo amigo:** não há.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 10 studs.
-- **Troca de item:** pela barra de itens do Roblox. Com a pá equipada, a pistola fica guardada.
-- **Tempo de saque:** 0,25 s na pistola e na pá. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira nem se cava. A recarga não é bloqueada.
-- **Troca durante a recarga:** guardar a pistola cancela a recarga e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
+- **Troca de item:** pela barra de itens do Roblox, na ordem rifle, pistola, pá e bloco. O jogador nasce com o rifle na mão.
+- **Sem arma na mão:** com a pá, o bloco ou as mãos vazias, não há tiro nem recarga, e o contador de munição e os botões `Fire` e `Reload` ficam escondidos.
+- **Tempo de saque:** o da tabela nas armas e 0,25 s na pá e no bloco. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava nem se coloca. A recarga não é bloqueada.
+- **Troca durante a recarga:** guardar uma arma cancela a recarga dela e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
 
 ## Construção
@@ -90,12 +105,19 @@ A seleção aparece quando o jogador conecta.
 ### Blocos
 
 - **Quantidade:** o jogador tem 10 blocos a cada respawn.
-- **Coleta:** destruir terra com a pá dá blocos ao jogador.
+- **Máximo carregado:** 10.
+- **Coleta:** só a pá repõe blocos, 1 por bloco de terra quebrado (do monte ou colocado); tiro não dá bloco. Com o estoque cheio, o bloco quebra e não soma.
+- **Como colocar:** item `Block` na barra de itens, com um bloco fantasma visível só para o dono onde a colocação é válida. Um toque ou clique coloca um bloco. Com ele na mão, não se atira.
 - **Bloco colocado:** igual ao bloco de terra, com a mesma vida, e também pode ser destruído e coletado.
 - **Posicionamento:** em grade, como no Minecraft, respeitando os blocos ao redor: o bloco encaixa na grade, encostado na face de um bloco ou no chão, sem ocupar o lugar de outro.
-- **Máximo de blocos carregados:** A definir
-- **Coleta por tiro:** A definir
-- **Onde é permitido colocar, alcance e bloco sem apoio:** A definir
+- **Alcance e intervalo (valores iniciais):** 20 studs e 0,25 s entre colocações.
+- **Segurar:** com o botão ou o dedo pressionado, continua colocando onde o bloco fantasma estiver. Pular não impede colocar, inclusive embaixo dos próprios pés.
+- **Ao colocar:** o bloco na mão dá uma batida leve e uma fumacinha aparece na base do bloco novo, vista por todos.
+- **Sem blocos:** o bloco some da mão, mas o item continua na barra e volta a aparecer quando o estoque sobe.
+- **Onde é permitido colocar:** em todo o mapa, até 24 studs de altura (6 blocos) e fora de uma margem de 12 studs em volta de cada spawn. Não se ocupa o lugar de um jogador (inclusive o próprio) nem do cenário; pular e colocar embaixo dos pés é permitido.
+- **Teto de blocos colocados no servidor:** 600 existentes ao mesmo tempo, sem contar o monte.
+- **Bloco sem apoio:** fica flutuando.
+- **Proteção ao nascer:** colocar um bloco não a cancela.
 
 ### Construções grandes
 
@@ -126,6 +148,7 @@ A seleção aparece quando o jogador conecta.
 ## Controles e interface
 
 - **Controles no Mobile:** A definir
+- **Botões na tela (`Fire`, `Reload`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R` e `V`); o contador de munição e a mira continuam.
 - **Mira da pá:** ponto no centro da tela; tocar golpeia o bloco sob ele. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
 - **HUD:** A definir
 - **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed.
@@ -135,6 +158,7 @@ A seleção aparece quando o jogador conecta.
 ## Progressão e monetização
 
 - **Ideia:** vender respawn instantâneo (sem a espera de 5 segundos).
+- **Ideia futura (não implementada):** vender aumento do limite de blocos carregados por Robux. Formato: A definir
 - **Demais itens e progressão:** A definir
 
 ## Arte e áudio

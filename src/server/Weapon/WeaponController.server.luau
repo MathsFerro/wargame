@@ -22,7 +22,7 @@ fireWeapon.OnServerEvent:Connect(function(player: Player, origin: unknown, direc
 		return
 	end
 
-	if math.abs(direction.Magnitude - 1) > WeaponConfig.DirectionTolerance then
+	if math.abs(direction.Magnitude - 1) > WeaponConfig.Server.DirectionTolerance then
 		return
 	end
 
@@ -36,6 +36,6 @@ reloadWeapon.OnServerEvent:Connect(function(player: Player)
 	WeaponService.reload(player)
 end)
 
-WeaponService.observeAmmo(function(player, ammo, isReloading)
-	ammoChanged:FireClient(player, ammo, isReloading)
+WeaponService.observeAmmo(function(player, weaponId, ammo, isReloading)
+	ammoChanged:FireClient(player, weaponId, ammo, isReloading)
 end)

@@ -1,12 +1,12 @@
 --!strict
--- Pose de um personagem R6 mirando: cabeça e braços inclinam, e os braços seguram a pistola.
--- A inclinação vai no C0, que as animações não sobrescrevem. Os braços com a pistola vão no
+-- Pose de um personagem R6 mirando: cabeça e braços inclinam, e os braços seguram a arma.
+-- A inclinação vai no C0, que as animações não sobrescrevem. Os braços com a arma vão no
 -- Transform, que precisa ser escrito em PreSimulation para prevalecer sobre a animação.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
-local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local settings = CameraConfig.AimPitch
@@ -27,7 +27,7 @@ type State = {
 	-- Para só mexer na mola e nas juntas quando algo muda: há um AimPose por jogador
 	_targetPitch: number,
 	_appliedPitch: number,
-	_isHoldingPistol: boolean,
+	_isHoldingWeapon: boolean,
 }
 
 local AimPose = {}
@@ -79,7 +79,7 @@ function AimPose.new(character: Model): AimPose?
 		}),
 		_targetPitch = 0,
 		_appliedPitch = 0,
-		_isHoldingPistol = false,
+		_isHoldingWeapon = false,
 	}, AimPose)
 end
 
@@ -92,16 +92,16 @@ local function pointArm(joint: Joint, aim: CFrame)
 	joint.motor.Transform = joint.originalC0.Rotation:Inverse() * aim * joint.motor.C1.Rotation
 end
 
--- Com a pá na mão, os braços voltam para a animação
+-- Sem arma na mão, os braços voltam para a animação
 local function updateArms(self: AimPose)
 	local joints = self._joints
-	local wasHoldingPistol = self._isHoldingPistol
-	self._isHoldingPistol = self._character:FindFirstChild(ShovelConfig.ToolName) == nil
+	local wasHoldingWeapon = self._isHoldingWeapon
+	self._isHoldingWeapon = HeldItemModule.findWeapon(self._character) ~= nil
 
-	if self._isHoldingPistol then
+	if self._isHoldingWeapon then
 		pointArm(joints.rightShoulder, RIGHT_ARM_AIM)
 		pointArm(joints.leftShoulder, LEFT_ARM_AIM)
-	elseif wasHoldingPistol then
+	elseif wasHoldingWeapon then
 		-- A animação pode não mexer nas duas juntas, e a pose antiga ficaria presa
 		joints.rightShoulder.motor.Transform = CFrame.identity
 		joints.leftShoulder.motor.Transform = CFrame.identity

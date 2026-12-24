@@ -41,15 +41,16 @@ local function endLife()
 	life.tracker:Destroy()
 end
 
-local function findHeldItem(character: Model): (ViewModelConfig.Item, Instance?)
+-- Retorna nil com as mãos vazias
+local function findHeldItem(character: Model): (ViewModelConfig.Item?, Instance?)
 	for _, item in ViewModelConfig.Items do
-		local tool = if item.ToolName then character:FindFirstChild(item.ToolName) else nil
+		local tool = character:FindFirstChild(item.ToolName)
 		if tool then
 			return item, tool
 		end
 	end
 
-	return ViewModelConfig.DefaultItem, nil
+	return nil, nil
 end
 
 -- Só na tela do dono e na 1ª pessoa: os outros jogadores continuam vendo a Tool
@@ -64,10 +65,31 @@ end
 
 local function refreshItem(character: Model)
 	local item, tool = findHeldItem(character)
-	if tool then
-		updateToolVisibility(tool)
+	if not item or not tool then
+		ViewModelHands.clear()
+		return
 	end
+
+	updateToolVisibility(tool)
 	ViewModelHands.show(item, character)
+end
+
+local function findArmLimbs(): { [string]: boolean }
+	local limbs: { [string]: boolean } = {}
+	for _, item in ViewModelConfig.Items do
+		for _, arm in item.Arms do
+			limbs[arm.Limb] = true
+		end
+	end
+
+	return limbs
+end
+
+-- Cada braço uma vez, para um que falte não somar várias esperas
+local function waitForArms(character: Model)
+	for limb in findArmLimbs() do
+		character:WaitForChild(limb, ARM_WAIT_TIMEOUT)
+	end
 end
 
 local function watchItem(character: Model): { RBXScriptConnection }
@@ -88,9 +110,7 @@ local function startLife(character: Model)
 
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local rootPart = character:WaitForChild("HumanoidRootPart") :: BasePart
-	for _, arm in ViewModelConfig.DefaultItem.Arms do
-		character:WaitForChild(arm.Limb, ARM_WAIT_TIMEOUT)
-	end
+	waitForArms(character)
 	-- Pode ter morrido ou renascido durante a espera
 	if player.Character ~= character or humanoid.Health <= 0 then
 		return

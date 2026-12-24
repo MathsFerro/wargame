@@ -9,6 +9,9 @@ local ViewModel = require(script.Parent.ViewModel)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 local current: ViewModel.ViewModel? = nil
+local currentToolName: string? = nil
+-- Ferramentas sem estoque. Vale também para as próximas vezes que o item for sacado
+local emptyTools: { [string]: boolean } = {}
 
 local ViewModelHands = {}
 
@@ -22,7 +25,19 @@ end
 function ViewModelHands.show(item: ViewModelConfig.Item, character: Model)
 	ViewModelHands.clear()
 
-	current = ViewModel.new(item, character)
+	local viewModel = ViewModel.new(item, character)
+	current = viewModel
+	currentToolName = item.ToolName
+	if emptyTools[item.ToolName] then
+		viewModel:setItemVisible(false)
+	end
+end
+
+function ViewModelHands.setEmpty(toolName: string, isEmpty: boolean)
+	emptyTools[toolName] = isEmpty
+	if current and currentToolName == toolName then
+		current:setItemVisible(not isEmpty)
+	end
 end
 
 function ViewModelHands.recoil()

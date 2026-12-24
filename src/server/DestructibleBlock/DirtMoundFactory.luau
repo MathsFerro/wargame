@@ -4,21 +4,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
+local DirtBlockFactory = require(script.Parent.DirtBlockFactory)
 
 local DirtMoundFactory = {}
-
-local function createBlock(position: Vector3): Part
-	local block = Instance.new("Part")
-	block.Name = "DirtBlock"
-	block.Anchored = true
-	block.Size = Vector3.one * BlockConfig.BlockSize
-	block.Position = position
-	block.Color = BlockConfig.Mound.Color
-	block.Material = BlockConfig.Mound.Material
-	block:AddTag(BlockConfig.Tag)
-
-	return block
-end
 
 function DirtMoundFactory.create()
 	local settings = BlockConfig.Mound
@@ -34,7 +22,7 @@ function DirtMoundFactory.create()
 		for y = 0, count.Y - 1 do
 			for z = 0, count.Z - 1 do
 				local offset = Vector3.new(x, y, z) * BlockConfig.BlockSize
-				createBlock(firstPosition + offset).Parent = mound
+				DirtBlockFactory.create(firstPosition + offset).Parent = mound
 			end
 		end
 	end

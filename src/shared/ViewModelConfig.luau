@@ -1,6 +1,7 @@
 --!strict
 -- Itens em 1ª pessoa (braços, peças e animações), recuo e balanço. Tudo aqui é só visual.
--- Para um item novo, basta acrescentar uma entrada em Items.
+-- Para um item novo, basta acrescentar uma entrada em Items. Nas armas, a chave é o Id do
+-- catálogo, as peças também formam a Tool na mão e a peça "Grip" é a que a mão segura.
 --
 -- Como ler os valores (tudo relativo à câmera):
 --   Posição (studs):  X = direita (+) / esquerda (-)
@@ -15,7 +16,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 export type PartSpec = {
 	Name: string,
@@ -51,7 +54,7 @@ export type Animations = {
 	Reload: Reload?, -- pose mantida durante a recarga
 }
 export type Item = {
-	ToolName: string?, -- Tool que põe o item na mão; o item padrão não tem
+	ToolName: string, -- Tool que põe o item na mão
 	RestOffset: Vector3, -- onde o item fica parado na tela
 	Parts: { PartSpec }, -- peças que desenham o item
 	Arms: { ArmSpec }, -- braços que o seguram
@@ -66,6 +69,7 @@ local EQUIP: Pose = {
 }
 
 local PISTOL: Item = {
+	ToolName = WeaponConfig.Weapons.Pistol.Id,
 	-- Posição na tela: direita, altura e distância
 	RestOffset = Vector3.new(0.65, -0.55, -1.85),
 	Parts = {
@@ -124,6 +128,84 @@ local PISTOL: Item = {
 	},
 }
 
+local RIFLE: Item = {
+	ToolName = WeaponConfig.Weapons.Rifle.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.65, -0.6, -1.9),
+	Parts = {
+		{
+			Name = "Receiver",
+			Size = Vector3.new(0.28, 0.34, 1.2),
+			Offset = CFrame.new(0, 0.15, -0.15),
+			Color = Color3.fromRGB(58, 60, 66),
+		},
+		{
+			Name = "Barrel",
+			Size = Vector3.new(0.12, 0.12, 1),
+			Offset = CFrame.new(0, 0.2, -1.25),
+			Color = Color3.fromRGB(34, 34, 38),
+		},
+		{
+			Name = "Handguard",
+			Size = Vector3.new(0.3, 0.26, 0.65),
+			Offset = CFrame.new(0, 0.12, -1.05),
+			Color = Color3.fromRGB(92, 74, 52),
+		},
+		{
+			Name = "Stock",
+			Size = Vector3.new(0.22, 0.36, 0.7),
+			Offset = CFrame.new(0, 0.05, 0.78),
+			Color = Color3.fromRGB(92, 74, 52),
+		},
+		{
+			Name = "Magazine",
+			Size = Vector3.new(0.18, 0.6, 0.28),
+			Offset = CFrame.new(0, -0.3, -0.35) * CFrame.Angles(math.rad(15), 0, 0),
+			Color = Color3.fromRGB(34, 34, 38),
+		},
+		{
+			Name = "Grip",
+			Size = Vector3.new(0.23, 0.5, 0.3),
+			Offset = CFrame.new(0, -0.22, 0.2) * CFrame.Angles(math.rad(-12), 0, 0),
+			Color = Color3.fromRGB(34, 34, 38),
+		},
+		{
+			Name = "FrontSight",
+			Size = Vector3.new(0.06, 0.14, 0.08),
+			Offset = CFrame.new(0, 0.33, -1.65),
+			Color = Color3.fromRGB(20, 20, 22),
+		},
+		{
+			Name = "RearSight",
+			Size = Vector3.new(0.18, 0.1, 0.08),
+			Offset = CFrame.new(0, 0.37, 0.3),
+			Color = Color3.fromRGB(20, 20, 22),
+		},
+	},
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.3, 0.24),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.1, -0.95),
+			Elbow = Vector3.new(-1, -0.95, 0.4),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose do rifle durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.5, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.3,
+		},
+	},
+}
+
 -- Inclinação da pá parada: o primeiro ângulo é o do cabo (0 = em pé, -90 = deitado
 -- para a frente, abaixo de -90 = lâmina para baixo); o segundo aponta a lâmina para o centro
 local SHOVEL_TILT = CFrame.Angles(0, 0, math.rad(12))
@@ -178,13 +260,53 @@ local SHOVEL: Item = {
 	},
 }
 
+-- Inclinação do bloco parado, para mostrar três faces
+local BLOCK_TILT = CFrame.Angles(math.rad(10), math.rad(30), 0)
+
+local BLOCK: Item = {
+	ToolName = BlockPlacementConfig.ToolName,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.85, -0.85, -1.6),
+	Parts = {
+		{
+			Name = "Block",
+			Size = BlockPlacementConfig.Held.Size,
+			Offset = BLOCK_TILT,
+			Color = BlockPlacementConfig.Held.Color,
+		},
+	},
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.1, -0.55, 0.15),
+			Elbow = Vector3.new(0.35, -1.1, 1.4),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Batida leve ao colocar um bloco. A volta começa em RiseDuration e precisa terminar
+		-- dentro de BlockPlacementConfig.PlaceInterval
+		Swing = {
+			Spring = { Frequency = 6, DampingRatio = 0.8 },
+			StartOffset = Vector3.new(0, -0.05, 0.05),
+			StartRotation = Vector3.new(math.rad(5), 0, 0),
+			PeakOffset = Vector3.new(-0.12, 0.05, -0.3),
+			PeakRotation = Vector3.new(math.rad(-15), 0, 0),
+			RiseDuration = 0.08,
+		},
+	},
+}
+
 -- Com indexador, para o controlador poder percorrer os itens
-local ITEMS: { [string]: Item } = { Pistol = PISTOL, Shovel = SHOVEL }
+local ITEMS: { [string]: Item } = {
+	[RIFLE.ToolName] = RIFLE,
+	[PISTOL.ToolName] = PISTOL,
+	Shovel = SHOVEL,
+	Block = BLOCK,
+}
 
 local ViewModelConfig = {
 	Items = table.freeze(ITEMS),
-	-- Na mão quando nenhuma Tool de outro item está no personagem
-	DefaultItem = PISTOL,
 
 	-- Formato dos braços
 	Arm = table.freeze({

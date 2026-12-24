@@ -78,6 +78,7 @@ O comportamento em jogo só pode ser validado no Studio. Sem executar lá, não 
 | Agente `roblox-developer`   | Implementa, corrige e refatora.                                  |
 | Agente `code-reviewer`      | Revisa a implementação. Não altera arquivos.                     |
 | Agente `qa`                 | Testa a feature e reporta bugs. Não altera arquivos.             |
+| Agente `modelador-3d`       | Cria e otimiza modelos 3D; resume as referências de `docs/refs/3d/`. |
 
 Uma task só vai para **Done** depois que o usuário confirmar a validação.
 
