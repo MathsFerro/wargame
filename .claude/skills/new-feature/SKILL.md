@@ -1,7 +1,7 @@
 ---
 name: new-feature
-description: Entende uma nova demanda em Plan mode com o agente product-owner, cria a task em docs/tasks/, registra em docs/task-status.md e, se o usuário quiser, implementa com o agente roblox-developer.
-argument-hint: "[item de trabalho]"
+description: Lê o item no docs/backlog.md (se houver), entende a demanda em Plan mode com o agente product-owner, cria a task em docs/tasks/, registra em docs/task-status.md e, se o usuário quiser, implementa com o agente roblox-developer.
+argument-hint: "[item de trabalho ou título do backlog]"
 disable-model-invocation: true
 ---
 
@@ -9,9 +9,18 @@ disable-model-invocation: true
 
 Item de trabalho: $ARGUMENTS
 
-Se o item estiver vazio, peça ao usuário que o descreva e espere a resposta.
-
 Siga as etapas na ordem. Não pule nenhuma confirmação. Fale com o usuário em português.
+
+## 0. Ler o backlog
+
+Leia `docs/backlog.md` em todo acionamento, mesmo que ele já esteja no contexto, pois o usuário pode tê-lo editado.
+
+- **O pedido corresponde a um item** (pelo título ou pelo assunto): use a linha inteira como item de trabalho, somada ao que o usuário escreveu agora. Se os dois se contradisserem, não escolha por conta própria: mostre a diferença, pergunte qual vale e espere a resposta antes de seguir.
+- **Mais de um item pode corresponder:** pergunte qual.
+- **Nenhum item corresponde:** siga com o texto do usuário.
+- **Pedido vazio:** mostre os itens desmarcados, com dificuldade e custo, pergunte qual executar (ou se é outra demanda) e espere a resposta.
+
+O texto do item é o ponto de partida, não a especificação: o que estiver "a definir" é perguntado na etapa 3. Se o item depender de algo que ainda não existe no código, avise antes de seguir.
 
 ## 1. Entrar em Plan mode
 
@@ -19,7 +28,7 @@ Chame `EnterPlanMode` (carregue com `ToolSearch` se necessário). Se a sessão j
 
 ## 2. Análise com o product-owner
 
-Acione o agente `product-owner` (ferramenta `Agent`, `subagent_type: "product-owner"`) passando o item de trabalho na íntegra e pedindo:
+Acione o agente `product-owner` (ferramenta `Agent`, `subagent_type: "product-owner"`) passando o item de trabalho na íntegra (com a linha do backlog, se houver) e pedindo:
 
 - que **não crie nem edite arquivos** nesta etapa;
 - o entendimento da demanda: objetivo, escopo, fora de escopo, regras e impacto no código atual;
@@ -49,16 +58,22 @@ A aprovação aqui confirma o entendimento e autoriza **apenas criar a task**. N
 
 Cada acionamento da skill cria **um arquivo novo**, mesmo que já exista uma task sobre o assunto. Nesse caso, cite a anterior na nova.
 
-Use o identificador `NNN-nome-da-feature`, em que `NNN` é o próximo número livre em `docs/tasks/`, começando em `001`.
+Cada feature tem uma pasta em `docs/tasks/`, com o nome dela em kebab-case e sem número (`docs/tasks/sistema-de-tiro/`), e as tasks ficam dentro.
 
-Peça ao `product-owner` que crie `docs/tasks/NNN-nome-da-feature.md`, seguindo [template_task.md](template_task.md) (`.claude/skills/new-feature/template_task.md`), com o que foi aprovado, todas as seções preenchidas e sem textos de exemplo.
+- **Task relacionada a uma feature que já tem pasta** (continua, corrige ou amplia o mesmo sistema): salve na mesma pasta.
+- **Feature nova:** crie a pasta. Só usar ou depender de outra feature (um módulo compartilhado, por exemplo) não é relação.
+- **Na dúvida:** pergunte ao usuário com `AskUserQuestion`.
+
+Use o identificador `NNN-nome-da-task`, em que `NNN` é o próximo número livre dentro da pasta da feature: cada feature começa em `001`. Como o número se repete entre features, cite uma task sempre como `<feature>/NNN`.
+
+Peça ao `product-owner` que crie `docs/tasks/<feature>/NNN-nome-da-task.md`, seguindo [template_task.md](template_task.md) (`.claude/skills/new-feature/template_task.md`), com o que foi aprovado, todas as seções preenchidas e sem textos de exemplo.
 
 ## 6. Registrar o status
 
 Adicione uma linha ao fim da seção `## Pendentes` de `docs/task-status.md`:
 
 ```markdown
-- [NNN - Nome da feature](tasks/NNN-nome-da-feature.md)
+- [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md)
 ```
 
 Não edite `docs/backlog.md`: ele é a lista de ideias do usuário.
@@ -69,4 +84,4 @@ Mostre o link da task e um resumo curto e pergunte com `AskUserQuestion`: implem
 
 - **Ajustar:** altere a task e pergunte de novo.
 - **Deixar pendente:** encerre. A task pode ser retomada com `/implement-backlog`.
-- **Implementar:** somente neste caso, leia `.claude/skills/implement-backlog/implementation.md` e siga o fluxo (implementação, code review, QA e validação).
+- **Implementar:** somente neste caso, leia `.claude/skills/implement-backlog/implementation.md` e siga o fluxo (implementação, code review, QA, validação e pergunta de commit e push).

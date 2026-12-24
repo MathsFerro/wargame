@@ -32,9 +32,10 @@ Diferencie sempre **o que existe no código**, **o que está planejado** e **o q
 
 ## Tasks
 
-Salve cada demanda em `docs/tasks/NNN-nome-da-feature.md`, no formato de `.claude/skills/new-feature/template_task.md`. A task é o único documento de planejamento: não crie planos separados.
+Salve cada demanda em `docs/tasks/<feature>/NNN-nome-da-task.md`, no formato de `.claude/skills/new-feature/template_task.md`. A task é o único documento de planejamento: não crie planos separados.
 
-- `NNN` é o próximo número livre em `docs/tasks/`, começando em `001`.
+- Cada feature tem uma pasta, com o nome dela em kebab-case e sem número. Task que continua, corrige ou amplia uma feature existente vai na pasta dela; feature nova ganha pasta própria. Só usar ou depender de outra feature não é relação.
+- `NNN` é o próximo número livre dentro da pasta da feature: cada feature começa em `001`.
 - Se já existir uma task pendente sobre o assunto, atualize-a. Na skill `/new-feature`, vale a regra dela: cada acionamento cria uma task nova.
 - O plano de execução segue o `architecture.md` e o `best-practices.md`.
 - Detalhe o necessário para implementar, sem escrever o código.

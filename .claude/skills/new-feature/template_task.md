@@ -1,4 +1,4 @@
-# NNN - <Nome da feature>
+# NNN - <Nome da task>
 
 - **Status:** pendente | em andamento | concluído
 - **Criada em:** AAAA-MM-DD

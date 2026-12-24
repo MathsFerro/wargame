@@ -71,7 +71,7 @@ O comportamento em jogo só pode ser validado no Studio. Sem executar lá, não 
 | Recurso                     | Uso                                                              |
 | --------------------------- | ---------------------------------------------------------------- |
 | `/new-backlog`              | Analisa ideias e as registra no backlog com dificuldade e custo. |
-| `/new-feature`              | Entende a demanda, cria a task em `docs/tasks/` e a registra.    |
+| `/new-feature`              | Entende a demanda, cria a task em `docs/tasks/<feature>/` e a registra.    |
 | `/implement-backlog`        | Implementa as tasks pendentes, uma por vez.                      |
 | `/qa`                       | Testa uma feature (código e Studio) e conduz a correção de bugs. |
 | Agente `product-owner`      | Planeja e cria tasks. Não escreve código.                        |

@@ -1,7 +1,7 @@
 ---
 name: qa
 description: Testa uma feature com o agente qa (código e, se o usuário quiser, Roblox Studio), mostra os resultados e conduz a correção dos bugs com o roblox-developer.
-argument-hint: "[número da task]"
+argument-hint: "[feature/número da task]"
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ Task pedida: $ARGUMENTS
 
 Fale com o usuário em português. Todas as perguntas são feitas por **você**, com `AskUserQuestion`: os agentes não falam com o usuário.
 
-Sem task informada nem task em andamento na conversa, use a última de `## Em andamento` no `docs/task-status.md` (ou de `## Concluídas`, se não houver) e confirme com o usuário qual é.
+O número se repete entre features: se o usuário informar só o número e houver mais de uma task com ele, pergunte qual. Sem task informada nem task em andamento na conversa, use a última de `## Em andamento` no `docs/task-status.md` (ou de `## Concluídas`, se não houver) e confirme com o usuário qual é.
 
 ## 1. Perguntar
 

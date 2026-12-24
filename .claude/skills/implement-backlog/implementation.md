@@ -33,3 +33,12 @@ Pergunte se a implementação foi bem-sucedida e espere a resposta.
 - **Não confirmou:** a task continua `em andamento`, na mesma seção. Registre o problema na seção de pendências da task e pergunte se ele quer corrigir. Se sim, repita este fluxo a partir da etapa 1.
 
 Sem resposta clara de sucesso, nunca marque como concluído.
+
+## 6. Commit e push
+
+Ao final de cada task, depois da resposta do usuário na validação e das atualizações da task e do `docs/task-status.md`, pergunte com `AskUserQuestion` se ele quer que você faça o commit e o push na `master`. Se ele pedir correção, pergunte só quando o fluxo terminar. A resposta de uma task anterior não vale para esta.
+
+- Na própria pergunta, diga quais arquivos vão no commit e a mensagem proposta. Se a validação não foi confirmada, avise que o código vai sem validação.
+- Inclua somente os arquivos desta task. Se houver outras alterações pendentes no repositório, ou um arquivo misturar mudanças desta task com outras, mostre isso e pergunte se entram junto.
+- **Sim:** confira a branch atual. Se não for a `master`, avise e pergunte como seguir. Faça o commit e o `git push origin master`. Se o push falhar, mostre o erro e não force.
+- **Não:** siga sem commit nem push.

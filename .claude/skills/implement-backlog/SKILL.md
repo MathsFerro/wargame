@@ -1,7 +1,7 @@
 ---
 name: implement-backlog
 description: Lê as últimas features do docs/task-status.md e os checklists das tasks, continua de onde parou e implementa com o agente roblox-developer, code review, QA opcional e validação do usuário.
-argument-hint: "[número da task]"
+argument-hint: "[feature/número da task]"
 disable-model-invocation: true
 ---
 
@@ -24,8 +24,8 @@ Se não houver task em andamento nem pendente, informe as últimas features impl
 
 ## 2. Escolher
 
-- Se o usuário informou um número, use essa task. Se ela não existir ou já estiver concluída, avise, mostre as que faltam e encerre.
-- Sem número, use a primeira task com algo desmarcado no checklist: primeiro as de `## Em andamento`, depois as de `## Pendentes`, na ordem do arquivo.
+- Se o usuário informou uma task (`<feature>/NNN`, ou só a feature, que vale a primeira não concluída dela), use essa. Um número sozinho que exista em mais de uma feature é ambíguo: pergunte qual. Se ela não existir ou já estiver concluída, avise, mostre as que faltam e encerre.
+- Sem task informada, use a primeira task com algo desmarcado no checklist: primeiro as de `## Em andamento`, depois as de `## Pendentes`, na ordem do arquivo.
 - Task fora de `## Concluídas` com o checklist todo marcado é uma inconsistência: avise e pergunte se o usuário já validou a task.
 
 ## 3. Informar
