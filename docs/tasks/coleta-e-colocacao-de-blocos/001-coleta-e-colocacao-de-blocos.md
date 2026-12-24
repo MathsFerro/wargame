@@ -1,6 +1,6 @@
 # 001 - Coleta e colocação de blocos
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -157,12 +157,19 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-24: análise de código, sem Studio. Resultado: erro (3 bugs baixos). Segurar para colocar no toque, mapa e desempenho não foram testados.
+- 2026-12-24: reteste das correções por análise de código. Nenhum bug nem regressão; falta o Studio.
 
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (baixa): no teto de blocos do servidor o fantasma continua aparecendo e o pedido é recusado sem aviso. Reproduzir com `MaxPlacedBlocks` reduzido (`src/client/BlockPlacement/BlockTargeting.luau`). Corrigido em 2026-12-24, retestado por análise de código.
+- [x] BUG-2 (baixa): um client modificado coloca o bloco dentro das próprias pernas, porque a tolerância do pulo vale mesmo sem pulo (`src/shared/Modules/BlockSpaceModule.luau`). Corrigido em 2026-12-24, retestado por análise de código.
+- [x] BUG-3 (baixa, fora desta task): a pá alcança 12 studs no código e 10 no GDD (`src/shared/ShovelConfig.luau`). O usuário decidiu manter 12; GDD atualizado em 2026-12-24.
 
 ## Pendências e observações
 
@@ -175,3 +182,7 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - 2026-12-24: no teste do usuário, o alcance de 10 studs era curto e o fantasma sumia às vezes. Alcance aumentado para 20 studs; a task voltou de Done para teste.
 - 2026-12-24: a pedido do usuário, entraram a batida leve ao colocar, a fumacinha (Remote `BlockPlaced`, vista por todos) e o bloco some da mão com o estoque zerado. Falta testar no Studio.
 - 2026-12-24: a pedido do usuário, segurar passou a colocar continuamente, o cubo do ViewModel foi recuado e o server ganhou tolerância para colocar embaixo dos pés durante o pulo. Falta testar no Studio.
+- Code review de 2026-12-24 (aprovado), a conferir no Studio: no toque, `Tool.Activated` pode só disparar ao soltar o dedo, e segurar não colocaria continuamente.
+- Sugestões em aberto do review: `UnreliableRemoteEvent` no `BlockPlaced` e não repetir o pedido da mesma célula com ping alto.
+- Limites conhecidos: um client modificado no ar ainda usa a tolerância de 2 studs; pulando sobre um degrau fora da grade ou sobre outro jogador, o server pode recusar um bloco que o fantasma mostrou.
+- Testar também no Studio: fantasma some no teto reduzido e volta ao quebrar; Alt+Tab segurando para de colocar; fumacinha some a mais de 100 studs e respeita o limite de 6.

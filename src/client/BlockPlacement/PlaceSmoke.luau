@@ -16,6 +16,15 @@ type Puff = {
 	drift: Vector3,
 }
 
+type Effect = {
+	puffs: { Puff },
+	elapsed: number,
+}
+
+-- Do mais antigo para o mais novo
+local activeEffects: { Effect } = {}
+local updateConnection: RBXScriptConnection? = nil
+
 local effectsFolder = Instance.new("Folder")
 effectsFolder.Name = "BlockSmokeEffects"
 effectsFolder.Parent = workspace
@@ -42,7 +51,7 @@ local partPool = ObjectPoolModule.new({
 	OnRelease = function(part: Part)
 		part.Parent = nil
 	end,
-	InitialSize = settings.PoolSize,
+	InitialSize = settings.MaxActive * settings.Count,
 })
 
 -- Espalhadas em círculo na borda da base, para o bloco não as esconder
@@ -69,35 +78,63 @@ local function movePuff(puff: Puff, progress: number)
 	puff.part.Transparency = settings.Transparency + (1 - settings.Transparency) * progress
 end
 
+local function releaseEffect(index: number)
+	local effect = table.remove(activeEffects, index) :: Effect
+	for _, puff in effect.puffs do
+		partPool:Release(puff.part)
+	end
+end
+
+-- Uma única conexão move todos os efeitos, e só existe enquanto houver algum
+local function updateEffects(deltaTime: number)
+	for index = #activeEffects, 1, -1 do
+		local effect = activeEffects[index]
+		effect.elapsed += deltaTime
+		local progress = effect.elapsed / settings.Duration
+		if progress >= 1 then
+			releaseEffect(index)
+			continue
+		end
+
+		for _, puff in effect.puffs do
+			movePuff(puff, progress)
+		end
+	end
+
+	if #activeEffects == 0 and updateConnection then
+		updateConnection:Disconnect()
+		updateConnection = nil
+	end
+end
+
+local function isTooFar(position: Vector3): boolean
+	local camera = workspace.CurrentCamera
+
+	return camera ~= nil and (camera.CFrame.Position - position).Magnitude > settings.MaxDistance
+end
+
 local PlaceSmoke = {}
 
 function PlaceSmoke.play(blockPosition: Vector3)
+	if isTooFar(blockPosition) then
+		return
+	end
+
+	if #activeEffects >= settings.MaxActive then
+		releaseEffect(1)
+	end
+
 	local puffs: { Puff } = {}
 	for index = 1, settings.Count do
 		local puff = createPuff(blockPosition, index)
 		movePuff(puff, 0)
 		table.insert(puffs, puff)
 	end
+	table.insert(activeEffects, { puffs = puffs, elapsed = 0 })
 
-	local elapsed = 0
-	local connection: RBXScriptConnection
-
-	connection = RunService.Heartbeat:Connect(function(deltaTime)
-		elapsed += deltaTime
-		local progress = elapsed / settings.Duration
-
-		if progress >= 1 then
-			connection:Disconnect()
-			for _, puff in puffs do
-				partPool:Release(puff.part)
-			end
-			return
-		end
-
-		for _, puff in puffs do
-			movePuff(puff, progress)
-		end
-	end)
+	if not updateConnection then
+		updateConnection = RunService.Heartbeat:Connect(updateEffects)
+	end
 end
 
 return table.freeze(PlaceSmoke)

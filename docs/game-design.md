@@ -34,7 +34,7 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Amigos:** se houver amigo no servidor, vai para o time dele, desde que haja vaga e o time não fique com mais de 2 jogadores de vantagem (contando quem entra); senão, vai para o outro. Com amigos nos dois, vai para o que tem mais; no empate, o menor.
 - Não há rebalanceamento quando alguém sai.
 - **Troca (`Switch Team`):** liberada somente se o outro time tiver pelo menos 2 jogadores a menos. Quem troca vivo morre sem contar kill e renasce na base nova após a espera normal; quem está morto já renasce nela. O botão fica oculto por enquanto; layout e confirmação: A definir.
-- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (contorno e leve preenchimento, em cor forte do time), que não atravessa paredes. Não há nome nem barra de vida acima dos personagens. O avatar não é pintado: corpo e roupa ficam como são.
+- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (contorno e leve preenchimento, em cor forte do time), que não atravessa paredes. Não há nome nem barra de vida acima dos personagens. O avatar não é pintado: cor de pele, roupa e acessórios ficam como são.
 
 ## Votação do modo de jogo
 
@@ -60,8 +60,9 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Modos:** 1ª pessoa (padrão ao entrar) e 3ª pessoa, alternados por um botão na tela ou pela tecla `V`. O modo escolhido se mantém após o respawn. Não há zoom por scroll ou pinça nem Shift Lock.
 - **Botão:** embaixo, à esquerda do Reload; fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
 - **3ª pessoa:** câmera sobre o ombro direito, a 10 studs (valor inicial), com o mesmo balanço suave da 1ª pessoa. O personagem gira com a câmera, e o tiro e a pá vão para o centro da mira, salvo obstáculo entre a cabeça e o alvo.
-- **Pose de mira:** cabeça e braços inclinam com a mira (até 60 graus, valor inicial); tronco e pernas ficam retos. Os outros jogadores veem a inclinação mesmo de quem está em 1ª pessoa.
-- **Arma no personagem:** rifle ou pistola provisórios de blocos na mão, conforme o item equipado, visíveis para os outros e, na 3ª pessoa, para o próprio jogador.
+- **Pose de mira:** cabeça e braços que seguram item inclinam com a mira (até 60 graus, valor inicial); tronco, pernas e braço livre não inclinam. Os outros jogadores veem a inclinação mesmo de quem está em 1ª pessoa.
+- **Item no personagem:** o item equipado (provisório, de blocos) aparece na mão, visível para os outros e, na 3ª pessoa, para o próprio jogador. Rifle, AK47, pistola e pá são segurados com as duas mãos (a pá deitada, com a lâmina à frente); o bloco, só com a mão direita. Sem item na mão, os braços seguem a animação normal; com o estoque de blocos zerado, o braço direito fica abaixado e o esquerdo segue a animação. Uma leve sobreposição entre braço e arma é aceita.
+- **Pose só visual:** roda em cada client; o cálculo de acerto no server não considera a posição dos braços. Valores em `src/shared/HeldPoseConfig.luau`.
 
 ## Loadout
 
@@ -96,7 +97,7 @@ A seleção aparece quando o jogador conecta.
 - **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
 - **Fogo amigo:** não há.
-- **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 10 studs.
+- **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 12 studs.
 - **Troca de item:** pela barra de itens do Roblox, na ordem arma primária (rifle ou AK47), pistola, pá e bloco. O jogador nasce com a primária na mão.
 - **Sem arma na mão:** com a pá, o bloco ou as mãos vazias, não há tiro nem recarga, e o contador de munição e os botões `Fire` e `Reload` ficam escondidos.
 - **Tempo de saque:** o da tabela nas armas e 0,25 s na pá e no bloco. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava nem se coloca. A recarga não é bloqueada.
@@ -121,7 +122,7 @@ A seleção aparece quando o jogador conecta.
 - **Posicionamento:** em grade, como no Minecraft, respeitando os blocos ao redor: o bloco encaixa na grade, encostado na face de um bloco ou no chão, sem ocupar o lugar de outro.
 - **Alcance e intervalo (valores iniciais):** 20 studs e 0,25 s entre colocações.
 - **Segurar:** com o botão ou o dedo pressionado, continua colocando onde o bloco fantasma estiver. Pular não impede colocar, inclusive embaixo dos próprios pés.
-- **Ao colocar:** o bloco na mão dá uma batida leve e uma fumacinha aparece na base do bloco novo, vista por todos.
+- **Ao colocar:** o bloco na mão dá uma batida leve e uma fumacinha aparece na base do bloco novo, vista por todos a até 100 studs (valor inicial).
 - **Sem blocos:** o bloco some da mão, mas o item continua na barra e volta a aparecer quando o estoque sobe.
 - **Onde é permitido colocar:** em todo o mapa, até 24 studs de altura (6 blocos) e fora de uma margem de 12 studs em volta de cada spawn. Não se ocupa o lugar de um jogador (inclusive o próprio) nem do cenário; pular e colocar embaixo dos pés é permitido.
 - **Teto de blocos colocados no servidor:** 600 existentes ao mesmo tempo, sem contar o monte.
@@ -173,7 +174,7 @@ A seleção aparece quando o jogador conecta.
 ## Arte e áudio
 
 - **Estilo visual:** estilo Roblox. Detalhes: A definir
-- **Personagens:** todos no modelo R6, inclusive os bonecos de teste.
+- **Personagens:** todos no modelo R6, inclusive os bonecos de teste. O corpo do jogador é sempre o R6 padrão: as malhas de corpo do avatar (`CharacterMesh`) são removidas ao nascer.
 - **Braços na 1ª pessoa:** só com a cor de pele do avatar, sem camisa.
 - **Sons das armas:** saque, tiro e recarga, ouvidos por quem está perto. Cada arma tem uma pasta em `ReplicatedStorage.Sounds` com o nome dela (ex.: `M4A1`, usada pelo rifle), com `<Nome>Equip`, `<Nome>Shoot` e `<Nome>Reload`. Guardar a arma ou morrer interrompe o som da recarga. Alcance (valores iniciais, em `src/shared/WeaponSoundConfig.luau`): tiro 250 studs, saque e recarga 40 studs.
 - **Demais áudios:** A definir

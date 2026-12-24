@@ -24,7 +24,6 @@ local CameraConfig = {
 		SendThreshold = math.rad(2.5), -- variação que justifica um envio
 		ResendInterval = 0.5, -- o envio não tem entrega garantida
 		Spring = table.freeze({ Frequency = 8, DampingRatio = 1 }),
-		SupportArmYaw = math.rad(45), -- o braço esquerdo vira para dentro, em direção à arma
 	}),
 }
 

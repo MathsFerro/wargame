@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local BlockCounterHud = require(script.Parent.BlockCounterHud)
 local BlockGhost = require(script.Parent.BlockGhost)
@@ -24,22 +25,26 @@ local drawEndTime = 0
 local characterConnections: { RBXScriptConnection } = {}
 local toolConnections: { [Instance]: { RBXScriptConnection } } = {}
 local holdConnection: RBXScriptConnection? = nil
+-- Alvo calculado uma vez por frame para o fantasma e reaproveitado na colocação
+local targetCell: Vector3? = nil
+local targetPoint: Vector3? = nil
 
 local function findTarget(character: Model): (Vector3?, Vector3?)
-	if blockCount <= 0 then
+	local isLimitReached = workspace:GetAttribute(BlockPlacementConfig.LimitReachedAttribute)
+	if blockCount <= 0 or isLimitReached then
 		return nil, nil
 	end
 
 	return BlockTargeting.findCell(character)
 end
 
-local function place(character: Model)
+local function place()
 	local now = os.clock()
 	if now < nextPlaceTime or now < drawEndTime then
 		return
 	end
 
-	local cell, point = findTarget(character)
+	local cell, point = targetCell, targetPoint
 	if cell and point then
 		nextPlaceTime = now + BlockPlacementConfig.PlaceInterval
 		BlockPlacementServiceClient.place(cell, point)
@@ -55,12 +60,10 @@ local function stopPlacing()
 end
 
 -- Segurando, coloca um bloco a cada intervalo onde o fantasma estiver
-local function startPlacing(character: Model)
+local function startPlacing()
 	stopPlacing()
-	place(character)
-	holdConnection = RunService.Heartbeat:Connect(function()
-		place(character)
-	end)
+	place()
+	holdConnection = RunService.Heartbeat:Connect(place)
 end
 
 local function watchTool(character: Model, child: Instance)
@@ -71,13 +74,12 @@ local function watchTool(character: Model, child: Instance)
 
 	drawEndTime = os.clock() + BlockPlacementConfig.DrawDuration
 	ghost:start(function()
-		return (findTarget(character))
+		targetCell, targetPoint = findTarget(character)
+		return targetCell
 	end)
 	local tool = child :: Tool
 	toolConnections[child] = {
-		tool.Activated:Connect(function()
-			startPlacing(character)
-		end),
+		tool.Activated:Connect(startPlacing),
 		tool.Deactivated:Connect(stopPlacing),
 	}
 end
@@ -94,6 +96,7 @@ local function unwatchTool(child: Instance)
 	end
 	toolConnections[child] = nil
 	ghost:stop()
+	targetCell, targetPoint = nil, nil
 end
 
 local function stopWatchingCharacter()
@@ -149,6 +152,9 @@ BlockPlacementServiceClient.onCountChanged(function(count, limit)
 end)
 
 BlockPlacementServiceClient.onBlockPlaced(PlaceSmoke.play)
+
+-- Fora da janela, o soltar do clique não chega
+UserInputService.WindowFocusReleased:Connect(stopPlacing)
 
 player.CharacterAdded:Connect(watchCharacter)
 player.CharacterRemoving:Connect(stopWatchingCharacter)

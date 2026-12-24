@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 -- A peça com este nome é a que fica na mão
@@ -53,8 +54,8 @@ function WeaponToolFactory.create(weaponId: string): Tool
 	tool.Name = weaponId
 	-- Soltar a arma deixaria outro jogador ficar com duas
 	tool.CanBeDropped = false
-	-- Desfaz o giro do cabo, para as outras peças ficarem alinhadas com a mão
-	tool.Grip = gripSpec.Offset.Rotation:Inverse()
+	-- Só o giro do cabo, para as outras peças ficarem alinhadas com o tronco
+	tool.Grip = HeldPoseModule.toolGrip(weaponId, gripSpec.Offset.Rotation)
 
 	local handle = createPart(gripSpec)
 	handle.Name = "Handle"

@@ -73,8 +73,10 @@ Peça ao `product-owner` que crie `docs/tasks/<feature>/NNN-nome-da-task.md`, se
 Adicione uma linha ao fim da coluna `## Pending` de `docs/task-status.md`:
 
 ```markdown
-- [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md)
+- [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md) · Release X.Y.Z
 ```
+
+A release é a seção do `docs/backlog.md` em que está o item que originou a task. Se a demanda não vier do backlog, pergunte a release com `AskUserQuestion`.
 
 Não edite `docs/backlog.md`: ele é a lista de ideias do usuário.
 

@@ -18,6 +18,10 @@ local SIDE_AND_TOP = {
 	Vector3.yAxis,
 }
 
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+groundParams.RespectCanCollide = true
+
 local spawns: { [Instance]: SpawnLocation } = {}
 
 local function trackSpawn(instance: Instance)
@@ -47,7 +51,18 @@ local function isSolid(part: BasePart): boolean
 	return part.CanCollide and not part:FindFirstAncestorWhichIsA("Accoutrement")
 end
 
--- Quem já está com os pés acima da célula não a ocupa
+-- Pela posição vista por quem chama, e não pelo estado do Humanoid, que o client controla
+local function isStanding(character: Model, root: BasePart): boolean
+	local size = BlockPlacementConfig.GroundProbeSize
+	local distance = BlockPlacementConfig.FeetBelowRoot
+		+ BlockPlacementConfig.GroundProbeDepth
+		- size.Y / 2
+	groundParams.FilterDescendantsInstances = { character }
+
+	return workspace:Blockcast(root.CFrame, size, -Vector3.yAxis * distance, groundParams) ~= nil
+end
+
+-- Quem já está com os pés acima da célula não a ocupa. A tolerância só vale no ar
 local function hasClearedCell(character: Model, cell: Vector3, tolerance: number): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
@@ -55,12 +70,16 @@ local function hasClearedCell(character: Model, cell: Vector3, tolerance: number
 	end
 
 	local feet = root.Position.Y - BlockPlacementConfig.FeetBelowRoot
+	local top = (cell.Y + 1) * SIZE
+	if feet >= top then
+		return true
+	end
 
-	return feet >= (cell.Y + 1) * SIZE - tolerance
+	return feet >= top - tolerance and not isStanding(character, root)
 end
 
 -- Os membros do R6 não colidem, mas também ocupam o lugar.
--- tolerance é quanto os pés de quem constrói podem estar abaixo do topo da célula
+-- tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar abaixo do topo
 function BlockSpaceModule.isOccupied(cell: Vector3, builder: Model, tolerance: number): boolean
 	local center = CFrame.new(BlockGridModule.toPosition(cell))
 	local isBuilderAbove = hasClearedCell(builder, cell, tolerance)

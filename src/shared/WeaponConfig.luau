@@ -1,8 +1,8 @@
 --!strict
 -- Catálogo de armas. O server é quem aplica; o client só usa para a mira, o gatilho e o contador.
 -- Uma arma nova é uma entrada em Weapons, com a mesma chave no Id, no ViewModelConfig.Items
--- (peças na mão) e, se tiver ícone, no KillFeedConfig.Weapons. Os sons vão no Studio, na pasta
--- do SoundName (ver WeaponSoundConfig). Distâncias em studs e tempos em segundos.
+-- (peças na mão), no HeldPoseConfig.Poses (pose dos braços) e, se tiver ícone, no
+-- KillFeedConfig.Weapons. Os sons vão no Studio, na pasta do SoundName (ver WeaponSoundConfig). Distâncias em studs e tempos em segundos.
 
 export type Slot = "Primary" | "Secondary"
 

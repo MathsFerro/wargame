@@ -22,7 +22,8 @@ local ShovelConfig = {
 	}),
 
 	-- Aparência provisória, com posições relativas ao cabo
-	Grip = CFrame.new(0, -1, 0),
+	-- Cabo visto do ponto de pega, a 1 stud do fim: deitado, com a lâmina à frente
+	HoldFrame = CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, 1, 0),
 	Handle = table.freeze({
 		Size = Vector3.new(0.25, 2.6, 0.25),
 		Color = Color3.fromRGB(120, 82, 48),

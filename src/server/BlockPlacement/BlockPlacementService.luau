@@ -56,11 +56,18 @@ local function takeRequestSlot(player: Player): boolean
 	return true
 end
 
+-- O atributo só replica quando muda, ou seja, ao atingir ou sair do teto
+local function setPlacedCount(count: number)
+	placedCount = count
+	local isLimitReached = count >= BlockPlacementConfig.MaxPlacedBlocks
+	workspace:SetAttribute(BlockPlacementConfig.LimitReachedAttribute, isLimitReached)
+end
+
 local function createBlock(cell: Vector3)
 	local block = DirtBlockFactory.create(BlockGridModule.toPosition(cell))
-	placedCount += 1
+	setPlacedCount(placedCount + 1)
 	block.Destroying:Once(function()
-		placedCount -= 1
+		setPlacedCount(placedCount - 1)
 	end)
 	block.Parent = placedFolder
 
@@ -72,6 +79,7 @@ end
 function BlockPlacementService.init()
 	placedFolder.Name = "PlacedBlocks"
 	placedFolder.Parent = workspace
+	setPlacedCount(placedCount)
 
 	Players.PlayerRemoving:Connect(function(player)
 		nextPlaceTimes[player] = nil

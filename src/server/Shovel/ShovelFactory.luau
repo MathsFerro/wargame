@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
 local ShovelFactory = {}
@@ -27,7 +28,7 @@ function ShovelFactory.create(): Tool
 	tool.Name = ShovelConfig.ToolName
 	-- Soltar a ferramenta deixaria outro jogador ficar com duas
 	tool.CanBeDropped = false
-	tool.Grip = ShovelConfig.Grip
+	tool.Grip = HeldPoseModule.toolGrip(ShovelConfig.ToolName, ShovelConfig.HoldFrame)
 
 	local handle = createPart("Handle", ShovelConfig.Handle.Size, ShovelConfig.Handle.Color)
 	handle.Parent = tool

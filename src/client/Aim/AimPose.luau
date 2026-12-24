@@ -1,20 +1,19 @@
 --!strict
--- Pose de um personagem R6 mirando: cabeça e braços inclinam, e os braços seguram a arma.
--- A inclinação vai no C0, que as animações não sobrescrevem. Os braços com a arma vão no
+-- Pose de um personagem R6: os braços seguram o item na mão, e eles e a cabeça inclinam com a
+-- mira. A inclinação vai no C0, que as animações não sobrescrevem. Os braços com item vão no
 -- Transform, que precisa ser escrito em PreSimulation para prevalecer sobre a animação.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local HeldPoseConfig = require(ReplicatedStorage.Shared.HeldPoseConfig)
+local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local settings = CameraConfig.AimPitch
 
 local JOINT_WAIT_TIMEOUT = 10
--- Braços esticados para a frente, em relação ao tronco
-local RIGHT_ARM_AIM = CFrame.Angles(math.rad(90), 0, 0)
-local LEFT_ARM_AIM = CFrame.Angles(0, -settings.SupportArmYaw, 0) * RIGHT_ARM_AIM
 
 type Joint = { motor: Motor6D, originalC0: CFrame }
 type Joints = { neck: Joint, rightShoulder: Joint, leftShoulder: Joint }
@@ -27,7 +26,10 @@ type State = {
 	-- Para só mexer na mola e nas juntas quando algo muda: há um AimPose por jogador
 	_targetPitch: number,
 	_appliedPitch: number,
-	_isHoldingWeapon: boolean,
+	_heldPose: HeldPoseConfig.Pose?,
+	-- Transform de cada braço; nil no que não segura item
+	_rightTransform: CFrame?,
+	_leftTransform: CFrame?,
 }
 
 local AimPose = {}
@@ -79,7 +81,6 @@ function AimPose.new(character: Model): AimPose?
 		}),
 		_targetPitch = 0,
 		_appliedPitch = 0,
-		_isHoldingWeapon = false,
 	}, AimPose)
 end
 
@@ -88,43 +89,52 @@ local function tilt(joint: Joint, rotation: CFrame)
 	joint.motor.C0 = CFrame.new(original.Position) * rotation * original.Rotation
 end
 
-local function pointArm(joint: Joint, aim: CFrame)
-	joint.motor.Transform = joint.originalC0.Rotation:Inverse() * aim * joint.motor.C1.Rotation
+local function armTransform(joint: Joint, arm: HeldPoseConfig.Arm, inwardSign: number): CFrame
+	local aim = HeldPoseModule.armAim(arm, inwardSign)
+
+	return joint.originalC0.Rotation:Inverse() * aim * joint.motor.C1.Rotation
 end
 
--- Sem arma na mão, os braços voltam para a animação
-local function updateArms(self: AimPose)
-	local joints = self._joints
-	local wasHoldingWeapon = self._isHoldingWeapon
-	self._isHoldingWeapon = HeldItemModule.findWeapon(self._character) ~= nil
-
-	if self._isHoldingWeapon then
-		pointArm(joints.rightShoulder, RIGHT_ARM_AIM)
-		pointArm(joints.leftShoulder, LEFT_ARM_AIM)
-	elseif wasHoldingWeapon then
-		-- A animação pode não mexer nas duas juntas, e a pose antiga ficaria presa
-		joints.rightShoulder.motor.Transform = CFrame.identity
-		joints.leftShoulder.motor.Transform = CFrame.identity
+-- O braço solto recebe nil e volta para a animação
+local function releaseArm(joint: Joint, previous: CFrame?, transform: CFrame?)
+	-- A animação pode não mexer na junta, e a pose antiga ficaria presa
+	if previous and not transform then
+		joint.motor.Transform = CFrame.identity
 	end
 end
 
-local function updateTilt(self: AimPose, pitch: number, deltaTime: number)
+local function changeHeldPose(self: AimPose, pose: HeldPoseConfig.Pose?)
+	local joints = self._joints
+	local rightArm = if pose then pose.RightArm else nil
+	local leftArm = if pose then pose.LeftArm else nil
+	local right = if rightArm then armTransform(joints.rightShoulder, rightArm, 1) else nil
+	local left = if leftArm then armTransform(joints.leftShoulder, leftArm, -1) else nil
+
+	releaseArm(joints.rightShoulder, self._rightTransform, right)
+	releaseArm(joints.leftShoulder, self._leftTransform, left)
+	self._heldPose = pose
+	self._rightTransform = right
+	self._leftTransform = left
+end
+
+-- A cabeça sempre inclina; o braço, só se segura um item
+local function applyTilt(self: AimPose)
+	local rotation = CFrame.Angles(self._appliedPitch, 0, 0)
+	local joints = self._joints
+
+	tilt(joints.neck, rotation)
+	tilt(joints.rightShoulder, if self._rightTransform then rotation else CFrame.identity)
+	tilt(joints.leftShoulder, if self._leftTransform then rotation else CFrame.identity)
+end
+
+local function stepPitch(self: AimPose, pitch: number, deltaTime: number): number
 	if pitch ~= self._targetPitch then
 		self._targetPitch = pitch
 		self._pitch:SetTarget(pitch)
 	end
 	self._pitch:Step(deltaTime)
 
-	local position = self._pitch:GetPosition()
-	if position == self._appliedPitch then
-		return
-	end
-
-	self._appliedPitch = position
-	local rotation = CFrame.Angles(position, 0, 0)
-	tilt(self._joints.neck, rotation)
-	tilt(self._joints.rightShoulder, rotation)
-	tilt(self._joints.leftShoulder, rotation)
+	return self._pitch:GetPosition()
 end
 
 function AimPose.update(self: AimPose, pitch: number, deltaTime: number)
@@ -132,9 +142,27 @@ function AimPose.update(self: AimPose, pitch: number, deltaTime: number)
 		return
 	end
 
-	updateTilt(self, pitch, deltaTime)
+	local position = stepPitch(self, pitch, deltaTime)
+	local pose = HeldItemModule.findPose(self._character)
+	local hasNewPose = pose ~= self._heldPose
+	if hasNewPose then
+		changeHeldPose(self, pose)
+	end
+	if hasNewPose or position ~= self._appliedPitch then
+		self._appliedPitch = position
+		applyTilt(self)
+	end
+
 	-- Todo frame, porque a animação sobrescreve o Transform
-	updateArms(self)
+	if self._rightTransform then
+		self._joints.rightShoulder.motor.Transform = self._rightTransform
+	elseif HeldItemModule.isHoldingHiddenItem(self._character) then
+		-- Com a Tool equipada, o Animate do R6 estica o braço direito (toolnone)
+		self._joints.rightShoulder.motor.Transform = CFrame.identity
+	end
+	if self._leftTransform then
+		self._joints.leftShoulder.motor.Transform = self._leftTransform
+	end
 end
 
 function AimPose.Destroy(self: AimPose)

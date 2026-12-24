@@ -1,6 +1,6 @@
 # Status das tasks
 
-Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em uma única coluna, como uma linha `- [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md)`, que muda de coluna conforme avança.
+Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em uma única coluna, como uma linha `- [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md) · Release X.Y.Z`, que muda de coluna conforme avança. A release é a seção do [backlog.md](backlog.md) em que está o item que originou a task.
 
 ## Fluxo
 
@@ -23,6 +23,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
+- [001 - Sistema de Sprint](tasks/sistema-de-sprint/001-sistema-de-sprint.md) · Release 1.0.0
+
 ## Dev Doing
 
 ## Dev Done
@@ -33,20 +35,21 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
-- [001 - Coleta e colocação de blocos](tasks/coleta-e-colocacao-de-blocos/001-coleta-e-colocacao-de-blocos.md)
-- [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md)
-- [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md)
-- [001 - Killfeed](tasks/killfeed/001-killfeed.md)
+- [001 - Coleta e colocação de blocos](tasks/coleta-e-colocacao-de-blocos/001-coleta-e-colocacao-de-blocos.md) · Release 1.0.0
+- [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md) · Release 1.0.0
+- [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md) · Release 1.0.0
+- [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0
 
 ## Test Done (studio)
 
 ## Done
 
-- [001 - Mirar com a arma (1ª pessoa)](tasks/mirar-com-a-arma/001-mirar-com-a-arma.md)
-- [001 - Spring Module](tasks/spring-module/001-spring-module.md)
-- [002 - Pá, tiros nos blocos e pop](tasks/destruicao-de-blocos/002-pa-tiros-e-pop.md)
-- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)
-- [001 - ViewModel em primeira pessoa](tasks/camera-em-primeira-pessoa/001-viewmodel-em-primeira-pessoa.md)
-- [001 - Câmera em terceira pessoa](tasks/camera-em-terceira-pessoa/001-camera-em-terceira-pessoa.md)
-- [002 - Rifle e troca de armas](tasks/sistema-de-tiro/002-rifle-e-troca-de-armas.md)
-- [001 - Tela de loadout e Deploy](tasks/loadout/001-tela-de-loadout-e-deploy.md)
+- [001 - Mirar com a arma (1ª pessoa)](tasks/mirar-com-a-arma/001-mirar-com-a-arma.md) · Release 1.0.0
+- [001 - Spring Module](tasks/spring-module/001-spring-module.md) · Release 1.0.0
+- [002 - Pá, tiros nos blocos e pop](tasks/destruicao-de-blocos/002-pa-tiros-e-pop.md) · Release 1.0.0
+- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md) · Release 1.0.0
+- [001 - ViewModel em primeira pessoa](tasks/camera-em-primeira-pessoa/001-viewmodel-em-primeira-pessoa.md) · Release 1.0.0
+- [001 - Câmera em terceira pessoa](tasks/camera-em-terceira-pessoa/001-camera-em-terceira-pessoa.md) · Release 1.0.0
+- [002 - Rifle e troca de armas](tasks/sistema-de-tiro/002-rifle-e-troca-de-armas.md) · Release 1.0.0
+- [001 - Tela de loadout e Deploy](tasks/loadout/001-tela-de-loadout-e-deploy.md) · Release 1.0.0
+- [001 - Itens na mão vistos pelos outros jogadores](tasks/itens-na-mao/001-itens-na-mao-vistos-pelos-outros.md) · Release 1.0.0
