@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: Entende uma nova demanda em Plan mode com o agente product-owner, cria a task em docs/tasks/, registra no backlog e, se o usuário quiser, implementa com o agente roblox-developer.
+description: Entende uma nova demanda em Plan mode com o agente product-owner, cria a task em docs/tasks/, registra em docs/task-status.md e, se o usuário quiser, implementa com o agente roblox-developer.
 argument-hint: "[item de trabalho]"
 disable-model-invocation: true
 ---
@@ -53,13 +53,15 @@ Use o identificador `NNN-nome-da-feature`, em que `NNN` é o próximo número li
 
 Peça ao `product-owner` que crie `docs/tasks/NNN-nome-da-feature.md`, seguindo [template_task.md](template_task.md) (`.claude/skills/new-feature/template_task.md`), com o que foi aprovado, todas as seções preenchidas e sem textos de exemplo.
 
-## 6. Registrar no backlog
+## 6. Registrar o status
 
-Adicione uma linha ao fim de `docs/backlog.md` (crie o arquivo se não existir):
+Adicione uma linha ao fim da seção `## Pendentes` de `docs/task-status.md`:
 
 ```markdown
-- [ ] [NNN - Nome da feature](tasks/NNN-nome-da-feature.md)
+- [NNN - Nome da feature](tasks/NNN-nome-da-feature.md)
 ```
+
+Não edite `docs/backlog.md`: ele é a lista de ideias do usuário.
 
 ## 7. Confirmar e implementar
 
@@ -67,4 +69,4 @@ Mostre o link da task e um resumo curto e pergunte com `AskUserQuestion`: implem
 
 - **Ajustar:** altere a task e pergunte de novo.
 - **Deixar pendente:** encerre. A task pode ser retomada com `/implement-backlog`.
-- **Implementar:** somente neste caso, leia `.claude/skills/implement-backlog/implementation.md` e siga o fluxo (implementação, code review e validação).
+- **Implementar:** somente neste caso, leia `.claude/skills/implement-backlog/implementation.md` e siga o fluxo (implementação, code review, QA e validação).

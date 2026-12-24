@@ -3,6 +3,15 @@
 ## Organização
 - Folder By Feature: cada feature tem sua própria pasta.
 - Exceção: Constantes e Enums ficam em `Shared/` e seguem Folder By Type.
+- Valores de balanceamento (dano, tempos, limites, preços exibidos) ficam em configs em `src/shared/`, nunca soltos na lógica.
+- `src/shared` é mapeada inteira: subpastas novas não precisam de ajuste no `default.project.json`.
+
+## Convenções
+- PascalCase para pastas, classes e módulos; camelCase para funções e variáveis; UPPER_SNAKE para constantes.
+- Classes POO usam metatables. Toda classe que abre conexões as desconecta no `Destroy`.
+- Módulos auxiliares compartilhados ficam em `src/shared/Modules/` e terminam em `Module`.
+- Use `pcall` em chamadas externas que podem falhar (DataStore, MarketplaceService, `InvokeServer`), não para envolver lógica interna.
+- Todo texto visível ao jogador é em inglês, inclusive o `Message` dos services. Código, comentários e docs seguem em português.
 
 ## Padrão de arquivos por feature
 
@@ -21,9 +30,19 @@ Por exemplo:
 - Services do server são inicializados em `src/server/init.server.luau`.
 - Por causa desse arquivo, o Rojo transforma `src/server` no Script `ServerScriptService.Server`, e as pastas das features são filhas dele: `require(script.<feature>.<feature>Service)`.
 
+## UI
+- As referências para criar e desenvolver as UIs ficam em `docs/refs/ui/`. Toda UI deve seguir o padrão dessa pasta.
+- O guia `docs/refs/ui-guide.md` resume essas referências de forma simples e pronta para implementar: padrões, tipagens, formatos e o que mais for importante para manter o padrão. Ele só é criado quando o usuário solicitar.
+- Ao desenvolver uma UI nova, leia o guia como base, sem reler as imagens a cada vez.
+- Se o guia ainda não existir, avise o usuário antes de criar a UI.
+
+## Sistema de tiro
+- O tiro é feito via Raycast.
+- Não deve instanciar Parts nem nenhum outro objeto.
+
 ## Object Pool
-- Objetos criados e removidos com frequência (bolinhas, projéteis, efeitos) usam `src/shared/Modules/ObjectPoolModule.luau` em vez de `Instance.new`/`Destroy` a cada uso.
-- O objeto precisa de um estado "parado" (`OnRelease`) e de uma forma de ser reconfigurado ao sair do pool (`OnAcquire` ou um método como `Activate`). Exemplo: `src/server/BallRain/Ball.luau`.
+- Objetos criados e removidos com frequência (bolinhas, efeitos) usam `src/shared/Modules/ObjectPoolModule.luau` em vez de `Instance.new`/`Destroy` a cada uso.
+- O objeto precisa de um estado "parado" (`OnRelease`) e de uma forma de ser reconfigurado ao sair do pool (`OnAcquire` ou um método como `Activate`).
 - O pré-aquecimento (`InitialSize`) é sempre em lotes (`BatchSize`, padrão 25, um lote por frame). Nunca crie o pool inteiro de uma vez; `Acquire` antes do fim do aquecimento cria sob demanda.
 
 ## Princípios
@@ -34,11 +53,19 @@ Por exemplo:
 
 ## Comunicação client/server
 - Usar os objetos nativos do Roblox: `RemoteEvent`, `RemoteFunction`, `BindableEvent`, `BindableFunction`.
-- Os Remotes Events ficam em `ReplicatedStorage.Events`.
+- Os Remotes ficam em `ReplicatedStorage.Events` e são declarados no `default.project.json` (`"$className": "RemoteEvent"` ou `"RemoteFunction"`), nunca criados à mão no Studio.
 - Todo handler de Remote no server deve:
   - validar tipo e range de cada argumento;
   - checar se o player tem permissão para a ação;
   - aplicar rate limit quando fizer sentido.
+
+## Retorno dos services
+- Métodos de service no server que respondem a um pedido (comprar, construir, trocar loadout) retornam `{ Success = boolean, Message = string }`, com campos extras se necessário.
+- O client sempre confere `Success` antes de usar o resultado.
+
+```lua
+return { Success = false, Message = "Not enough coins" }
+```
 
 ## Dados
 - O schema dos dados, a lógica e o gerenciamento ficam em `src/server/Data/DataService.luau`, em conjunto com `src/server/Player/PlayerController.server.luau`.

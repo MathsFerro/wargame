@@ -19,11 +19,12 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 | Modo            | Condição de vitória                                               |
 | --------------- | ----------------------------------------------------------------- |
-| Team Deathmatch | O primeiro time a chegar a 100 kills vence.                       |
+| Team Deathmatch | O primeiro time a chegar a 100 kills vence. Se o tempo acabar antes, vence quem tiver mais kills; placar igual dá empate.                       |
 | Captura Bandeira | O primeiro time a capturar a bandeira e levá-la à própria base 5 vezes vence. |
 
 - **Regras da bandeira (morte do portador, retorno, condição para pontuar):** A definir
-- **Duração e reinício da partida:** A definir
+- **Duração da partida:** 10 minutos no Team Deathmatch (valor inicial). Na Captura Bandeira: A definir
+- **Reinício da partida:** A definir
 - **Escolha e balanceamento de times:** A definir
 
 ## Votação do modo de jogo
@@ -45,13 +46,13 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 A seleção aparece quando o jogador conecta.
 
 - **Armas (versão inicial):** pistola.
-- **Ferramentas (versão inicial):** pá, para cavar.
+- **Ferramentas (versão inicial):** picareta, para cavar.
 - **Kits e outros itens:** A definir
 
 ## Construção
 
 - O jogador coloca peças prontas por meio de um sistema de posicionamento (Placement System).
-- O jogador pode derrubar estruturas inimigas, inclusive atirando nelas.
+- O jogador pode derrubar estruturas inimigas, com tiros ou com a picareta.
 - **Peças disponíveis:** A definir
 - **Custo e limites de construção:** A definir
 - **Vida das estruturas e dano:** A definir
@@ -59,6 +60,7 @@ A seleção aparece quando o jogador conecta.
 ## Terreno e escavação
 
 - Cavar usa blocos removíveis, apenas em certas partes do mapa.
+- A picareta e os tiros causam dano em estruturas, terreno e blocos (apenas nas áreas permitidas).
 - **Áreas escaváveis:** A definir
 - **Restauração dos blocos:** A definir
 
@@ -71,6 +73,7 @@ A seleção aparece quando o jogador conecta.
 
 - **Controles no Mobile:** A definir
 - **HUD:** A definir
+- **Idioma do jogo:** inglês (UI e mensagens ao jogador).
 - **Suporte a outras plataformas:** A definir
 
 ## Progressão e monetização

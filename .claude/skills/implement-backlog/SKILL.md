@@ -1,6 +1,6 @@
 ---
 name: implement-backlog
-description: Lê os itens pendentes de docs/backlog.md e implementa as tasks, uma por vez, com implementação, code review e validação do usuário.
+description: Lê as últimas features do docs/task-status.md e os checklists das tasks, continua de onde parou e implementa com o agente roblox-developer, code review, QA opcional e validação do usuário.
 argument-hint: "[número da task]"
 disable-model-invocation: true
 ---
@@ -11,24 +11,39 @@ Task pedida: $ARGUMENTS
 
 Fale com o usuário em português.
 
-## 1. Ler o backlog
+## 1. Entender onde parou
 
-Leia `docs/backlog.md`. Os itens pendentes são as linhas `- [ ]`. Leia a task apontada por cada um, para saber o status e as pendências.
+Faça isso em todo acionamento, mesmo que o status já tenha sido lido antes na conversa. O `docs/backlog.md` são ideias ainda não refinadas: não implemente nada a partir dele.
 
-Se não houver item pendente, avise, sugira `/new-feature` e encerre.
+1. Leia `docs/task-status.md`.
+2. Para as últimas features implementadas (até 3 linhas de `## Concluídas`, as mais recentes) e para todas as tasks em `## Em andamento` e `## Pendentes`, leia **somente a seção `## Checklist`** do arquivo `.md` da task.
+
+Nesta etapa, **não leia o código** nem confira a implementação: o checklist é a fonte sobre o que já foi feito.
+
+Se não houver task em andamento nem pendente, informe as últimas features implementadas, sugira `/new-feature` e encerre.
 
 ## 2. Escolher
 
-- Se o usuário informou um número, use essa task. Se ela não existir ou já estiver `[x]`, avise e mostre os pendentes.
-- Sem número, mostre os pendentes na ordem do backlog, com o status de cada um, e pergunte com `AskUserQuestion` se ele quer implementar todos em ordem ou um específico.
+- Se o usuário informou um número, use essa task. Se ela não existir ou já estiver concluída, avise, mostre as que faltam e encerre.
+- Sem número, use a primeira task com algo desmarcado no checklist: primeiro as de `## Em andamento`, depois as de `## Pendentes`, na ordem do arquivo.
+- Task fora de `## Concluídas` com o checklist todo marcado é uma inconsistência: avise e pergunte se o usuário já validou a task.
 
-## 3. Conferir antes de implementar
+## 3. Informar
 
-- Task `em andamento` pode já ter código pronto, esperando teste ou correção. Leia as pendências, confira o código e pergunte se ele quer validar o que existe (vá para a etapa 4 do fluxo) ou corrigir e continuar.
-- Se a task estiver desatualizada em relação ao código ou aos documentos, explique a diferença e confirme com o usuário antes de continuar.
+Antes de atuar, diga ao usuário:
 
-## 4. Implementar
+- quais foram as últimas features implementadas;
+- em qual task você vai atuar;
+- o que já está marcado e o que falta no checklist dela.
 
-Leia [implementation.md](implementation.md) (`.claude/skills/implement-backlog/implementation.md`) e siga o fluxo para a task escolhida.
+Não é preciso pedir confirmação para começar.
 
-Ao implementar vários itens, só passe ao próximo depois que o usuário validar o atual. Se ele não validar ou quiser parar, encerre: o restante continua pendente.
+## 4. Atuar
+
+Leia [implementation.md](implementation.md) (`.claude/skills/implement-backlog/implementation.md`) e siga o fluxo para a task escolhida, continuando pelos itens ainda desmarcados.
+
+- Toda implementação ou correção é feita pelo agente `roblox-developer` (ferramenta `Agent`, `subagent_type: "roblox-developer"`). Não escreva o código você mesmo.
+- Não peça para refazer o que já está marcado.
+- Se só faltarem os testes no Studio, não acione o desenvolvedor: mostre como testar e vá para a etapa 4 do fluxo (QA) e siga para a validação.
+
+Só passe à próxima task depois que o usuário validar a atual, informando qual será. Se ele não validar ou quiser parar, encerre: o restante continua pendente.

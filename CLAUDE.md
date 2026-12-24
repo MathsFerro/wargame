@@ -10,9 +10,18 @@ Toda decisão de design vem do GDD (`docs/game-design.md`). O que estiver como "
 
 @docs/game-design.md
 
+## Stack
+
+Luau, Rojo, Wally, StyLua e Selene, com versões fixadas em `rokit.toml`. Não há framework de testes: a validação é `stylua`, `selene`, o build do Rojo e testes no Studio.
+
 ## Referências
 
-- **Tunnel War** (jogo do Roblox): referência para o nosso jogo. Serve de inspiração; as regras são as do GDD, e nomes, mapas e assets são próprios.
+Jogos que servem de inspiração. As regras são as do GDD, e nomes, mapas e assets são próprios.
+
+- **Tunnel War** (jogo do Roblox)
+- **Survive Evil Worms**
+- **Operation Z-day**
+- **Voxel Wars**
 
 ## Estado atual
 
@@ -44,6 +53,7 @@ Regras obrigatórias para todo código novo ou alterado. Em resumo: nunca confie
 rokit install              # ferramentas
 wally install              # dependências
 rojo serve                 # sincronizar com o Studio
+rojo sourcemap -o sourcemap.json # atualizar o luau-lsp ao criar arquivos
 rojo build -o wargame.rbxl # gerar o arquivo do lugar
 stylua src                 # formatar
 selene src                 # lint
@@ -51,18 +61,32 @@ selene src                 # lint
 
 O comportamento em jogo só pode ser validado no Studio. Sem executar lá, não afirme que funciona.
 
+## Como trabalhar
+
+- Antes de criar um módulo, procure um similar no projeto e siga o mesmo padrão.
+- Quando uma mudança exigir ação no Studio (montar algo no mapa, subir imagem ou som), avise o usuário explicitamente e diga o nome e o local que o código espera.
+
 ## Fluxo de trabalho
 
 | Recurso                     | Uso                                                              |
 | --------------------------- | ---------------------------------------------------------------- |
-| `/new-feature`              | Entende a demanda, cria a task em `docs/tasks/` e no backlog.    |
+| `/new-backlog`              | Analisa ideias e as registra no backlog com dificuldade e custo. |
+| `/new-feature`              | Entende a demanda, cria a task em `docs/tasks/` e a registra.    |
 | `/implement-backlog`        | Implementa as tasks pendentes, uma por vez.                      |
+| `/qa`                       | Testa uma feature (código e Studio) e conduz a correção de bugs. |
 | Agente `product-owner`      | Planeja e cria tasks. Não escreve código.                        |
 | Agente `roblox-developer`   | Implementa, corrige e refatora.                                  |
 | Agente `code-reviewer`      | Revisa a implementação. Não altera arquivos.                     |
+| Agente `qa`                 | Testa a feature e reporta bugs. Não altera arquivos.             |
 
 Uma task só é marcada como concluída depois que o usuário confirmar a validação.
 
+## Status das tasks
+
+@docs/task-status.md
+
 ## Backlog
+
+Lista de ideias do usuário para refinar em conjunto. Não implemente nem trate como decisão o que está aqui.
 
 @docs/backlog.md
