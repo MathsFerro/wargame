@@ -34,13 +34,13 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Test Pending (studio)
 
 - [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md)
-- [001 - Spring Module](tasks/spring-module/001-spring-module.md)
 - [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md)
-- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)
 - [001 - Killfeed](tasks/killfeed/001-killfeed.md)
 
 ## Test Done (studio)
 
 ## Done
 
+- [001 - Spring Module](tasks/spring-module/001-spring-module.md)
 - [002 - Pá, tiros nos blocos e pop](tasks/destruicao-de-blocos/002-pa-tiros-e-pop.md)
+- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)

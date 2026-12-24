@@ -1,6 +1,6 @@
 # 001 - Sistema de destruição de blocos
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -158,6 +158,7 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 ## Pendências e observações
 
+- Encerrada em 2026-12-24 a pedido do usuário: a task 002 substituiu a picareta, e a validação no Studio foi feita nela. Os testes e critérios daqui não foram executados separadamente.
 - Ajuste pedido pelo usuário: 3 golpes, vermelho acumulado e moderado, mola mais cartunesca. Depois: o bloco encolhe na mola e some na hora no último golpe. Sem code review do `code-reviewer` nesta alteração.
 - A convivência entre pistola e picareta foi confirmada: a pistola fica guardada enquanto a picareta estiver equipada.
 - Depende do `SpringModule` (feature Spring Module), ainda em andamento, sem validação no Studio.
