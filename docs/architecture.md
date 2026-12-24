@@ -18,7 +18,8 @@ Por exemplo:
 - Classes POO adicionais, conforme a necessidade.
 
 ## Inicialização
-- Services do server são inicializados em `src/server/ServerInit/init.server.luau`.
+- Services do server são inicializados em `src/server/init.server.luau`.
+- Por causa desse arquivo, o Rojo transforma `src/server` no Script `ServerScriptService.Server`, e as pastas das features são filhas dele: `require(script.<feature>.<feature>Service)`.
 
 ## Object Pool
 - Objetos criados e removidos com frequência (bolinhas, projéteis, efeitos) usam `src/shared/Modules/ObjectPoolModule.luau` em vez de `Instance.new`/`Destroy` a cada uso.
