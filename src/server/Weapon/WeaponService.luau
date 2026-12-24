@@ -8,8 +8,8 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
 local Magazine = require(script.Parent.Magazine)
-local PickaxeConfig = require(ReplicatedStorage.Shared.PickaxeConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
+local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local TeamService = require(script.Parent.Parent.Team.TeamService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -31,9 +31,9 @@ local ammoObserver: AmmoObserver? = nil
 
 local WeaponService = {}
 
--- Com a picareta na mão, a pistola fica guardada
+-- Com a pá na mão, a pistola fica guardada
 local function isStowed(character: Model): boolean
-	return character:FindFirstChild(PickaxeConfig.ToolName) ~= nil
+	return character:FindFirstChild(ShovelConfig.ToolName) ~= nil
 end
 
 local function onCharacterAdded(player: Player, state: PlayerState, character: Model)

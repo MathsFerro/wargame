@@ -1,15 +1,15 @@
 --!strict
--- Entrada do Remote da picareta: valida os argumentos e delega ao PickaxeService.
+-- Entrada do Remote da pá: valida os argumentos e delega ao ShovelService.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local PickaxeService = require(script.Parent.PickaxeService)
+local ShovelService = require(script.Parent.ShovelService)
 local VectorModule = require(script.Parent.Parent.Modules.VectorModule)
 
 local events = ReplicatedStorage:WaitForChild("Events")
-local pickaxeHit = events:WaitForChild("PickaxeHit") :: RemoteEvent
+local shovelHit = events:WaitForChild("ShovelHit") :: RemoteEvent
 
-pickaxeHit.OnServerEvent:Connect(function(player: Player, block: unknown, point: unknown)
+shovelHit.OnServerEvent:Connect(function(player: Player, block: unknown, point: unknown)
 	if typeof(block) ~= "Instance" or not block:IsA("BasePart") then
 		return
 	end
@@ -18,5 +18,5 @@ pickaxeHit.OnServerEvent:Connect(function(player: Player, block: unknown, point:
 		return
 	end
 
-	PickaxeService.hit(player, block, point)
+	ShovelService.hit(player, block, point)
 end)

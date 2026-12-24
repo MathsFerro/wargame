@@ -141,7 +141,7 @@ Usar um LocalScript temporário (`src/client/SpringTest.client.luau`), que cria 
 ## Pendências e observações
 
 - Os valores do preset padrão são iniciais e devem ser ajustados no primeiro uso real.
-- O LocalScript de teste não faz parte da entrega.
+- O LocalScript de teste não faz parte da entrega e foi apagado em 2026-12-24, a pedido do usuário.
 - A animação de blocos com Spring, citada no backlog, é uma ideia ainda não refinada e não faz parte desta task.
 
 ## QA

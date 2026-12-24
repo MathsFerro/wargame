@@ -18,7 +18,7 @@
         "HitConfirmed": {
           "$className": "RemoteEvent"
         },
-        "PickaxeHit": {
+        "ShovelHit": {
           "$className": "RemoteEvent"
         },
         "KillFeedEntry": {
@@ -28,6 +28,9 @@
           "$className": "RemoteFunction"
         },
         "PlayerEliminated": {
+          "$className": "RemoteEvent"
+        },
+        "BlockBroken": {
           "$className": "RemoteEvent"
         }
       },

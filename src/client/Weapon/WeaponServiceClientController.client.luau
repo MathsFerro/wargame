@@ -8,7 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local CameraSway = require(script.Parent.Parent.Camera.CameraSway)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
-local PickaxeConfig = require(ReplicatedStorage.Shared.PickaxeConfig)
+local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ViewModel = require(script.Parent.ViewModel)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponHud = require(script.Parent.WeaponHud)
@@ -42,7 +42,7 @@ hud:setAlive(false)
 local currentLife: Life? = nil
 local triggerInput: InputObject? = nil
 local nextShotTime = 0
--- Guardada enquanto a picareta está na mão
+-- Guardada enquanto a pá está na mão
 local isStowed = false
 -- Cópia do estado do server, usada para o contador e para não pedir tiro sem bala
 local ammo = 0
@@ -68,7 +68,7 @@ local function endLife()
 end
 
 local function refreshStowed(character: Model)
-	isStowed = character:FindFirstChild(PickaxeConfig.ToolName) ~= nil
+	isStowed = character:FindFirstChild(ShovelConfig.ToolName) ~= nil
 	hud:setStowed(isStowed)
 
 	if isStowed then
@@ -82,7 +82,7 @@ end
 
 local function watchStowed(character: Model): { RBXScriptConnection }
 	local function onChildChanged(child: Instance)
-		if child.Name == PickaxeConfig.ToolName then
+		if child.Name == ShovelConfig.ToolName then
 			refreshStowed(character)
 		end
 	end

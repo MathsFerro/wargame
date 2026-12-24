@@ -1,5 +1,6 @@
 --!strict
--- Reação visual de um bloco ao golpe: encolhe, avermelha e volta. Só muda a cópia do client.
+-- Reação visual de um bloco ao golpe: encolhe e quica como desenho animado, e fica mais vermelho
+-- quanto menos vida tem. Só muda a cópia do client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -23,14 +24,8 @@ export type BlockReaction = typeof(setmetatable({} :: State, BlockReaction))
 
 local function render(self: BlockReaction, impact: number)
 	-- A mola passa do alvo, então os limites são aplicados aqui
-	local scale = math.clamp(1 - impact * settings.Squash, settings.MinScale, settings.MaxScale)
+	local scale = math.clamp(1 - impact * settings.Shrink, settings.MinScale, settings.MaxScale)
 	self._block.Size = self._originalSize * scale
-	self._block.Color = self._originalColor:Lerp(BlockConfig.HitColor, math.clamp(impact, 0, 1))
-end
-
-local function restore(self: BlockReaction)
-	self._block.Size = self._originalSize
-	self._block.Color = self._originalColor
 end
 
 local function cancelRestore(self: BlockReaction)
@@ -43,7 +38,7 @@ local function cancelRestore(self: BlockReaction)
 	self._restoreThread = nil
 end
 
--- Criar antes de qualquer golpe alterar o bloco: cor e tamanho atuais viram os originais
+-- Criar antes de qualquer reação alterar o bloco: cor e tamanho atuais viram os originais
 function BlockReaction.new(block: BasePart): BlockReaction
 	local spring = SpringModule.new(0, {
 		Frequency = settings.Frequency,
@@ -64,6 +59,12 @@ function BlockReaction.new(block: BasePart): BlockReaction
 	return self
 end
 
+-- damageRatio vai de 0 (vida cheia) a 1 (quebrado)
+function BlockReaction.setDamage(self: BlockReaction, damageRatio: number)
+	local tint = math.clamp(damageRatio, 0, 1) * BlockConfig.MaxTint
+	self._block.Color = self._originalColor:Lerp(BlockConfig.DamageColor, tint)
+end
+
 function BlockReaction.play(self: BlockReaction)
 	cancelRestore(self)
 
@@ -74,14 +75,15 @@ function BlockReaction.play(self: BlockReaction)
 	self._restoreThread = task.delay(BlockConfig.HitDuration, function()
 		self._restoreThread = nil
 		self._spring:SetPosition(0)
-		restore(self)
+		self._block.Size = self._originalSize
 	end)
 end
 
 function BlockReaction.Destroy(self: BlockReaction)
 	cancelRestore(self)
 	self._spring:Destroy()
-	restore(self)
+	self._block.Size = self._originalSize
+	self._block.Color = self._originalColor
 end
 
 return BlockReaction

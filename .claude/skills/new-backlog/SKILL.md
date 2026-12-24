@@ -1,16 +1,34 @@
 ---
 name: new-backlog
-description: Analisa e refina ideias novas e as registra em docs/backlog.md com dificuldade e custo de implementação. Use sempre que o usuário quiser criar, adicionar ou anotar um item no backlog.
-argument-hint: "[ideias, uma por linha]"
+description: Cria e edita itens de docs/backlog.md, analisando e refinando a ideia e estimando dificuldade e custo de implementação. Use sempre que o usuário quiser criar, adicionar, anotar, editar, alterar ou complementar um item do backlog.
+argument-hint: "[ideias, uma por linha] ou [editar <nome do item>: nova informação]"
 ---
 
-# Novo item no backlog
+# Criar ou editar item no backlog
 
-Ideias: $ARGUMENTS
+Pedido: $ARGUMENTS
 
-Se não houver nenhuma ideia (nem aqui, nem na mensagem do usuário), peça que ele as descreva e espere a resposta.
+Se o pedido estiver vazio (nem aqui, nem na mensagem do usuário), peça que ele descreva a ideia ou o item a editar e espere a resposta.
 
-Fale com o usuário em português. Esta skill só registra ideias: não crie tasks, não escreva código e não altere o GDD.
+Fale com o usuário em português. Esta skill só mexe no backlog: não crie nem altere tasks, não escreva código e não altere o GDD.
+
+## Criar ou editar?
+
+- **Editar:** o usuário cita o nome de um item existente, ou pede para alterar, complementar ou corrigir um.
+- **Criar:** é uma ideia que ainda não está no backlog.
+
+Um mesmo pedido pode ter os dois: trate cada ideia separadamente.
+
+### Encontrar o item a editar
+
+Procure o nome nos títulos de `docs/backlog.md`, ignorando maiúsculas, acentos e pequenas diferenças de escrita ("kill feed" é **KillFeed**).
+
+- **Um item corresponde:** siga com ele.
+- **Mais de um pode corresponder:** liste os títulos e pergunte qual.
+- **Nenhum corresponde:** avise, liste os títulos existentes e pergunte se é um deles ou um item novo. Não crie sem confirmação.
+- **Falta a nova informação:** mostre o item atual e pergunte o que mudar.
+
+As seções abaixo valem para os dois casos; o que muda na edição está indicado.
 
 ## 1. Entender o projeto
 
@@ -21,17 +39,17 @@ Antes de analisar, leia o que ainda não estiver no contexto:
 - o código em `src/`, para saber o que já existe;
 - as referências em `docs/refs/`, abrindo as imagens ligadas às ideias.
 
-## 2. Analisar as ideias
+## 2. Analisar
 
-Para cada ideia, verifique:
+Para cada ideia ou alteração, verifique:
 
-- **Duplicidade:** já existe no backlog, em uma task ou no código? Se sim, proponha ajustar o que existe.
+- **Duplicidade:** já existe no backlog, em uma task ou no código? Se uma ideia nova já está no backlog, proponha editar o item existente.
 - **Conflito:** contraria alguma decisão do GDD?
 - **Escopo:** ela foge do jogo descrito no GDD (FPS simples, foco em Mobile, dois times atacando bases, construção e escavação)? Sinais: gênero ou loop novo, sistema grande que o GDD não prevê, algo ruim de usar no Mobile.
 - **Dependências:** o que precisa existir antes, inclusive o que ainda não está no backlog.
 - **Tamanho:** se forem várias entregas independentes, proponha dividir.
 
-Se uma ideia fugir muito do escopo ou conflitar com o GDD, **avise antes de registrar**: diga o que foge, o impacto e uma alternativa menor, e pergunte se deve registrar mesmo assim. A decisão é do usuário. As demais ideias seguem normalmente.
+Se fugir muito do escopo ou conflitar com o GDD, **avise antes de registrar**: diga o que foge, o impacto e uma alternativa menor, e pergunte se deve registrar mesmo assim. A decisão é do usuário. O restante do pedido segue normalmente.
 
 ## 3. Perguntar
 
@@ -39,7 +57,7 @@ Pergunte somente o que muda a descrição, o escopo ou o custo do item e que o p
 
 ## 4. Estimar
 
-Estime considerando que **você (Claude) vai implementar** e o estado atual do código.
+Estime considerando que **você (Claude) vai implementar** e o estado atual do código. Na edição, reavalie a dificuldade e o custo com o item já atualizado.
 
 **Dificuldade** (risco técnico):
 
@@ -61,16 +79,28 @@ O custo não inclui o que o usuário precisa fazer no Studio (mapa, modelos, ani
 
 ## 5. Registrar
 
-Adicione cada ideia ao fim da seção `## Ideias` de `docs/backlog.md`, em uma única linha:
+Cada item ocupa uma única linha da seção `## Ideias` de `docs/backlog.md`:
 
 ```markdown
 - [ ] **Título:** descrição melhorada, com o que entrou nas respostas. _(Dificuldade: Média · Custo: M)_
 ```
 
+**Item novo:** adicione ao fim da seção.
+
+**Edição:** altere a linha do próprio item, sem mudá-la de lugar.
+
+- Incorpore a nova informação à descrição, como um texto único, sem anotar "atualização" ou histórico.
+- O que a nova informação contradiz é substituído; todo o resto é mantido.
+- Mantenha o título, a não ser que o usuário peça outro ou ele deixe de descrever o item.
+- Mantenha a marcação `[ ]` ou `[x]`.
+- Se o item já tiver task ou código (ou estiver marcado `[x]`), edite só o backlog e avise que a task e a implementação não mudaram; sugira `/new-feature` para a alteração.
+
+Nos dois casos:
+
 - Acrescente detalhes que deixem a ideia clara, sem inventar regras de jogo: o que não foi decidido fica como "a definir".
 - Não marque `[x]` nem remova itens sem o usuário pedir.
-- Se uma ideia mudar a estimativa de um item existente, atualize e avise.
+- Se a mudança afetar a estimativa de outro item existente, atualize e avise.
 
 ## 6. Responder
 
-Mostre em poucas linhas o que foi registrado, o que você acrescentou por conta própria, o motivo das estimativas que não forem óbvias, as dependências que faltam e o que depende do usuário no Studio.
+Mostre em poucas linhas o que foi registrado, o que você acrescentou por conta própria, o motivo das estimativas que não forem óbvias, as dependências que faltam e o que depende do usuário no Studio. Na edição, diga o que mudou em relação ao texto anterior, inclusive o que foi substituído e se a estimativa mudou.

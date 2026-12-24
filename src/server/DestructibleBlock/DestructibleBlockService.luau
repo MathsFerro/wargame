@@ -8,6 +8,9 @@ local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 
 export type Response = { Success: boolean, Message: string }
+export type BreakObserver = (brokenBlock: BlockConfig.BrokenBlock) -> ()
+
+local breakObserver: BreakObserver? = nil
 
 local DestructibleBlockService = {}
 
@@ -21,15 +24,18 @@ local function registerBlock(block: Instance)
 	block:SetAttribute(BlockConfig.HealthAttribute, BlockHealthModule.getHealth(block))
 end
 
--- Sai da física e dos raios na hora, mas fica até a reação terminar no client
-local function breakBlock(block: BasePart)
-	block.CanCollide = false
-	block.CanQuery = false
-	block.CanTouch = false
+local function breakBlock(block: BasePart, isDug: boolean)
+	if breakObserver then
+		breakObserver({
+			cframe = block.CFrame,
+			size = block.Size,
+			color = block.Color,
+			material = block.Material,
+			isDug = isDug,
+		})
+	end
 
-	task.delay(BlockConfig.HitDuration, function()
-		block:Destroy()
-	end)
+	block:Destroy()
 end
 
 function DestructibleBlockService.init()
@@ -40,13 +46,21 @@ function DestructibleBlockService.init()
 	end
 end
 
+function DestructibleBlockService.observeBreak(observer: BreakObserver)
+	breakObserver = observer
+end
+
 function DestructibleBlockService.canBeDamaged(block: BasePart): boolean
 	return block:IsDescendantOf(workspace)
 		and block:HasTag(BlockConfig.Tag)
 		and BlockHealthModule.getHealth(block) > 0
 end
 
-function DestructibleBlockService.applyDamage(block: BasePart, amount: number): Response
+function DestructibleBlockService.applyDamage(
+	block: BasePart,
+	amount: number,
+	isDigging: boolean?
+): Response
 	if not DestructibleBlockService.canBeDamaged(block) then
 		return { Success = false, Message = "This block can't be damaged" }
 	end
@@ -60,7 +74,7 @@ function DestructibleBlockService.applyDamage(block: BasePart, amount: number): 
 	block:SetAttribute(BlockConfig.HealthAttribute, health)
 
 	if health == 0 then
-		breakBlock(block)
+		breakBlock(block, isDigging == true)
 	end
 
 	return { Success = true, Message = "Block damaged" }

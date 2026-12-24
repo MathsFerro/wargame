@@ -25,7 +25,8 @@ Dividir os jogadores em dois times equilibrados, cada um nascendo na própria ba
 
 - Times `Blue` e `Red`, com até 15 jogadores cada, atribuídos na entrada, e spawn por base.
 - `ForceField` de 3 s ao nascer e respawn de 5 s controlado pelo server.
-- Identificação por corpo pintado, cor no chat, cor no nome e contorno nos aliados.
+- Identificação por cor no chat e contorno nos aliados. Sem nome nem barra de vida acima dos personagens.
+- Personagens no modelo R6.
 - Troca de time completa no server e no client, com o botão criado e oculto por config.
 - Câmera de morte parada no local da morte, que só gira para acompanhar o eliminador, com highlight vermelho nele através das paredes.
 
@@ -50,7 +51,8 @@ Dividir os jogadores em dois times equilibrados, cada um nascendo na própria ba
 | Troca de quem está vivo | Morre sem contar kill e renasce na base nova após a espera normal |
 | Autoridade | Atribuição e troca decididas e validadas no server |
 | Proteção ao nascer | `ForceField` de 3 s |
-| Identificação | Corpo/roupa pintados, cor do time no chat, cor no nome e contorno nos aliados, os quatro juntos |
+| Identificação | Cor do time no chat e contorno nos aliados. Sem pintar o avatar e sem nome nem barra de vida acima dos personagens (revisto em 2026-12-24) |
+| Modelo dos personagens | R6, inclusive os bonecos de teste |
 | Botão `Switch Team` | Funcionalidade implementada, botão oculto por enquanto |
 | Câmera de morte | Fica no local da morte e acompanha o eliminador apenas na rotação |
 | Highlight do eliminador | Vermelho, só durante a câmera de morte, visível através das paredes |
@@ -69,7 +71,7 @@ Dividir os jogadores em dois times equilibrados, cada um nascendo na própria ba
 - Não há rebalanceamento quando alguém sai.
 - Um jogador morto também pode trocar de time e já renasce na base nova.
 - A troca não tem cooldown além do rate limit.
-- O contorno dos aliados não atravessa paredes (`Occluded`) e tem só a borda.
+- O highlight dos aliados não atravessa paredes (`Occluded`) e tem borda e leve preenchimento em cor forte do time (revisto em 2026-12-24).
 - O highlight do eliminador usa `AlwaysOnTop` e também preenchimento vermelho, para não se confundir com o contorno dos aliados do time `Red`.
 - A câmera de morte dura até o respawn (5 s).
 - Morte sem eliminador (queda, reset, troca de time): a câmera fica parada, sem highlight.
@@ -81,7 +83,6 @@ Dividir os jogadores em dois times equilibrados, cada um nascendo na própria ba
 - A consulta de amizade usa `IsFriendsWithAsync` com `pcall` e tempo limite; se falhar, o jogador é tratado como sem amigos. Quem sai durante a consulta é descartado. Não há pausa entre contar os jogadores e atribuir o time.
 - O pedido de troca não leva argumentos: o server escolhe o outro time e valida vaga, margem e rate limit. A resposta é `{ Success, Message }`, com `Message` em inglês.
 - Só a vítima recebe o aviso de quem a eliminou. O client não envia nada nesse fluxo.
-- Pintura: remove `Shirt`, `Pants`, `ShirtGraphic` e roupas em camadas (acessórios com `WrapLayer`), pinta tronco, braços e pernas e limpa textura e `SurfaceAppearance` dessas partes. Cabeça, rosto, chapéus e cabelo são mantidos. A roupa do avatar não aparece na partida.
 - Nome e chat usam o comportamento nativo do Roblox pela `TeamColor`, inclusive o canal de time com a tag `[Team]`.
 - Contorno: um `Highlight` por aliado, sem o próprio jogador, reaproveitado no respawn (troca do `Adornee`). O limite de instâncias de `Highlight` no client comporta os 14 aliados e o eliminador.
 - A câmera de morte gira com o `SpringModule`. A mola e o highlight são destruídos no respawn.
@@ -95,7 +96,7 @@ Não há dados persistidos.
 2. Declarar `Teams.Blue` e `Teams.Red` com `AutoAssignable = false`, `Players.CharacterAutoLoads = false`, o `RemoteFunction` `SwitchTeam` e o `RemoteEvent` `PlayerEliminated` em `ReplicatedStorage.Events` (`default.project.json`).
 3. Criar as regras de entrada, amigos e troca (`src/server/Team/TeamAssigner.luau`).
 4. Criar o service que atribui o time, faz o spawn e o respawn, aplica a troca, mata quem troca vivo sem gerar kill e define `Duration = 3` nos `SpawnLocation` (`src/server/Team/TeamService.luau`).
-5. Criar a pintura, aplicada a cada spawn depois de a aparência carregar (`src/server/Team/TeamAppearance.luau`).
+5. ~~Pintura do corpo~~: removida a pedido do usuário em 2026-12-24.
 6. Criar a entrada do Remote de troca, com rate limit, e inicializar o service (`src/server/Team/TeamController.server.luau`, `src/server/init.server.luau`).
 7. Criar o service que avisa a vítima de quem a eliminou, ligado ao Remote como no killfeed, e chamá-lo junto de `KillFeedService.reportKill` (`src/server/DeathCam/DeathCamService.luau`, `src/server/DeathCam/DeathCamController.server.luau`, `src/server/Weapon/WeaponService.luau`).
 8. Criar o contorno dos aliados, atualizado em entrada, saída, respawn e troca de time (`src/client/Team/AllyHighlights.luau`).
@@ -105,6 +106,7 @@ Não há dados persistidos.
 
 **Ações no Studio (usuário)**
 
+- Em Game Settings > Avatar, definir Avatar Type como `R6`.
 - Criar `BlueSpawn` e `RedSpawn` em `Workspace.Spawns` (pode haver mais de um por base), com `TeamColor` `Bright blue` ou `Bright red`, `Neutral = false`, `AllowTeamChangeOnTouch = false` e `Anchored = true`.
 - Apagar o `SpawnLocation` neutro e os times criados à mão para testes anteriores.
 - Definir 30 jogadores por servidor nas configurações do jogo.
@@ -120,8 +122,8 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 | 2 | Respawn | Morrer por tiro e, depois, cair do mapa | Renasce uma única vez em 5 s, na base do time |
 | 3 | Proteção | Atirar em quem acabou de nascer | Sem dano por 3 s; com dano depois |
 | 4 | Fogo amigo e killfeed | Atirar em um aliado e eliminar um inimigo | Aliado sem dano; killfeed com as cores dos times |
-| 5 | Pintura | Entrar com avatar com roupa, roupa em camadas e chapéu | Corpo na cor do time; cabeça e acessórios mantidos; tiro na cabeça continua valendo |
-| 6 | Chat e nome | Escrever no chat geral e no canal do time; olhar os nomes | Cores dos times; canal do time só entre aliados |
+| 5 | Avatar | Entrar com avatar com roupa e chapéu | Avatar em R6, com as cores e roupas originais; tiro na cabeça continua valendo |
+| 6 | Chat e nome | Escrever no chat geral e no canal do time; olhar os outros personagens, inclusive depois de levarem dano | Cores dos times no chat; canal do time só entre aliados; sem nome nem barra de vida acima de ninguém |
 | 7 | Contorno dos aliados | Olhar aliados e inimigos, atrás de parede, após respawn e troca | Só aliados, sem sobras nem duplicatas e nunca através de parede |
 | 8 | Câmera de morte | Ser eliminado e o eliminador andar para trás de uma parede | A câmera não se move, só gira; highlight vermelho visível através da parede |
 | 9 | Fim da câmera de morte | Esperar o respawn e morrer de novo várias vezes | Câmera em 1ª pessoa, sem highlight restante nem erro |
@@ -139,7 +141,7 @@ A regra do amigo não se testa no servidor local do Studio, que usa jogadores se
 - [ ] O novo jogador vai para o time certo (menor ou do amigo, respeitando vaga e margem) e nasce na base dele.
 - [ ] Nenhum time passa de 15 jogadores.
 - [ ] O respawn leva 5 s e a proteção dura 3 s.
-- [ ] Corpo, chat, nome e contorno identificam os times, inclusive após respawn e troca.
+- [ ] Chat e contorno identificam os times, inclusive após respawn e troca, sem nome nem barra de vida acima dos personagens.
 - [ ] Ao morrer, a câmera fica no local e só gira acompanhando o eliminador.
 - [ ] O eliminador fica com highlight vermelho através das paredes, só durante a câmera de morte.
 - [ ] No respawn, a câmera volta à 1ª pessoa.
@@ -155,7 +157,7 @@ A regra do amigo não se testa no servidor local do Studio, que usa jogadores se
 - [x] Times, `CharacterAutoLoads` e Remotes em `default.project.json`
 - [x] `TeamAssigner.luau`
 - [x] `TeamService.luau`
-- [x] `TeamAppearance.luau`
+- [x] Pintura removida (`TeamAppearance.luau` apagado)
 - [x] `TeamController.server.luau` e inicialização
 - [x] Aviso do eliminador (`src/server/DeathCam/` e `WeaponService.luau`)
 - [x] `AllyHighlights.luau`
@@ -184,3 +186,4 @@ A regra do amigo não se testa no servidor local do Studio, que usa jogadores se
 - `docs/refs/ui-guide.md` não existe: o botão oculto sai provisório.
 - A task altera arquivos de features ainda não validadas no Studio (Sistema de tiro, Killfeed e Spring Module).
 - Com `StreamingEnabled`, o personagem de um eliminador distante pode não existir no client da vítima, e a câmera e o highlight falhariam. Conferir essa propriedade do `Workspace` na implementação.
+- 2026-12-24, ajuste pedido pelo usuário: pintura do corpo removida e modelo R6 adotado. Passou por `stylua`, `selene` e build do Rojo, sem nova passada do `code-reviewer` nem teste no Studio.

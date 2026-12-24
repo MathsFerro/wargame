@@ -42,3 +42,5 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Test Done (studio)
 
 ## Done
+
+- [002 - Pá, tiros nos blocos e pop](tasks/destruicao-de-blocos/002-pa-tiros-e-pop.md)

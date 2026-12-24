@@ -50,23 +50,23 @@ Permitir que o jogador golpeie blocos das áreas permitidas até quebrá-los, co
 | Item | Valor |
 | --- | --- |
 | Tamanho do bloco | 4x4x4 studs |
-| Vida do bloco | 100 |
-| Dano por golpe | 25 (4 golpes) |
+| Vida do bloco | 75 |
+| Dano por golpe | 25 (3 golpes) |
 | Intervalo entre golpes | 0,5 s |
 | Alcance | 8 studs |
 
 - Picareta mínima (Tool), entregue ao nascer, usada com toque.
-- Os blocos são montados pelo usuário no Studio e marcados com a tag `DestructibleBlock`.
+- Blocos destrutíveis são marcados com a tag `DestructibleBlock`. Há 5 blocos de teste lado a lado no centro do mapa, em `Workspace.TestBlocks` (`default.project.json`).
 - Um único tipo de bloco nesta entrega.
 - Bloco quebrado só volta no reinício da partida (por ora, reiniciar o Play).
 - Mira no centro da tela: tocar golpeia o bloco sob o ponto.
-- O vermelho é um flash por golpe e não se acumula com o dano.
+- O vermelho se acumula: o bloco fica mais vermelho a cada golpe, sem chegar a um vermelho muito forte.
 
 **Animação do golpe (exigência do usuário)**
 
 - Obrigatoriamente com `src/shared/Modules/SpringModule.luau`, a cada golpe de picareta, visível para todos os jogadores.
-- O bloco muda de tamanho e fica avermelhado, e volta à cor e ao tamanho originais ao fim do tempo do golpe (0,3 s, ajustável em `BlockConfig`). Ao fim desse tempo, os valores originais são restaurados com exatidão.
-- **Limite da mola:** o tamanho fica sempre entre 85% e 115% do original, e o vermelho entre a cor original e a cor de golpe. Assim o bloco nunca some nem fica exagerado.
+- Estilo desenho animado e infantil: o bloco encolhe e quica de volta, com um quique de volta suave e pequeno. Ao fim do tempo do golpe (0,5 s, ajustável em `BlockConfig`), o tamanho original é restaurado com exatidão; o vermelho do dano permanece.
+- **Limite da mola:** o tamanho fica sempre entre 75% e 104% do original, e o vermelho entre a cor original e 55% da cor de dano. Assim o bloco nunca some nem fica exagerado.
 - **Golpes simultâneos:** cada bloco tem uma única mola. Um novo golpe reinicia a reação, sem somar força à anterior.
 - A animação é só visual, no client. No server, a Part não muda de tamanho.
 
@@ -76,7 +76,7 @@ Permitir que o jogador golpeie blocos das áreas permitidas até quebrá-los, co
 - O client envia só o bloco e o ponto atingido. O dano vem da config, no server.
 - O server valida os tipos dos argumentos, a tag, o jogador vivo com a picareta equipada, o intervalo, o ponto sobre o bloco, a distância e a linha de visão a partir da cabeça.
 - A validação do ponto tem uma pequena tolerância, porque o tamanho do bloco no client varia durante a reação.
-- No golpe final, o bloco deixa de colidir e de ser atingido por raios na hora, e é destruído ao fim do tempo do golpe, para que a reação também apareça nele.
+- No golpe final, o bloco é destruído na hora, sem reação.
 
 **Convivência com a pistola (confirmada pelo usuário)**
 
@@ -99,7 +99,7 @@ Permitir que o jogador golpeie blocos das áreas permitidas até quebrá-los, co
 
 Não há dados persistidos.
 
-**Ação no Studio (usuário):** montar blocos de teste no `Workspace` (Part 4x4x4, `Anchored`, tag `DestructibleBlock`).
+**Ação no Studio (usuário):** nenhuma para os blocos de teste, que vêm pelo `rojo serve`. Eles supõem o chão em `Y = 0`.
 
 ## Plano de testes
 
@@ -107,8 +107,8 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 | # | Cenário | Passos no Studio | Resultado esperado |
 | --- | --- | --- | --- |
-| 1 | Caminho principal | Equipar a picareta, mirar em um bloco e golpear 4 vezes | Mola e avermelhado a cada golpe, inclusive no último; o bloco quebra no 4º |
-| 2 | Volta ao original | Golpear uma vez e esperar o tempo do golpe | Cor e tamanho exatamente iguais aos originais |
+| 1 | Caminho principal | Equipar a picareta, mirar em um bloco e golpear 3 vezes | Encolhe e quica a cada golpe, ficando mais vermelho; o bloco some na hora no 3º |
+| 2 | Volta ao original | Golpear uma vez e esperar o tempo do golpe | Tamanho exatamente igual ao original; continua com o vermelho do dano |
 | 3 | Vários jogadores | Vários jogadores golpeiam o mesmo bloco ao mesmo tempo | Tamanho dentro dos limites; o bloco não some antes de a vida zerar e não fica deformado |
 | 4 | Part sem tag | Golpear uma Part sem `DestructibleBlock` | Sem dano e sem reação |
 | 5 | Pedido inválido vindo do client | Na Command Bar do client, enviar tipo errado, bloco fora do alcance ou atrás de outro e vários pedidos seguidos | Golpe recusado, sem erro no server e no máximo 1 golpe a cada 0,5 s |
@@ -119,9 +119,9 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 ## Critérios de aceite
 
-- [ ] 4 golpes quebram o bloco, com mola e avermelhado a cada golpe.
+- [ ] 3 golpes quebram o bloco, com mola e mais vermelho a cada golpe.
 - [ ] A animação usa o `SpringModule` e é vista por todos os jogadores.
-- [ ] Depois do tempo do golpe, cor e tamanho são exatamente os originais.
+- [ ] Depois do tempo do golpe, o tamanho é exatamente o original e a cor reflete o dano.
 - [ ] Golpes simultâneos não fazem o bloco passar dos limites, sumir antes da hora ou ficar deformado.
 - [ ] Parts sem a tag não sofrem dano.
 - [ ] Golpe fora do alcance, atrás de outro bloco ou antes de 0,5 s é recusado.
@@ -158,6 +158,7 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 
 ## Pendências e observações
 
+- Ajuste pedido pelo usuário: 3 golpes, vermelho acumulado e moderado, mola mais cartunesca. Depois: o bloco encolhe na mola e some na hora no último golpe. Sem code review do `code-reviewer` nesta alteração.
 - A convivência entre pistola e picareta foi confirmada: a pistola fica guardada enquanto a picareta estiver equipada.
 - Depende do `SpringModule` (feature Spring Module), ainda em andamento, sem validação no Studio.
 - A feature Sistema de tiro está em andamento, sem testes confirmados no Studio, e esta task altera arquivos dela.

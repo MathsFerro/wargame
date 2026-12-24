@@ -6,7 +6,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local FriendQuery = require(script.Parent.FriendQuery)
-local TeamAppearance = require(script.Parent.TeamAppearance)
 local TeamAssigner = require(script.Parent.TeamAssigner)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule)
@@ -14,7 +13,6 @@ local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule
 export type Response = { Success: boolean, Message: string }
 
 type PlayerState = {
-	appearanceConnection: RBXScriptConnection?,
 	characterConnection: RBXScriptConnection?,
 	lifeConnections: { RBXScriptConnection },
 	respawnThread: thread?,
@@ -80,6 +78,9 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 		return
 	end
 
+	-- Sem nome nem barra de vida acima da cabeça, para ninguém
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+
 	table.insert(
 		state.lifeConnections,
 		humanoid.Died:Connect(function()
@@ -144,12 +145,6 @@ local function addPlayer(player: Player)
 	state.characterConnection = player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, state, character)
 	end)
-	state.appearanceConnection = player.CharacterAppearanceLoaded:Connect(function(character)
-		local team = player.Team
-		if team then
-			TeamAppearance.apply(character, team.TeamColor.Color)
-		end
-	end)
 
 	task.spawn(joinTeam, player, state)
 end
@@ -167,9 +162,6 @@ local function removePlayer(player: Player)
 
 	if state.characterConnection then
 		state.characterConnection:Disconnect()
-	end
-	if state.appearanceConnection then
-		state.appearanceConnection:Disconnect()
 	end
 end
 

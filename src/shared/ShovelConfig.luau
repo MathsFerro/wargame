@@ -1,10 +1,9 @@
 --!strict
--- Valores da picareta. O server é quem aplica; o client só usa para mirar e limitar os envios.
-local PickaxeConfig = {
-	ToolName = "Pickaxe",
-	Damage = 25,
-	SwingInterval = 0.5,
-	Range = 8,
+-- Valores da pá. O server é quem aplica; o client só usa para mirar e limitar os envios.
+local ShovelConfig = {
+	ToolName = "Shovel",
+	SwingInterval = 0.25,
+	Range = 10,
 
 	-- Tolerâncias do server
 	SwingIntervalTolerance = 0.05, -- adiantamento aceito em um golpe, em segundos
@@ -18,11 +17,11 @@ local PickaxeConfig = {
 		Size = Vector3.new(0.25, 2.6, 0.25),
 		Color = Color3.fromRGB(120, 82, 48),
 	}),
-	Head = table.freeze({
-		Size = Vector3.new(0.3, 0.35, 1.8),
-		Offset = CFrame.new(0, 1.2, 0),
+	Blade = table.freeze({
+		Size = Vector3.new(0.9, 1.1, 0.15),
+		Offset = CFrame.new(0, 1.8, 0),
 		Color = Color3.fromRGB(110, 115, 125),
 	}),
 }
 
-return table.freeze(PickaxeConfig)
+return table.freeze(ShovelConfig)

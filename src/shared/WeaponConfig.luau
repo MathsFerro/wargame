@@ -4,6 +4,7 @@ local WeaponConfig = {
 	Id = "Pistol", -- usado pelo killfeed para escolher o ícone
 	Damage = 25,
 	HeadshotMultiplier = 2,
+	BlockDamage = 25, -- 3 tiros por bloco; o bônus de cabeça não vale para blocos
 	FireRate = 4, -- tiros por segundo
 	MagazineSize = 12,
 	ReloadDuration = 1.5,

@@ -4,6 +4,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DestructibleBlockService =
+	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 -- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
@@ -59,7 +61,8 @@ function ShotResolver.isPathClear(shooterCharacter: Model, from: Vector3, to: Ve
 	return castRay(shooterCharacter, from, to - from) == nil
 end
 
--- Retorna se o disparo causou dano e o personagem que ele eliminou, se houver
+-- Retorna se o disparo causou dano em um personagem (bloco não conta como acerto) e o personagem
+-- que ele eliminou, se houver
 function ShotResolver.resolve(
 	shooter: Player,
 	shooterCharacter: Model,
@@ -68,6 +71,11 @@ function ShotResolver.resolve(
 ): (boolean, Model?)
 	local result = castRay(shooterCharacter, origin, direction * WeaponConfig.Range)
 	if not result then
+		return false, nil
+	end
+
+	if DestructibleBlockService.canBeDamaged(result.Instance) then
+		DestructibleBlockService.applyDamage(result.Instance, WeaponConfig.BlockDamage)
 		return false, nil
 	end
 

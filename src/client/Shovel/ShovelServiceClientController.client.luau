@@ -1,12 +1,12 @@
 --!strict
--- Entrada da picareta no client: a cada toque, golpeia o bloco no centro da tela.
+-- Entrada da pá no client: a cada toque, golpeia o bloco no centro da tela.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
-local PickaxeConfig = require(ReplicatedStorage.Shared.PickaxeConfig)
-local PickaxeServiceClient = require(script.Parent.PickaxeServiceClient)
+local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
 
 local player = Players.LocalPlayer
 
@@ -29,7 +29,7 @@ local function findTargetBlock(character: Model): (BasePart?, Vector3?)
 	local viewportCenter = camera.ViewportSize / 2
 	local ray = camera:ViewportPointToRay(viewportCenter.X, viewportCenter.Y)
 	-- O raio sai da câmera, mas o alcance é contado da cabeça
-	local length = (ray.Origin - head.Position).Magnitude + PickaxeConfig.Range
+	local length = (ray.Origin - head.Position).Magnitude + ShovelConfig.Range
 
 	raycastParams.FilterDescendantsInstances = { character }
 	local result = workspace:Raycast(ray.Origin, ray.Direction * length, raycastParams)
@@ -37,7 +37,7 @@ local function findTargetBlock(character: Model): (BasePart?, Vector3?)
 		return nil, nil
 	end
 
-	if (result.Position - head.Position).Magnitude > PickaxeConfig.Range then
+	if (result.Position - head.Position).Magnitude > ShovelConfig.Range then
 		return nil, nil
 	end
 
@@ -55,12 +55,12 @@ local function swing(character: Model)
 		return
 	end
 
-	nextSwingTime = now + PickaxeConfig.SwingInterval
-	PickaxeServiceClient.hit(block, point)
+	nextSwingTime = now + ShovelConfig.SwingInterval
+	ShovelServiceClient.hit(block, point)
 end
 
 local function watchTool(character: Model, child: Instance)
-	if not child:IsA("Tool") or child.Name ~= PickaxeConfig.ToolName or toolConnections[child] then
+	if not child:IsA("Tool") or child.Name ~= ShovelConfig.ToolName or toolConnections[child] then
 		return
 	end
 

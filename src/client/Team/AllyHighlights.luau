@@ -31,6 +31,16 @@ local function createHighlight(parent: Instance): Highlight
 	return highlight
 end
 
+local function getHighlightColor(team: Team): Color3
+	for _, settings in TeamConfig.Teams do
+		if settings.Name == team.Name then
+			return settings.HighlightColor
+		end
+	end
+
+	return team.TeamColor.Color
+end
+
 local function removeHighlight(self: AllyHighlights, player: Player)
 	local highlight = self._highlights[player]
 	if highlight then
@@ -49,7 +59,9 @@ local function refresh(self: AllyHighlights, player: Player)
 
 	local highlight = self._highlights[player] or createHighlight(self._folder)
 	self._highlights[player] = highlight
-	highlight.OutlineColor = team.TeamColor.Color
+	local color = getHighlightColor(team)
+	highlight.OutlineColor = color
+	highlight.FillColor = color
 	highlight.Adornee = character
 end
 

@@ -1,0 +1,52 @@
+--!strict
+-- Some com o corpo de quem morre, jogador ou boneco de teste.
+
+local BodyService = {}
+
+-- O corpo é escondido em vez de destruído: destruí-lo junto da morte poderia impedir
+-- o client de quem morreu de receber o Died
+local function hide(instance: Instance)
+	if instance:IsA("Decal") then
+		instance.Transparency = 1
+		return
+	end
+
+	if not instance:IsA("BasePart") then
+		return
+	end
+
+	instance.Transparency = 1
+	instance.CanCollide = false
+	instance.CanQuery = false
+	instance.CanTouch = false
+	-- Sem colisão, o corpo solto cairia para fora do mapa
+	instance.Anchored = true
+end
+
+local function hideBody(body: Instance)
+	for _, descendant in body:GetDescendants() do
+		hide(descendant)
+	end
+end
+
+local function watchDeath(instance: Instance)
+	if not instance:IsA("Humanoid") then
+		return
+	end
+
+	instance.Died:Once(function()
+		local body = instance.Parent
+		if body then
+			hideBody(body)
+		end
+	end)
+end
+
+function BodyService.init()
+	workspace.DescendantAdded:Connect(watchDeath)
+	for _, descendant in workspace:GetDescendants() do
+		watchDeath(descendant)
+	end
+end
+
+return table.freeze(BodyService)
