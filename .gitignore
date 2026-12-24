@@ -1,0 +1,16 @@
+# Builds
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+*.lock
+!wally.lock
+
+# Wally
+/Packages
+/ServerPackages
+/DevPackages
+
+# Gerados
+sourcemap.json
+roblox.yml
