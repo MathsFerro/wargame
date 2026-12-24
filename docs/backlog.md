@@ -1,6 +1,6 @@
 # Backlog
 
-Ideias do jogo anotadas pelo usuário, para refinar em conjunto depois. Nada aqui está decidido: só vira regra no `game-design.md` ou task via `/new-feature` quando o usuário pedir. Skills e agentes não registram tasks neste arquivo; o andamento delas fica em [task-status.md](task-status.md).
+Ideias do jogo anotadas pelo usuário, para refinar em conjunto depois. Nada aqui está decidido: só vira regra no `game-design.md` ou task via `/new-feature` quando o usuário pedir. Skills e agentes não registram tasks neste arquivo; o andamento delas fica no quadro kanban [task-status.md](task-status.md).
 
 Itens novos entram pela skill `/new-backlog`. **Dificuldade** (Baixa, Média, Alta) mede o risco técnico e **Custo** (P, M, G) o volume de trabalho, considerando a implementação pelo Claude. A escala está em `.claude/skills/new-backlog/SKILL.md`.
 

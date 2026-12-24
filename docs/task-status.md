@@ -1,9 +1,41 @@
 # Status das tasks
 
-Tasks criadas pela skill `/new-feature`. Cada task aparece em uma única seção, como uma linha `- [NNN - Nome da feature](tasks/NNN-nome-da-feature.md)`, que muda de seção conforme avança. Só vai para **Concluídas** depois que o usuário confirmar a validação.
+Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em uma única coluna, como uma linha `- [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md)`, que muda de coluna conforme avança.
 
-## Pendentes
+## Fluxo
 
-## Em andamento
+| Coluna | A task entra quando | Próximo passo |
+| --- | --- | --- |
+| Pending | é criada | implementar |
+| Dev Doing | a implementação ou uma correção começa | `roblox-developer` |
+| Dev Done | o desenvolvedor entrega o relatório | conferir e marcar o checklist |
+| Test Pending (code) | o checklist de implementação está marcado | code review e QA de código |
+| Test Doing (code) | o code review ou o QA de código começa | corrigir ou aprovar |
+| Test Pending (studio) | os testes de código terminam | testar no Studio (usuário ou QA) |
+| Test Done (studio) | o teste no Studio passa | validação final do usuário |
+| Done | o usuário confirma a validação | commit e push |
 
-## Concluídas
+- Quem move a task é quem conduz a skill, não os subagentes. A cada mudança, mova a linha e atualize o campo **Status** da task com o nome da coluna.
+- A task passa por todas as colunas, mesmo que fique pouco tempo em uma delas.
+- Se um teste ou a validação falhar e houver correção, a task volta para **Dev Doing** e percorre o fluxo de novo.
+- Nenhuma task vai para **Done** sem a confirmação do usuário.
+
+## Pending
+
+## Dev Doing
+
+## Dev Done
+
+## Test Pending (code)
+
+## Test Doing (code)
+
+## Test Pending (studio)
+
+- [001 - Spring Module](tasks/spring-module/001-spring-module.md)
+- [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md)
+- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)
+
+## Test Done (studio)
+
+## Done

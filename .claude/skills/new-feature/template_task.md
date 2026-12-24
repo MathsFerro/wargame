@@ -1,6 +1,6 @@
 # NNN - <Nome da task>
 
-- **Status:** pendente | em andamento | concluído
+- **Status:** Pending (nome da coluna em `docs/task-status.md`)
 - **Criada em:** AAAA-MM-DD
 
 ## Descrição

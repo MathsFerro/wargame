@@ -32,6 +32,10 @@ stylua src
 selene src
 ```
 
+## Tasks
+
+O andamento das tasks segue a metodologia kanban no quadro [docs/task-status.md](docs/task-status.md), que descreve as colunas e o fluxo.
+
 ## Estrutura
 
 | Pasta        | Destino no Roblox                          |

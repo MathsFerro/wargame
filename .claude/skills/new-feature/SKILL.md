@@ -70,7 +70,7 @@ Peça ao `product-owner` que crie `docs/tasks/<feature>/NNN-nome-da-task.md`, se
 
 ## 6. Registrar o status
 
-Adicione uma linha ao fim da seção `## Pendentes` de `docs/task-status.md`:
+Adicione uma linha ao fim da coluna `## Pending` de `docs/task-status.md`:
 
 ```markdown
 - [NNN - Nome da task](tasks/<feature>/NNN-nome-da-task.md)
@@ -80,8 +80,8 @@ Não edite `docs/backlog.md`: ele é a lista de ideias do usuário.
 
 ## 7. Confirmar e implementar
 
-Mostre o link da task e um resumo curto e pergunte com `AskUserQuestion`: implementar agora, ajustar a task ou deixar pendente.
+Mostre o link da task e um resumo curto e pergunte com `AskUserQuestion`: implementar agora, ajustar a task ou deixar em Pending.
 
 - **Ajustar:** altere a task e pergunte de novo.
-- **Deixar pendente:** encerre. A task pode ser retomada com `/implement-backlog`.
+- **Deixar em Pending:** encerre. A task pode ser retomada com `/implement-backlog`.
 - **Implementar:** somente neste caso, leia `.claude/skills/implement-backlog/implementation.md` e siga o fluxo (implementação, code review, QA, validação e pergunta de commit e push).

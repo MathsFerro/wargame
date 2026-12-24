@@ -2,17 +2,20 @@
 
 Fluxo usado pelas skills `new-feature` e `implement-backlog`, para **uma task por vez**.
 
+As colunas e as regras do quadro estão em `docs/task-status.md`. "Mover" é mudar a linha da task de coluna e atualizar o campo **Status** dela.
+
 ## 1. Implementar
 
-1. Mude o status da task para `em andamento` e mova a linha dela para `## Em andamento` no `docs/task-status.md`.
+1. Mova a task para **Dev Doing**.
 2. Acione o agente `roblox-developer` (ferramenta `Agent`) informando o caminho da task e os itens do checklist ainda desmarcados. Peça que implemente somente o escopo dela e reporte o que foi feito, os arquivos alterados, o que foi verificado e o que ficou pendente.
-3. Ao receber o relatório, marque logo no checklist os itens de implementação que ele comprova, para que a task possa ser retomada se o fluxo for interrompido.
+3. Ao receber o relatório, mova a task para **Dev Done** e marque logo no checklist os itens de implementação que ele comprova, para que a task possa ser retomada se o fluxo for interrompido.
+4. Com a implementação completa, mova a task para **Test Pending (code)**. Se faltar algo, ela volta para **Dev Doing**.
 
 ## 2. Revisar
 
-1. Acione o agente `code-reviewer` informando o caminho da task e os arquivos alterados.
-2. Se o resultado for `precisa de ajustes`, envie os problemas obrigatórios ao `roblox-developer` e revise de novo.
-3. Faça no máximo duas rodadas de correção. Se ainda houver problema obrigatório, registre na seção de pendências da task e avise o usuário antes da validação.
+1. Mova a task para **Test Doing (code)** e acione o agente `code-reviewer` informando o caminho da task e os arquivos alterados.
+2. Se o resultado for `precisa de ajustes`, mova a task para **Dev Doing**, envie os problemas obrigatórios ao `roblox-developer` e, depois da correção, passe de novo por **Dev Done** e **Test Pending (code)** antes de revisar.
+3. Faça no máximo duas rodadas de correção. Se ainda houver problema obrigatório, registre na seção de pendências da task, siga o fluxo e avise o usuário antes da validação.
 
 Sugestões do revisor não são aplicadas sozinhas: mostre ao usuário e deixe a escolha com ele.
 
@@ -25,14 +28,16 @@ Sugestões do revisor não são aplicadas sozinhas: mostre ao usuário e deixe a
 
 Leia `.claude/skills/qa/SKILL.md` e siga o fluxo para a task. Ele começa perguntando se o usuário quer acionar o QA.
 
+Terminados os testes de código (code review e, se o usuário quiser, o QA), mova a task para **Test Pending (studio)**. Se o QA testar no Studio e tudo passar, mova para **Test Done (studio)**.
+
 ## 5. Validação do usuário
 
 Pergunte se a implementação foi bem-sucedida e espere a resposta.
 
-- **Confirmou:** mova a linha da task para `## Concluídas` no `docs/task-status.md`, marque na task os critérios de aceite e testes que o usuário validou e mude o status da task para `concluído`.
-- **Não confirmou:** a task continua `em andamento`, na mesma seção. Registre o problema na seção de pendências da task e pergunte se ele quer corrigir. Se sim, repita este fluxo a partir da etapa 1.
+- **Confirmou:** mova a task para **Test Done (studio)**, se ainda não estiver, e então para **Done**. Marque na task os critérios de aceite e testes que o usuário validou.
+- **Não confirmou:** registre o problema na seção de pendências da task e pergunte se ele quer corrigir. Se sim, repita este fluxo a partir da etapa 1. Se não, a task volta para **Test Pending (studio)**.
 
-Sem resposta clara de sucesso, nunca marque como concluído.
+Sem resposta clara de sucesso, nunca mova para **Done**.
 
 ## 6. Commit e push
 

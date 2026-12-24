@@ -79,9 +79,11 @@ O comportamento em jogo só pode ser validado no Studio. Sem executar lá, não 
 | Agente `code-reviewer`      | Revisa a implementação. Não altera arquivos.                     |
 | Agente `qa`                 | Testa a feature e reporta bugs. Não altera arquivos.             |
 
-Uma task só é marcada como concluída depois que o usuário confirmar a validação.
+Uma task só vai para **Done** depois que o usuário confirmar a validação.
 
-## Status das tasks
+## Status das tasks (kanban)
+
+O andamento das tasks segue a metodologia kanban no quadro `docs/task-status.md`: cada task fica em uma única coluna e percorre o fluxo descrito nele. Consulte o quadro antes de iniciar ou retomar uma task e mantenha-o atualizado.
 
 @docs/task-status.md
 
