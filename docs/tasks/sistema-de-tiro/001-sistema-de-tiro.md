@@ -176,9 +176,11 @@ Preparação no Studio (usuário):
 
 **2026-12-24, só análise de código (sem Studio):** resultado `erro`, com 1 bug baixo. Os demais cenários estão implementados no código; o 9 (toque) não foi testado. Os testes no Studio ficam pendentes, a pedido do usuário.
 
-- [x] BUG-1 (baixa): após um frame longo (atraso de 0,1 a 0,25 s), o client dispara cedo demais, o server recusa e a arma dá coice sem bala (`WeaponServiceClientController.client.luau`). Corrigido no código; sem reteste do QA e não testado no Studio.
-
 Observações a conferir no Studio: toque muito rápido pode não atirar; botão de atirar pode ficar alto em celular pequeno.
+
+## Bugs encontrados
+
+- [x] BUG-1 (baixa): após um frame longo (atraso de 0,1 a 0,25 s), o client dispara cedo demais, o server recusa e a arma dá coice sem bala (`WeaponServiceClientController.client.luau`). Corrigido no código; sem reteste do QA e não testado no Studio.
 
 ## Pendências e observações
 

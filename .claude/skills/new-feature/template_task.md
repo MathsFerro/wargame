@@ -49,6 +49,10 @@ Passos em ordem, cada um pequeno e testável, com os arquivos afetados (server, 
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## Bugs encontrados
+
+- Nenhum.
+
 ## Pendências e observações
 
 - Nenhuma.

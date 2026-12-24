@@ -19,6 +19,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - A task passa por todas as colunas, mesmo que fique pouco tempo em uma delas.
 - Se um teste ou a validação falhar e houver correção, a task volta para **Dev Doing** e percorre o fluxo de novo.
 - Nenhuma task vai para **Done** sem a confirmação do usuário.
+- Todo bug registrado pelo QA entra na seção **Bugs encontrados** da task.
 
 ## Pending
 
@@ -30,11 +31,12 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Doing (code)
 
+- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)
+
 ## Test Pending (studio)
 
 - [001 - Spring Module](tasks/spring-module/001-spring-module.md)
 - [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md)
-- [001 - Sistema de destruição de blocos](tasks/destruicao-de-blocos/001-destruicao-de-blocos.md)
 
 ## Test Done (studio)
 

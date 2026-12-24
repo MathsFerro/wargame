@@ -134,6 +134,10 @@ Usar um LocalScript temporário (`src/client/SpringTest.client.luau`), que cria 
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## Bugs encontrados
+
+- Nenhum.
+
 ## Pendências e observações
 
 - Os valores do preset padrão são iniciais e devem ser ajustados no primeiro uso real.
