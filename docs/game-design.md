@@ -25,7 +25,16 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Regras da bandeira (morte do portador, retorno, condição para pontuar):** A definir
 - **Duração da partida:** 10 minutos no Team Deathmatch (valor inicial). Na Captura Bandeira: A definir
 - **Reinício da partida:** A definir
-- **Escolha e balanceamento de times:** A definir
+- **Escolha e balanceamento de times:** automáticos na entrada (ver Times)
+
+## Times
+
+- Dois times, `Blue` (`Bright blue`) e `Red` (`Bright red`), com até 15 jogadores cada.
+- **Entrada:** o jogador vai para o time com menos jogadores; empate é sorteado.
+- **Amigos:** se houver amigo no servidor, vai para o time dele, desde que haja vaga e o time não fique com mais de 2 jogadores de vantagem (contando quem entra); senão, vai para o outro. Com amigos nos dois, vai para o que tem mais; no empate, o menor.
+- Não há rebalanceamento quando alguém sai.
+- **Troca (`Switch Team`):** liberada somente se o outro time tiver pelo menos 2 jogadores a menos. Quem troca vivo morre sem contar kill e renasce na base nova após a espera normal; quem está morto já renasce nela. O botão fica oculto por enquanto; layout e confirmação: A definir.
+- **Identificação:** corpo e roupa na cor do time (cabeça, rosto, chapéus e cabelo mantidos), cor no chat (com canal de time), cor no nome e contorno nos aliados, que não atravessa paredes.
 
 ## Votação do modo de jogo
 
@@ -40,6 +49,8 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 - Respawn automático após 5 segundos.
 - Botão para trocar de loadout.
+- **Proteção ao nascer:** `ForceField` de 3 segundos. Atirar durante a proteção a cancela.
+- **Câmera de morte:** fica no local da morte até o respawn e só gira, acompanhando quem eliminou o jogador, que ganha um highlight vermelho visível através das paredes. Sem eliminador (queda, reset, troca de time), fica parada e sem highlight. A mira e os botões Fire e Reload ficam escondidos até o respawn, e também antes do primeiro spawn.
 
 ## Loadout
 
@@ -48,6 +59,15 @@ A seleção aparece quando o jogador conecta.
 - **Armas (versão inicial):** pistola.
 - **Ferramentas (versão inicial):** picareta, para cavar.
 - **Kits e outros itens:** A definir
+
+## Combate
+
+- **Pistola (valores iniciais):** 25 de dano no corpo e 50 na cabeça, 4 tiros por segundo, pente de 12, recarga de 1,5 s, alcance de 300 studs e reserva sem limite.
+- **Disparo:** segurar o botão atira continuamente, na cadência da arma.
+- **Fogo amigo:** não há.
+- **Picareta (valores iniciais):** 25 de dano por golpe, 1 golpe a cada 0,5 s e alcance de 8 studs.
+- **Troca de item:** pela barra de itens do Roblox. Com a picareta equipada, a pistola fica guardada.
+- **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
 
 ## Construção
 
@@ -62,17 +82,21 @@ A seleção aparece quando o jogador conecta.
 - Cavar usa blocos removíveis, apenas em certas partes do mapa.
 - A picareta e os tiros causam dano em estruturas, terreno e blocos (apenas nas áreas permitidas).
 - **Áreas escaváveis:** A definir
-- **Restauração dos blocos:** A definir
+- **Blocos (versão inicial):** um único tipo, de 4x4x4 studs, com 100 de vida (4 golpes de picareta).
+- **Reação ao golpe:** a cada golpe o bloco balança e pisca em vermelho, voltando ao normal; o vermelho não se acumula com o dano.
+- **Restauração dos blocos:** bloco quebrado só volta no reinício da partida.
 
 ## Mapa
 
 - **Layout e tamanho:** A definir
-- **Bases:** uma por time. Detalhes (proteção, o que há nelas): A definir
+- **Bases:** uma por time, onde ele nasce. Detalhes (outras proteções, o que há nelas): A definir
 
 ## Controles e interface
 
 - **Controles no Mobile:** A definir
+- **Mira da picareta:** ponto no centro da tela; tocar golpeia o bloco sob ele.
 - **HUD:** A definir
+- **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed.
 - **Idioma do jogo:** inglês (UI e mensagens ao jogador).
 - **Suporte a outras plataformas:** A definir
 

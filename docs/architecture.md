@@ -45,6 +45,55 @@ Por exemplo:
 - O objeto precisa de um estado "parado" (`OnRelease`) e de uma forma de ser reconfigurado ao sair do pool (`OnAcquire` ou um método como `Activate`).
 - O pré-aquecimento (`InitialSize`) é sempre em lotes (`BatchSize`, padrão 25, um lote por frame). Nunca crie o pool inteiro de uma vez; `Acquire` antes do fim do aquecimento cria sob demanda.
 
+## Spring
+`src/shared/Modules/SpringModule.luau` é a mola do projeto: um valor que persegue um alvo com inércia e, se configurado, ultrapassa e volta.
+
+**Quando usar:** animações visuais no client que precisam mudar de alvo no meio do movimento ou reagir a empurrões (recuo, golpe, câmera, UI). Não reescreva essa matemática em uma feature. O estado do jogo nunca depende da mola.
+
+**Tipos:** `number`, `Vector2`, `Vector3`, `UDim2` e `Color3`. O tipo do valor inicial define o tipo da mola.
+
+**Configuração** (campo omitido usa o preset de `src/shared/SpringConfig.luau`):
+
+| Campo | Efeito |
+| --- | --- |
+| `Frequency` | Rapidez, em Hz. Maior que zero. |
+| `DampingRatio` | Menor que 1 balança; 1 ou mais não ultrapassa (partindo do repouso); 0 nunca para. |
+| `Manual` | `false` (padrão): atualiza sozinha. `true`: avança só com `Step`. Definido apenas na criação. |
+
+**API**
+
+| Método | Efeito |
+| --- | --- |
+| `SpringModule.new(initialValue, options?)` | Cria a mola em repouso no valor inicial. |
+| `Bind(callback)` | Recebe o valor a cada mudança. Um novo `Bind` substitui o anterior. |
+| `SetTarget(target)` | Persegue o alvo mantendo a velocidade. |
+| `Impulse(velocity)` | Soma à velocidade (golpe, recuo) sem mudar o alvo. |
+| `SetPosition(position)` | Salta para o valor e zera a velocidade, sem mudar o alvo. |
+| `Configure({ Frequency?, DampingRatio? })` | Muda o comportamento, inclusive durante o movimento. Campo omitido mantém o atual. |
+| `GetPosition()` | Valor atual. |
+| `IsAtRest()` | `true` quando parou no alvo. |
+| `Step(deltaTime)` | Avança uma mola manual. |
+| `Destroy()` | Remove da atualização e libera o callback. |
+
+```lua
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+
+local spring = SpringModule.new(part.Size, { Frequency = 4, DampingRatio = 0.5 })
+spring:Bind(function(size)
+	part.Size = size
+end)
+spring:SetTarget(Vector3.new(6, 6, 6))
+
+-- Quando o dono da animação deixar de existir
+spring:Destroy()
+```
+
+**Sempre chame `Destroy`** quando o objeto animado ou quem criou a mola deixar de existir. Sem isso, uma mola em movimento continua sendo atualizada e mantém as referências do callback. Depois do `Destroy`, os outros métodos geram erro.
+
+Entradas inválidas (tipo não suportado ou diferente do inicial, `NaN`, infinito, `Frequency` menor ou igual a zero, `DampingRatio` ou `deltaTime` negativos, `Step` em mola automática) geram erro.
+
 ## Princípios
 - Siga o [guia de boas práticas](best-practices.md) em todo código novo ou alterado.
 - SOLID, Clean Code e Clean Architecture.

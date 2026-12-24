@@ -4,11 +4,59 @@
     "$className": "DataModel",
 
     "ReplicatedStorage": {
+      "Events": {
+        "$className": "Folder",
+        "FireWeapon": {
+          "$className": "RemoteEvent"
+        },
+        "ReloadWeapon": {
+          "$className": "RemoteEvent"
+        },
+        "AmmoChanged": {
+          "$className": "RemoteEvent"
+        },
+        "HitConfirmed": {
+          "$className": "RemoteEvent"
+        },
+        "PickaxeHit": {
+          "$className": "RemoteEvent"
+        },
+        "KillFeedEntry": {
+          "$className": "RemoteEvent"
+        },
+        "SwitchTeam": {
+          "$className": "RemoteFunction"
+        },
+        "PlayerEliminated": {
+          "$className": "RemoteEvent"
+        }
+      },
       "Shared": {
         "$path": "src/shared"
       },
       "Packages": {
         "$path": { "optional": "Packages" }
+      }
+    },
+
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+
+    "Teams": {
+      "Blue": {
+        "$className": "Team",
+        "$properties": {
+          "AutoAssignable": false
+        }
+      },
+      "Red": {
+        "$className": "Team",
+        "$properties": {
+          "AutoAssignable": false
+        }
       }
     },
 

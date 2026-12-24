@@ -1,0 +1,115 @@
+--!strict
+-- Regra da picareta: entrega a ferramenta e valida cada golpe.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPack = game:GetService("StarterPack")
+
+local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local DestructibleBlockService =
+	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local PickaxeConfig = require(ReplicatedStorage.Shared.PickaxeConfig)
+local PickaxeFactory = require(script.Parent.PickaxeFactory)
+
+export type Response = { Success: boolean, Message: string }
+
+local nextSwingTimes: { [Player]: number } = {}
+
+-- RespectCanCollide atravessa acessórios, como o raio do client
+local raycastParams = RaycastParams.new()
+raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+raycastParams.RespectCanCollide = true
+
+local PickaxeService = {}
+
+-- Retorna o personagem vivo que está com a picareta na mão, e a cabeça dele
+local function findMiner(player: Player): (Model?, BasePart?)
+	local character, head = CharacterModule.findAlive(player)
+	if not character or not character:FindFirstChild(PickaxeConfig.ToolName) then
+		return nil, nil
+	end
+
+	return character, head
+end
+
+local function isPointOnBlock(block: BasePart, point: Vector3): boolean
+	local offset = block.CFrame:PointToObjectSpace(point)
+	local limit = block.Size / 2 + Vector3.one * PickaxeConfig.HitPointTolerance
+
+	return math.abs(offset.X) <= limit.X
+		and math.abs(offset.Y) <= limit.Y
+		and math.abs(offset.Z) <= limit.Z
+end
+
+-- Só vale se o raio chegar ao próprio bloco: nada na frente e nenhum golpe no ar.
+-- Ele passa pelo ponto sem desviar, para não cair no vizinho perto da divisa
+local function canSee(character: Model, from: Vector3, point: Vector3, block: BasePart): boolean
+	raycastParams.FilterDescendantsInstances = { character }
+	local toPoint = point - from
+	-- O ponto fica na superfície, e o raio precisa passar dele para atingi-la
+	local direction = toPoint + toPoint.Unit * PickaxeConfig.AimRayOvershoot
+	local result = workspace:Raycast(from, direction, raycastParams)
+
+	return result ~= nil and result.Instance == block
+end
+
+local function giveToExistingPlayer(template: Tool, player: Player)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not backpack or backpack:FindFirstChild(template.Name) then
+		return
+	end
+
+	local character = player.Character
+	if character and character:FindFirstChild(template.Name) then
+		return
+	end
+
+	template:Clone().Parent = backpack
+end
+
+function PickaxeService.init()
+	-- O Roblox copia o StarterPack para a mochila a cada spawn
+	local template = PickaxeFactory.create()
+	template.Parent = StarterPack
+
+	for _, player in Players:GetPlayers() do
+		giveToExistingPlayer(template, player)
+	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		nextSwingTimes[player] = nil
+	end)
+end
+
+-- block e point já chegam com tipo e valores validados pelo controller
+function PickaxeService.hit(player: Player, block: BasePart, point: Vector3): Response
+	local character, head = findMiner(player)
+	if not character or not head then
+		return { Success = false, Message = "You can't mine right now" }
+	end
+
+	if not DestructibleBlockService.canBeDamaged(block) then
+		return { Success = false, Message = "This block can't be damaged" }
+	end
+
+	local now = os.clock()
+	local nextSwingTime = nextSwingTimes[player] or now
+	if now < nextSwingTime - PickaxeConfig.SwingIntervalTolerance then
+		return { Success = false, Message = "Swinging too fast" }
+	end
+
+	if
+		not isPointOnBlock(block, point)
+		or (point - head.Position).Magnitude > PickaxeConfig.Range + PickaxeConfig.RangeTolerance
+		or not canSee(character, head.Position, point, block)
+	then
+		return { Success = false, Message = "Block out of reach" }
+	end
+
+	-- Somar ao horário previsto impede que a tolerância aumente a cadência média
+	nextSwingTimes[player] = math.max(nextSwingTime, now) + PickaxeConfig.SwingInterval
+
+	return DestructibleBlockService.applyDamage(block, PickaxeConfig.Damage)
+end
+
+return table.freeze(PickaxeService)

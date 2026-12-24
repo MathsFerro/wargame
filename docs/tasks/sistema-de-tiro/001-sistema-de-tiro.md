@@ -189,3 +189,4 @@ Observações a conferir no Studio: toque muito rápido pode não atirar; botão
 - `docs/refs/ui-guide.md` não existe e não há referência de mira nem de munição: a UI é provisória.
 - Elementos do `SpringTest.client.luau`, enquanto existir, podem aparecer na tela durante os testes.
 - O dano em estruturas, terreno e blocos fica para o item "Sistema de destruição de blocos".
+- Os botões Fire e Reload desceram para perto do canto inferior direito (`WeaponHud.luau`), para não ficarem sob o killfeed no celular; a posição precisa ser conferida no Studio.

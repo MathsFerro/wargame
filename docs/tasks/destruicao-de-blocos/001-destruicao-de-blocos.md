@@ -152,6 +152,10 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## Bugs encontrados
+
+- [x] **BUG-1 (baixa):** golpe legítimo pode ser recusado perto da divisa entre blocos encostados, em ângulo rasante, porque `getAimPoint` também recua o ponto no eixo da face (`src/server/Pickaxe/PickaxeService.luau`). Corrigido: o raio passa pelo ponto recebido, sem desviá-lo.
+
 ## Pendências e observações
 
 - A convivência entre pistola e picareta foi confirmada: a pistola fica guardada enquanto a picareta estiver equipada.
@@ -159,3 +163,15 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - A feature Sistema de tiro está em andamento, sem testes confirmados no Studio, e esta task altera arquivos dela.
 - O tiro continua apenas parando nos blocos. O dano dos tiros em blocos, previsto no backlog e no GDD, fica para uma task futura, usando `applyDamage`.
 - `docs/refs/ui-guide.md` não existe: a UI da mira continua provisória.
+
+## QA
+
+**2026-12-24, só análise de código (sem Studio). Resultado: erro, com 1 bug baixo.** Os demais cenários conferem pela leitura do código; o toque no celular e a ausência de erros no Output dependem do Studio.
+
+**Conferir no Studio:** vermelho forte muito curto (cerca de 0,09 s), golpe recusado por variação de rede e tremor ao golpear o bloco em que se está em cima.
+
+**Reteste em 2026-12-24, só análise de código:** BUG-1 corrigido. Uma regressão baixa encontrada.
+
+- [x] **BUG-2 (baixa):** golpe de um segundo jogador pode ser recusado enquanto o bloco está ampliado no client pela reação, porque `AimRayOvershoot` (0,1) não alcança a face real em ângulo inclinado. Corrigido: `AimRayOvershoot` passou para 0,5.
+
+**Reteste do BUG-2 em 2026-12-24, só análise de código:** corrigido, sem bug novo. Resultado incompleto, por faltar o teste no Studio.

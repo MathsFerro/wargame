@@ -1,0 +1,96 @@
+--!strict
+-- Pente de uma arma: gasto, recarga e cancelamento. A reserva não tem limite.
+
+export type ChangeListener = (ammo: number, isReloading: boolean) -> ()
+
+type State = {
+	_size: number,
+	_reloadDuration: number,
+	_ammo: number,
+	_reloadThread: thread?,
+	_onChanged: ChangeListener,
+}
+
+local Magazine = {}
+Magazine.__index = Magazine
+
+export type Magazine = typeof(setmetatable({} :: State, Magazine))
+
+function Magazine.new(size: number, reloadDuration: number, onChanged: ChangeListener): Magazine
+	return setmetatable({
+		_size = size,
+		_reloadDuration = reloadDuration,
+		_ammo = size,
+		_reloadThread = nil :: thread?,
+		_onChanged = onChanged,
+	}, Magazine)
+end
+
+function Magazine.getState(self: Magazine): (number, boolean)
+	return self._ammo, self._reloadThread ~= nil
+end
+
+function Magazine.canFire(self: Magazine): boolean
+	return self._reloadThread == nil and self._ammo > 0
+end
+
+local function notify(self: Magazine)
+	self._onChanged(self:getState())
+end
+
+function Magazine.reload(self: Magazine): boolean
+	if self._reloadThread or self._ammo == self._size then
+		return false
+	end
+
+	self._reloadThread = task.delay(self._reloadDuration, function()
+		self._reloadThread = nil
+		self._ammo = self._size
+		notify(self)
+	end)
+	notify(self)
+
+	return true
+end
+
+-- Gasta uma bala e recarrega sozinho quando o pente esvazia
+function Magazine.consume(self: Magazine)
+	if not self:canFire() then
+		return
+	end
+
+	self._ammo -= 1
+
+	if self._ammo == 0 then
+		self:reload()
+		return
+	end
+
+	notify(self)
+end
+
+function Magazine.cancelReload(self: Magazine)
+	local reloadThread = self._reloadThread
+	if not reloadThread then
+		return
+	end
+
+	task.cancel(reloadThread)
+	self._reloadThread = nil
+	notify(self)
+end
+
+function Magazine.refill(self: Magazine)
+	self:cancelReload()
+	self._ammo = self._size
+	notify(self)
+end
+
+function Magazine.Destroy(self: Magazine)
+	if self._reloadThread then
+		task.cancel(self._reloadThread)
+		self._reloadThread = nil
+	end
+end
+
+return Magazine

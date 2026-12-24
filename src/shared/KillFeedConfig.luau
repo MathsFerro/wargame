@@ -1,0 +1,32 @@
+--!strict
+-- Valores do killfeed e o formato da entrada que o server envia aos clients.
+
+export type Entry = {
+	killerName: string,
+	killerColor: Color3,
+	victimName: string,
+	victimColor: Color3,
+	weaponId: string,
+}
+
+local KillFeedConfig = {
+	Duration = 5, -- segundos na tela antes de sair
+	MaxEntries = 5,
+	-- Largura de cada nome, em pixels; o excesso vira reticências. Com 90, a linha não passa do
+	-- centro em um celular de 568 px de largura
+	MaxNameWidth = 90,
+	NeutralColor = Color3.new(1, 1, 1), -- quem não tem time, inclusive bonecos
+	ExitSpring = table.freeze({
+		Frequency = 4,
+		DampingRatio = 1, -- sem ultrapassar, para a linha não voltar
+	}),
+	-- Por identificador de arma. Sem IconId, a linha mostra o FallbackText
+	Weapons = table.freeze({
+		Pistol = table.freeze({
+			IconId = "",
+			FallbackText = "Pistol",
+		}),
+	}),
+}
+
+return table.freeze(KillFeedConfig)
