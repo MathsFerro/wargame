@@ -1,6 +1,6 @@
 # 001 - Menu de Settings, salvamento e volumes
 
-- **Status:** Test Doing (code)
+- **Status:** Dev Doing
 - **Criada em:** 2026-12-26
 
 ## Descrição

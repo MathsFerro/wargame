@@ -28,13 +28,13 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Doing
 
+- [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0
+
 ## Dev Done
 
 ## Test Pending (code)
 
 ## Test Doing (code)
-
-- [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0
 
 ## Test Pending (studio)
 
