@@ -1,0 +1,148 @@
+--!strict
+-- Um slot da barra: estados normal, equipado e reservado, com selo, quantidade e nome.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CooldownRing = require(script.Parent.CooldownRing)
+local Elements = require(script.Parent.InventorySlotElements)
+local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local ItemIcon = require(script.Parent.ItemIcon)
+local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+
+type State = {
+	_button: TextButton,
+	_stroke: UIStroke,
+	_badge: TextLabel,
+	_nameLabel: TextLabel,
+	_countLabel: TextLabel,
+	_ring: CooldownRing.CooldownRing,
+	_sizeSpring: SpringModule.Spring<UDim2>,
+	_icon: ItemIcon.ItemIcon?,
+	_toolName: string?,
+	_isEquipped: boolean,
+}
+
+local InventorySlot = {}
+InventorySlot.__index = InventorySlot
+
+export type InventorySlot = typeof(setmetatable({} :: State, InventorySlot))
+
+local function createSizeSpring(button: TextButton): SpringModule.Spring<UDim2>
+	local spring = SpringModule.new(button.Size, InventoryConfig.SizeSpring)
+	spring:Bind(function(size)
+		button.Size = size
+	end)
+
+	return spring
+end
+
+function InventorySlot.new(
+	number: number,
+	slot: InventoryConfig.Slot,
+	parent: Instance
+): InventorySlot
+	local isReserved = slot.ReservedName ~= nil
+	local button = Elements.createButton(isReserved, number, parent)
+	if slot.ReservedName then
+		Elements.createReservedLabel(slot.ReservedName, button)
+	end
+
+	return setmetatable({
+		_button = button,
+		_stroke = Elements.createStroke(isReserved, button),
+		_badge = Elements.createBadge(number, button),
+		_nameLabel = Elements.createNameLabel(button),
+		_countLabel = Elements.createCountLabel(button),
+		_ring = CooldownRing.new(button),
+		_sizeSpring = createSizeSpring(button),
+		_icon = nil :: ItemIcon.ItemIcon?,
+		_toolName = nil :: string?,
+		_isEquipped = false,
+	}, InventorySlot)
+end
+
+function InventorySlot.onPressed(self: InventorySlot, callback: () -> ()): RBXScriptConnection
+	return self._button.Activated:Connect(function()
+		callback()
+	end)
+end
+
+function InventorySlot.getToolName(self: InventorySlot): string?
+	return self._toolName
+end
+
+-- O ícone só é refeito quando o item do slot muda
+function InventorySlot.setItem(self: InventorySlot, toolName: string)
+	if toolName == self._toolName then
+		return
+	end
+
+	if self._icon then
+		self._icon:Destroy()
+		self._icon = nil
+	end
+
+	self._toolName = toolName
+	local item = ViewModelConfig.Items[toolName]
+	if not item then
+		self._nameLabel.Text = ""
+		return
+	end
+
+	local weapon = WeaponConfig.Weapons[toolName]
+	self._nameLabel.Text = if weapon
+		then weapon.DisplayName
+		else InventoryConfig.DisplayNames[toolName] or toolName
+	local icon = ItemIcon.new(toolName, item, self._button)
+	icon:setEquipped(self._isEquipped)
+	self._icon = icon
+end
+
+function InventorySlot.setEquipped(self: InventorySlot, isEquipped: boolean)
+	if isEquipped == self._isEquipped then
+		return
+	end
+
+	self._isEquipped = isEquipped
+	local size = if isEquipped then InventoryConfig.EquippedSize else InventoryConfig.SlotSize
+	self._sizeSpring:SetTarget(UDim2.fromOffset(size, size))
+	self._stroke.Thickness = if isEquipped
+		then InventoryConfig.EquippedBorderThickness
+		else InventoryConfig.BorderThickness
+	self._stroke.Transparency = if isEquipped then 0 else InventoryConfig.BorderTransparency
+	self._nameLabel.Visible = isEquipped
+
+	local badge = InventoryConfig.Badge
+	self._badge.BackgroundColor3 = if isEquipped then badge.EquippedColor else badge.Color
+	self._badge.TextColor3 = if isEquipped then badge.EquippedTextColor else badge.TextColor
+
+	if self._icon then
+		self._icon:setEquipped(isEquipped)
+	end
+end
+
+function InventorySlot.setCount(self: InventorySlot, count: number)
+	self._countLabel.Text = tostring(count)
+end
+
+function InventorySlot.setBadgeVisible(self: InventorySlot, isVisible: boolean)
+	self._badge.Visible = isVisible
+end
+
+function InventorySlot.startCooldown(self: InventorySlot, startedAt: number, duration: number)
+	self._ring:start(startedAt, duration)
+end
+
+function InventorySlot.stopCooldown(self: InventorySlot)
+	self._ring:stop()
+end
+
+function InventorySlot.Destroy(self: InventorySlot)
+	self._sizeSpring:Destroy()
+	self._ring:Destroy()
+	self._button:Destroy()
+end
+
+return InventorySlot

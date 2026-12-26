@@ -1,0 +1,162 @@
+--!strict
+-- Barra de itens: conteúdo dos slots, teclas, medidas, cores e miniaturas. Tudo aqui é só
+-- visual e de controle; o server continua decidindo o que cada item faz. Medidas em pixels.
+
+local BlockPlacementConfig = require(script.Parent.BlockPlacementConfig)
+local ShovelConfig = require(script.Parent.ShovelConfig)
+local WeaponConfig = require(script.Parent.WeaponConfig)
+
+export type Slot = {
+	Key: Enum.KeyCode,
+	ToolNames: { string }?, -- Tools que podem ocupar o slot
+	ReservedName: string?, -- slot apagado, de um item que ainda não existe
+	ShowsBlockCount: boolean?,
+}
+
+-- Enquadramento de uma miniatura. Ângulos em radianos
+export type Framing = {
+	Yaw: number, -- de que lado a câmera olha
+	Pitch: number, -- negativo olha de cima
+	Roll: number, -- inclinação na tela; positivo gira no sentido horário
+	Zoom: number, -- 1 faz o item ocupar o slot inteiro
+}
+
+local MARGIN_BOTTOM = 8
+local EQUIPPED_SIZE = 60
+-- Acima do ícone inclinado, que passa um pouco da borda do slot equipado
+local NAME_GAP = 6
+local NAME_HEIGHT = 16
+
+local function findWeaponIds(slot: WeaponConfig.Slot): { string }
+	local ids = {}
+	for id, weapon in WeaponConfig.Weapons do
+		if weapon.Slot == slot then
+			table.insert(ids, id)
+		end
+	end
+
+	return ids
+end
+
+local SLOTS: { Slot } = {
+	{ Key = Enum.KeyCode.One, ToolNames = findWeaponIds("Primary") },
+	{ Key = Enum.KeyCode.Two, ToolNames = findWeaponIds("Secondary") },
+	{ Key = Enum.KeyCode.Three, ToolNames = { ShovelConfig.ToolName } },
+	{ Key = Enum.KeyCode.Four, ReservedName = "Grenade" },
+	{
+		Key = Enum.KeyCode.Five,
+		ToolNames = { BlockPlacementConfig.ToolName },
+		ShowsBlockCount = true,
+	},
+	{ Key = Enum.KeyCode.Six, ReservedName = "Gadget" },
+}
+
+local WEAPON_FRAMING: Framing = {
+	Yaw = math.rad(-90),
+	Pitch = math.rad(-10),
+	Roll = math.rad(20),
+	Zoom = 1,
+}
+
+local FRAMINGS: { [string]: Framing } = {
+	-- Vista mais de cima, para a lâmina não aparecer só de perfil
+	[ShovelConfig.ToolName] = {
+		Yaw = math.rad(-90),
+		Pitch = math.rad(-45),
+		Roll = math.rad(30),
+		Zoom = 1,
+	},
+	[BlockPlacementConfig.ToolName] = {
+		Yaw = math.rad(-90),
+		Pitch = math.rad(-25),
+		Roll = 0,
+		Zoom = 0.75,
+	},
+}
+
+-- Nome dos itens que não são armas; o das armas vem do WeaponConfig
+local DISPLAY_NAMES: { [string]: string } = {
+	[ShovelConfig.ToolName] = "Shovel",
+	[BlockPlacementConfig.ToolName] = "Block",
+}
+
+local InventoryConfig = {
+	Slots = table.freeze(SLOTS),
+	DisplayNames = table.freeze(DISPLAY_NAMES),
+
+	SlotSize = 48,
+	EquippedSize = EQUIPPED_SIZE,
+	SlotGap = 10,
+	MarginBottom = MARGIN_BOTTOM,
+	CornerRadius = 8,
+	SizeSpring = table.freeze({ Frequency = 5, DampingRatio = 0.7 }),
+
+	BackgroundColor = Color3.fromRGB(12, 12, 16),
+	BackgroundTransparency = 0.45,
+	ReservedBackgroundTransparency = 0.7,
+	BorderColor = Color3.fromRGB(255, 255, 255),
+	BorderThickness = 1,
+	BorderTransparency = 0.7,
+	ReservedBorderTransparency = 0.85,
+	EquippedBorderThickness = 3,
+
+	-- Selo com o número da tecla
+	Badge = table.freeze({
+		Size = 16,
+		Offset = -4, -- quanto sai do canto do slot
+		TextSize = 11,
+		Color = Color3.fromRGB(30, 30, 36),
+		TextColor = Color3.fromRGB(255, 255, 255),
+		EquippedColor = Color3.fromRGB(255, 205, 50),
+		EquippedTextColor = Color3.fromRGB(20, 20, 20),
+	}),
+
+	TextColor = Color3.fromRGB(255, 255, 255),
+	TextStrokeTransparency = 0.4,
+	Name = table.freeze({ Gap = NAME_GAP, Height = NAME_HEIGHT, TextSize = 14 }),
+	CountTextSize = 14,
+	CountPadding = Vector2.new(4, 3), -- do canto inferior direito do slot
+	ReservedTextSize = 10,
+	ReservedTextTransparency = 0.6,
+
+	Icon = table.freeze({
+		FieldOfView = 20,
+		-- Tamanho em relação ao slot; acima de 1, passa da borda
+		Scale = 1,
+		EquippedScale = 1.2,
+		EquippedRoll = math.rad(15), -- soma à inclinação do item
+		Ambient = Color3.fromRGB(170, 170, 170),
+		LightColor = Color3.fromRGB(255, 255, 255),
+		LightDirection = Vector3.new(1, -1, -0.5),
+		DefaultFraming = table.freeze(WEAPON_FRAMING),
+		Framings = table.freeze(FRAMINGS),
+	}),
+
+	-- Anel de recarga, feito de tracinhos para não depender de imagem
+	Cooldown = table.freeze({
+		Diameter = 36,
+		Thickness = 4,
+		Segments = 36,
+		Color = Color3.fromRGB(255, 255, 255),
+		DimColor = Color3.fromRGB(0, 0, 0),
+		DimTransparency = 0.4,
+		TextSize = 14,
+	}),
+
+	-- No celular os botões de toque têm posições próprias, para não cobrir a mira, a barra, a
+	-- munição nem o pulo. O limite do menor lado da tela é o mesmo do botão de pulo do Roblox
+	TouchButtons = table.freeze({
+		PhoneMaxAxis = 500,
+		-- Pelo nome do botão, a partir do canto inferior direito
+		PhonePositions = table.freeze({
+			Fire = UDim2.new(1, -97, 1, -80),
+			Reload = UDim2.new(1, -22, 1, -98),
+			Aim = UDim2.new(1, -22, 1, -166),
+			Sprint = UDim2.new(1, -100, 1, -166),
+			Crouch = UDim2.new(1, -185, 1, -122),
+			View = UDim2.new(1, -185, 1, -190),
+		}),
+	}),
+}
+
+return table.freeze(InventoryConfig)

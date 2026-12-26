@@ -25,6 +25,11 @@ export type Weapon = {
 	-- Velocidade de andar mirando. Sem ela a arma não mira, no server e no client;
 	-- com ela, o item precisa do bloco Aim no ViewModelConfig
 	AimWalkSpeed: number?,
+	-- Desvio do tiro, em graus, como raio do cone em volta da direção pedida (ver Spread)
+	WalkSpread: number, -- andando ou correndo
+	AirSpread: number, -- no ar; substitui o de andar
+	BloomPerShot: number, -- soma a cada tiro da rajada
+	MaxBloom: number, -- teto da rajada
 }
 
 local RIFLE: Weapon = {
@@ -41,6 +46,10 @@ local RIFLE: Weapon = {
 	Range = 300,
 	DrawDuration = 0.35,
 	AimWalkSpeed = 12,
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
 }
 
 local AK47: Weapon = {
@@ -57,6 +66,10 @@ local AK47: Weapon = {
 	Range = 300,
 	DrawDuration = 0.35,
 	AimWalkSpeed = 12,
+	WalkSpread = 1.2,
+	AirSpread = 2.4,
+	BloomPerShot = 0.25,
+	MaxBloom = 2,
 }
 
 local PISTOL: Weapon = {
@@ -72,6 +85,10 @@ local PISTOL: Weapon = {
 	Range = 300,
 	DrawDuration = 0.25,
 	AimWalkSpeed = 12,
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
 }
 
 local WEAPONS: { [string]: Weapon } = {
@@ -88,13 +105,22 @@ end
 local WeaponConfig = {
 	Weapons = table.freeze(WEAPONS),
 
-	-- Velocidade de andar do personagem, restaurada ao sair da mira
-	NormalWalkSpeed = 16,
-
 	-- Arma entregue em cada slot
 	DefaultLoadout = table.freeze({
 		Primary = RIFLE.Id,
 		Secondary = PISTOL.Id,
+	}),
+
+	-- Precisão, igual para todas as armas. Ângulos em graus
+	Spread = table.freeze({
+		IsEnabled = false, -- desligado: crosshair fixo e todo tiro no centro
+		AimWalkScale = 0.15, -- quanto sobra do desvio de andar ao mirar
+		AimAirScale = 0.5, -- o mesmo para o desvio no ar
+		AimBloomScale = 0.5, -- o mesmo para o desvio da rajada
+		MaxAngle = 3, -- teto do desvio total
+		RecoveryDelay = 0.05, -- depois do intervalo entre tiros, até a rajada começar a recuar
+		RecoveryDuration = 0.4, -- do máximo da rajada até zero
+		MinMovingSpeed = 2, -- velocidade horizontal que já conta como andando, em studs/s
 	}),
 
 	-- Tolerâncias do server, iguais para todas as armas
@@ -103,6 +129,7 @@ local WeaponConfig = {
 		FireRateTolerance = 0.1, -- adiantamento aceito em um tiro
 		DirectionTolerance = 0.01, -- desvio aceito no tamanho do vetor unitário
 		DrawTolerance = 0.05, -- adiantamento aceito no fim do saque
+		MinReloadCancelInterval = 0.2, -- entre dois cancelamentos de recarga
 		MinAimInterval = 0.1, -- entre dois pedidos para começar a mirar
 	}),
 }

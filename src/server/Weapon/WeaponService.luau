@@ -1,5 +1,5 @@
 --!strict
--- Regra das armas: munição, recarga e cadência de cada arma de cada jogador.
+-- Regra das armas: munição, recarga, cadência e precisão de cada arma de cada jogador.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,12 +10,29 @@ local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
 local Magazine = require(script.Parent.Magazine)
+local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
+local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
+local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
 local TeamService = require(script.Parent.Parent.Team.TeamService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 export type Response = { Success: boolean, Message: string }
-export type FireResponse = { Success: boolean, Message: string, HasHit: boolean }
+-- O que o client precisa para desenhar o tiro
+export type Trace = {
+	WeaponId: string,
+	EndPoint: Vector3,
+	Normal: Vector3,
+	Surface: ShotEffectConfig.Surface,
+}
+export type FireResponse = {
+	Success: boolean,
+	Message: string,
+	HasHit: boolean,
+	HasEliminated: boolean?,
+	IsHeadshot: boolean?,
+	Trace: Trace?,
+}
 export type AmmoObserver = (
 	player: Player,
 	weaponId: string,
@@ -23,10 +40,13 @@ export type AmmoObserver = (
 	isReloading: boolean
 ) -> ()
 export type ReloadObserver = (player: Player, weaponId: string) -> ()
+export type ShotObserver = (player: Player) -> ()
+export type AimQuery = (player: Player) -> boolean
 
 type WeaponState = {
 	magazine: Magazine.Magazine,
 	nextShotTime: number,
+	bloom: SpreadModule.Bloom,
 }
 
 type PlayerState = {
@@ -38,6 +58,10 @@ type PlayerState = {
 local states: { [Player]: PlayerState } = {}
 local ammoObserver: AmmoObserver? = nil
 local reloadObservers: { ReloadObserver } = {}
+local shotObservers: { ShotObserver } = {}
+-- A mira pela arma depende deste service, e por isso é ela que registra a consulta
+local aimQuery: AimQuery? = nil
+local spreadRandom = Random.new()
 
 local WeaponService = {}
 
@@ -65,13 +89,15 @@ end
 
 WeaponService.findUsableWeapon = findUsableWeapon
 
--- Guardar uma arma cancela a recarga dela. Se o pente ficou vazio, ela recomeça no saque
-local function refreshReloads(state: PlayerState, character: Model)
+-- Guardar uma arma cancela a recarga e zera a rajada dela. Se o pente ficou vazio, a recarga
+-- recomeça no saque
+local function refreshWeapons(state: PlayerState, character: Model)
 	local heldWeapon = findUsableWeapon(character)
 
 	for weaponId, weaponState in state.weapons do
 		if not heldWeapon or heldWeapon.Id ~= weaponId then
 			weaponState.magazine:cancelReload()
+			weaponState.bloom = SpreadModule.NO_BLOOM
 		elseif weaponState.magazine:getState() == 0 then
 			weaponState.magazine:reload()
 		end
@@ -81,7 +107,7 @@ end
 local function watchStowing(state: PlayerState, character: Model, humanoid: Humanoid)
 	local function onChildChanged(child: Instance)
 		if child:IsA("Tool") and humanoid.Health > 0 then
-			refreshReloads(state, character)
+			refreshWeapons(state, character)
 		end
 	end
 
@@ -93,6 +119,7 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 	disconnectLife(state)
 	for _, weaponState in state.weapons do
 		weaponState.magazine:refill()
+		weaponState.bloom = SpreadModule.NO_BLOOM
 	end
 
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -126,7 +153,7 @@ local function createWeaponState(player: Player, weapon: WeaponConfig.Weapon): W
 		end
 	)
 
-	return { magazine = magazine, nextShotTime = 0 }
+	return { magazine = magazine, nextShotTime = 0, bloom = SpreadModule.NO_BLOOM }
 end
 
 local function addPlayer(player: Player)
@@ -191,6 +218,29 @@ function WeaponService.observeReloadStart(observer: ReloadObserver)
 	table.insert(reloadObservers, observer)
 end
 
+-- Avisa cada tiro aceito
+function WeaponService.observeShot(observer: ShotObserver)
+	table.insert(shotObservers, observer)
+end
+
+-- Sem consulta registrada, ninguém conta como mirando
+function WeaponService.setAimQuery(query: AimQuery)
+	aimQuery = query
+end
+
+-- Retorna o desvio deste tiro e já soma o próprio tiro à rajada
+local function takeSpreadAngle(
+	weapon: WeaponConfig.Weapon,
+	weaponState: WeaponState,
+	stance: SpreadModule.Stance
+): number
+	local now = os.clock()
+	local bloomAngle = SpreadModule.getBloomAngle(weapon, weaponState.bloom, now)
+	weaponState.bloom = SpreadModule.addShot(weapon, weaponState.bloom, now)
+
+	return SpreadModule.getAngle(weapon, bloomAngle, stance)
+end
+
 local function rejectShot(message: string): FireResponse
 	return { Success = false, Message = message, HasHit = false }
 end
@@ -244,22 +294,75 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 
 	-- Somar ao horário previsto impede que a tolerância aumente a cadência média
 	weaponState.nextShotTime = math.max(weaponState.nextShotTime, now) + 1 / weapon.FireRate
+	-- Antes de gastar a bala: a última inicia a recarga automática, que desfaz a mira
+	local isAiming = aimQuery ~= nil and aimQuery(player)
+	local stance = StanceModule.read(character, isAiming)
+	local spreadAngle = takeSpreadAngle(weapon, weaponState, stance)
 	weaponState.magazine:consume()
 	TeamService.endSpawnProtection(character)
+	for _, observer in shotObservers do
+		observer(player)
+	end
 
-	local hasHit, eliminatedCharacter = ShotResolver.resolve({
+	local result = ShotResolver.resolve({
 		shooter = player,
 		shooterCharacter = character,
 		weapon = weapon,
 		origin = origin,
-		direction = direction,
+		direction = SpreadModule.deflect(direction, spreadAngle, spreadRandom),
 	})
+	local eliminatedCharacter = result.EliminatedCharacter
 	if eliminatedCharacter then
 		KillFeedService.reportKill(player, eliminatedCharacter, weapon.Id)
 		DeathCamService.reportElimination(player, eliminatedCharacter)
 	end
 
-	return { Success = true, Message = "Shot fired", HasHit = hasHit }
+	return {
+		Success = true,
+		Message = "Shot fired",
+		HasHit = result.HasHit,
+		IsHeadshot = result.IsHeadshot,
+		HasEliminated = eliminatedCharacter ~= nil,
+		Trace = {
+			WeaponId = weapon.Id,
+			EndPoint = result.EndPoint,
+			Normal = result.Normal,
+			Surface = result.Surface,
+		},
+	}
+end
+
+function WeaponService.isReloading(player: Player): boolean
+	local character = CharacterModule.findAlive(player)
+	if not character then
+		return false
+	end
+
+	local _, weaponState = findHeldWeapon(player, character)
+	if not weaponState then
+		return false
+	end
+
+	local _, isReloading = weaponState.magazine:getState()
+
+	return isReloading
+end
+
+-- Retorna também a arma, para quem precisa interromper o som da recarga
+function WeaponService.cancelReload(player: Player): (Response, string?)
+	local character = CharacterModule.findAlive(player)
+	if not character or not WeaponService.isReloading(player) then
+		return { Success = false, Message = "Not reloading" }, nil
+	end
+
+	local weapon, weaponState = findHeldWeapon(player, character)
+	if not weapon or not weaponState then
+		return { Success = false, Message = "Not reloading" }, nil
+	end
+
+	weaponState.magazine:cancelReload()
+
+	return { Success = true, Message = "Reload cancelled" }, weapon.Id
 end
 
 function WeaponService.reload(player: Player): Response

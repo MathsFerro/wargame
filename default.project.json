@@ -18,6 +18,9 @@
         "HitConfirmed": {
           "$className": "RemoteEvent"
         },
+        "EliminationConfirmed": {
+          "$className": "RemoteEvent"
+        },
         "ShovelHit": {
           "$className": "RemoteEvent"
         },
@@ -51,10 +54,28 @@
         "WeaponSound": {
           "$className": "RemoteEvent"
         },
+        "ShotEffect": {
+          "$className": "UnreliableRemoteEvent"
+        },
         "UpdateAim": {
           "$className": "UnreliableRemoteEvent"
         },
         "SetAiming": {
+          "$className": "RemoteEvent"
+        },
+        "SetSprinting": {
+          "$className": "RemoteEvent"
+        },
+        "SetCrouching": {
+          "$className": "RemoteFunction"
+        },
+        "CancelReload": {
+          "$className": "RemoteEvent"
+        },
+        "GetSettings": {
+          "$className": "RemoteFunction"
+        },
+        "SaveSettings": {
           "$className": "RemoteEvent"
         }
       },
@@ -63,6 +84,21 @@
       },
       "Packages": {
         "$path": { "optional": "Packages" }
+      }
+    },
+
+    "SoundService": {
+      "Music": {
+        "$className": "SoundGroup",
+        "$properties": {
+          "Volume": 1
+        }
+      },
+      "SFX": {
+        "$className": "SoundGroup",
+        "$properties": {
+          "Volume": 1
+        }
       }
     },
 

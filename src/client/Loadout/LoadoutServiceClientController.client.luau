@@ -3,9 +3,8 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local StarterGui = game:GetService("StarterGui")
-local UserInputService = game:GetService("UserInputService")
 
+local Cursor = require(script.Parent.Parent.Input.Cursor)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutEditButton = require(script.Parent.LoadoutEditButton)
 local LoadoutScreen = require(script.Parent.LoadoutScreen)
@@ -30,9 +29,8 @@ local spawnTimeoutThread: thread? = nil
 local isRequesting = false
 local lifeConnections: { RBXScriptConnection } = {}
 
--- Único dono do cursor: a mira substitui o cursor no jogo, e os menus precisam dele
 local function setMenuCursor(isMenuVisible: boolean)
-	UserInputService.MouseIconEnabled = isMenuVisible
+	Cursor.setVisible("Loadout", isMenuVisible)
 end
 
 local function stopCountdown()
@@ -90,8 +88,6 @@ end
 local function openScreen()
 	editButton:setVisible(false)
 	screen:open(usedLoadout)
-	-- A barra de itens fica por cima da tela e cobriria o "Deploy"
-	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	setMenuCursor(true)
 	startCountdown()
 end
@@ -102,7 +98,6 @@ local function closeMenus()
 	editButton:setVisible(false)
 	if screen:isOpen() then
 		screen:close()
-		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
 	end
 	setMenuCursor(false)
 end

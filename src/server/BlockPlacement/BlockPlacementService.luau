@@ -13,6 +13,7 @@ local DirtBlockFactory = require(script.Parent.Parent.DestructibleBlock.DirtBloc
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 
 export type Response = { Success: boolean, Message: string }
+export type BuildObserver = (player: Player) -> ()
 
 local MINIMUM_DRAW_AGE = BlockPlacementConfig.DrawDuration - BlockPlacementConfig.DrawTolerance
 local MAXIMUM_DISTANCE = BlockPlacementConfig.Range + BlockPlacementConfig.RangeTolerance
@@ -21,6 +22,7 @@ local nextPlaceTimes: { [Player]: number } = {}
 local placedFolder = Instance.new("Folder")
 local placedCount = 0
 local placedObserver: ((position: Vector3) -> ())? = nil
+local buildObservers: { BuildObserver } = {}
 
 local BlockPlacementService = {}
 
@@ -90,6 +92,11 @@ function BlockPlacementService.observePlaced(observer: (position: Vector3) -> ()
 	placedObserver = observer
 end
 
+-- Avisa quem colocou cada bloco aceito
+function BlockPlacementService.observeBuild(observer: BuildObserver)
+	table.insert(buildObservers, observer)
+end
+
 -- Tira o bloco da mão quando o estoque acaba, para todos que veem o personagem
 function BlockPlacementService.setHeldBlockVisible(player: Player, isVisible: boolean)
 	-- Guardada, a ferramenta fica na mochila; na mão, no personagem
@@ -140,6 +147,9 @@ function BlockPlacementService.place(player: Player, cell: Vector3, point: Vecto
 	end
 
 	createBlock(cell)
+	for _, observer in buildObservers do
+		observer(player)
+	end
 
 	return { Success = true, Message = "Block placed" }
 end

@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local FieldOfView = require(script.Parent.Parent.Camera.FieldOfView)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
@@ -13,6 +14,7 @@ type State = {
 	_aimCFrame: CFrame,
 	_progress: SpringModule.Spring<number>, -- 0 no repouso, 1 mirando
 	_target: number,
+	_tilt: SpringModule.Spring<number>, -- giro para o lado em que se anda, em radianos
 }
 
 local ViewModelAim = {}
@@ -44,13 +46,6 @@ local function getAimCFrame(item: ViewModelConfig.Item, eyeDistance: number): CF
 	return CFrame.new(0, 0, -eyeDistance) * sightLine:Inverse()
 end
 
-local function setFieldOfView(fieldOfView: number)
-	local camera = workspace.CurrentCamera
-	if camera and camera.FieldOfView ~= fieldOfView then
-		camera.FieldOfView = fieldOfView
-	end
-end
-
 -- Retorna nil para um item sem mira
 function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
 	local aim = item.Aim
@@ -64,7 +59,14 @@ function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
 		Manual = true,
 	})
 
+	local tilt = SpringModule.new(0, {
+		Frequency = ViewModelConfig.AimTilt.Spring.Frequency,
+		DampingRatio = ViewModelConfig.AimTilt.Spring.DampingRatio,
+		Manual = true,
+	})
+
 	return setmetatable({
+		_tilt = tilt,
 		_aim = aim,
 		_restCFrame = CFrame.new(item.RestOffset),
 		_aimCFrame = getAimCFrame(item, aim.EyeDistance),
@@ -82,8 +84,13 @@ function ViewModelAim.update(
 	self: ViewModelAim,
 	deltaTime: number,
 	isAiming: boolean,
-	isVisible: boolean
+	isVisible: boolean,
+	strafe: number
 )
+	-- Positivo tomba para a esquerda, daí o sinal trocado
+	self._tilt:SetTarget(-strafe * ViewModelConfig.AimTilt.MaxAngle)
+	self._tilt:Step(deltaTime)
+
 	local target = if isAiming then 1 else 0
 	if target ~= self._target then
 		self._target = target
@@ -93,11 +100,16 @@ function ViewModelAim.update(
 
 	local normal = ViewModelConfig.NormalFieldOfView
 	local progress = if isVisible then getProgress(self) else 0
-	setFieldOfView(normal + (self._aim.FieldOfView - normal) * progress)
+	FieldOfView.setOffset("Aim", (self._aim.FieldOfView - normal) * progress)
 end
 
 function ViewModelAim.getBaseCFrame(self: ViewModelAim): CFrame
 	return self._restCFrame:Lerp(self._aimCFrame, getProgress(self))
+end
+
+-- Giro em volta do centro da tela, que aparece conforme a arma entra na mira
+function ViewModelAim.getTilt(self: ViewModelAim): number
+	return self._tilt:GetPosition() * getProgress(self)
 end
 
 -- Quanto do recuo e do balanço sobra, para a mira não sair do centro
@@ -109,7 +121,8 @@ end
 
 function ViewModelAim.Destroy(self: ViewModelAim)
 	self._progress:Destroy()
-	setFieldOfView(ViewModelConfig.NormalFieldOfView)
+	self._tilt:Destroy()
+	FieldOfView.setOffset("Aim", 0)
 end
 
 return ViewModelAim

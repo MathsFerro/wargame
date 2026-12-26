@@ -1,6 +1,6 @@
 # Implementação de uma task
 
-Fluxo usado pelas skills `new-feature` e `implement-backlog`, para **uma task por vez**.
+Fluxo usado pelas skills `new-feature` e `start-dev-pending`, para **uma task por vez**.
 
 As colunas e as regras do quadro estão em `docs/task-status.md`. "Mover" é mudar a linha da task de coluna e atualizar o campo **Status** dela.
 

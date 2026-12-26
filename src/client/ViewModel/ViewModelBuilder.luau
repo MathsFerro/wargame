@@ -37,14 +37,21 @@ local function createArm(spec: ViewModelConfig.ArmSpec, source: BasePart, parent
 	return { part = part, source = source }
 end
 
--- O pivô do modelo é a posição de repouso do item
-function ViewModelBuilder.build(item: ViewModelConfig.Item, character: Model): (Model, { Arm })
+-- Só as peças do item, sem braços, para quem o desenha sem personagem
+function ViewModelBuilder.buildParts(item: ViewModelConfig.Item): Model
 	local model = Instance.new("Model")
-	model.Name = "ViewModel"
 
 	for _, spec in item.Parts do
 		createPart(spec.Name, spec.Size, spec.Offset, model).Color = spec.Color
 	end
+
+	return model
+end
+
+-- O pivô do modelo é a posição de repouso do item
+function ViewModelBuilder.build(item: ViewModelConfig.Item, character: Model): (Model, { Arm })
+	local model = ViewModelBuilder.buildParts(item)
+	model.Name = "ViewModel"
 
 	local arms: { Arm } = {}
 	for _, spec in item.Arms do

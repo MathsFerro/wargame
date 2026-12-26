@@ -8,7 +8,9 @@ local RunService = game:GetService("RunService")
 
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
+local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
+local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.ViewModelHands)
 
@@ -133,13 +135,13 @@ local function update(deltaTime: number)
 		return
 	end
 
-	local motion = life.tracker:update(deltaTime)
-	ViewModelHands.update(
-		deltaTime,
-		motion,
-		not CameraMode.isThirdPerson(),
-		AimDownSightsState.isAiming()
-	)
+	ViewModelHands.update(deltaTime, {
+		motion = life.tracker:update(deltaTime),
+		isVisible = not CameraMode.isThirdPerson(),
+		isAiming = AimDownSightsState.isAiming(),
+		isSprinting = SprintState.isSprinting(),
+		isCrouching = CrouchState.isCrouching(),
+	})
 end
 
 -- Sem refazer o item, para a troca de câmera não repetir o saque

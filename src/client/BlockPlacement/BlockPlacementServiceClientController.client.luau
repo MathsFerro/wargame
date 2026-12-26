@@ -1,24 +1,24 @@
 --!strict
--- Entrada da colocação no client: toque ou clique com o bloco na mão, fantasma e contador.
+-- Entrada da colocação no client: toque ou clique com o bloco na mão e fantasma.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-local BlockCounterHud = require(script.Parent.BlockCounterHud)
 local BlockGhost = require(script.Parent.BlockGhost)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local BlockPlacementServiceClient = require(script.Parent.BlockPlacementServiceClient)
 local BlockTargeting = require(script.Parent.BlockTargeting)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
+local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 local player = Players.LocalPlayer
-local hud = BlockCounterHud.new(player:WaitForChild("PlayerGui"))
 local ghost = BlockGhost.new()
 
--- Cópia do estoque do server, para o contador e para não mostrar o fantasma sem blocos
+-- Cópia do estoque do server, para não mostrar o fantasma sem blocos
 local blockCount = 0
 local nextPlaceTime = 0
 local drawEndTime = 0
@@ -39,6 +39,11 @@ local function findTarget(character: Model): (Vector3?, Vector3?)
 end
 
 local function place()
+	-- Segurando, a corrida fica interrompida mesmo sem um alvo válido
+	if blockCount > 0 then
+		SprintState.interrupt()
+	end
+
 	local now = os.clock()
 	if now < nextPlaceTime or now < drawEndTime then
 		return
@@ -62,6 +67,10 @@ end
 -- Segurando, coloca um bloco a cada intervalo onde o fantasma estiver
 local function startPlacing()
 	stopPlacing()
+	if SettingsMenuState.isOpen() then
+		return
+	end
+
 	place()
 	holdConnection = RunService.Heartbeat:Connect(place)
 end
@@ -100,8 +109,6 @@ local function unwatchTool(child: Instance)
 end
 
 local function stopWatchingCharacter()
-	hud:setVisible(false)
-
 	for _, connection in characterConnections do
 		connection:Disconnect()
 	end
@@ -121,11 +128,9 @@ local function watchCharacter(character: Model)
 		return
 	end
 
-	hud:setVisible(true)
 	table.insert(
 		characterConnections,
 		humanoid.Died:Connect(function()
-			hud:setVisible(false)
 			-- Sem isso, o clique segurado na morte continua por trás da tela de loadout
 			for tool in toolConnections do
 				unwatchTool(tool)
@@ -145,9 +150,8 @@ local function watchCharacter(character: Model)
 	end
 end
 
-BlockPlacementServiceClient.onCountChanged(function(count, limit)
+BlockPlacementServiceClient.onCountChanged(function(count)
 	blockCount = count
-	hud:setCount(count, limit)
 	ViewModelHands.setEmpty(BlockPlacementConfig.ToolName, count <= 0)
 end)
 
@@ -155,6 +159,7 @@ BlockPlacementServiceClient.onBlockPlaced(PlaceSmoke.play)
 
 -- Fora da janela, o soltar do clique não chega
 UserInputService.WindowFocusReleased:Connect(stopPlacing)
+SettingsMenuState.onOpened(stopPlacing)
 
 player.CharacterAdded:Connect(watchCharacter)
 player.CharacterRemoving:Connect(stopWatchingCharacter)

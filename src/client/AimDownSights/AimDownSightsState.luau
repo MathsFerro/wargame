@@ -1,9 +1,10 @@
 --!strict
--- Se o jogador local está mirando pela arma, e o pedido do botão de toque para alternar.
+-- Se o jogador local está mirando pela arma, e os pedidos de fora para alternar ou desfazer.
 
 local isAiming = false
 local changed = Instance.new("BindableEvent")
 local toggleRequested = Instance.new("BindableEvent")
+local cancelRequested = Instance.new("BindableEvent")
 
 local AimDownSightsState = {}
 
@@ -31,6 +32,14 @@ end
 
 function AimDownSightsState.onToggleRequested(callback: () -> ()): RBXScriptConnection
 	return toggleRequested.Event:Connect(callback)
+end
+
+function AimDownSightsState.requestCancel()
+	cancelRequested:Fire()
+end
+
+function AimDownSightsState.onCancelRequested(callback: () -> ()): RBXScriptConnection
+	return cancelRequested.Event:Connect(callback)
 end
 
 return table.freeze(AimDownSightsState)

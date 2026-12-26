@@ -87,10 +87,22 @@ local function unwatchPlayer(player: Player)
 end
 
 weaponSound.OnClientEvent:Connect(
-	function(character: Model?, weaponId: string, kind: "Shoot" | "Reload")
-		if character then
-			WeaponSounds.play(character, weaponId, kind)
+	function(character: Model?, weaponId: string, kind: "Shoot" | "Reload" | "StopReload" | "Swing")
+		if not character then
+			return
 		end
+
+		if kind == "StopReload" then
+			WeaponSounds.stopReload(character)
+			return
+		end
+
+		if kind == "Swing" then
+			WeaponSounds.playSwing(character)
+			return
+		end
+
+		WeaponSounds.play(character, weaponId, kind)
 	end
 )
 

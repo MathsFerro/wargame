@@ -11,6 +11,7 @@ local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 local CameraFraming = require(script.Parent.CameraFraming)
 local CameraMode = require(script.Parent.CameraMode)
 local CameraModeButton = require(script.Parent.CameraModeButton)
+local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 
 local FRAMING_STEP_NAME = "CameraFraming"
 local RENDER_STEP_NAME = "CameraMode"
@@ -94,8 +95,11 @@ local function followCamera()
 		return
 	end
 
-	-- A câmera do Roblox solta o mouse fora da 1ª pessoa, então é preso de novo a cada frame
-	UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+	-- A câmera do Roblox solta o mouse fora da 1ª pessoa, então é preso de novo a cada frame.
+	-- Com o menu aberto ele fica solto
+	UserInputService.MouseBehavior = if SettingsMenuState.isOpen()
+		then Enum.MouseBehavior.Default
+		else Enum.MouseBehavior.LockCenter
 
 	local flatLook = camera.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if flatLook.Magnitude <= MIN_FLAT_LOOK then
@@ -108,20 +112,26 @@ local function followCamera()
 	end
 end
 
+local function requestToggle()
+	if not SettingsMenuState.isOpen() then
+		CameraMode.toggle()
+	end
+end
+
 -- Distância mínima igual à máxima: sem zoom. A 1ª pessoa ignora as duas
 player.CameraMaxZoomDistance = CameraConfig.ThirdPerson.Distance
 player.CameraMinZoomDistance = CameraConfig.ThirdPerson.Distance
 applyMode()
 
 CameraMode.onChanged(applyMode)
-button:onPressed(CameraMode.toggle)
+button:onPressed(requestToggle)
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
 	if
 		not isGameProcessed
 		and currentLife
 		and input.KeyCode == CameraConfig.ThirdPerson.ToggleKey
 	then
-		CameraMode.toggle()
+		requestToggle()
 	end
 end)
 

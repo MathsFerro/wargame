@@ -1,6 +1,6 @@
 # 001 - Coleta e colocação de blocos
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -158,7 +158,7 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
 
 ## QA
 

@@ -5,10 +5,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local WalkSpeedService = require(script.Parent.Parent.Movement.WalkSpeedService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponService = require(script.Parent.Parent.Weapon.WeaponService)
 
 export type Response = { Success: boolean, Message: string }
+export type AimStartObserver = (player: Player) -> ()
 
 type Aiming = {
 	humanoid: Humanoid,
@@ -19,6 +21,7 @@ local aimingPlayers: { [Player]: Aiming } = {}
 local lastStartTimes: { [Player]: number } = {}
 -- Pedidos de ligar que chegaram antes do intervalo mínimo e aguardam a vez
 local pendingStarts: { [Player]: thread } = {}
+local aimStartObservers: { AimStartObserver } = {}
 
 local AimDownSightsService = {}
 
@@ -32,7 +35,7 @@ local function stopAiming(player: Player)
 	for _, connection in aiming.connections do
 		connection:Disconnect()
 	end
-	aiming.humanoid.WalkSpeed = WeaponConfig.NormalWalkSpeed
+	WalkSpeedService.release(aiming.humanoid, "Aim")
 end
 
 local function cancelPendingStart(player: Player)
@@ -106,7 +109,10 @@ local function startAiming(player: Player): Response
 		humanoid = humanoid,
 		connections = watchAiming(player, character, humanoid),
 	}
-	humanoid.WalkSpeed = walkSpeed
+	WalkSpeedService.request(humanoid, "Aim", walkSpeed)
+	for _, observer in aimStartObservers do
+		observer(player)
+	end
 
 	return { Success = true, Message = "Aiming" }
 end
@@ -123,7 +129,17 @@ function AimDownSightsService.setAiming(player: Player, isAiming: boolean): Resp
 	return { Success = true, Message = "Stopped aiming" }
 end
 
+-- Avisa o começo de cada mira aceita, inclusive a adiada
+function AimDownSightsService.observeAimStart(observer: AimStartObserver)
+	table.insert(aimStartObservers, observer)
+end
+
+function AimDownSightsService.isAiming(player: Player): boolean
+	return aimingPlayers[player] ~= nil
+end
+
 function AimDownSightsService.init()
+	WeaponService.setAimQuery(AimDownSightsService.isAiming)
 	WeaponService.observeReloadStart(cancelAiming)
 
 	Players.PlayerRemoving:Connect(function(player)

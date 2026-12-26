@@ -6,14 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
--- A peça com este nome é a que fica na mão
-local GRIP_PART_NAME = "Grip"
-
 local WeaponToolFactory = {}
 
 local function findGripSpec(parts: { ViewModelConfig.PartSpec }): ViewModelConfig.PartSpec?
 	for _, spec in parts do
-		if spec.Name == GRIP_PART_NAME then
+		if spec.Name == ViewModelConfig.GripPartName then
 			return spec
 		end
 	end

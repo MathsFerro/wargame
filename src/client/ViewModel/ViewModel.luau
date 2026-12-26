@@ -3,12 +3,23 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local ViewModelAim = require(script.Parent.ViewModelAim)
 local ViewModelAnimator = require(script.Parent.ViewModelAnimator)
 local ViewModelBuilder = require(script.Parent.ViewModelBuilder)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local ViewModelSprint = require(script.Parent.ViewModelSprint)
+
+-- O que o item precisa saber do jogador a cada frame
+export type Frame = {
+	motion: MovementTracker.Motion,
+	isVisible: boolean,
+	isAiming: boolean,
+	isSprinting: boolean,
+	isCrouching: boolean,
+}
 
 type Springs = {
 	kick: SpringModule.Spring<Vector3>,
@@ -23,6 +34,7 @@ type State = {
 	_colorConnections: { RBXScriptConnection },
 	_animator: ViewModelAnimator.ViewModelAnimator,
 	_aim: ViewModelAim.ViewModelAim?,
+	_sprint: ViewModelSprint.ViewModelSprint,
 	_random: Random,
 	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
@@ -77,6 +89,7 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_colorConnections = watchArmColors(arms),
 		_animator = ViewModelAnimator.new(item.Animations),
 		_aim = ViewModelAim.new(item),
+		_sprint = ViewModelSprint.new(item.Sprint),
 		_random = Random.new(),
 		_springs = springs,
 		_lastCameraCFrame = nil :: CFrame?,
@@ -95,14 +108,25 @@ end
 
 function ViewModel.recoil(self: ViewModel)
 	local recoil = ViewModelConfig.Recoil
+	local yawImpulse = recoil.YawImpulse * (self._item.RecoilYawScale or 1)
 	self._springs.kick:Impulse(recoil.KickImpulse)
 	self._springs.rotation:Impulse(
 		Vector3.new(
 			recoil.PitchImpulse,
-			self._random:NextNumber(-recoil.YawImpulse, recoil.YawImpulse),
+			self._random:NextNumber(-yawImpulse, yawImpulse),
 			self._random:NextNumber(-recoil.RollImpulse, recoil.RollImpulse)
 		)
 	)
+end
+
+-- nil se o item não for uma arma ou não estiver na tela
+function ViewModel.getMuzzlePosition(self: ViewModel): Vector3?
+	local muzzlePoint = self._item.MuzzlePoint
+	if not muzzlePoint or not self._model.Parent then
+		return nil
+	end
+
+	return self._model:GetPivot():PointToWorldSpace(muzzlePoint)
 end
 
 function ViewModel.swing(self: ViewModel)
@@ -149,15 +173,19 @@ local function updateTurn(self: ViewModel, cameraCFrame: CFrame, deltaTime: numb
 	)
 end
 
-local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame): CFrame
+local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame, isCrouching: boolean): CFrame
 	local springs = self._springs
 	local recoil = ViewModelConfig.Recoil
 	local baseCFrame = CFrame.new(self._item.RestOffset)
-	local recoilScale, swayScale = 1, 1
+	local recoilScale, swayScale, tilt = 1, 1, 0
 	local aim = self._aim
 	if aim then
 		baseCFrame = aim:getBaseCFrame()
 		recoilScale, swayScale = aim:getScales()
+		tilt = aim:getTilt()
+	end
+	if isCrouching then
+		recoilScale *= CrouchConfig.RecoilScale
 	end
 
 	local offset = clampLength(springs.kick:GetPosition(), recoil.MaxKick) * recoilScale
@@ -166,28 +194,26 @@ local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame): CFrame
 	local rotation = clampLength(springs.rotation:GetPosition(), recoil.MaxRotation) * recoilScale
 	local turn = springs.turn:GetPosition() * swayScale
 
+	local sprintOffset, sprintRotation = self._sprint:getPose()
+
 	return cameraCFrame
-		* CFrame.new(offset)
+		* CFrame.Angles(0, 0, tilt)
+		* CFrame.new(offset + sprintOffset)
 		* baseCFrame
+		* CFrame.Angles(sprintRotation.X, sprintRotation.Y, sprintRotation.Z)
 		* CFrame.Angles(rotation.X + turn.X, rotation.Y + turn.Y, rotation.Z)
 		* self._animator:getCFrame()
 end
 
 -- Invisível, o item continua animando, para não voltar em uma pose antiga
-function ViewModel.update(
-	self: ViewModel,
-	deltaTime: number,
-	motion: MovementTracker.Motion,
-	isVisible: boolean,
-	isAiming: boolean
-)
+function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 
 	local springs = self._springs
-	updateMotion(springs, motion)
+	updateMotion(springs, frame.motion)
 	updateTurn(self, camera.CFrame, deltaTime)
 
 	springs.kick:Step(deltaTime)
@@ -196,16 +222,17 @@ function ViewModel.update(
 	springs.turn:Step(deltaTime)
 	self._animator:step(deltaTime)
 	if self._aim then
-		self._aim:update(deltaTime, isAiming, isVisible)
+		self._aim:update(deltaTime, frame.isAiming, frame.isVisible, frame.motion.strafe)
 	end
+	self._sprint:update(deltaTime, frame.isSprinting)
 
-	if not isVisible then
+	if not frame.isVisible then
 		self._model.Parent = nil
 		return
 	end
 
 	-- Posicionado antes de voltar à tela, para não aparecer um frame na posição antiga
-	self._model:PivotTo(getItemCFrame(self, camera.CFrame))
+	self._model:PivotTo(getItemCFrame(self, camera.CFrame, frame.isCrouching))
 	if self._model.Parent ~= camera then
 		self._model.Parent = camera
 	end
@@ -220,6 +247,7 @@ function ViewModel.Destroy(self: ViewModel)
 	if self._aim then
 		self._aim:Destroy()
 	end
+	self._sprint:Destroy()
 
 	local springs = self._springs
 	springs.kick:Destroy()

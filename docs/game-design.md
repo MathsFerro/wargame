@@ -58,11 +58,41 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 
 - **3ª pessoa desativada por enquanto:** o jogo fica só em 1ª pessoa, sem o botão `View` e sem a tecla `V`. As regras de 3ª pessoa abaixo valem quando ela for reativada (`IsEnabled` em `src/shared/CameraConfig.luau`).
 - **Modos:** 1ª pessoa (padrão ao entrar) e 3ª pessoa, alternados por um botão na tela ou pela tecla `V`. O modo escolhido se mantém após o respawn. Não há zoom por scroll ou pinça nem Shift Lock.
-- **Botão:** embaixo, à esquerda do Reload; fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
+- **Botão:** embaixo, à esquerda do Reload (no celular, acima do `Crouch`); fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
 - **3ª pessoa:** câmera sobre o ombro direito, a 10 studs (valor inicial), com o mesmo balanço suave da 1ª pessoa. O personagem gira com a câmera, e o tiro e a pá vão para o centro da mira, salvo obstáculo entre a cabeça e o alvo.
 - **Pose de mira:** cabeça e braços que seguram item inclinam com a mira (até 60 graus, valor inicial); tronco, pernas e braço livre não inclinam. Os outros jogadores veem a inclinação mesmo de quem está em 1ª pessoa.
 - **Item no personagem:** o item equipado (provisório, de blocos) aparece na mão, visível para os outros e, na 3ª pessoa, para o próprio jogador. Rifle, AK47, pistola e pá são segurados com as duas mãos (a pá deitada, com a lâmina à frente); o bloco, só com a mão direita. Sem item na mão, os braços seguem a animação normal; com o estoque de blocos zerado, o braço direito fica abaixado e o esquerdo segue a animação. Uma leve sobreposição entre braço e arma é aceita.
 - **Pose só visual:** roda em cada client; o cálculo de acerto no server não considera a posição dos braços. Valores em `src/shared/HeldPoseConfig.luau`.
+
+## Corrida
+
+- **Velocidade (valores iniciais, em `src/shared/MovementConfig.luau`):** correndo 22, normal 16, mirando 12. Não há fôlego (stamina).
+- **Sentidos:** só para a frente e nas diagonais da frente. Parado, de lado ou de costas, a velocidade é 16 e o item fica erguido; ao voltar a andar para a frente, a corrida começa. Dá para correr de mãos vazias.
+- **Teclado:** corre enquanto o `Shift` (esquerdo ou direito) estiver segurado. Perder o foco da janela solta o `Shift`.
+- **Toque:** o botão `Sprint`, acima do `Aim` (no celular, à esquerda dele), liga e desliga. Aparece com qualquer item e de mãos vazias, e some com o jogador morto e antes do primeiro spawn. Parar de andar o desliga, e tocar nele parado não faz nada; andar de lado ou de costas o mantém ligado, a 16. Passar a usar mouse e teclado o desliga.
+- **Interrupções:** tiro (quando sai de fato), golpe de pá (inclusive no ar), colocação de bloco (com estoque; segurando, até soltar ou o estoque acabar) e mira. A ação sai na hora; subir o item é só visual. A recarga, pedida ou automática, também interrompe. Troca de item e pulo não interrompem.
+- **Retomada:** no teclado, com o `Shift` ainda segurado, a corrida volta 0,3 s (valor inicial) após o fim da ação; no toque, a interrupção desliga o `Sprint`.
+- **Mira:** pedir corrida desfaz a mira, inclusive a que aguarda o fim da recarga, e mirar interrompe a corrida. O último comando vence.
+- **Recarga e corrida:** recarregar para a corrida. Pedir corrida durante a recarga (apertar `Shift` ou tocar em `Sprint`) cancela a recarga quando a corrida começa, e o pente fica como estava. Um `Shift` que já estava segurado não cancela: a corrida volta após a recarga. Com o pente vazio, apertar o gatilho, o botão de recarga ou sacar a arma de novo recomeça a recarga.
+- **Item abaixado:** correndo, o item na mão e os braços que o seguram abaixam suavemente, na 1ª pessoa e no personagem visto pelos outros; a cabeça continua seguindo a mira. Correr não agacha o personagem.
+- **Sensação de velocidade (valores iniciais, em `src/shared/SprintEffectConfig.luau`):** correndo, o campo de visão sobe de 70 para 78 e riscos de vento discretos aparecem nas bordas da tela, sem cobrir o centro. Entram e saem suavemente, só na tela de quem corre.
+- **Mira na tela:** correndo de fato, os tracinhos e o ponto somem, com qualquer item e de mãos vazias; `Shift` segurado ou `Sprint` ligado sem correr não os esconde. Voltam assim que a corrida para, inclusive por um tiro, já na abertura atual. O marcador de acerto não muda.
+- **Morte:** desliga a corrida, e o jogador renasce a 16.
+
+## Agachar
+
+- **Desativado por enquanto:** sem a tecla `Ctrl` e sem o botão `Crouch`, e o server recusa pedidos. As regras abaixo valem quando for reativado (`IsEnabled` em `src/shared/CrouchConfig.luau`).
+- **Valores iniciais (em `src/shared/CrouchConfig.luau`):** o corpo desce 1,5 stud (topo da cabeça a 3,5 studs do chão), anda a 8 (normal: 16), a transição leva cerca de 0,15 s e sobra 50% do recuo visual.
+- **Teclado:** agachado enquanto o `Ctrl` esquerdo estiver segurado. Perder o foco da janela solta a tecla.
+- **Toque:** o botão `Crouch`, à esquerda do `Aim` (no celular, à esquerda do `Fire`), liga e desliga, com as mesmas regras de visibilidade do `Sprint`. Parar de andar não o desliga; passar a usar mouse e teclado, sim.
+- **Proteção:** a câmera e a área de acerto descem junto com o corpo. Dá para se esconder atrás de 1 bloco e passar por um vão de 1 bloco no nível do chão. Agachado, só se sobe degrau de até meio stud.
+- **Ações:** atirar, mirar, recarregar, cavar, colocar bloco e trocar de item funcionam agachado e não levantam. Mirando agachado, a velocidade continua 8. O recuo agachado se multiplica pelo da mira; precisão, dano, cadência e balanço não mudam.
+- **Levantar:** só com espaço acima. Sem o comando sob um teto, o jogador continua agachado e levanta sozinho ao sair. Outros personagens não contam como teto.
+- **Pulo:** com espaço livre, levanta, pula e desliga o botão `Crouch`; sem espaço, é bloqueado. Não se agacha no ar: com o `Ctrl` segurado, agacha ao pousar.
+- **Corrida:** o último comando vence. Agachar interrompe a corrida. O `Shift` levanta, mesmo parado, e o `Ctrl` ainda segurado não agacha de novo. Soltar o `Ctrl` com o `Shift` segurado volta a correr após 0,3 s. Sob um teto, pedir corrida não levanta nem corre; a corrida começa ao sair.
+- **Blocos:** não se coloca bloco no lugar de um agachado; as pernas dobradas não contam, mas continuam recebendo tiros. A célula acima dele fica livre, e ele só levanta ao sair ou quando o bloco for quebrado.
+- **Morte:** morte, reset, queda e troca de time limpam o estado; o renascimento é em pé, a 16.
+- **Visão dos outros:** o personagem aparece agachado e andando agachado. A pose das pernas também é aplicada no server, e o tiro acerta as pernas onde elas aparecem.
 
 ## Loadout
 
@@ -70,9 +100,9 @@ A seleção aparece quando o jogador conecta.
 
 - **Deploy:** exigido só na entrada; ninguém nasce pela primeira vez sem tocar nele. A tela não tem limite de tempo.
 - **Escolha marcada:** já vem marcada; depois, fica marcada a última usada. Vale só para a sessão.
-- **Slot de construção:** visível e bloqueado, com `Coming soon`.
+- **Slot de gadget:** visível e bloqueado, com `Coming soon`, enquanto os gadgets não existem.
 - **Tela:** provisória e simples.
-- **Escolhas:** uma arma primária, uma arma secundária e uma construção grande.
+- **Escolhas:** uma arma primária, uma arma secundária e um gadget.
 - **Armas primárias (versão inicial):** rifle (marcado por padrão) e AK47.
 - **Armas secundárias (versão inicial):** pistola.
 - **Ferramentas (versão inicial):** pá, para cavar.
@@ -97,19 +127,48 @@ A seleção aparece quando o jogador conecta.
 - **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
 - **Fogo amigo:** não há.
+- **Som de acerto:** cada tiro que causa dano em um inimigo (ou boneco de teste) toca `ReplicatedStorage.Sounds.HitmarkerSound`, ouvido só por quem atirou. Bloco, aliado e inimigo sob proteção ao nascer não tocam.
+- **Precisão (rifle, AK47 e pistola; valores iniciais, em `src/shared/WeaponConfig.luau`):** o desvio é o raio, em graus, de um cone em volta do centro da mira, calculado e sorteado no server.
+
+| Desvio (graus)              | Rifle | AK47 | Pistola |
+| --------------------------- | ----- | ---- | ------- |
+| Andando                     | 1,0   | 1,2  | 0,8     |
+| No ar                       | 2,0   | 2,4  | 1,6     |
+| Soma por tiro em rajada     | 0,15  | 0,25 | 0,3     |
+| Máximo da rajada            | 1,5   | 2,0  | 1,2     |
+
+- **Primeiro tiro:** parado, no chão e com a precisão recuperada, sai exatamente no centro.
+- **Rajada:** cada tiro usa o desvio acumulado até ali e só depois soma o seu, até o máximo da arma.
+- **Movimento:** o desvio de andar ou de estar no ar se soma ao da rajada. O do ar substitui o de andar. Andar é ligado ou desligado, sem variar com a velocidade, e vale também correndo e agachado; o primeiro tiro saindo da corrida leva o desvio de andar.
+- **Precisão ao mirar:** o desvio de andar fica em 15% e o da rajada em 50%; no ar, a mira reduz o desvio do ar pela metade.
+- **Limite:** o desvio total nunca passa de 3 graus.
+- **Recuperação:** começa 0,05 s depois do intervalo entre tiros da arma e vai do máximo da rajada a zero em 0,4 s. Morrer, renascer e trocar de item zeram a rajada.
+- **Pá e bloco:** não têm desvio.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 12 studs.
-- **Troca de item:** pela barra de itens do Roblox, na ordem arma primária (rifle ou AK47), pistola, pá e bloco. O jogador nasce com a primária na mão.
-- **Sem arma na mão:** com a pá, o bloco ou as mãos vazias, não há tiro nem recarga, e o contador de munição e os botões `Fire` e `Reload` ficam escondidos.
+- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária (rifle ou AK47), 2 pistola, 3 pá, 4 granada (reservado), 5 bloco e 6 gadget (reservado). Toca-se no slot (ou clica-se, com o cursor livre) ou usam-se as teclas 1 a 6; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas; escolher o item equipado o guarda, e os slots reservados não reagem. O jogador nasce com a primária na mão.
+- **Barra de itens:** cada item aparece em miniatura 3D, o equipado fica maior e com o nome acima, o slot 5 mostra o estoque de blocos, o slot de cada arma mostra as balas no pente e a arma equipada em recarga mostra um anel. A barra some antes do primeiro spawn, na tela de loadout e com o jogador morto. No celular, os botões de toque ficam acima dela, em posições próprias que não cobrem a mira.
+- **Sem arma na mão:** com a pá, o bloco ou as mãos vazias, não há tiro nem recarga, e os botões `Fire` e `Reload` ficam escondidos.
 - **Tempo de saque:** o da tabela nas armas e 0,25 s na pá e no bloco. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava nem se coloca. A recarga não é bloqueada.
 - **Troca durante a recarga:** guardar uma arma cancela a recarga dela e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
-- **Mira pela arma (rifle, AK47 e pistola, só em 1ª pessoa):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela, com alça e massa alinhadas, o ponto de mira some (o marcador de acerto continua) e o tiro segue para o centro. Dano, precisão, cadência e alcance não mudam.
+- **Mira pela arma (rifle, AK47 e pistola, só em 1ª pessoa):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela, com alça e massa alinhadas, os tracinhos da mira somem (o marcador de acerto continua) e o tiro segue para o centro. A precisão melhora (ver Precisão ao mirar); dano, cadência e alcance não mudam.
 - **Efeitos ao mirar (valores iniciais, editáveis em config):** campo de visão de 50 no rifle e na AK47 e 58 na pistola (normal: 70); o jogador anda a 12 (normal: 16); sensibilidade do mouse reduzida na proporção do campo de visão (no toque não muda); recuo e balanço atenuados. É possível mirar durante o saque.
-- **O que desfaz a mira:** recarga, troca de item, morte, 3ª pessoa e perda de foco da janela. Na recarga, o botão direito ainda segurado volta a mirar no fim dela; o `Aim` fica desligado.
+- **Inclinação lateral (valor inicial: 8 graus):** mirando e andando para a direita, a arma inclina para a direita; para a esquerda, para a esquerda. Parado, ou só para a frente e para trás, fica reta. É só visual: a alça e a massa continuam no centro.
+- **O que desfaz a mira:** recarga, troca de item, morte, 3ª pessoa, pedido de corrida e perda de foco da janela. Na recarga, o botão direito ainda segurado volta a mirar no fim dela; o `Aim` fica desligado.
+
+## Efeitos de disparo e impacto
+
+- **Visual:** desenho discreto, feito por código, sem imagens nem texturas. Valores em `src/shared/ShotEffectConfig.luau`.
+- **Clarão e rastro:** cada tiro aceito mostra um clarão pequeno e discreto na boca da arma, de pontas retas (nada arredondado) e com rotação sorteada a cada tiro, e um rastro curto e fino (4 studs de comprimento e 0,025 de espessura, valores iniciais) até o ponto atingido, vistos por todos no alcance. Mirando pela arma, o clarão de quem atira é menor e não cobre a alça, a massa nem o centro da tela.
+- **Cor do rastro:** a do time de quem atira; sem time, neutra.
+- **Impacto:** poeira na terra e nos blocos, faísca nas demais superfícies. Em jogador ou boneco o rastro para no corpo, sem poeira nem som; peça invisível também não tem. Tiro para o céu vai até o alcance da arma.
+- **Som do impacto:** `ImpactDirt` (terra e blocos) e `ImpactHard` (o resto), em `ReplicatedStorage.Sounds.Impacts`.
+- **Ponto atingido:** rastro e impacto usam o ponto calculado pelo server, inclusive para quem atira. O clarão de quem atira sai na hora.
+- **Distâncias (valores iniciais, em studs):** clarão 150 (da câmera até a boca da arma), rastro 300 (até o ponto mais próximo do trajeto), impacto 150 (até o ponto atingido) e som do impacto 60.
 
 ## Construção
 
-- O jogador coloca blocos e construções por meio de um sistema de posicionamento (Placement System).
+- O jogador coloca blocos por meio de um sistema de posicionamento (Placement System).
 - O jogador pode derrubar estruturas inimigas, com tiros ou com a pá.
 
 ### Blocos
@@ -129,13 +188,18 @@ A seleção aparece quando o jogador conecta.
 - **Bloco sem apoio:** fica flutuando.
 - **Proteção ao nascer:** colocar um bloco não a cancela.
 
-### Construções grandes
+## Gadgets
 
-- Estruturas como torreta e barraca médica, escolhidas no loadout.
-- Custam moedas. O sistema de moedas será implementado no futuro.
-- **Lista, preço, efeito e limites:** A definir
+- O jogador leva um gadget, escolhido no loadout. O slot de gadget substitui o antigo slot de construção grande.
+- **Moedas:** os gadgets são comprados com moedas. O sistema de moedas será implementado no futuro. A compra e o uso são validados no server.
+- **Caixa médica (primeiro gadget):** como no BF3, o jogador a joga no chão e ela cura aos poucos o dono e os aliados próximos.
+- **Limite e duração da caixa médica:** uma por jogador; fica no mapa até o dono jogar outra ou morrer.
+- **Gadgets futuros:** outros serão adicionados depois, como uma torreta.
+- **Preço e o que a compra dá (uso único ou posse permanente):** A definir
 - **Como funcionam enquanto não há moedas:** A definir
-- **Vida das estruturas e dano:** A definir
+- **Quantidade de cura, raio e recarga para jogar outra:** A definir
+- **Se o inimigo pode destruir um gadget, com que vida e dano:** A definir
+- **Regeneração de vida padrão do Roblox:** A definir
 
 ## Terreno e escavação
 
@@ -146,7 +210,8 @@ A seleção aparece quando o jogador conecta.
 - **Como quebrar:** 1 golpe de pá ou 3 tiros (25 por acerto, sem bônus de cabeça). Os dois times quebram qualquer bloco, e acertar um bloco não mostra o marcador de acerto.
 - **Reação ao tiro:** a cada tiro que não quebra, o bloco encolhe e quica de volta, no estilo desenho animado e infantil, e fica mais vermelho conforme perde vida; o vermelho final é moderado. O golpe de pá não tem quique nem vermelho.
 - **Quebra (pop):** em toda quebra, por pá ou tiro, o bloco some na hora para o jogo, o visual dele encolhe e pedacinhos de terra voam. Todos veem.
-- **Som da pá:** quebrar terra com a pá toca um som no local do bloco, ouvido só por quem está perto. A quebra por tiro não tem esse som.
+- **Som da pá:** quebrar terra com a pá toca um som no local do bloco, sorteado entre os de `ReplicatedStorage.Sounds.Dirt` (pode repetir em sequência), ouvido só por quem está perto. A quebra por tiro não tem esse som.
+- **Som do golpe:** todo golpe de pá toca `ReplicatedStorage.Sounds.ShovelSound`, mesmo sem acertar nada, ouvido só por quem está perto (até 40 studs, valor inicial).
 - **Restauração dos blocos:** bloco quebrado só volta no reinício da partida.
 
 ## Mapa
@@ -158,9 +223,14 @@ A seleção aparece quando o jogador conecta.
 ## Controles e interface
 
 - **Controles no Mobile:** A definir
-- **Botões na tela (`Fire`, `Reload`, `Aim`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito e `V`); o contador de munição e a mira continuam.
-- **Mira da pá:** ponto no centro da tela; tocar golpeia o bloco sob ele. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
-- **HUD:** A definir
+- **Botões na tela (`Fire`, `Reload`, `Aim`, `Sprint`, `Crouch`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito, `Shift`, `Ctrl` e `V`); a mira continua.
+- **Mira com as armas (visual provisório):** quatro tracinhos brancos com contorno escuro, sem ponto central, que se afastam conforme o desvio do tiro cresce e fecham quando ele volta. O vão, do centro até cada tracinho, é de 5 px (valor inicial) mais o raio do desvio na tela, para a abertura ser visível também no celular. Somem ao mirar pela arma e correndo. Cada tiro dá ainda um coice nos tracinhos, que abrem cerca de 6 px na hora e voltam; é só visual e não muda a precisão. **Por enquanto o desvio está desligado** (`Spread.IsEnabled`): os tracinhos têm tamanho fixo, sem coice, e todo tiro vai no centro, o que suspende as regras de precisão deste documento.
+- **Marcador de acerto:** quatro traços diagonais, abertos no centro, com o som `HitmarkerSound` (ouvido só por quem atirou). Os traços aparecem a 24 px do centro, fecham rápido até 9 px, sem mudar de tamanho, e somem em 0,15 s (valores iniciais). É branco no corpo, amarelo-dourado na cabeça e vermelho quando o acerto elimina, inclusive na cabeça.
+- **Ponto:** com a pá, o bloco ou as mãos vazias, há só um ponto pequeno no centro, que some correndo. Com o jogador morto e antes do primeiro spawn, não há tracinhos nem ponto.
+- **Mira da pá:** tocar golpeia o bloco sob o ponto. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
+- **Barra de recarga:** durante a recarga da arma na mão, uma barra bem pequena abaixo da mira enche da esquerda para a direita, no tempo de recarga da arma. Some ao terminar ou quando a recarga é cancelada. Valores em `src/shared/CombatHudConfig.luau`.
+- **Ícone de eliminação:** ao eliminar um jogador ou boneco de teste, uma caveirinha aparece abaixo da mira por cerca de 1,2 s (valor inicial), só na tela de quem eliminou. O server confirma a eliminação.
+- **HUD (demais elementos):** A definir
 - **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed. Ele aparece também por cima da tela de loadout.
 - **Idioma do jogo:** inglês (UI e mensagens ao jogador).
 - **Suporte a outras plataformas:** A definir

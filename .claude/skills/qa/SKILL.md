@@ -65,4 +65,4 @@ Nunca corrija nem reteste sem a resposta do usuário.
 
 ## 5. Encerrar
 
-O QA não substitui a validação do usuário: nunca mova a task para **Done** por conta própria. Se o QA foi chamado por outro fluxo, volte a ele. Se não, pergunte se o usuário quer validar a task, conforme a etapa 5 de `.claude/skills/implement-backlog/implementation.md`.
+O QA não substitui a validação do usuário: nunca mova a task para **Done** por conta própria. Se o QA foi chamado por outro fluxo, volte a ele. Se não, pergunte se o usuário quer validar a task, conforme a etapa 5 de `.claude/skills/start-dev-pending/implementation.md`.

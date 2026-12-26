@@ -18,28 +18,36 @@ export type Pose = {
 	-- Do centro da ponta do braço direito até o ponto de pega do item. Não vale para o
 	-- bloco, que tem Grip próprio
 	GripOffset: Vector3,
+	-- Inclinação dos braços com o item enquanto se corre, no lugar da inclinação da mira
+	-- (negativa = para baixo)
+	SprintPitch: number,
 }
 
 local TWO_HANDED_RIGHT: Arm = table.freeze({ Pitch = math.rad(90), Yaw = math.rad(22), Extend = 0 })
 local TWO_HANDED_LEFT: Arm =
 	table.freeze({ Pitch = math.rad(90), Yaw = math.rad(50), Extend = 0.45 })
 
+local SPRINT_PITCH = math.rad(-45)
+
 local WEAPON: Pose = table.freeze({
 	RightArm = TWO_HANDED_RIGHT,
 	LeftArm = TWO_HANDED_LEFT,
 	-- Para dentro e para cima, para a arma não ficar enterrada no braço
 	GripOffset = Vector3.new(-0.35, 0.12, 0.05),
+	SprintPitch = SPRINT_PITCH,
 })
 
 local SHOVEL: Pose = table.freeze({
 	RightArm = TWO_HANDED_RIGHT,
 	LeftArm = TWO_HANDED_LEFT,
 	GripOffset = Vector3.new(-0.35, 0, 0),
+	SprintPitch = SPRINT_PITCH,
 })
 
 local BLOCK: Pose = table.freeze({
 	RightArm = table.freeze({ Pitch = math.rad(80), Yaw = math.rad(10), Extend = 0 }),
 	GripOffset = Vector3.zero,
+	SprintPitch = SPRINT_PITCH,
 })
 
 local POSES: { [string]: Pose } = {
@@ -50,4 +58,8 @@ local POSES: { [string]: Pose } = {
 	[BlockPlacementConfig.ToolName] = BLOCK,
 }
 
-return table.freeze({ Poses = table.freeze(POSES) })
+return table.freeze({
+	Poses = table.freeze(POSES),
+	-- Como os braços abaixam na corrida e voltam
+	SprintSpring = table.freeze({ Frequency = 3, DampingRatio = 1 }),
+})

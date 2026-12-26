@@ -6,8 +6,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local events = ReplicatedStorage:WaitForChild("Events")
 local fireWeapon = events:WaitForChild("FireWeapon") :: RemoteEvent
 local reloadWeapon = events:WaitForChild("ReloadWeapon") :: RemoteEvent
+local cancelReload = events:WaitForChild("CancelReload") :: RemoteEvent
 local ammoChanged = events:WaitForChild("AmmoChanged") :: RemoteEvent
 local hitConfirmed = events:WaitForChild("HitConfirmed") :: RemoteEvent
+local eliminationConfirmed = events:WaitForChild("EliminationConfirmed") :: RemoteEvent
+
+type AmmoCallback = (weaponId: string, ammo: number, isReloading: boolean) -> ()
+
+-- Uma só conexão, que guarda o último estado: o server manda o pente no nascimento, e quem se
+-- conecta depois não receberia esse primeiro envio
+local ammoStates: { [string]: { ammo: number, isReloading: boolean } } = {}
+local ammoCallbacks: { AmmoCallback } = {}
+
+ammoChanged.OnClientEvent:Connect(function(weaponId: string, ammo: number, isReloading: boolean)
+	ammoStates[weaponId] = { ammo = ammo, isReloading = isReloading }
+	for _, callback in ammoCallbacks do
+		task.spawn(callback, weaponId, ammo, isReloading)
+	end
+end)
 
 local WeaponServiceClient = {}
 
@@ -19,16 +35,25 @@ function WeaponServiceClient.reload()
 	reloadWeapon:FireServer()
 end
 
-function WeaponServiceClient.onAmmoChanged(callback: (
-	weaponId: string,
-	ammo: number,
-	isReloading: boolean
-) -> ())
-	ammoChanged.OnClientEvent:Connect(callback)
+function WeaponServiceClient.cancelReload()
+	cancelReload:FireServer()
 end
 
-function WeaponServiceClient.onHitConfirmed(callback: () -> ())
+function WeaponServiceClient.onAmmoChanged(callback: AmmoCallback)
+	table.insert(ammoCallbacks, callback)
+	for weaponId, state in ammoStates do
+		task.spawn(callback, weaponId, state.ammo, state.isReloading)
+	end
+end
+
+function WeaponServiceClient.onHitConfirmed(
+	callback: (isHeadshot: boolean, isElimination: boolean) -> ()
+)
 	hitConfirmed.OnClientEvent:Connect(callback)
+end
+
+function WeaponServiceClient.onEliminationConfirmed(callback: () -> ())
+	eliminationConfirmed.OnClientEvent:Connect(callback)
 end
 
 return table.freeze(WeaponServiceClient)

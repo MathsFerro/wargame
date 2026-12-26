@@ -2,13 +2,17 @@
 -- Pose de um personagem R6: os braços seguram o item na mão, e eles e a cabeça inclinam com a
 -- mira. A inclinação vai no C0, que as animações não sobrescrevem. Os braços com item vão no
 -- Transform, que precisa ser escrito em PreSimulation para prevalecer sobre a animação.
+-- Correndo (atributo publicado pelo server), os braços com item abaixam e não seguem a mira.
+-- As pernas agachadas ficam com o CrouchPose.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
+local CrouchPose = require(script.Parent.Parent.Crouch.CrouchPose)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local HeldPoseConfig = require(ReplicatedStorage.Shared.HeldPoseConfig)
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
+local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local settings = CameraConfig.AimPitch
@@ -26,10 +30,14 @@ type State = {
 	-- Para só mexer na mola e nas juntas quando algo muda: há um AimPose por jogador
 	_targetPitch: number,
 	_appliedPitch: number,
+	_lowering: SpringModule.Spring<number>, -- 0 na pose de mira, 1 abaixado pela corrida
+	_targetLowering: number,
+	_appliedLowering: number,
 	_heldPose: HeldPoseConfig.Pose?,
 	-- Transform de cada braço; nil no que não segura item
 	_rightTransform: CFrame?,
 	_leftTransform: CFrame?,
+	_crouch: CrouchPose.CrouchPose,
 }
 
 local AimPose = {}
@@ -66,7 +74,8 @@ end
 function AimPose.new(character: Model): AimPose?
 	local humanoid = character:WaitForChild("Humanoid", JOINT_WAIT_TIMEOUT)
 	local joints = waitForJoints(character)
-	if not humanoid or not humanoid:IsA("Humanoid") or not joints then
+	local crouch = CrouchPose.new(character)
+	if not humanoid or not humanoid:IsA("Humanoid") or not joints or not crouch then
 		return nil
 	end
 
@@ -81,6 +90,14 @@ function AimPose.new(character: Model): AimPose?
 		}),
 		_targetPitch = 0,
 		_appliedPitch = 0,
+		_lowering = SpringModule.new(0, {
+			Frequency = HeldPoseConfig.SprintSpring.Frequency,
+			DampingRatio = HeldPoseConfig.SprintSpring.DampingRatio,
+			Manual = true,
+		}),
+		_targetLowering = 0,
+		_appliedLowering = 0,
+		_crouch = crouch,
 	}, AimPose)
 end
 
@@ -117,14 +134,19 @@ local function changeHeldPose(self: AimPose, pose: HeldPoseConfig.Pose?)
 	self._leftTransform = left
 end
 
--- A cabeça sempre inclina; o braço, só se segura um item
+-- A cabeça sempre segue a mira; o braço, só se segura um item, e correndo ele abaixa
 local function applyTilt(self: AimPose)
-	local rotation = CFrame.Angles(self._appliedPitch, 0, 0)
+	local pitch = self._appliedPitch
 	local joints = self._joints
+	local pose = self._heldPose
+	local armPitch = if pose
+		then pitch + (pose.SprintPitch - pitch) * self._appliedLowering
+		else pitch
+	local armRotation = CFrame.Angles(armPitch, 0, 0)
 
-	tilt(joints.neck, rotation)
-	tilt(joints.rightShoulder, if self._rightTransform then rotation else CFrame.identity)
-	tilt(joints.leftShoulder, if self._leftTransform then rotation else CFrame.identity)
+	tilt(joints.neck, CFrame.Angles(pitch, 0, 0))
+	tilt(joints.rightShoulder, if self._rightTransform then armRotation else CFrame.identity)
+	tilt(joints.leftShoulder, if self._leftTransform then armRotation else CFrame.identity)
 end
 
 local function stepPitch(self: AimPose, pitch: number, deltaTime: number): number
@@ -137,19 +159,35 @@ local function stepPitch(self: AimPose, pitch: number, deltaTime: number): numbe
 	return self._pitch:GetPosition()
 end
 
+local function stepLowering(self: AimPose, deltaTime: number): number
+	local isSprinting = self._character:GetAttribute(MovementConfig.SprintingAttribute) == true
+	local target = if isSprinting then 1 else 0
+	if target ~= self._targetLowering then
+		self._targetLowering = target
+		self._lowering:SetTarget(target)
+	end
+	self._lowering:Step(deltaTime)
+
+	return self._lowering:GetPosition()
+end
+
 function AimPose.update(self: AimPose, pitch: number, deltaTime: number)
 	if self._humanoid.Health <= 0 then
 		return
 	end
 
+	self._crouch:update(deltaTime)
+
 	local position = stepPitch(self, pitch, deltaTime)
+	local lowering = stepLowering(self, deltaTime)
 	local pose = HeldItemModule.findPose(self._character)
 	local hasNewPose = pose ~= self._heldPose
 	if hasNewPose then
 		changeHeldPose(self, pose)
 	end
-	if hasNewPose or position ~= self._appliedPitch then
+	if hasNewPose or position ~= self._appliedPitch or lowering ~= self._appliedLowering then
 		self._appliedPitch = position
+		self._appliedLowering = lowering
 		applyTilt(self)
 	end
 
@@ -167,6 +205,8 @@ end
 
 function AimPose.Destroy(self: AimPose)
 	self._pitch:Destroy()
+	self._lowering:Destroy()
+	self._crouch:Destroy()
 end
 
 return AimPose

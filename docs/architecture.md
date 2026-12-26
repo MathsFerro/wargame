@@ -38,7 +38,8 @@ Por exemplo:
 
 ## Sistema de tiro
 - O tiro é feito via Raycast.
-- Não deve instanciar Parts nem nenhum outro objeto.
+- O cálculo do tiro não deve instanciar Parts nem nenhum outro objeto.
+- Os efeitos (clarão, rastro e impacto) rodam no client e usam um conjunto de objetos com teto, reaproveitado por Object Pool.
 
 ## Object Pool
 - Objetos criados e removidos com frequência (bolinhas, efeitos) usam `src/shared/Modules/ObjectPoolModule.luau` em vez de `Instance.new`/`Destroy` a cada uso.

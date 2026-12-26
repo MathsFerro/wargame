@@ -1,6 +1,7 @@
 --!strict
 -- Botão provisório que alterna a câmera. Tem tela própria para continuar visível com a pá.
 
+local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local BUTTON_TEXT = "View"
@@ -58,7 +59,7 @@ function CameraModeButton.new(playerGui: Instance): CameraModeButton
 	return setmetatable({
 		_screen = screen,
 		_button = button,
-		_connections = { touchConnection },
+		_connections = { touchConnection, TouchButtonLayout.observe(button, BUTTON_POSITION) },
 	}, CameraModeButton)
 end
 

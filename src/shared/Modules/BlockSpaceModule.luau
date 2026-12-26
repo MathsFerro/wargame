@@ -4,6 +4,7 @@
 local BlockConfig = require(script.Parent.Parent.BlockConfig)
 local BlockGridModule = require(script.Parent.BlockGridModule)
 local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
+local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
 
 local SIZE = BlockConfig.BlockSize
 local INSET_SIZE = SIZE - BlockPlacementConfig.OccupancyInset * 2
@@ -51,12 +52,22 @@ local function isSolid(part: BasePart): boolean
 	return part.CanCollide and not part:FindFirstAncestorWhichIsA("Accoutrement")
 end
 
+-- O HipHeight conta porque agachado a raiz fica mais perto da sola
+local function getRootHeight(character: Model): number
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local hipHeight = if humanoid then humanoid.HipHeight else 0
+
+	return BlockPlacementConfig.FeetBelowRoot + hipHeight
+end
+
+function BlockSpaceModule.getFeetHeight(character: Model, root: BasePart): number
+	return root.Position.Y - getRootHeight(character)
+end
+
 -- Pela posição vista por quem chama, e não pelo estado do Humanoid, que o client controla
-local function isStanding(character: Model, root: BasePart): boolean
+function BlockSpaceModule.isStanding(character: Model, root: BasePart): boolean
 	local size = BlockPlacementConfig.GroundProbeSize
-	local distance = BlockPlacementConfig.FeetBelowRoot
-		+ BlockPlacementConfig.GroundProbeDepth
-		- size.Y / 2
+	local distance = getRootHeight(character) + BlockPlacementConfig.GroundProbeDepth - size.Y / 2
 	groundParams.FilterDescendantsInstances = { character }
 
 	return workspace:Blockcast(root.CFrame, size, -Vector3.yAxis * distance, groundParams) ~= nil
@@ -69,13 +80,24 @@ local function hasClearedCell(character: Model, cell: Vector3, tolerance: number
 		return false
 	end
 
-	local feet = root.Position.Y - BlockPlacementConfig.FeetBelowRoot
+	local feet = BlockSpaceModule.getFeetHeight(character, root)
 	local top = (cell.Y + 1) * SIZE
 	if feet >= top then
 		return true
 	end
 
-	return feet >= top - tolerance and not isStanding(character, root)
+	return feet >= top - tolerance and not BlockSpaceModule.isStanding(character, root)
+end
+
+-- Dobradas, as pernas saem do lugar em que o jogador está, e não ocupam célula
+local function isCrouchedLeg(part: BasePart): boolean
+	if part.Name ~= "Right Leg" and part.Name ~= "Left Leg" then
+		return false
+	end
+
+	local model = part.Parent
+
+	return model ~= nil and model:GetAttribute(CrouchConfig.CrouchingAttribute) == true
 end
 
 -- Os membros do R6 não colidem, mas também ocupam o lugar.
@@ -85,7 +107,7 @@ function BlockSpaceModule.isOccupied(cell: Vector3, builder: Model, tolerance: n
 	local isBuilderAbove = hasClearedCell(builder, cell, tolerance)
 
 	for _, part in workspace:GetPartBoundsInBox(center, Vector3.one * INSET_SIZE) do
-		if isBuilderAbove and part:IsDescendantOf(builder) then
+		if isBuilderAbove and part:IsDescendantOf(builder) or isCrouchedLeg(part) then
 			continue
 		end
 		if BlockSpaceModule.isCharacterPart(part) or isSolid(part) then

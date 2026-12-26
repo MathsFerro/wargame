@@ -5,37 +5,52 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
+local SoundGroups = require(script.Parent.Parent.Settings.SoundGroups)
 
 local settings = BlockConfig.DigSound
 
 type Emitter = {
 	attachment: Attachment,
-	sound: Sound,
+	sounds: { Sound }, -- um clone por variação
 }
 
 local emitterPool: ObjectPoolModule.ObjectPool<Emitter>
 
--- O som é montado no Studio e não vem do Rojo
-local function findTemplate(): Sound?
+-- Os sons são montados no Studio e não vêm do Rojo
+local function findTemplates(): { Sound }
 	local sounds = ReplicatedStorage:FindFirstChild("Sounds")
-	local template = sounds and sounds:FindFirstChild(settings.Name)
+	local folder = sounds and sounds:FindFirstChild(settings.FolderName)
+	local templates: { Sound } = {}
 
-	return if template and template:IsA("Sound") then template else nil
+	for _, child in if folder then folder:GetChildren() else {} do
+		if child:IsA("Sound") then
+			table.insert(templates, child)
+		end
+	end
+
+	return templates
 end
 
-local function createEmitter(): Emitter
-	local attachment = Instance.new("Attachment")
-	local sound = (findTemplate() :: Sound):Clone()
+local function createSound(template: Sound, emitter: Emitter): Sound
+	local sound = template:Clone()
 	sound.Looped = false
 	sound.RollOffMode = Enum.RollOffMode.Linear
 	sound.RollOffMinDistance = settings.MinDistance
 	sound.RollOffMaxDistance = settings.MaxDistance
-	sound.Parent = attachment
-
-	local emitter = { attachment = attachment, sound = sound }
+	sound.Parent = emitter.attachment
+	SoundGroups.assignSfx(sound)
 	sound.Ended:Connect(function()
 		emitterPool:Release(emitter)
 	end)
+
+	return sound
+end
+
+local function createEmitter(): Emitter
+	local emitter: Emitter = { attachment = Instance.new("Attachment"), sounds = {} }
+	for _, template in findTemplates() do
+		table.insert(emitter.sounds, createSound(template, emitter))
+	end
 
 	return emitter
 end
@@ -54,14 +69,14 @@ emitterPool = ObjectPoolModule.new({
 local BlockBreakSound = {}
 
 function BlockBreakSound.play(position: Vector3)
-	if not findTemplate() then
-		warn(`ReplicatedStorage.Sounds.{settings.Name} não encontrado`)
+	if #findTemplates() == 0 then
+		warn(`Nenhum Sound em ReplicatedStorage.Sounds.{settings.FolderName}`)
 		return
 	end
 
 	local emitter = emitterPool:Acquire()
 	emitter.attachment.WorldPosition = position
-	emitter.sound:Play()
+	emitter.sounds[math.random(#emitter.sounds)]:Play()
 end
 
 return table.freeze(BlockBreakSound)

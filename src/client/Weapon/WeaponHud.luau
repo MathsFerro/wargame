@@ -1,16 +1,19 @@
 --!strict
--- UI provisória da arma: botões, mira, contador de munição e marcador de acerto.
+-- UI provisória da arma: botões, marcador de acerto, barra de recarga e ícone de eliminação.
+-- A mira fica no Crosshair.
 
+local HitMarker = require(script.Parent.HitMarker)
+local KillIcon = require(script.Parent.KillIcon)
+local ReloadBar = require(script.Parent.ReloadBar)
+local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
-local HIT_MARKER_DURATION = 0.15
 local TEXT_COLOR = Color3.new(1, 1, 1)
 local BUTTON_COLOR = Color3.new(0, 0, 0)
 local BUTTON_TRANSPARENCY = 0.5
-local CENTER = Vector2.new(0.5, 0.5)
 
--- Distâncias do canto inferior direito: à esquerda do botão de pulo do Roblox no celular e abaixo
--- dele no tablet, deixando o canto superior direito livre para o killfeed
+-- Distâncias do canto inferior direito no tablet: abaixo do botão de pulo do Roblox, deixando o
+-- canto superior direito livre para o killfeed. No celular, o TouchButtonLayout os rearranja
 local FIRE_BUTTON_SIZE = 80
 local FIRE_BUTTON_POSITION = UDim2.new(1, -110, 1, -8)
 local RELOAD_BUTTON_SIZE = 60
@@ -27,10 +30,9 @@ type State = {
 	_fireButton: TextButton,
 	_reloadButton: TextButton,
 	_aimButton: TextButton,
-	_crosshair: TextLabel,
-	_ammoLabel: TextLabel,
-	_hitMarker: TextLabel,
-	_hitCount: number,
+	_hitMarker: HitMarker.HitMarker,
+	_reloadBar: ReloadBar.ReloadBar,
+	_killIcon: KillIcon.KillIcon,
 }
 
 local WeaponHud = {}
@@ -45,22 +47,6 @@ local function createScreen(name: string, parent: Instance): ScreenGui
 	screen.Parent = parent
 
 	return screen
-end
-
-local function createLabel(text: string, size: number, parent: Instance): TextLabel
-	local label = Instance.new("TextLabel")
-	label.AnchorPoint = CENTER
-	label.Position = UDim2.fromScale(0.5, 0.5)
-	label.Size = UDim2.fromOffset(size * 6, size)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.Text = text
-	label.TextColor3 = TEXT_COLOR
-	label.TextSize = size
-	label.TextStrokeTransparency = 0.5
-	label.Parent = parent
-
-	return label
 end
 
 local function createButton(
@@ -89,7 +75,7 @@ local function createButton(
 	return button
 end
 
--- Agrupa os botões de toque para escondê-los sem afetar o contador de munição
+-- Agrupa os botões de toque para escondê-los sem afetar o resto da tela
 local function createTouchContainer(parent: Instance): Frame
 	local container = Instance.new("Frame")
 	container.Name = "TouchButtons"
@@ -101,41 +87,40 @@ local function createTouchContainer(parent: Instance): Frame
 end
 
 function WeaponHud.new(playerGui: Instance): WeaponHud
-	-- A mira usa a tela inteira para coincidir com o centro da câmera
+	-- O marcador usa a tela inteira para coincidir com o centro da câmera
 	local aimScreen = createScreen("WeaponAim", playerGui)
 	aimScreen.ScreenInsets = Enum.ScreenInsets.None
-	local crosshair = createLabel("+", 24, aimScreen)
-	local hitMarker = createLabel("X", 32, aimScreen)
-	hitMarker.Visible = false
+	local hitMarker = HitMarker.new(aimScreen)
 
 	-- Os controles respeitam a área segura do aparelho
 	local controls = createScreen("WeaponControls", playerGui)
-	local ammoLabel = createLabel("", 20, controls)
-	-- Acima da barra de itens do Roblox
-	ammoLabel.Position = UDim2.new(0.5, 0, 1, -90)
 
 	local touchButtons = createTouchContainer(controls)
 	local touchConnection = TouchInput.observe(function(isTouch)
 		touchButtons.Visible = isTouch
 	end)
 
+	local fireButton = createButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, touchButtons)
+	local reloadButton =
+		createButton("Reload", RELOAD_BUTTON_SIZE, RELOAD_BUTTON_POSITION, touchButtons)
+	local aimButton = createButton("Aim", AIM_BUTTON_SIZE, AIM_BUTTON_POSITION, touchButtons)
+
 	return setmetatable({
 		_screens = { aimScreen, controls },
-		_connections = { touchConnection },
+		_connections = {
+			touchConnection,
+			TouchButtonLayout.observe(fireButton, FIRE_BUTTON_POSITION),
+			TouchButtonLayout.observe(reloadButton, RELOAD_BUTTON_POSITION),
+			TouchButtonLayout.observe(aimButton, AIM_BUTTON_POSITION),
+		},
 		_aimScreen = aimScreen,
 		_controls = controls,
-		_fireButton = createButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, touchButtons),
-		_reloadButton = createButton(
-			"Reload",
-			RELOAD_BUTTON_SIZE,
-			RELOAD_BUTTON_POSITION,
-			touchButtons
-		),
-		_aimButton = createButton("Aim", AIM_BUTTON_SIZE, AIM_BUTTON_POSITION, touchButtons),
-		_crosshair = crosshair,
-		_ammoLabel = ammoLabel,
+		_fireButton = fireButton,
+		_reloadButton = reloadButton,
+		_aimButton = aimButton,
 		_hitMarker = hitMarker,
-		_hitCount = 0,
+		_reloadBar = ReloadBar.new(aimScreen),
+		_killIcon = KillIcon.new(aimScreen),
 	}, WeaponHud)
 end
 
@@ -167,46 +152,41 @@ function WeaponHud.onAimPressed(self: WeaponHud, callback: () -> ())
 	table.insert(self._connections, connection)
 end
 
--- Só o ponto de mira some: o marcador de acerto continua na mesma tela
-function WeaponHud.setAiming(self: WeaponHud, isAiming: boolean)
-	self._crosshair.Visible = not isAiming
-end
-
-function WeaponHud.setAmmo(
-	self: WeaponHud,
-	ammo: number,
-	magazineSize: number,
-	isReloading: boolean
-)
-	self._ammoLabel.Text = if isReloading then "Reloading..." else `Ammo: {ammo} / {magazineSize}`
-end
-
--- Esconde botões e contador; a mira continua para a ferramenta em uso
+-- Esconde os botões
 function WeaponHud.setStowed(self: WeaponHud, isStowed: boolean)
 	self._controls.Enabled = not isStowed
 end
 
--- Morto, não há mira nem o que acionar
+-- Morto, não há marcador, anel, ícone nem o que acionar
 function WeaponHud.setAlive(self: WeaponHud, isAlive: boolean)
 	self._aimScreen.Enabled = isAlive
 	self._fireButton.Visible = isAlive
 	self._reloadButton.Visible = isAlive
 	self._aimButton.Visible = isAlive
+	-- O ícone de uma eliminação não sobra para a vida seguinte
+	if not isAlive then
+		self._killIcon:hide()
+	end
 end
 
-function WeaponHud.showHit(self: WeaponHud)
-	self._hitCount += 1
-	local hit = self._hitCount
-	self._hitMarker.Visible = true
+function WeaponHud.showHit(self: WeaponHud, isHeadshot: boolean, isElimination: boolean)
+	self._hitMarker:show(isHeadshot, isElimination)
+end
 
-	task.delay(HIT_MARKER_DURATION, function()
-		if self._hitCount == hit then
-			self._hitMarker.Visible = false
-		end
-	end)
+function WeaponHud.showKill(self: WeaponHud)
+	self._killIcon:show()
+end
+
+-- progress de 0 a 1; nil sem recarga em andamento
+function WeaponHud.setReloadProgress(self: WeaponHud, progress: number?)
+	self._reloadBar:setProgress(progress)
 end
 
 function WeaponHud.Destroy(self: WeaponHud)
+	self._hitMarker:Destroy()
+	self._reloadBar:Destroy()
+	self._killIcon:Destroy()
+
 	for _, connection in self._connections do
 		connection:Disconnect()
 	end

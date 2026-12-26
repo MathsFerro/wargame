@@ -66,7 +66,10 @@ export type Item = {
 	Parts: { PartSpec }, -- peças que desenham o item
 	Arms: { ArmSpec }, -- braços que o seguram
 	Animations: Animations,
+	Sprint: Pose, -- pose abaixada mantida durante a corrida
 	Aim: Aim?, -- só nas armas que miram; exige as peças de ViewModelConfig.Sight
+	MuzzlePoint: Vector3?, -- só nas armas: ponta do cano, de onde saem o clarão e o rastro
+	RecoilYawScale: number?, -- fração do desvio lateral de Recoil.YawImpulse; sem ela, 1
 }
 
 -- Animação de sacar, usada por todos os itens: sobe de baixo da tela
@@ -76,10 +79,29 @@ local EQUIP: Pose = {
 	Rotation = Vector3.new(-0.8, 0, 0), -- giro com que o item sai
 }
 
+-- Item abaixado enquanto se corre: o deslocamento e o giro somam à pose parada
+local SPRINT_SPRING: SpringSettings = { Frequency = 3, DampingRatio = 1 }
+local WEAPON_SPRINT: Pose = {
+	Spring = SPRINT_SPRING,
+	Offset = Vector3.new(-0.15, -0.35, 0.1),
+	Rotation = Vector3.new(math.rad(-35), math.rad(20), 0),
+}
+local SHOVEL_SPRINT: Pose = {
+	Spring = SPRINT_SPRING,
+	Offset = Vector3.new(0, -0.45, 0.1),
+	Rotation = Vector3.new(math.rad(-20), 0, 0),
+}
+local BLOCK_SPRINT: Pose = {
+	Spring = SPRINT_SPRING,
+	Offset = Vector3.new(0, -0.5, 0),
+	Rotation = Vector3.new(math.rad(-15), 0, 0),
+}
+
 local PISTOL: Item = {
 	ToolName = WeaponConfig.Weapons.Pistol.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.55, -1.6),
+	RestOffset = Vector3.new(0.55, -0.7, -1.5),
+	MuzzlePoint = Vector3.new(0, 0.15, -0.73),
 	Parts = {
 		{
 			Name = "Slide",
@@ -140,6 +162,7 @@ local PISTOL: Item = {
 			ReturnDuration = 0.25,
 		},
 	},
+	Sprint = WEAPON_SPRINT,
 	Aim = {
 		FieldOfView = 58,
 		-- Rapidez com que a arma vai até o centro e volta
@@ -150,6 +173,9 @@ local PISTOL: Item = {
 	},
 }
 
+-- Nos rifles o coice balança menos para os lados
+local RIFLE_RECOIL_YAW_SCALE = 0.75
+
 -- Visual de M4A1 (coronha retrátil e carregador curvo), só com os dois metais
 -- Receita completa em docs/3d/models/m4a1/README.md
 local RIFLE_METAL = Color3.fromRGB(55, 58, 60)
@@ -158,7 +184,9 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 local RIFLE: Item = {
 	ToolName = WeaponConfig.Weapons.Rifle.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.6, -1.65),
+	RestOffset = Vector3.new(0.55, -0.78, -1.5),
+	MuzzlePoint = Vector3.new(0, 0.15, -1.87),
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
 	Parts = {
 		{
 			Name = "Receiver",
@@ -285,6 +313,7 @@ local RIFLE: Item = {
 			ReturnDuration = 0.3,
 		},
 	},
+	Sprint = WEAPON_SPRINT,
 	Aim = {
 		FieldOfView = 50,
 		-- Rapidez com que a arma vai até o centro e volta
@@ -303,7 +332,9 @@ local AK47_DARK_METAL = Color3.fromRGB(32, 34, 36)
 local AK47: Item = {
 	ToolName = WeaponConfig.Weapons.AK47.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.6, -1.65),
+	RestOffset = Vector3.new(0.55, -0.78, -1.5),
+	MuzzlePoint = Vector3.new(0, 0.13, -1.87),
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
 	Parts = {
 		{
 			Name = "Receiver",
@@ -424,6 +455,7 @@ local AK47: Item = {
 			ReturnDuration = 0.35,
 		},
 	},
+	Sprint = WEAPON_SPRINT,
 	Aim = {
 		FieldOfView = 50,
 		-- Rapidez com que a arma vai até o centro e volta
@@ -442,7 +474,7 @@ local SHOVEL_TILT = CFrame.Angles(0, 0, math.rad(12))
 local SHOVEL: Item = {
 	ToolName = ShovelConfig.ToolName,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.95, -1.1, -2),
+	RestOffset = Vector3.new(0.9, -1.22, -2),
 	Parts = {
 		{
 			Name = "Handle",
@@ -480,12 +512,13 @@ local SHOVEL: Item = {
 			StartOffset = Vector3.new(0, -0.5, 0),
 			StartRotation = Vector3.new(math.rad(-15), 0, 0),
 			-- Fim da subida: a ponta chega perto do centro da tela
-			PeakOffset = Vector3.new(-0.15, 0.03, -0.22),
+			PeakOffset = Vector3.new(-0.1, 0.15, -0.22),
 			PeakRotation = Vector3.new(math.rad(45), math.rad(9), 0),
 			-- Quanto tempo sobe antes de voltar
 			RiseDuration = 0.1,
 		},
 	},
+	Sprint = SHOVEL_SPRINT,
 }
 
 -- Inclinação do bloco parado, para mostrar três faces
@@ -494,7 +527,7 @@ local BLOCK_TILT = CFrame.Angles(math.rad(10), math.rad(30), 0)
 local BLOCK: Item = {
 	ToolName = BlockPlacementConfig.ToolName,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(1.25, -1.2, -3),
+	RestOffset = Vector3.new(1.2, -1.35, -3),
 	Parts = {
 		{
 			Name = "Block",
@@ -523,6 +556,7 @@ local BLOCK: Item = {
 			RiseDuration = 0.08,
 		},
 	},
+	Sprint = BLOCK_SPRINT,
 }
 
 -- Com indexador, para o controlador poder percorrer os itens
@@ -540,6 +574,9 @@ local ViewModelConfig = {
 	-- Campo de visão fora da mira
 	NormalFieldOfView = 70,
 
+	-- Nas armas, a peça que a mão segura
+	GripPartName = "Grip",
+
 	-- Peças que alinham a mira: o topo da massa fica no centro da tela, visto entre os
 	-- postes da alça
 	Sight = table.freeze({
@@ -547,9 +584,16 @@ local ViewModelConfig = {
 		RearParts = table.freeze({ "RearSightLeft", "RearSightRight" }),
 	}),
 
+	-- Arma inclinando para o lado em que se anda, só mirando. Gira em volta da linha de mira,
+	-- então a alça e a massa continuam no centro da tela
+	AimTilt = {
+		Spring = { Frequency = 3, DampingRatio = 1 }, -- rapidez com que inclina e volta
+		MaxAngle = math.rad(8), -- inclinação andando totalmente de lado
+	},
+
 	-- Formato dos braços
 	Arm = table.freeze({
-		Thickness = 0.32, -- grossura, em studs
+		Thickness = 0.4, -- grossura, em studs
 		Length = 1.7, -- vai além do cotovelo, para a ponta ficar fora da tela
 	}),
 

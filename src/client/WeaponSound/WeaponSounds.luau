@@ -3,7 +3,9 @@
 -- Os Sounds são criados no primeiro uso e reaproveitados até o personagem sair.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
+local SoundGroups = require(script.Parent.Parent.Settings.SoundGroups)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponSoundConfig = require(ReplicatedStorage.Shared.WeaponSoundConfig)
 
@@ -15,13 +17,15 @@ type CharacterSounds = {
 }
 
 local characters: { [Model]: CharacterSounds } = {}
+local hitVoices: Voices? = nil
 local missingTemplates: { [string]: boolean } = {}
 
 local WeaponSounds = {}
 
-local function findTemplate(folderName: string, soundName: string): Sound?
+-- Sem folderName, o Sound fica direto em Sounds
+local function findTemplate(folderName: string?, soundName: string): Sound?
 	local sounds = ReplicatedStorage:FindFirstChild("Sounds")
-	local folder = sounds and sounds:FindFirstChild(folderName)
+	local folder = if folderName then sounds and sounds:FindFirstChild(folderName) else sounds
 	local template = folder and folder:FindFirstChild(soundName)
 	if template and template:IsA("Sound") then
 		return template
@@ -29,7 +33,8 @@ local function findTemplate(folderName: string, soundName: string): Sound?
 
 	if not missingTemplates[soundName] then
 		missingTemplates[soundName] = true
-		warn(`ReplicatedStorage.Sounds.{folderName}.{soundName} não encontrado`)
+		local path = if folderName then `{folderName}.{soundName}` else soundName
+		warn(`ReplicatedStorage.Sounds.{path} não encontrado`)
 	end
 
 	return nil
@@ -70,26 +75,29 @@ local function createVoices(
 		sound.RollOffMinDistance = settings.MinDistance
 		sound.RollOffMaxDistance = settings.MaxDistance
 		sound.Parent = attachment
+		SoundGroups.assignSfx(sound)
 		table.insert(sounds, sound)
 	end
 
 	return { sounds = sounds, nextIndex = 1 }
 end
 
--- Arma sem SoundName no catálogo é silenciosa
-function WeaponSounds.play(character: Model, weaponId: string, kind: WeaponSoundConfig.Kind)
-	local weapon = WeaponConfig.Weapons[weaponId]
-	local folderName = if weapon then weapon.SoundName else nil
-	if not folderName then
-		return
-	end
+local function playNextVoice(voices: Voices)
+	voices.sounds[voices.nextIndex]:Play()
+	voices.nextIndex = voices.nextIndex % #voices.sounds + 1
+end
 
+local function playSound(
+	character: Model,
+	folderName: string?,
+	soundName: string,
+	kind: WeaponSoundConfig.Kind
+)
 	local characterSounds = findCharacterSounds(character)
 	if not characterSounds then
 		return
 	end
 
-	local soundName = folderName .. kind
 	local voices = characterSounds.voices[soundName]
 	if not voices then
 		local template = findTemplate(folderName, soundName)
@@ -102,8 +110,52 @@ function WeaponSounds.play(character: Model, weaponId: string, kind: WeaponSound
 		characterSounds.voices[soundName] = voices
 	end
 
-	voices.sounds[voices.nextIndex]:Play()
-	voices.nextIndex = voices.nextIndex % #voices.sounds + 1
+	playNextVoice(voices)
+end
+
+-- Arma sem SoundName no catálogo é silenciosa
+function WeaponSounds.play(character: Model, weaponId: string, kind: WeaponSoundConfig.Kind)
+	local weapon = WeaponConfig.Weapons[weaponId]
+	local folderName = if weapon then weapon.SoundName else nil
+	if not folderName then
+		return
+	end
+
+	playSound(character, folderName, folderName .. kind, kind)
+end
+
+function WeaponSounds.playSwing(character: Model)
+	playSound(character, nil, WeaponSoundConfig.SwingSoundName, "Swing")
+end
+
+-- Sem posição: o Sound fica no SoundService e só este client escuta
+local function createHitVoices(template: Sound): Voices
+	local sounds = {}
+	for _ = 1, WeaponSoundConfig.HitSoundVoices do
+		local sound = template:Clone()
+		sound.Looped = false
+		SoundGroups.assignSfx(sound)
+		sound.Parent = SoundService
+		table.insert(sounds, sound)
+	end
+
+	return { sounds = sounds, nextIndex = 1 }
+end
+
+-- Confirmação de acerto para quem atirou
+function WeaponSounds.playHit()
+	local voices = hitVoices
+	if not voices then
+		local template = findTemplate(nil, WeaponSoundConfig.HitSoundName)
+		if not template then
+			return
+		end
+
+		voices = createHitVoices(template)
+		hitVoices = voices
+	end
+
+	playNextVoice(voices)
 end
 
 -- Interrompe a recarga de qualquer arma do personagem

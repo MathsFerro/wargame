@@ -1,6 +1,6 @@
 # 001 - Sistema de tiro
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -133,19 +133,19 @@ Preparação no Studio (usuário):
 
 ## Critérios de aceite
 
-- [ ] Segurar o botão atira a 4 tiros por segundo no celular e no PC.
-- [ ] O dano é 25 no corpo e 50 na cabeça, calculado só pelo server.
-- [ ] Parede, estruturas e terreno param o tiro sem sofrer alteração.
-- [ ] Pente de 12, recarga de 1,5 s, reserva sem limite e contador funcionam corretamente.
-- [ ] O respawn restaura o pente.
-- [ ] Não há fogo amigo no mesmo time.
-- [ ] Pedidos inválidos (tipo errado, `NaN`, origem distante, spam) não causam dano nem erro.
-- [ ] Nenhum objeto é criado por disparo.
-- [ ] A câmera fica em 1ª pessoa.
-- [ ] A arma dá coice a cada tiro e volta suavemente, sem deslocar a mira.
-- [ ] A arma balança ao andar, pular, aterrissar e virar, e a câmera balança de leve.
-- [ ] O movimento é igual em FPS alto e baixo e não se acumula após o respawn.
-- [ ] O movimento é confortável no celular (validação do usuário).
+- [x] Segurar o botão atira a 4 tiros por segundo no celular e no PC.
+- [x] O dano é 25 no corpo e 50 na cabeça, calculado só pelo server.
+- [x] Parede, estruturas e terreno param o tiro sem sofrer alteração.
+- [x] Pente de 12, recarga de 1,5 s, reserva sem limite e contador funcionam corretamente.
+- [x] O respawn restaura o pente.
+- [x] Não há fogo amigo no mesmo time.
+- [x] Pedidos inválidos (tipo errado, `NaN`, origem distante, spam) não causam dano nem erro.
+- [x] Nenhum objeto é criado por disparo.
+- [x] A câmera fica em 1ª pessoa.
+- [x] A arma dá coice a cada tiro e volta suavemente, sem deslocar a mira.
+- [x] A arma balança ao andar, pular, aterrissar e virar, e a câmera balança de leve.
+- [x] O movimento é igual em FPS alto e baixo e não se acumula após o respawn.
+- [x] O movimento é confortável no celular (validação do usuário).
 
 ## Checklist
 
@@ -170,7 +170,7 @@ Preparação no Studio (usuário):
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
 
 ## QA
 

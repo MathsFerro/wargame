@@ -54,9 +54,9 @@ local BlockConfig = {
 		PoolSize = 50, -- objetos criados antes da primeira quebra
 	}),
 
-	-- Som da quebra com a pá, em ReplicatedStorage.Sounds. Distâncias em studs
+	-- Som da quebra com a pá, sorteado entre os de ReplicatedStorage.Sounds.<FolderName>. Distâncias em studs
 	DigSound = table.freeze({
-		Name = "DirtSound",
+		FolderName = "Dirt",
 		MinDistance = 10, -- até aqui, volume cheio
 		MaxDistance = 60, -- daqui em diante, silêncio
 	}),

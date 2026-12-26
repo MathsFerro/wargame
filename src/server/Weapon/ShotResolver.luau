@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 -- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
@@ -18,6 +19,15 @@ export type Shot = {
 	weapon: WeaponConfig.Weapon,
 	origin: Vector3,
 	direction: Vector3,
+}
+
+export type Result = {
+	HasHit: boolean, -- causou dano em um personagem (bloco não conta)
+	IsHeadshot: boolean, -- o dano foi na cabeça
+	EliminatedCharacter: Model?,
+	EndPoint: Vector3, -- onde a bala parou, ou o alcance da arma se nada foi atingido
+	Normal: Vector3,
+	Surface: ShotEffectConfig.Surface,
 }
 
 local ShotResolver = {}
@@ -69,30 +79,42 @@ function ShotResolver.isPathClear(shooterCharacter: Model, from: Vector3, to: Ve
 	return castRay(shooterCharacter, from, to - from) == nil
 end
 
--- Retorna se o disparo causou dano em um personagem (bloco não conta como acerto) e o personagem
--- que ele eliminou, se houver
-function ShotResolver.resolve(shot: Shot): (boolean, Model?)
+local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
+	local part = result.Instance
+	if findHumanoid(part) then
+		return "Character"
+	end
+
+	-- A transparência do Terrain não diz se ele aparece
+	if part.Transparency >= 1 and not part:IsA("Terrain") then
+		return "None"
+	end
+
+	if DestructibleBlockService.canBeDamaged(part) then
+		return "Dirt"
+	end
+
+	return if ShotEffectConfig.DirtMaterials[result.Material] then "Dirt" else "Hard"
+end
+
+-- Retorna se causou dano em um personagem, se foi na cabeça e o personagem eliminado, se houver
+local function applyDamage(shot: Shot, part: BasePart): (boolean, boolean, Model?)
 	local weapon = shot.weapon
-	local result = castRay(shot.shooterCharacter, shot.origin, shot.direction * weapon.Range)
-	if not result then
-		return false, nil
+	if DestructibleBlockService.canBeDamaged(part) then
+		DestructibleBlockService.applyDamage(part, weapon.BlockDamage)
+		return false, false, nil
 	end
 
-	if DestructibleBlockService.canBeDamaged(result.Instance) then
-		DestructibleBlockService.applyDamage(result.Instance, weapon.BlockDamage)
-		return false, nil
-	end
-
-	local humanoid, character = findHumanoid(result.Instance)
+	local humanoid, character = findHumanoid(part)
 	if not humanoid or not character or humanoid.Health <= 0 then
-		return false, nil
+		return false, false, nil
 	end
 
 	if isAlly(shot.shooter, character) then
-		return false, nil
+		return false, false, nil
 	end
 
-	local isHeadshot = result.Instance.Name == "Head" and result.Instance.Parent == character
+	local isHeadshot = part.Name == "Head" and part.Parent == character
 	local healthBefore = humanoid.Health
 
 	-- TakeDamage respeita o ForceField, e nesse caso não há acerto a confirmar
@@ -101,7 +123,34 @@ function ShotResolver.resolve(shot: Shot): (boolean, Model?)
 	local hasHit = humanoid.Health < healthBefore
 	local isElimination = hasHit and humanoid.Health <= 0
 
-	return hasHit, if isElimination then character else nil
+	return hasHit, hasHit and isHeadshot, if isElimination then character else nil
+end
+
+function ShotResolver.resolve(shot: Shot): Result
+	local displacement = shot.direction * shot.weapon.Range
+	local result = castRay(shot.shooterCharacter, shot.origin, displacement)
+	if not result then
+		return {
+			HasHit = false,
+			IsHeadshot = false,
+			EndPoint = shot.origin + displacement,
+			Normal = Vector3.zero,
+			Surface = "None",
+		}
+	end
+
+	-- Antes do dano: o bloco pode ser destruído e o eliminado some
+	local surface = classifySurface(result)
+	local hasHit, isHeadshot, eliminatedCharacter = applyDamage(shot, result.Instance)
+
+	return {
+		HasHit = hasHit,
+		IsHeadshot = isHeadshot,
+		EliminatedCharacter = eliminatedCharacter,
+		EndPoint = result.Position,
+		Normal = result.Normal,
+		Surface = surface,
+	}
 end
 
 return table.freeze(ShotResolver)

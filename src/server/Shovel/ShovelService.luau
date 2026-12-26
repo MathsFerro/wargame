@@ -14,10 +14,15 @@ local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
 export type Response = { Success: boolean, Message: string }
+export type SwingObserver = (player: Player) -> ()
+export type SwingHitObserver = (player: Player) -> ()
 
 local MINIMUM_DRAW_AGE = ShovelConfig.DrawDuration - ShovelConfig.DrawTolerance
 
 local nextSwingTimes: { [Player]: number } = {}
+local swingHitObservers: { SwingHitObserver } = {}
+local nextAirSwingTimes: { [Player]: number } = {}
+local swingObservers: { SwingObserver } = {}
 
 -- RespectCanCollide atravessa acessórios, como o raio do client
 local raycastParams = RaycastParams.new()
@@ -61,10 +66,40 @@ local function canSee(character: Model, from: Vector3, point: Vector3, block: Ba
 	return result ~= nil and result.Instance == block
 end
 
+-- Avisa cada golpe aceito
+function ShovelService.observeSwingHit(observer: SwingHitObserver)
+	table.insert(swingHitObservers, observer)
+end
+
+-- Avisa cada golpe dado, mesmo sem acertar nada
+function ShovelService.observeSwing(observer: SwingObserver)
+	table.insert(swingObservers, observer)
+end
+
 function ShovelService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		nextSwingTimes[player] = nil
+		nextAirSwingTimes[player] = nil
 	end)
+end
+
+-- Cadência própria: o golpe no bloco chega à parte, por ShovelService.hit
+function ShovelService.swing(player: Player)
+	local character = findDigger(player)
+	if not character or not DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE) then
+		return
+	end
+
+	local now = os.clock()
+	local nextSwingTime = nextAirSwingTimes[player] or now
+	if now < nextSwingTime - ShovelConfig.SwingIntervalTolerance then
+		return
+	end
+
+	nextAirSwingTimes[player] = math.max(nextSwingTime, now) + ShovelConfig.SwingInterval
+	for _, observer in swingObservers do
+		observer(player)
+	end
 end
 
 -- block e point já chegam com tipo e valores validados pelo controller
@@ -98,6 +133,9 @@ function ShovelService.hit(player: Player, block: BasePart, point: Vector3): Res
 
 	-- Somar ao horário previsto impede que a tolerância aumente a cadência média
 	nextSwingTimes[player] = math.max(nextSwingTime, now) + ShovelConfig.SwingInterval
+	for _, observer in swingHitObservers do
+		observer(player)
+	end
 
 	-- A pá quebra o bloco em um golpe, qualquer que seja a vida que resta
 	local response = DestructibleBlockService.applyDamage(block, BlockConfig.MaxHealth, true)

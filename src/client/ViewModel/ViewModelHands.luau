@@ -4,7 +4,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local ViewModel = require(script.Parent.ViewModel)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
@@ -46,6 +45,15 @@ function ViewModelHands.recoil()
 	end
 end
 
+-- nil se o item na tela não for o pedido
+function ViewModelHands.getMuzzlePosition(toolName: string): Vector3?
+	if not current or currentToolName ~= toolName then
+		return nil
+	end
+
+	return current:getMuzzlePosition()
+end
+
 function ViewModelHands.swing()
 	if current then
 		current:swing()
@@ -66,14 +74,9 @@ function ViewModelHands.setReload(duration: number?)
 	current:cancelReload()
 end
 
-function ViewModelHands.update(
-	deltaTime: number,
-	motion: MovementTracker.Motion,
-	isVisible: boolean,
-	isAiming: boolean
-)
+function ViewModelHands.update(deltaTime: number, frame: ViewModel.Frame)
 	if current then
-		current:update(deltaTime, motion, isVisible, isAiming)
+		current:update(deltaTime, frame)
 	end
 end
 

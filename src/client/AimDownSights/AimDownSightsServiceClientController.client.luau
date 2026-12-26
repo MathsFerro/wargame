@@ -9,6 +9,8 @@ local AimDownSightsServiceClient = require(script.Parent.AimDownSightsServiceCli
 local AimDownSightsState = require(script.Parent.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
@@ -31,7 +33,7 @@ local previousSensitivity: number? = nil
 -- Retorna o campo de visão da mira, ou nil se não der para mirar agora
 local function findAimFieldOfView(): number?
 	local life = currentLife
-	if not life or CameraMode.isThirdPerson() then
+	if not life or CameraMode.isThirdPerson() or SettingsMenuState.isOpen() then
 		return nil
 	end
 
@@ -73,6 +75,9 @@ local function refresh()
 	applySensitivity(fieldOfView)
 	AimDownSightsState.setAiming(isAiming)
 	AimDownSightsServiceClient.setAiming(isAiming)
+	if isAiming then
+		SprintState.interrupt()
+	end
 end
 
 -- Desfaz a mira de vez: para voltar, é preciso pedir de novo
@@ -142,7 +147,11 @@ local function onAmmoChanged(weaponId: string, _ammo: number, isReloading: boole
 end
 
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if not isGameProcessed and input.UserInputType == Enum.UserInputType.MouseButton2 then
+	if isGameProcessed or SettingsMenuState.isOpen() then
+		return
+	end
+
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		isMouseHeld = true
 		refresh()
 	end
@@ -158,7 +167,9 @@ end)
 
 UserInputService.WindowFocusReleased:Connect(cancel)
 CameraMode.onChanged(cancel)
+SettingsMenuState.onOpened(cancel)
 AimDownSightsState.onToggleRequested(toggle)
+AimDownSightsState.onCancelRequested(cancel)
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)
 
 -- Sem toque o botão Aim some, e a mira ligada por ele não teria como ser desligada

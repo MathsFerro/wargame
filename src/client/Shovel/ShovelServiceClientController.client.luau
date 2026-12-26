@@ -4,11 +4,14 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
 local ShovelTargetHighlight = require(script.Parent.ShovelTargetHighlight)
 local ShovelTargeting = require(script.Parent.ShovelTargeting)
+local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
+local WeaponSounds = require(script.Parent.Parent.WeaponSound.WeaponSounds)
 
 local player = Players.LocalPlayer
 local targetHighlight = ShovelTargetHighlight.new()
@@ -20,12 +23,14 @@ local toolConnections: { [Instance]: RBXScriptConnection } = {}
 
 local function swing(character: Model)
 	local now = os.clock()
-	if now < nextSwingTime or now < drawEndTime then
+	if SettingsMenuState.isOpen() or now < nextSwingTime or now < drawEndTime then
 		return
 	end
 
 	nextSwingTime = now + ShovelConfig.SwingInterval
 	ViewModelHands.swing()
+	WeaponSounds.playSwing(character)
+	SprintState.interrupt()
 
 	local block, point = ShovelTargeting.findBlock(character)
 	if block and point then
@@ -39,6 +44,10 @@ local function watchTool(character: Model, child: Instance)
 	end
 
 	drawEndTime = os.clock() + ShovelConfig.DrawDuration
+	-- A ativação replica para o server, que toca o golpe para os outros: com o menu aberto a
+	-- Tool fica desativada, e não só o golpe deste client
+	local tool = child :: Tool
+	tool.Enabled = not SettingsMenuState.isOpen()
 	targetHighlight:start(character)
 	toolConnections[child] = child.Activated:Connect(function()
 		swing(character)
@@ -82,6 +91,12 @@ local function watchCharacter(character: Model)
 		watchTool(character, child)
 	end
 end
+
+SettingsMenuState.onChanged(function(isOpen)
+	for tool in toolConnections do
+		(tool :: Tool).Enabled = not isOpen
+	end
+end)
 
 player.CharacterAdded:Connect(watchCharacter)
 player.CharacterRemoving:Connect(stopWatchingCharacter)

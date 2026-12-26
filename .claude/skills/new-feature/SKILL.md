@@ -85,5 +85,5 @@ Não edite `docs/backlog.md`: ele é a lista de ideias do usuário.
 Mostre o link da task e um resumo curto e pergunte com `AskUserQuestion`: implementar agora, ajustar a task ou deixar em Pending.
 
 - **Ajustar:** altere a task e pergunte de novo.
-- **Deixar em Pending:** encerre. A task pode ser retomada com `/implement-backlog`.
-- **Implementar:** somente neste caso, leia `.claude/skills/implement-backlog/implementation.md` e siga o fluxo (implementação, code review, QA, validação e pergunta de commit e push).
+- **Deixar em Pending:** encerre. A task pode ser retomada com `/start-dev-pending`.
+- **Implementar:** somente neste caso, leia `.claude/skills/start-dev-pending/implementation.md` e siga o fluxo (implementação, code review, QA, validação e pergunta de commit e push).
