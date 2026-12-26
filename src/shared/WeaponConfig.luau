@@ -13,6 +13,7 @@ export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,
 	Slot: Slot,
+	MenuOrder: number, -- posição entre as armas do mesmo slot na tela de loadout
 	SoundName: string?, -- pasta dos sons em ReplicatedStorage.Sounds; sem ela, não há som
 	BodyDamage: number,
 	HeadDamage: number,
@@ -20,6 +21,9 @@ export type Weapon = {
 	FireRate: number, -- tiros por segundo
 	MagazineSize: number,
 	ReloadDuration: number,
+	-- Até o fim audível do <Nome>Reload na velocidade original; o client acelera o som para que
+	-- termine junto com ReloadDuration
+	ReloadSoundLength: number?,
 	Range: number,
 	DrawDuration: number, -- tempo de saque: após a arma aparecer, ainda não atira
 	-- Velocidade de andar mirando. Sem ela a arma não mira, no server e no client;
@@ -36,13 +40,15 @@ local RIFLE: Weapon = {
 	Id = "Rifle",
 	DisplayName = "Rifle",
 	Slot = "Primary",
+	MenuOrder = 1,
 	SoundName = "M4A1",
 	BodyDamage = 12.75,
 	HeadDamage = 25.5,
 	BlockDamage = 25,
 	FireRate = 7,
 	MagazineSize = 30,
-	ReloadDuration = 2,
+	ReloadDuration = 3,
+	ReloadSoundLength = 3.6,
 	Range = 300,
 	DrawDuration = 0.35,
 	AimWalkSpeed = 12,
@@ -56,13 +62,15 @@ local AK47: Weapon = {
 	Id = "AK47",
 	DisplayName = "AK47",
 	Slot = "Primary",
+	MenuOrder = 2,
 	SoundName = "AK47",
 	BodyDamage = 16.5,
 	HeadDamage = 33,
 	BlockDamage = 25,
-	FireRate = 5.5,
+	FireRate = 6.5,
 	MagazineSize = 30,
-	ReloadDuration = 2.4,
+	ReloadDuration = 1.7,
+	ReloadSoundLength = 2,
 	Range = 300,
 	DrawDuration = 0.35,
 	AimWalkSpeed = 12,
@@ -76,12 +84,13 @@ local PISTOL: Weapon = {
 	Id = "Pistol",
 	DisplayName = "Pistol",
 	Slot = "Secondary",
+	MenuOrder = 1,
 	BodyDamage = 18.75,
 	HeadDamage = 37.5,
 	BlockDamage = 25,
 	FireRate = 4,
 	MagazineSize = 12,
-	ReloadDuration = 1.5,
+	ReloadDuration = 1.2,
 	Range = 300,
 	DrawDuration = 0.25,
 	AimWalkSpeed = 12,

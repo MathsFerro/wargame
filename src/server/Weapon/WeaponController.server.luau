@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local SegmentModule = require(ReplicatedStorage.Shared.Modules.SegmentModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
@@ -16,8 +17,6 @@ local fireWeapon = events:WaitForChild("FireWeapon") :: RemoteEvent
 local reloadWeapon = events:WaitForChild("ReloadWeapon") :: RemoteEvent
 local cancelReload = events:WaitForChild("CancelReload") :: RemoteEvent
 local ammoChanged = events:WaitForChild("AmmoChanged") :: RemoteEvent
-local hitConfirmed = events:WaitForChild("HitConfirmed") :: RemoteEvent
-local eliminationConfirmed = events:WaitForChild("EliminationConfirmed") :: RemoteEvent
 local weaponSound = events:WaitForChild("WeaponSound") :: RemoteEvent
 local shotEffect = events:WaitForChild("ShotEffect") :: UnreliableRemoteEvent
 
@@ -100,11 +99,8 @@ fireWeapon.OnServerEvent:Connect(function(player: Player, origin: unknown, direc
 	if response.Trace then
 		broadcastShotEffect(player, origin, response.Trace)
 	end
-	if response.HasHit then
-		hitConfirmed:FireClient(player, response.IsHeadshot, response.HasEliminated)
-	end
-	if response.HasEliminated then
-		eliminationConfirmed:FireClient(player)
+	if response.Hit then
+		CombatFeedbackService.reportHit(player, response.Hit)
 	end
 end)
 

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local FieldOfView = require(script.Parent.Parent.Camera.FieldOfView)
+local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local SpeedLines = require(script.Parent.SpeedLines)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local SprintEffectConfig = require(ReplicatedStorage.Shared.SprintEffectConfig)
@@ -34,7 +35,8 @@ local function update(deltaTime: number)
 	-- Interromper no meio do movimento pode fazer a mola passar um pouco das pontas
 	local value = math.clamp(intensity:GetPosition(), 0, 1)
 	FieldOfView.setOffset("Sprint", SprintEffectConfig.FieldOfViewBoost * value)
-	speedLines:update(deltaTime, value)
+	-- Sem intensidade os riscos somem na hora, inclusive se a troca for feita correndo
+	speedLines:update(deltaTime, if GraphicsQuality.isLow() then 0 else value)
 end
 
 RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 3, update)

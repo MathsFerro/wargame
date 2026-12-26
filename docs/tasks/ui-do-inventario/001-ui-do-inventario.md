@@ -51,6 +51,7 @@ O jogador troca de item com um toque em uma barra feita para o celular, sabe o q
 | 5 | Blocos | `Block` |
 | 6 | Gadget (reservado) | nenhuma |
 
+- **Ajuste pedido em 2026-12-26 (substitui a ordem acima):** 1 primária, 2 secundária, 3 pá, 4 gadget (reservado), 5 granada (reservado) e 6 blocos. No PC, o scroll do mouse também troca de item. Regras atuais no [GDD](../../game-design.md).
 - A barra fica embaixo, no centro, e os botões de toque ficam acima dela.
 - A quantidade de blocos é a única informação dentro de um slot. O texto `Blocks: x / y` deixa de existir.
 - As balas no pente aparecem dentro do slot de cada arma, como a quantidade de blocos. Substitui o texto acima da barra (ajuste pedido em 2026-12-26).

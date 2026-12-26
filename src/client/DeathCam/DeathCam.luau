@@ -15,6 +15,7 @@ type State = {
 	_angles: SpringModule.Spring<Vector2>, -- inclinação e giro, em radianos
 	_target: Model?,
 	_highlightFolder: Folder,
+	_isStopped: boolean,
 }
 
 local DeathCam = {}
@@ -75,6 +76,7 @@ function DeathCam.new(camera: Camera): DeathCam
 		}),
 		_target = nil :: Model?,
 		_highlightFolder = highlightFolder,
+		_isStopped = false,
 	}, DeathCam)
 
 	RunService:BindToRenderStep(
@@ -92,12 +94,24 @@ end
 -- Quem sai antes de o aviso chegar vem como nil
 function DeathCam.follow(self: DeathCam, eliminator: Player?)
 	local character = if eliminator then eliminator.Character else nil
-	if not character or self._target then
+	if not character or self._target or self._isStopped then
 		return
 	end
 
 	self._target = character
 	createHighlight(character, self._highlightFolder)
+end
+
+-- Definitivo nesta morte: um aviso atrasado do server não volta a mover a câmera
+function DeathCam.stopFollowing(self: DeathCam)
+	self._isStopped = true
+	self._target = nil
+	self._highlightFolder:ClearAllChildren()
+
+	-- Sem isso, a mola ainda giraria até o último alvo
+	local angles = self._angles:GetPosition()
+	self._angles:SetTarget(angles)
+	self._angles:SetPosition(angles)
 end
 
 function DeathCam.Destroy(self: DeathCam)

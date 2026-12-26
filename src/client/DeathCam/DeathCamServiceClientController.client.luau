@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 
 local DeathCam = require(script.Parent.DeathCam)
 local DeathCamServiceClient = require(script.Parent.DeathCamServiceClient)
+local DeathCamState = require(script.Parent.DeathCamState)
 
 local player = Players.LocalPlayer
 
@@ -77,6 +78,12 @@ DeathCamServiceClient.onEliminated(function(eliminator)
 	end
 
 	pendingEliminator = eliminator
+end)
+
+DeathCamState.onStopRequested(function()
+	if deathCam then
+		deathCam:stopFollowing()
+	end
 end)
 
 player.CharacterAdded:Connect(onCharacterAdded)

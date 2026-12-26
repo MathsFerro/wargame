@@ -25,6 +25,15 @@ ammoChanged.OnClientEvent:Connect(function(weaponId: string, ammo: number, isRel
 	end
 end)
 
+-- O que o server confirma de cada acerto
+export type Hit = {
+	Target: Model?, -- nil se o alvo ainda não chegou a este client
+	Position: Vector3,
+	Damage: number,
+	IsHeadshot: boolean,
+	IsElimination: boolean,
+}
+
 local WeaponServiceClient = {}
 
 function WeaponServiceClient.fire(origin: Vector3, direction: Vector3)
@@ -46,9 +55,7 @@ function WeaponServiceClient.onAmmoChanged(callback: AmmoCallback)
 	end
 end
 
-function WeaponServiceClient.onHitConfirmed(
-	callback: (isHeadshot: boolean, isElimination: boolean) -> ()
-)
+function WeaponServiceClient.onHitConfirmed(callback: (hit: Hit) -> ())
 	hitConfirmed.OnClientEvent:Connect(callback)
 end
 

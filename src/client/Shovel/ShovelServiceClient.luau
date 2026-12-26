@@ -8,8 +8,8 @@ local shovelHit = events:WaitForChild("ShovelHit") :: RemoteEvent
 
 local ShovelServiceClient = {}
 
-function ShovelServiceClient.hit(block: BasePart, point: Vector3)
-	shovelHit:FireServer(block, point)
+function ShovelServiceClient.hit(part: BasePart, point: Vector3)
+	shovelHit:FireServer(part, point)
 end
 
 return table.freeze(ShovelServiceClient)

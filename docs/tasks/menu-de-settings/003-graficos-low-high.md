@@ -1,6 +1,6 @@
 # 003 - Gráficos Low e High
 
-- **Status:** Pending
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -67,19 +67,23 @@ Quem joga em aparelho fraco desliga os enfeites visuais sem perder nenhuma infor
 ## Checklist
 
 ### Implementação
-- [ ] Campo no config e na validação
-- [ ] Alternância no menu
-- [ ] Fumaça desligada no `Low`
-- [ ] Poeira e faísca desligadas no `Low`
-- [ ] Pedacinhos desligados no `Low`
-- [ ] Riscos de vento desligados no `Low`
-- [ ] Sombras desligadas no `Low`
+- [x] Campo no config e na validação
+- [x] Alternância no menu
+- [x] Fumaça desligada no `Low`
+- [x] Poeira e faísca desligadas no `Low`
+- [x] Pedacinhos desligados no `Low`
+- [x] Riscos de vento desligados no `Low`
+- [x] Sombras desligadas no `Low`
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-26: análise de código, sem Studio. Resultado `incompleto` (nenhum bug; falta testar em jogo os cenários 1 a 8).
 
 ## Bugs encontrados
 

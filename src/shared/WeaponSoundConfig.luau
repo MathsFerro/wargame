@@ -21,6 +21,13 @@ local KINDS: { [Kind]: Settings } = {
 return table.freeze({
 	Kinds = table.freeze(KINDS),
 	SwingSoundName = "ShovelSound",
-	HitSoundName = "HitmarkerSound", -- sem posição: só quem atirou ouve
-	HitSoundVoices = 4, -- cópias, para um acerto não cortar o anterior
+	-- Sons sem posição, em ReplicatedStorage.Sounds. Os de acerto, um só por acerto, são ouvidos
+	-- só por quem atacou; o de dano, só por quem foi atingido
+	HitSoundName = "HitmarkerSound",
+	HeadshotSoundName = "HeadshotSound",
+	EliminationSoundName = "EliminationSound",
+	DamageSoundName = "DamageSound",
+	FlatSoundVoices = 4, -- cópias, para um som não cortar o anterior
+	-- Segundos entre o disparo e o som do acerto, para o estouro do tiro não encobri-lo
+	HitSoundDelay = 0.08,
 })

@@ -1,12 +1,14 @@
 --!strict
 -- Resolve um disparo no server: o que o raio atinge e quanto dano causa.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
+local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
+local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 -- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
@@ -22,9 +24,7 @@ export type Shot = {
 }
 
 export type Result = {
-	HasHit: boolean, -- causou dano em um personagem (bloco não conta)
-	IsHeadshot: boolean, -- o dano foi na cabeça
-	EliminatedCharacter: Model?,
+	Hit: CombatFeedbackService.Hit?, -- dano causado em um personagem (bloco não conta)
 	EndPoint: Vector3, -- onde a bala parou, ou o alcance da arma se nada foi atingido
 	Normal: Vector3,
 	Surface: ShotEffectConfig.Surface,
@@ -55,33 +55,13 @@ local function castRay(
 	end
 end
 
-local function findHumanoid(part: Instance): (Humanoid?, Model?)
-	local model = part:FindFirstAncestorOfClass("Model")
-
-	while model do
-		local humanoid = model:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			return humanoid, model
-		end
-		model = model:FindFirstAncestorOfClass("Model")
-	end
-
-	return nil, nil
-end
-
-local function isAlly(shooter: Player, targetCharacter: Model): boolean
-	local target = Players:GetPlayerFromCharacter(targetCharacter)
-
-	return target ~= nil and shooter.Team ~= nil and target.Team == shooter.Team
-end
-
 function ShotResolver.isPathClear(shooterCharacter: Model, from: Vector3, to: Vector3): boolean
 	return castRay(shooterCharacter, from, to - from) == nil
 end
 
 local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
 	local part = result.Instance
-	if findHumanoid(part) then
+	if CharacterDamageModule.findHumanoid(part) then
 		return "Character"
 	end
 
@@ -97,33 +77,44 @@ local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
 	return if ShotEffectConfig.DirtMaterials[result.Material] then "Dirt" else "Hard"
 end
 
--- Retorna se causou dano em um personagem, se foi na cabeça e o personagem eliminado, se houver
-local function applyDamage(shot: Shot, part: BasePart): (boolean, boolean, Model?)
+-- nil se o disparo não tirou vida de um personagem
+local function applyDamage(
+	shot: Shot,
+	part: BasePart,
+	position: Vector3
+): CombatFeedbackService.Hit?
 	local weapon = shot.weapon
 	if DestructibleBlockService.canBeDamaged(part) then
-		DestructibleBlockService.applyDamage(part, weapon.BlockDamage)
-		return false, false, nil
+		if DestructibleBlockService.applyDamage(part, weapon.BlockDamage).HasBroken then
+			StatsService.reportBlockDestroyed(shot.shooter)
+		end
+		return nil
 	end
 
-	local humanoid, character = findHumanoid(part)
+	local humanoid, character = CharacterDamageModule.findHumanoid(part)
 	if not humanoid or not character or humanoid.Health <= 0 then
-		return false, false, nil
+		return nil
 	end
 
-	if isAlly(shot.shooter, character) then
-		return false, false, nil
+	if CharacterDamageModule.isAlly(shot.shooter, character) then
+		return nil
 	end
 
 	local isHeadshot = part.Name == "Head" and part.Parent == character
-	local healthBefore = humanoid.Health
+	local damage = if isHeadshot then weapon.HeadDamage else weapon.BodyDamage
+	local hasHit, isElimination, damageDealt = CharacterDamageModule.apply(humanoid, damage)
+	StatsService.reportDamage(shot.shooter, character, damageDealt)
+	if not hasHit then
+		return nil
+	end
 
-	-- TakeDamage respeita o ForceField, e nesse caso não há acerto a confirmar
-	humanoid:TakeDamage(if isHeadshot then weapon.HeadDamage else weapon.BodyDamage)
-
-	local hasHit = humanoid.Health < healthBefore
-	local isElimination = hasHit and humanoid.Health <= 0
-
-	return hasHit, hasHit and isHeadshot, if isElimination then character else nil
+	return {
+		Target = character,
+		Position = position,
+		Damage = damageDealt,
+		IsHeadshot = isHeadshot,
+		IsElimination = isElimination,
+	}
 end
 
 function ShotResolver.resolve(shot: Shot): Result
@@ -131,8 +122,6 @@ function ShotResolver.resolve(shot: Shot): Result
 	local result = castRay(shot.shooterCharacter, shot.origin, displacement)
 	if not result then
 		return {
-			HasHit = false,
-			IsHeadshot = false,
 			EndPoint = shot.origin + displacement,
 			Normal = Vector3.zero,
 			Surface = "None",
@@ -141,12 +130,10 @@ function ShotResolver.resolve(shot: Shot): Result
 
 	-- Antes do dano: o bloco pode ser destruído e o eliminado some
 	local surface = classifySurface(result)
-	local hasHit, isHeadshot, eliminatedCharacter = applyDamage(shot, result.Instance)
+	local hit = applyDamage(shot, result.Instance, result.Position)
 
 	return {
-		HasHit = hasHit,
-		IsHeadshot = isHeadshot,
-		EliminatedCharacter = eliminatedCharacter,
+		Hit = hit,
 		EndPoint = result.Position,
 		Normal = result.Normal,
 		Surface = surface,

@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 
-export type Response = { Success: boolean, Message: string }
+export type Response = { Success: boolean, Message: string, HasBroken: boolean? }
 export type BreakObserver = (brokenBlock: BlockConfig.BrokenBlock) -> ()
 
 local breakObserver: BreakObserver? = nil
@@ -77,7 +77,7 @@ function DestructibleBlockService.applyDamage(
 		breakBlock(block, isDigging == true)
 	end
 
-	return { Success = true, Message = "Block damaged" }
+	return { Success = true, Message = "Block damaged", HasBroken = health == 0 }
 end
 
 return table.freeze(DestructibleBlockService)

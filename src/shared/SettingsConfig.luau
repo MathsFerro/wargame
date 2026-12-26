@@ -1,8 +1,8 @@
 --!strict
 -- Settings do jogador: campos salvos, limites, salvamento e visual do menu.
 
--- Settings de outros tipos (como texto) entram ampliando este alias e a validação
-export type Value = number
+-- Número de um controle deslizante ou texto de uma escolha
+export type Value = number | string
 export type Settings = { [string]: Value }
 
 export type Field = {
@@ -10,28 +10,92 @@ export type Field = {
 	Min: number,
 	Max: number,
 	Step: number,
+	-- Quanto os botões − e + mudam por toque. Múltiplo de Step
+	ButtonStep: number,
 }
 
 -- Volumes em porcentagem. 100 é o som do jogo sem ajuste
-local VOLUME: Field = table.freeze({ Default = 100, Min = 0, Max = 100, Step = 1 })
+local VOLUME: Field = table.freeze({ Default = 100, Min = 0, Max = 100, Step = 1, ButtonStep = 10 })
+
+-- Sensibilidade da câmera em porcentagem. 100 é o giro do jogo sem ajuste
+local SENSITIVITY: Field =
+	table.freeze({ Default = 100, Min = 20, Max = 300, Step = 5, ButtonStep = 5 })
+
+-- Mirando pela arma, o padrão é 30% mais lento que o giro normal
+local AIM_SENSITIVITY: Field =
+	table.freeze({ Default = 70, Min = 20, Max = 300, Step = 5, ButtonStep = 5 })
 
 local FIELDS: { [string]: Field } = {
 	MusicVolume = VOLUME,
 	SfxVolume = VOLUME,
+	CameraSensitivity = SENSITIVITY,
+	AimSensitivity = AIM_SENSITIVITY,
+}
+
+-- Setting que aceita apenas um dos textos da lista
+export type Choice = {
+	Default: string,
+	Options: { string },
+}
+
+local GRAPHICS_QUALITY = table.freeze({ Low = "Low", High = "High" })
+
+local CHOICES: { [string]: Choice } = {
+	GraphicsQuality = table.freeze({
+		Default = GRAPHICS_QUALITY.High,
+		Options = table.freeze({ GRAPHICS_QUALITY.Low, GRAPHICS_QUALITY.High }),
+	}),
+}
+
+-- Textos do menu, simples para crianças. Os ícones são símbolos da fonte, sem imagens
+export type Text = { Label: string, Icon: string }
+export type Category = { Id: string, Label: string, Icon: string, Trail: string }
+
+-- Na ordem em que aparecem; a primeira começa selecionada
+local CATEGORIES: { Category } = {
+	table.freeze({ Id = "AUDIO", Label = "SOUND", Icon = "\u{1F50A}", Trail = "SOUND  /  VOLUME" }),
+	table.freeze({
+		Id = "GRAPHICS",
+		Label = "GRAPHICS",
+		Icon = "\u{1F3A8}",
+		Trail = "GRAPHICS  /  LOOK",
+	}),
+	table.freeze({
+		Id = "CONTROLS",
+		Label = "CONTROLS",
+		Icon = "\u{1F446}",
+		Trail = "CONTROLS  /  SPEED",
+	}),
+}
+
+local TEXTS: { [string]: Text } = {
+	MusicVolume = table.freeze({ Label = "Music", Icon = "\u{1F3B5}" }),
+	SfxVolume = table.freeze({ Label = "Sounds", Icon = "\u{1F4A5}" }),
+	CameraSensitivity = table.freeze({ Label = "Look Speed", Icon = "\u{1F440}" }),
+	AimSensitivity = table.freeze({ Label = "Aim Speed", Icon = "\u{1F3AF}" }),
+	GraphicsQuality = table.freeze({ Label = "Quality", Icon = "\u{2728}" }),
+	Reset = table.freeze({ Label = "Reset", Icon = "\u{1F504}" }),
 }
 
 return table.freeze({
+	Categories = table.freeze(CATEGORIES),
+	Texts = table.freeze(TEXTS),
 	Fields = table.freeze(FIELDS),
+	Choices = table.freeze(CHOICES),
+	GraphicsQuality = GRAPHICS_QUALITY,
 
 	-- Nomes dos SoundGroups declarados no default.project.json
 	SoundGroups = table.freeze({ Music = "Music", Sfx = "SFX" }),
+	-- Segundos de espera antes de desistir de um SoundGroup que deveria estar no lugar
+	SoundGroupTimeout = 5,
+	-- O mesmo para o CameraInput dos PlayerScripts, que recebe a sensibilidade
+	CameraInputTimeout = 10,
 
 	Storage = table.freeze({
 		StoreName = "PlayerData",
-		Version = 1,
-		Attempts = 3,
-		RetryDelay = 1, -- segundos, multiplicados pelo número da tentativa
-		AutoSaveInterval = 120, -- segundos
+		-- Segundos tentando abrir a sessão antes de seguir sem salvar. Precisa passar dos cerca de
+		-- 40 s que o ProfileStore leva para tomar a sessão presa em outro servidor
+		SessionTimeout = 120,
 	}),
 
 	-- Pedidos que o server aceita de cada jogador: até Burst de uma vez, repostos por segundo
@@ -42,16 +106,53 @@ return table.freeze({
 	Menu = table.freeze({
 		ToggleKey = Enum.KeyCode.Y,
 		DisplayOrder = 15, -- acima da tela de loadout (10) e abaixo do killfeed (20)
-		MaxSize = Vector2.new(360, 240),
-		HeaderHeight = 44,
-		Gap = 4,
+		-- Cabe em um celular de 667x375; pode cobrir a barra de itens, bloqueada com o menu aberto
+		MaxSize = Vector2.new(480, 268),
+		Margin = 4, -- folga mínima até as bordas da área segura
+		-- No toque, faixa à direita deixada para os botões de ação e o pulo
+		TouchReservedWidth = 180,
+		-- No toque, faixa de baixo deixada para o círculo do analógico de movimento
+		TouchReservedHeight = 96,
+		HeaderHeight = 56,
+		-- No toque a janela é baixa: o header encolhe até pouco mais que os botões
+		TouchHeaderHeight = 48,
+		-- Pixels que o dedo anda na barra antes de o gesto valer como arraste ou rolagem
+		DragThreshold = 8,
+		SidebarWidth = 140,
+		Padding = 8,
+		-- Menor lado de um alvo de toque: botão do topo, fechar, Reset, − e +
 		ButtonSize = 44,
-		CornerRadius = 8,
-		HeaderColor = Color3.fromRGB(10, 10, 12),
+		ResetButtonWidth = 128,
+		CategoryHeight = 44,
+		CategoryTextSize = 20,
+		TitleTextSize = 24,
+		-- Símbolos dos botões − e +
+		StepTextSize = 34,
+		-- Rótulo e valor de cada ajuste
+		RowTextSize = 22,
+		RowHeight = 80,
+		TrackHeight = 12,
+		KnobSize = Vector2.new(22, 34),
+		CornerRadius = 2,
+		BorderThickness = 2,
+
+		-- Estilo da referência docs/refs/ui/Loadout
+		HeaderColor = Color3.fromRGB(20, 22, 27),
 		HeaderTransparency = 0.15,
 		BodyColor = Color3.new(0, 0, 0),
 		BodyTransparency = 0.4,
-		TextColor = Color3.new(1, 1, 1),
-		AccentColor = Color3.fromRGB(255, 205, 50),
+		CardColor = Color3.fromRGB(42, 45, 52),
+		SelectedCardColor = Color3.fromRGB(62, 66, 75),
+		CardTransparency = 0.1,
+		BorderColor = Color3.fromRGB(10, 11, 14),
+		SelectedBorderColor = Color3.fromRGB(190, 194, 202),
+		TextColor = Color3.fromRGB(240, 240, 240),
+		MutedTextColor = Color3.fromRGB(160, 164, 172),
+		DisabledTextTransparency = 0.5,
+		AccentColor = Color3.fromRGB(255, 198, 36),
+		CloseColor = Color3.fromRGB(255, 118, 26),
+		TrackColor = Color3.fromRGB(78, 82, 92),
+		Font = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiBold),
+		TitleFont = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold),
 	}),
 })

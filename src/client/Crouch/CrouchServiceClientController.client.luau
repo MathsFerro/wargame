@@ -10,7 +10,7 @@ local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local CrouchServiceClient = require(script.Parent.CrouchServiceClient)
 local CrouchSpaceModule = require(ReplicatedStorage.Shared.Modules.CrouchSpaceModule)
 local CrouchState = require(script.Parent.CrouchState)
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ToggleButton = require(script.Parent.Parent.Input.ToggleButton)
@@ -209,7 +209,7 @@ local function onCommandStarted()
 end
 
 local function onButtonPressed()
-	if SettingsMenuState.isOpen() then
+	if ActionLock.isLocked() then
 		return
 	end
 
@@ -275,7 +275,7 @@ local function startLife(character: Model)
 end
 
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or SettingsMenuState.isOpen() then
+	if isGameProcessed or ActionLock.isLocked() then
 		return
 	end
 

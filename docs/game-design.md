@@ -34,7 +34,7 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Amigos:** se houver amigo no servidor, vai para o time dele, desde que haja vaga e o time não fique com mais de 2 jogadores de vantagem (contando quem entra); senão, vai para o outro. Com amigos nos dois, vai para o que tem mais; no empate, o menor.
 - Não há rebalanceamento quando alguém sai.
 - **Troca (`Switch Team`):** liberada somente se o outro time tiver pelo menos 2 jogadores a menos. Quem troca vivo morre sem contar kill e renasce na base nova após a espera normal; quem está morto já renasce nela. O botão fica oculto por enquanto; layout e confirmação: A definir.
-- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (contorno e leve preenchimento, em cor forte do time), que não atravessa paredes. Não há nome nem barra de vida acima dos personagens. O avatar não é pintado: cor de pele, roupa e acessórios ficam como são.
+- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (contorno e leve preenchimento, em cor forte do time), que não atravessa paredes. Não há nome nem barra de vida acima dos personagens. A única exceção é o número de dano, visto só por quem causou o dano (ver Controles e interface). O avatar não é pintado: cor de pele, roupa e acessórios ficam como são.
 
 ## Votação do modo de jogo
 
@@ -48,11 +48,22 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 ## Morte e respawn
 
 - Respawn automático após 5 segundos, com o mesmo loadout.
-- Botão `Edit Loadout` durante a morte: quem toca nele não renasce sozinho, só ao tocar em `Deploy`, nunca antes dos 5 segundos contados da morte.
+- Botão `Edit Loadout` durante a morte: quem toca nele não renasce sozinho, só ao tocar em `Deploy`, nunca antes dos 5 segundos contados da morte. A tecla `B` vale como esse botão.
 - Queda do mapa e reset contam como morte.
 - **Proteção ao nascer:** `ForceField` de 3 segundos. Atirar durante a proteção a cancela.
 - **Corpo:** some da tela de todos no momento da morte, inclusive o dos bonecos de teste.
-- **Câmera de morte:** fica no local da morte até o respawn e só gira, acompanhando quem eliminou o jogador, que ganha um highlight vermelho visível através das paredes. Sem eliminador (queda, reset, troca de time), fica parada e sem highlight. A mira e os botões Fire e Reload ficam escondidos até o respawn, e também antes do primeiro spawn.
+- **Câmera de morte:** fica no local da morte até o respawn e só gira, acompanhando quem eliminou o jogador, que ganha um highlight vermelho visível através das paredes. Sem eliminador (queda, reset, troca de time), fica parada e sem highlight. Quem está na tela de loadout quando o respawn é liberado vê o fundo escurecer por completo, e a câmera para de acompanhar o eliminador e tira o highlight. A mira e os botões Fire e Reload ficam escondidos até o respawn, e também antes do primeiro spawn.
+
+## Estatísticas do jogador
+
+- **Salvas por jogador, contadas só pelo server:** kills, mortes, assistências, headshots, melhor sequência de kills, kills por arma, blocos colocados e destruídos e tempo de jogo. A razão K/D não é salva.
+- **Bonecos de teste:** não contam para kills, mortes, assistências nem headshots.
+- **Mortes e sequência:** queda do mapa e reset contam como morte e zeram a sequência. A troca de time não conta como morte, mas zera a sequência.
+- **Headshot:** eliminação cujo tiro final foi na cabeça.
+- **Pá:** conta como arma nas kills.
+- **Assistência (valores iniciais, em `src/shared/StatsConfig.luau`):** causar pelo menos 25 de dano na vítima nos 10 s antes da morte dela, sem ser quem a eliminou. Só existe quando outro jogador a elimina, e o dano acumulado zera quando ela renasce.
+- **Blocos destruídos:** qualquer bloco quebrado pelo jogador, por pá ou tiro, inclusive os colocados.
+- **Tempo de jogo:** todo o tempo conectado, inclusive na tela de loadout.
 
 ## Câmera
 
@@ -99,13 +110,17 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 A seleção aparece quando o jogador conecta.
 
 - **Deploy:** exigido só na entrada; ninguém nasce pela primeira vez sem tocar nele. A tela não tem limite de tempo.
+- **Tecla `B` (PC):** abre a tela com o jogador vivo ou morto, e não age com o chat em uso nem com o menu de Settings aberto. Vivo, a tela mostra acima da janela um aviso grande em amarelo de que o loadout só muda quando renascer, e o botão do rodapé é `Confirm`; `Confirm` ou `B` salvam a escolha e fecham a tela, sem matar o jogador. Com ela aberta, ficam bloqueadas as mesmas ações do menu de Settings. Quem morre com a tela aberta passa para o `Deploy`, como em `Edit Loadout`.
 - **Escolha marcada:** já vem marcada; depois, fica marcada a última usada. Vale só para a sessão.
-- **Slot de gadget:** visível e bloqueado, com `Coming soon`, enquanto os gadgets não existem.
-- **Tela:** provisória e simples.
+- **Tela:** no estilo da referência `docs/refs/ui/Loadout/`, o mesmo do menu de Settings, pensada primeiro para celular (667x375). O fundo cobre o aparelho inteiro e a janela ocupa 80% da largura, fica no centro da tela e desce o necessário para não ficar sob a barra do Roblox. No topo, o título `Loadout` e o saldo de moedas, fixo em `0` enquanto não há moedas; sem abas e sem botão de fechar. À esquerda, as seções; no centro, um card por arma do slot escolhido; à direita, a miniatura parada, o nome, os atributos com barras e o botão `Equip` / `Equipped`. Abaixo da janela, solto dela e sem barra de fundo, o `Deploy`, largo, verde e centralizado, com a mensagem de recusa ao lado.
+- **Seções (nesta ordem):** `Primary`, `Secondary`, `Gadgets`, `Throwables` e `Blocks`. `Gadgets` e `Throwables` ficam apagadas, com `Coming soon`, e não reagem enquanto os itens não existem. `Blocks` só exibe o bloco, sem mudar o centro.
+- **Ver e equipar:** a tela abre em `Primary`. Tocar em um card só mostra a arma; `Equip` a equipa. O `Deploy` usa as armas equipadas. Enquanto o `Deploy` está em andamento (`Deploying...`), o `Equip` fica apagado e não reage; se o server recusar ou o nascimento demorar demais, volta a funcionar.
+- **Atributos:** dano (no corpo), cadência, recarga e pente, lidos de `src/shared/WeaponConfig.luau`. Barra mais cheia é melhor (na recarga, menos tempo). Limites das barras e medidas em `src/shared/LoadoutConfig.luau`.
+- **Armas bloqueadas:** o card já tem o estado com cadeado e preço, sem uso por enquanto: nenhuma arma é bloqueada.
 - **Escolhas:** uma arma primária, uma arma secundária e um gadget.
 - **Armas primárias (versão inicial):** rifle (marcado por padrão) e AK47.
 - **Armas secundárias (versão inicial):** pistola.
-- **Ferramentas (versão inicial):** pá, para cavar.
+- **Ferramentas (versão inicial):** pá, para cavar. O jogador sempre a recebe; ela não aparece na tela de loadout.
 - **Kits e outros itens:** A definir
 
 ## Combate
@@ -118,16 +133,18 @@ A seleção aparece quando o jogador conecta.
 | Dano no corpo     | 12,75        | 16,5         | 18,75        |
 | Dano na cabeça    | 25,5         | 33           | 37,5         |
 | Dano em bloco     | 25 (3 tiros) | 25 (3 tiros) | 25 (3 tiros) |
-| Tiros por segundo | 7            | 5,5          | 4            |
+| Tiros por segundo | 7            | 6,5          | 4            |
 | Pente             | 30           | 30           | 12           |
-| Recarga           | 2 s          | 2,4 s        | 1,5 s        |
+| Recarga           | 3 s           | 1,7 s        | 1,2 s        |
 | Alcance           | 300 studs    | 300 studs    | 300 studs    |
 | Saque             | 0,35 s       | 0,35 s       | 0,25 s       |
 
 - **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento.
+- **Duração da recarga:** nas armas com som, o `<Nome>Reload` é acelerado para o fim audível coincidir com o fim da recarga; ao trocar o áudio, ajustar o `ReloadSoundLength`. A pistola ainda não tem som.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
 - **Fogo amigo:** não há.
-- **Som de acerto:** cada tiro que causa dano em um inimigo (ou boneco de teste) toca `ReplicatedStorage.Sounds.HitmarkerSound`, ouvido só por quem atirou. Bloco, aliado e inimigo sob proteção ao nascer não tocam.
+- **Sons de acerto:** cada tiro ou golpe de pá que causa dano em um inimigo (ou boneco de teste) toca um só som de `ReplicatedStorage.Sounds`, ouvido só por quem atacou, nesta prioridade: `EliminationSound`, `HeadshotSound`, `HitmarkerSound`. A eliminação na cabeça toca só o `EliminationSound`, e a pá não tem acerto na cabeça. Ele sai logo depois do som do tiro, 0,08 s (valor inicial) após o disparo, ou assim que o server confirma, se demorar mais. Bloco, aliado e inimigo sob proteção ao nascer não tocam.
+- **Som de dano:** quem é atingido ouve o `ReplicatedStorage.Sounds.DamageSound`, só ele. Queda, reset e troca de time não tocam.
 - **Precisão (rifle, AK47 e pistola; valores iniciais, em `src/shared/WeaponConfig.luau`):** o desvio é o raio, em graus, de um cone em volta do centro da mira, calculado e sorteado no server.
 
 | Desvio (graus)              | Rifle | AK47 | Pistola |
@@ -145,14 +162,15 @@ A seleção aparece quando o jogador conecta.
 - **Recuperação:** começa 0,05 s depois do intervalo entre tiros da arma e vai do máximo da rajada a zero em 0,4 s. Morrer, renascer e trocar de item zeram a rajada.
 - **Pá e bloco:** não têm desvio.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,25 s e alcance de 12 studs.
-- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária (rifle ou AK47), 2 pistola, 3 pá, 4 granada (reservado), 5 bloco e 6 gadget (reservado). Toca-se no slot (ou clica-se, com o cursor livre) ou usam-se as teclas 1 a 6; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas; escolher o item equipado o guarda, e os slots reservados não reagem. O jogador nasce com a primária na mão.
-- **Barra de itens:** cada item aparece em miniatura 3D, o equipado fica maior e com o nome acima, o slot 5 mostra o estoque de blocos, o slot de cada arma mostra as balas no pente e a arma equipada em recarga mostra um anel. A barra some antes do primeiro spawn, na tela de loadout e com o jogador morto. No celular, os botões de toque ficam acima dela, em posições próprias que não cobrem a mira.
+- **Pá em inimigo:** 20 de dano por golpe, sem bônus na cabeça, no mesmo alcance e cadência, inclusive em bonecos de teste. Sem fogo amigo. Mostra o marcador de acerto, e a eliminação conta como as das armas (killfeed, câmera de morte e caveiras). Golpear um inimigo cancela a proteção ao nascer de quem golpeia; cavar não cancela.
+- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária (rifle ou AK47), 2 pistola, 3 pá, 4 gadget (reservado), 5 granada (reservado) e 6 bloco. Toca-se no slot (ou clica-se, com o cursor livre), usam-se as teclas 1 a 6 ou o scroll do mouse; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas ou pelo scroll. Escolher o item equipado pelo slot ou pela tecla o guarda, e os slots reservados não reagem. O scroll para baixo avança e para cima volta, dando a volta nas pontas e pulando os slots reservados; ele não guarda o item. O jogador nasce com a primária na mão.
+- **Barra de itens:** cada item aparece em miniatura 3D, o equipado fica maior e com o nome acima, o slot 6 mostra o estoque de blocos, o slot de cada arma mostra as balas no pente e a arma equipada em recarga mostra um anel. A barra some antes do primeiro spawn, na tela de loadout e com o jogador morto. No celular, os botões de toque ficam acima dela, em posições próprias que não cobrem a mira.
 - **Sem arma na mão:** com a pá, o bloco ou as mãos vazias, não há tiro nem recarga, e os botões `Fire` e `Reload` ficam escondidos.
 - **Tempo de saque:** o da tabela nas armas e 0,25 s na pá e no bloco. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava nem se coloca. A recarga não é bloqueada.
 - **Troca durante a recarga:** guardar uma arma cancela a recarga dela e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
 - **Mira pela arma (rifle, AK47 e pistola, só em 1ª pessoa):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela, com alça e massa alinhadas, os tracinhos da mira somem (o marcador de acerto continua) e o tiro segue para o centro. A precisão melhora (ver Precisão ao mirar); dano, cadência e alcance não mudam.
-- **Efeitos ao mirar (valores iniciais, editáveis em config):** campo de visão de 50 no rifle e na AK47 e 58 na pistola (normal: 70); o jogador anda a 12 (normal: 16); sensibilidade do mouse reduzida na proporção do campo de visão (no toque não muda); recuo e balanço atenuados. É possível mirar durante o saque.
+- **Efeitos ao mirar (valores iniciais, editáveis em config):** campo de visão de 50 no rifle e na AK47 e 58 na pistola (normal: 70); o jogador anda a 12 (normal: 16); sensibilidade da câmera a do controle `Aim Speed` do menu de Settings (padrão 70%, ou seja, 30% mais lenta); recuo e balanço atenuados. É possível mirar durante o saque.
 - **Inclinação lateral (valor inicial: 8 graus):** mirando e andando para a direita, a arma inclina para a direita; para a esquerda, para a esquerda. Parado, ou só para a frente e para trás, fica reta. É só visual: a alça e a massa continuam no centro.
 - **O que desfaz a mira:** recarga, troca de item, morte, 3ª pessoa, pedido de corrida e perda de foco da janela. Na recarga, o botão direito ainda segurado volta a mirar no fim dela; o `Aim` fica desligado.
 
@@ -224,16 +242,38 @@ A seleção aparece quando o jogador conecta.
 
 - **Controles no Mobile:** A definir
 - **Botões na tela (`Fire`, `Reload`, `Aim`, `Sprint`, `Crouch`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito, `Shift`, `Ctrl` e `V`); a mira continua.
+- **Dicas de teclas:** só com mouse e teclado, no meio da borda direita, uma por linha e alinhadas à direita: `[B] Loadout`, `[Shift] Sprint` e `[Y] Settings`, em branco com contorno escuro, sem fundo e sem capturar cliques. Nenhuma aparece na tela de loadout (inclusive antes do primeiro spawn) nem com o Settings aberto; `Sprint` some também com o jogador morto. Valores em `src/shared/KeyHintsConfig.luau`.
 - **Mira com as armas (visual provisório):** quatro tracinhos brancos com contorno escuro, sem ponto central, que se afastam conforme o desvio do tiro cresce e fecham quando ele volta. O vão, do centro até cada tracinho, é de 5 px (valor inicial) mais o raio do desvio na tela, para a abertura ser visível também no celular. Somem ao mirar pela arma e correndo. Cada tiro dá ainda um coice nos tracinhos, que abrem cerca de 6 px na hora e voltam; é só visual e não muda a precisão. **Por enquanto o desvio está desligado** (`Spread.IsEnabled`): os tracinhos têm tamanho fixo, sem coice, e todo tiro vai no centro, o que suspende as regras de precisão deste documento.
-- **Marcador de acerto:** quatro traços diagonais, abertos no centro, com o som `HitmarkerSound` (ouvido só por quem atirou). Os traços aparecem a 24 px do centro, fecham rápido até 9 px, sem mudar de tamanho, e somem em 0,15 s (valores iniciais). É branco no corpo, amarelo-dourado na cabeça e vermelho quando o acerto elimina, inclusive na cabeça.
+- **Pente na mira:** só aparece quando a arma dispara. Fica inteiro por 2 s depois do último tiro e então some aos poucos, em 1 s (valores iniciais); trocar de item, correr e morrer o escondem na hora. É uma coluna fina e discreta fica à direita da mira, afastada dela, com uma balinha para cada tiro do pente (30 no rifle e na AK47, 12 na pistola), que se apagam de cima para baixo. Verde acima de metade do pente, amarelo da metade para baixo e vermelho com um quinto ou menos. Continua ao mirar pela arma e some correndo. Valores em `src/shared/CombatHudConfig.luau`.
+- **Marcador de acerto:** quatro traços diagonais, abertos no centro, com o som do acerto (ver Sons de acerto). Os traços aparecem a 24 px do centro, fecham rápido até 9 px, sem mudar de tamanho durante a animação, e somem em 0,15 s (valores iniciais). É branco no corpo, amarelo-dourado na cabeça e vermelho quando o acerto elimina, inclusive na cabeça. Na cabeça, os traços são maiores e mais grossos, inclusive quando elimina.
+- **Número de dano:** sobre o inimigo atingido, só na tela de quem causou o dano, somando apenas o próprio dano. Soma o dano que o server aplicou (no golpe final, só a vida que restava) e é arredondado só na tela. Branco se o último acerto foi no corpo, amarelo e um pouco maior se foi na cabeça, vermelho na eliminação. Há um número por alvo, e ele fica escondido quando parede, bloco ou cenário tampam o inimigo (a cabeça e o corpo). Após 2 s sem novo acerto, gira caindo para baixo e some; o acerto seguinte começa do zero. Quando o inimigo morre, inclusive eliminado por outro jogador (o número mantém a cor), ele fica 0,3 s (valor inicial) parado no lugar da morte e então cai. Ao renascer, o inimigo começa zerado. Morrer limpa os próprios números. Valores iniciais em `src/shared/CombatFeedbackConfig.luau`.
+- **Ao ser atingido:** vinheta vermelha rápida nas bordas, mais forte com mais dano, sem cobrir o centro, e um arco vermelho em volta da mira apontando o atacante por 1 s, que acompanha o giro da câmera. Há um arco por atacante, e um novo acerto dele renova o arco; a posição do atacante é a do momento do acerto, enviada pelo server. Queda, reset e troca de time não geram nada, e morrer limpa os dois. Valores iniciais em `src/shared/CombatFeedbackConfig.luau`.
 - **Ponto:** com a pá, o bloco ou as mãos vazias, há só um ponto pequeno no centro, que some correndo. Com o jogador morto e antes do primeiro spawn, não há tracinhos nem ponto.
 - **Mira da pá:** tocar golpeia o bloco sob o ponto. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá.
 - **Barra de recarga:** durante a recarga da arma na mão, uma barra bem pequena abaixo da mira enche da esquerda para a direita, no tempo de recarga da arma. Some ao terminar ou quando a recarga é cancelada. Valores em `src/shared/CombatHudConfig.luau`.
-- **Ícone de eliminação:** ao eliminar um jogador ou boneco de teste, uma caveirinha aparece abaixo da mira por cerca de 1,2 s (valor inicial), só na tela de quem eliminou. O server confirma a eliminação.
+- **Caveiras de eliminação:** ao eliminar um jogador ou boneco de teste, uma caveirinha aparece abaixo da mira, só na tela de quem eliminou. O server confirma a eliminação. Eliminações seguidas acumulam caveiras lado a lado (até 10 visíveis). A sequência some após 4 s sem nova eliminação (valor inicial) ou na morte.
+- **Moedas na eliminação (só visual, o sistema de moedas ainda não existe):** `+50 Coins` à direita e acima da mira. Na sequência, o mesmo total sobe contando (`+100`, `+150`), sem um `+50` separado. Some e zera junto com as caveiras.
+- **Impacto na eliminação:** um anel se abre a partir da mira e as bordas da tela dão um brilho rápido. A câmera não treme, para não mexer na mira. Valores dos três efeitos em `src/shared/CombatHudConfig.luau`.
+- **Barra de vida:** a padrão do Roblox fica desativada. Se o jogo terá uma própria: A definir
 - **HUD (demais elementos):** A definir
 - **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed. Ele aparece também por cima da tela de loadout.
 - **Idioma do jogo:** inglês (UI e mensagens ao jogador).
 - **Suporte a outras plataformas:** A definir
+
+## Menu de Settings
+
+- **Abertura:** botão arredondado no topo, à esquerda, ao lado dos botões do Roblox, com um ícone de engrenagem, ou a tecla `Y`, que abre e fecha o menu e não age com o chat em uso. O "Y" no botão aparece só para quem joga com mouse e teclado.
+- **Quando abre:** em qualquer momento: vivo, morto, antes do primeiro spawn e na tela de loadout.
+- **Enquanto aberto:** ficam bloqueados o tiro, a pá, a colocação de bloco, o scroll de troca de item e as teclas de ação (troca de item, recarga, mira, corrida e as das features desativadas), assim como os botões de toque dessas ações. Abrir solta o tiro segurado, desfaz a mira e para a corrida; fechar não retoma a ação. O personagem continua andando, pulando e vulnerável.
+- **Cursor:** livre com o menu aberto; ao fechar, volta ao que a situação pede.
+- **Visual:** no estilo da referência `docs/refs/ui/Loadout/`: header escuro com transparência 0,15, fundo preto com 0,4, categorias à esquerda (`Sound`, `Graphics` e `Controls`) e um cartão por ajuste à direita. No toque, fica no alto e à esquerda, mais baixo, longe dos botões de ação e sem cobrir o círculo do analógico de movimento; o que não cabe é alcançado rolando a lista. Fica acima da tela de loadout e abaixo do killfeed. Valores em `src/shared/SettingsConfig.luau`.
+- **Para crianças e celular:** textos simples, um ícone (símbolo da fonte) em cada ajuste e categoria, letras grandes e todos os alvos de toque com pelo menos 44 px. O menu cabe em 667x375 sem cobrir os botões de ação, o pulo e o círculo do analógico; pode cobrir a barra de itens.
+- **Controles deslizantes:** dá para arrastar ou tocar em `−` e `+`, que andam 10 nos volumes e 5 na sensibilidade (valores iniciais) e param no mínimo e no máximo.
+- **Reset:** botão no header que volta todos os ajustes ao padrão com um toque, sem confirmação, e salva.
+- **Volumes:** `Music` e `Sounds`, separados, de 0 a 100% (padrão 100%, o som sem ajuste), com efeito na hora. `Sounds` cobre tiro, saque, recarga, golpe e quebra da pá, impacto, som de acerto e os sons padrão do personagem. O jogo ainda não tem música; o controle `Music` já vale para as futuras.
+- **Gráficos:** `Quality` em `Low` ou `High` (padrão `High`), na categoria `Graphics`, com efeito na hora e sem renascer. O `Low` desliga só enfeites: fumaça ao colocar bloco, poeira e faísca do impacto, pedacinhos de terra na quebra, riscos de vento da corrida e sombras. Continuam: sons, número de dano, vinheta, arco de direção, clarão, rastro, highlights, a reação do bloco ao tiro, o encolhimento do bloco quebrado e o campo de visão maior ao correr. A escolha é de cada jogador e não muda o que os outros veem nem dano, acerto ou colisão. Efeitos já em andamento podem terminar.
+- **Salvamento:** as settings são salvas por jogador e validadas no server. Se o carregamento falhar, valem os padrões e o que está salvo não é sobrescrito.
+- **Sensibilidade:** `Look Speed` (normal) e `Aim Speed` (mira), na categoria `Controls`, de 20% a 300% em passos de 5%, com efeito na hora. Padrões: 100% na normal e 70% na de mira. Os mesmos valores valem no mouse e no toque. Fora da mira vale a normal; mirando pela arma, só a de mira, sem multiplicar pela normal. O valor do controle é o que vale, igual em todas as armas, sem redução automática pelo campo de visão. Gamepad e setas do teclado ficam fora do ajuste.
 
 ## Progressão e monetização
 

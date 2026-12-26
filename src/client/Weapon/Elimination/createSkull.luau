@@ -1,11 +1,9 @@
 --!strict
--- Caveirinha que confirma uma eliminação, abaixo da mira. Desenhada por código: aparece grande,
--- assenta no tamanho normal e encolhe até sumir.
+-- Desenho da caveirinha, feito por código e centrado no ponto (0, 0) do pai.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
-local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local CONFIG = CombatHudConfig.KillIcon
 local CENTER = Vector2.new(0.5, 0.5)
@@ -24,17 +22,6 @@ local DETAILS: { Shape } = {
 	{ x = -3, y = 12, width = 2, height = 6, roundness = 0 }, -- vãos entre os dentes
 	{ x = 3, y = 12, width = 2, height = 6, roundness = 0 },
 }
-
-type State = {
-	_container: Frame,
-	_scale: SpringModule.Spring<number>,
-	_showCount: number,
-}
-
-local KillIcon = {}
-KillIcon.__index = KillIcon
-
-export type KillIcon = typeof(setmetatable({} :: State, KillIcon))
 
 local function createShape(shape: Shape, color: Color3, zIndex: number, parent: Instance): Frame
 	local frame = Instance.new("Frame")
@@ -70,61 +57,4 @@ local function createSkull(parent: Instance)
 	end
 end
 
--- A tela do pai precisa cobrir a janela inteira, para o centro coincidir com o da mira
-function KillIcon.new(parent: Instance): KillIcon
-	-- Um ponto, para a escala crescer a partir do meio do ícone
-	local container = Instance.new("Frame")
-	container.Name = "KillIcon"
-	container.Position = UDim2.new(0.5, 0, 0.5, CONFIG.OffsetY)
-	container.Size = UDim2.fromOffset(0, 0)
-	container.BackgroundTransparency = 1
-	container.Visible = false
-	container.Parent = parent
-
-	createSkull(container)
-
-	local uiScale = Instance.new("UIScale")
-	uiScale.Parent = container
-
-	local scale = SpringModule.new(1, CONFIG.Spring)
-	scale:Bind(function(value)
-		-- A mola ultrapassa o zero ao encolher
-		uiScale.Scale = math.max(value, 0)
-	end)
-
-	return setmetatable({ _container = container, _scale = scale, _showCount = 0 }, KillIcon)
-end
-
-function KillIcon.show(self: KillIcon)
-	self._showCount += 1
-	local current = self._showCount
-	self._scale:SetPosition(CONFIG.StartScale)
-	self._scale:SetTarget(1)
-	self._container.Visible = true
-
-	-- Uma eliminação mais nova recomeça a contagem
-	task.delay(CONFIG.Duration, function()
-		if self._showCount ~= current then
-			return
-		end
-
-		self._scale:SetTarget(0)
-		task.wait(CONFIG.ExitDuration)
-		if self._showCount == current then
-			self._container.Visible = false
-		end
-	end)
-end
-
-function KillIcon.hide(self: KillIcon)
-	self._showCount += 1
-	self._container.Visible = false
-end
-
-function KillIcon.Destroy(self: KillIcon)
-	self:hide()
-	self._scale:Destroy()
-	self._container:Destroy()
-end
-
-return KillIcon
+return createSkull

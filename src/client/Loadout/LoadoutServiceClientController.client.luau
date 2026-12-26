@@ -1,14 +1,19 @@
 --!strict
--- Entrada do loadout no client: tela na entrada, "Edit Loadout" na morte e contagem do respawn.
+-- Entrada do loadout no client: tela na entrada, "Edit Loadout" na morte, tecla no PC e contagem
+-- do respawn.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
+local DeathCamState = require(script.Parent.Parent.DeathCam.DeathCamState)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutEditButton = require(script.Parent.LoadoutEditButton)
 local LoadoutScreen = require(script.Parent.LoadoutScreen)
 local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
+local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -19,7 +24,7 @@ local playerGui = player:WaitForChild("PlayerGui")
 local screen = LoadoutScreen.new(playerGui)
 local editButton = LoadoutEditButton.new(playerGui)
 
--- A do último "Deploy" aceito, que já vem marcada na próxima abertura
+-- A última aceita pelo server, que já vem marcada na próxima abertura
 local usedLoadout: WeaponConfig.Loadout = WeaponConfig.DefaultLoadout
 -- nil com o personagem vivo ou antes do primeiro nascimento
 local deathTime: number? = nil
@@ -31,6 +36,10 @@ local lifeConnections: { RBXScriptConnection } = {}
 
 local function setMenuCursor(isMenuVisible: boolean)
 	Cursor.setVisible("Loadout", isMenuVisible)
+end
+
+local function isAlive(): boolean
+	return deathTime == nil and player.Character ~= nil
 end
 
 local function stopCountdown()
@@ -53,7 +62,14 @@ end
 
 -- A folga não aparece no número: a contagem começa no tempo de respawn
 local function showCountdown()
-	screen:setCountdown(math.min(getRemainingTime(), TeamConfig.RespawnDelay))
+	local remainingTime = getRemainingTime()
+	screen:setCountdown(math.min(remainingTime, TeamConfig.RespawnDelay))
+
+	-- Morto e já podendo renascer: a tela deixa de mostrar o jogo
+	if deathTime and remainingTime <= 0 then
+		screen:darken()
+		DeathCamState.stopFollowing()
+	end
 end
 
 local function startCountdown()
@@ -85,21 +101,34 @@ local function waitForSpawn()
 	end)
 end
 
-local function openScreen()
+local function showScreen()
 	editButton:setVisible(false)
 	screen:open(usedLoadout)
 	setMenuCursor(true)
+	ActionLock.set("Loadout", true)
+end
+
+local function openScreen()
+	showScreen()
 	startCountdown()
+end
+
+local function openScreenAlive()
+	showScreen()
+	screen:setNextRespawn()
+end
+
+local function closeScreen()
+	screen:close()
+	setMenuCursor(false)
+	ActionLock.set("Loadout", false)
 end
 
 local function closeMenus()
 	stopCountdown()
 	stopWaitingSpawn()
 	editButton:setVisible(false)
-	if screen:isOpen() then
-		screen:close()
-	end
-	setMenuCursor(false)
+	closeScreen()
 end
 
 local function onDeath()
@@ -109,8 +138,16 @@ local function onDeath()
 	end
 
 	deathTime = os.clock()
-	editButton:setVisible(true)
 	setMenuCursor(true)
+	if not screen:isOpen() then
+		editButton:setVisible(true)
+		return
+	end
+
+	-- Morreu escolhendo: vale como "Edit Loadout", e a escolha em andamento é mantida
+	LoadoutServiceClient.editLoadout()
+	screen:setMessage("")
+	startCountdown()
 end
 
 local function disconnectLife()
@@ -176,11 +213,81 @@ local function requestDeploy()
 	waitForSpawn()
 end
 
-editButton:onPressed(function()
+-- Vivo: salva sem nascer e fecha a tela. Sem troca, só fecha
+local function confirmNextRespawn()
+	if isRequesting then
+		return
+	end
+
+	local selection = screen:getSelection()
+	local isUnchanged = selection.Primary == usedLoadout.Primary
+		and selection.Secondary == usedLoadout.Secondary
+	if isUnchanged then
+		closeScreen()
+		return
+	end
+
+	isRequesting = true
+	local response = LoadoutServiceClient.save(selection)
+	isRequesting = false
+
+	if response.Success then
+		usedLoadout = selection
+	end
+
+	-- O jogador pode ter morrido antes da resposta, e a tela passou a ser a do "Deploy"
+	if not isAlive() or not screen:isOpen() then
+		return
+	end
+
+	if not response.Success then
+		screen:setMessage(response.Message)
+		return
+	end
+
+	closeScreen()
+end
+
+local function editAfterDeath()
 	LoadoutServiceClient.editLoadout()
 	openScreen()
+end
+
+local function onToggleKey()
+	if isAlive() then
+		if screen:isOpen() then
+			confirmNextRespawn()
+		else
+			openScreenAlive()
+		end
+		return
+	end
+
+	-- Morto, a tecla vale como o botão "Edit Loadout"
+	if deathTime and not screen:isOpen() then
+		editAfterDeath()
+	end
+end
+
+editButton:onPressed(editAfterDeath)
+screen:onDeployPressed(function()
+	if isAlive() then
+		confirmNextRespawn()
+	else
+		requestDeploy()
+	end
 end)
-screen:onDeployPressed(requestDeploy)
+
+-- isGameProcessed cobre quem está digitando no chat
+UserInputService.InputBegan:Connect(function(input, isGameProcessed)
+	if isGameProcessed or SettingsMenuState.isOpen() then
+		return
+	end
+
+	if input.KeyCode == LoadoutConfig.ToggleKey then
+		onToggleKey()
+	end
+end)
 
 player.CharacterAdded:Connect(onCharacterAdded)
 if player.Character then

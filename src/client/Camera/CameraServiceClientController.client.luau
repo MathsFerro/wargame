@@ -11,7 +11,7 @@ local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 local CameraFraming = require(script.Parent.CameraFraming)
 local CameraMode = require(script.Parent.CameraMode)
 local CameraModeButton = require(script.Parent.CameraModeButton)
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 
 local FRAMING_STEP_NAME = "CameraFraming"
 local RENDER_STEP_NAME = "CameraMode"
@@ -97,7 +97,7 @@ local function followCamera()
 
 	-- A câmera do Roblox solta o mouse fora da 1ª pessoa, então é preso de novo a cada frame.
 	-- Com o menu aberto ele fica solto
-	UserInputService.MouseBehavior = if SettingsMenuState.isOpen()
+	UserInputService.MouseBehavior = if ActionLock.isLocked()
 		then Enum.MouseBehavior.Default
 		else Enum.MouseBehavior.LockCenter
 
@@ -113,7 +113,7 @@ local function followCamera()
 end
 
 local function requestToggle()
-	if not SettingsMenuState.isOpen() then
+	if not ActionLock.isLocked() then
 		CameraMode.toggle()
 	end
 end

@@ -1,0 +1,97 @@
+--!strict
+-- Formato do registro salvo de cada jogador e o registro de quem nunca jogou.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
+local SettingsModule = require(ReplicatedStorage.Shared.Modules.SettingsModule)
+
+export type Stats = {
+	Kills: number,
+	Deaths: number,
+	Assists: number,
+	Headshots: number,
+	BestKillStreak: number,
+	KillsByWeapon: { [string]: number },
+	BlocksPlaced: number,
+	BlocksDestroyed: number,
+	Wins: number,
+	Losses: number,
+	Draws: number,
+	FlagsCaptured: number,
+	PlayTimeSeconds: number,
+}
+
+export type Data = {
+	Version: number, -- para converter registros antigos quando o formato mudar
+	Settings: SettingsConfig.Settings,
+	Stats: Stats,
+	Meta: { FirstLoginAt: number, LastLoginAt: number }, -- os.time()
+}
+
+local VERSION = 1
+
+local DataSchema = {}
+
+-- Uma tabela nova a cada chamada: quem recebe pode alterar
+function DataSchema.getDefaults(): Data
+	return {
+		Version = VERSION,
+		Settings = SettingsModule.getDefaults(),
+		Stats = {
+			Kills = 0,
+			Deaths = 0,
+			Assists = 0,
+			Headshots = 0,
+			BestKillStreak = 0,
+			KillsByWeapon = {},
+			BlocksPlaced = 0,
+			BlocksDestroyed = 0,
+			Wins = 0,
+			Losses = 0,
+			Draws = 0,
+			FlagsCaptured = 0,
+			PlayTimeSeconds = 0,
+		},
+		Meta = { FirstLoginAt = 0, LastLoginAt = 0 },
+	}
+end
+
+-- O que está salvo pode ter sido editado fora do jogo
+function DataSchema.isStatsReadable(stats: any): boolean
+	if typeof(stats) ~= "table" then
+		return false
+	end
+
+	for name, value in DataSchema.getDefaults().Stats :: any do
+		if typeof(stats[name]) ~= typeof(value) then
+			return false
+		end
+	end
+
+	for _, kills in stats.KillsByWeapon do
+		if typeof(kills) ~= "number" then
+			return false
+		end
+	end
+
+	return true
+end
+
+-- Soma em target o que foi contado antes de o registro salvo chegar
+function DataSchema.mergeStats(target: Stats, pending: Stats)
+	local totals = target :: any
+	for name, value in pending :: any do
+		if name == "BestKillStreak" then
+			totals[name] = math.max(totals[name], value)
+		elseif name ~= "KillsByWeapon" then
+			totals[name] += value
+		end
+	end
+
+	for weaponId, kills in pending.KillsByWeapon do
+		target.KillsByWeapon[weaponId] = (target.KillsByWeapon[weaponId] or 0) + kills
+	end
+end
+
+return table.freeze(DataSchema)

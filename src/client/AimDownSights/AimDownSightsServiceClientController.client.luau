@@ -1,15 +1,15 @@
 --!strict
--- Entrada da mira pela arma: botão direito, botão Aim, o que desfaz a mira e a sensibilidade.
+-- Entrada da mira pela arma: botão direito, botão Aim e o que desfaz a mira.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsServiceClient = require(script.Parent.AimDownSightsServiceClient)
 local AimDownSightsState = require(script.Parent.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
@@ -27,13 +27,11 @@ local currentLife: Life? = nil
 local isMouseHeld = false
 local isToggled = false
 local reloadingWeapons: { [string]: boolean } = {}
--- nil fora da mira
-local previousSensitivity: number? = nil
 
 -- Retorna o campo de visão da mira, ou nil se não der para mirar agora
 local function findAimFieldOfView(): number?
 	local life = currentLife
-	if not life or CameraMode.isThirdPerson() or SettingsMenuState.isOpen() then
+	if not life or CameraMode.isThirdPerson() or ActionLock.isLocked() then
 		return nil
 	end
 
@@ -49,22 +47,6 @@ local function findAimFieldOfView(): number?
 	return if aim then aim.FieldOfView else nil
 end
 
--- Proporcional ao zoom, para o mesmo movimento do mouse percorrer a mesma distância na tela
-local function applySensitivity(fieldOfView: number?)
-	if previousSensitivity then
-		UserInputService.MouseDeltaSensitivity = previousSensitivity
-		previousSensitivity = nil
-	end
-
-	if fieldOfView then
-		local sensitivity = UserInputService.MouseDeltaSensitivity
-		previousSensitivity = sensitivity
-		UserInputService.MouseDeltaSensitivity = sensitivity
-			* fieldOfView
-			/ ViewModelConfig.NormalFieldOfView
-	end
-end
-
 local function refresh()
 	local fieldOfView = if isMouseHeld or isToggled then findAimFieldOfView() else nil
 	local isAiming = fieldOfView ~= nil
@@ -72,7 +54,6 @@ local function refresh()
 		return
 	end
 
-	applySensitivity(fieldOfView)
 	AimDownSightsState.setAiming(isAiming)
 	AimDownSightsServiceClient.setAiming(isAiming)
 	if isAiming then
@@ -147,7 +128,7 @@ local function onAmmoChanged(weaponId: string, _ammo: number, isReloading: boole
 end
 
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or SettingsMenuState.isOpen() then
+	if isGameProcessed or ActionLock.isLocked() then
 		return
 	end
 
@@ -167,7 +148,7 @@ end)
 
 UserInputService.WindowFocusReleased:Connect(cancel)
 CameraMode.onChanged(cancel)
-SettingsMenuState.onOpened(cancel)
+ActionLock.onLocked(cancel)
 AimDownSightsState.onToggleRequested(toggle)
 AimDownSightsState.onCancelRequested(cancel)
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)

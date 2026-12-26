@@ -120,6 +120,11 @@ return { Success = false, Message = "Not enough coins" }
 ## Dados
 - O schema dos dados, a lógica e o gerenciamento ficam em `src/server/Data/DataService.luau`, em conjunto com `src/server/Player/PlayerController.server.luau`.
 - Nunca acessar DataStore fora do `DataService`.
+- Todo DataStore do jogo usa `player.UserId` como chave.
+
+## Áudio
+- Todo som novo entra em um dos `SoundGroup` do `SoundService`: `Music` (músicas) ou `SFX` (efeitos). Os grupos são declarados no `default.project.json`, e o volume deles segue o menu de Settings.
+- Em sons criados por código no client, use `src/client/Settings/SoundGroups.luau`.
 
 ## Itens premium (Robux)
 - A verificação de itens comprados com Robux é feita em `src/server/Player/PlayerPremiumItemsService.luau`.

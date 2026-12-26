@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EffectGroup = require(script.Parent.EffectGroup)
 local EffectPart = require(script.Parent.EffectPart)
+local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 
 local settings = ShotEffectConfig.Impact
@@ -50,6 +51,10 @@ end
 local Impact = {}
 
 function Impact.play(position: Vector3, normal: Vector3, style: ShotEffectConfig.ImpactStyle)
+	if GraphicsQuality.isLow() then
+		return
+	end
+
 	if not EffectPart.isInRange(position, position, settings.MaxDistance) then
 		return
 	end

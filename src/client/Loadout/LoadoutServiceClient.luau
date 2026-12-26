@@ -1,5 +1,5 @@
 --!strict
--- Envia ao server o pedido de nascimento e o de editar o loadout.
+-- Envia ao server os pedidos de nascimento, de editar e de salvar o loadout.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,22 +9,36 @@ export type Response = { Success: boolean, Message: string }
 
 local events = ReplicatedStorage:WaitForChild("Events")
 local deploy = events:WaitForChild("Deploy") :: RemoteFunction
+local saveLoadout = events:WaitForChild("SaveLoadout") :: RemoteFunction
 local editLoadout = events:WaitForChild("EditLoadout") :: RemoteEvent
 
 local LoadoutServiceClient = {}
 
 -- Pausa a thread até o server responder
-function LoadoutServiceClient.deploy(loadout: WeaponConfig.Loadout): Response
+local function send(
+	remote: RemoteFunction,
+	loadout: WeaponConfig.Loadout,
+	failureMessage: string
+): Response
 	local isOk, result = pcall(function()
-		return deploy:InvokeServer(loadout.Primary, loadout.Secondary)
+		return remote:InvokeServer(loadout.Primary, loadout.Secondary)
 	end)
 
 	if not isOk then
-		warn(`[Loadout] falha ao pedir o nascimento: {result}`)
-		return { Success = false, Message = "Couldn't deploy. Try again" }
+		warn(`[Loadout] falha no pedido {remote.Name}: {result}`)
+		return { Success = false, Message = failureMessage }
 	end
 
 	return result
+end
+
+function LoadoutServiceClient.deploy(loadout: WeaponConfig.Loadout): Response
+	return send(deploy, loadout, "Couldn't deploy. Try again")
+end
+
+-- Guarda a escolha para o próximo nascimento
+function LoadoutServiceClient.save(loadout: WeaponConfig.Loadout): Response
+	return send(saveLoadout, loadout, "Couldn't save. Try again")
 end
 
 function LoadoutServiceClient.editLoadout()

@@ -17,10 +17,21 @@ type CharacterSounds = {
 }
 
 local characters: { [Model]: CharacterSounds } = {}
-local hitVoices: Voices? = nil
+local flatVoices: { [string]: Voices } = {} -- sons sem posição, pelo nome
 local missingTemplates: { [string]: boolean } = {}
 
 local WeaponSounds = {}
+
+local function speedUpReload(voices: Voices, weapon: WeaponConfig.Weapon)
+	local soundLength = weapon.ReloadSoundLength
+	if not soundLength then
+		return
+	end
+
+	for _, sound in voices.sounds do
+		sound.PlaybackSpeed *= soundLength / weapon.ReloadDuration
+	end
+end
 
 -- Sem folderName, o Sound fica direto em Sounds
 local function findTemplate(folderName: string?, soundName: string): Sound?
@@ -91,7 +102,8 @@ local function playSound(
 	character: Model,
 	folderName: string?,
 	soundName: string,
-	kind: WeaponSoundConfig.Kind
+	kind: WeaponSoundConfig.Kind,
+	weapon: WeaponConfig.Weapon?
 )
 	local characterSounds = findCharacterSounds(character)
 	if not characterSounds then
@@ -108,6 +120,10 @@ local function playSound(
 		local settings = WeaponSoundConfig.Kinds[kind]
 		voices = createVoices(template, settings, characterSounds.attachment)
 		characterSounds.voices[soundName] = voices
+
+		if weapon and kind == "Reload" then
+			speedUpReload(voices, weapon)
+		end
 	end
 
 	playNextVoice(voices)
@@ -116,12 +132,11 @@ end
 -- Arma sem SoundName no catálogo é silenciosa
 function WeaponSounds.play(character: Model, weaponId: string, kind: WeaponSoundConfig.Kind)
 	local weapon = WeaponConfig.Weapons[weaponId]
-	local folderName = if weapon then weapon.SoundName else nil
-	if not folderName then
+	if not weapon or not weapon.SoundName then
 		return
 	end
 
-	playSound(character, folderName, folderName .. kind, kind)
+	playSound(character, weapon.SoundName, weapon.SoundName .. kind, kind, weapon)
 end
 
 function WeaponSounds.playSwing(character: Model)
@@ -129,9 +144,9 @@ function WeaponSounds.playSwing(character: Model)
 end
 
 -- Sem posição: o Sound fica no SoundService e só este client escuta
-local function createHitVoices(template: Sound): Voices
+local function createFlatVoices(template: Sound): Voices
 	local sounds = {}
-	for _ = 1, WeaponSoundConfig.HitSoundVoices do
+	for _ = 1, WeaponSoundConfig.FlatSoundVoices do
 		local sound = template:Clone()
 		sound.Looped = false
 		SoundGroups.assignSfx(sound)
@@ -142,20 +157,47 @@ local function createHitVoices(template: Sound): Voices
 	return { sounds = sounds, nextIndex = 1 }
 end
 
--- Confirmação de acerto para quem atirou
-function WeaponSounds.playHit()
-	local voices = hitVoices
+local function playFlat(soundName: string)
+	local voices = flatVoices[soundName]
 	if not voices then
-		local template = findTemplate(nil, WeaponSoundConfig.HitSoundName)
+		local template = findTemplate(nil, soundName)
 		if not template then
 			return
 		end
 
-		voices = createHitVoices(template)
-		hitVoices = voices
+		voices = createFlatVoices(template)
+		flatVoices[soundName] = voices
 	end
 
 	playNextVoice(voices)
+end
+
+-- Um só som por acerto: a eliminação vence a cabeça, que vence o corpo
+local function findHitSoundName(isHeadshot: boolean, isElimination: boolean): string
+	if isElimination then
+		return WeaponSoundConfig.EliminationSoundName
+	end
+
+	return if isHeadshot
+		then WeaponSoundConfig.HeadshotSoundName
+		else WeaponSoundConfig.HitSoundName
+end
+
+-- Confirmação de acerto para quem atacou. shotAt, em os.clock(), é o disparo mais recente: se a
+-- resposta do server já chegou depois do atraso, o som toca na hora
+function WeaponSounds.playHit(shotAt: number, isHeadshot: boolean, isElimination: boolean)
+	local soundName = findHitSoundName(isHeadshot, isElimination)
+	local remaining = shotAt + WeaponSoundConfig.HitSoundDelay - os.clock()
+	if remaining <= 0 then
+		playFlat(soundName)
+		return
+	end
+
+	task.delay(remaining, playFlat, soundName)
+end
+
+function WeaponSounds.playDamageTaken()
+	playFlat(WeaponSoundConfig.DamageSoundName)
 end
 
 -- Interrompe a recarga de qualquer arma do personagem

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
+local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
 
 local settings = BlockPlacementConfig.Smoke
@@ -116,7 +117,7 @@ end
 local PlaceSmoke = {}
 
 function PlaceSmoke.play(blockPosition: Vector3)
-	if isTooFar(blockPosition) then
+	if GraphicsQuality.isLow() or isTooFar(blockPosition) then
 		return
 	end
 

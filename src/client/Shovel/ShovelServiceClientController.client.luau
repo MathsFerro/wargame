@@ -1,10 +1,10 @@
 --!strict
--- Entrada da pá no client: todo toque golpeia, e só o bloco no centro da tela é enviado.
+-- Entrada da pá no client: todo toque golpeia, e só o que está no centro da tela é enviado.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
 local ShovelTargetHighlight = require(script.Parent.ShovelTargetHighlight)
@@ -23,7 +23,7 @@ local toolConnections: { [Instance]: RBXScriptConnection } = {}
 
 local function swing(character: Model)
 	local now = os.clock()
-	if SettingsMenuState.isOpen() or now < nextSwingTime or now < drawEndTime then
+	if ActionLock.isLocked() or now < nextSwingTime or now < drawEndTime then
 		return
 	end
 
@@ -32,9 +32,9 @@ local function swing(character: Model)
 	WeaponSounds.playSwing(character)
 	SprintState.interrupt()
 
-	local block, point = ShovelTargeting.findBlock(character)
-	if block and point then
-		ShovelServiceClient.hit(block, point)
+	local part, point = ShovelTargeting.findTarget(character)
+	if part and point then
+		ShovelServiceClient.hit(part, point)
 	end
 end
 
@@ -47,7 +47,7 @@ local function watchTool(character: Model, child: Instance)
 	-- A ativação replica para o server, que toca o golpe para os outros: com o menu aberto a
 	-- Tool fica desativada, e não só o golpe deste client
 	local tool = child :: Tool
-	tool.Enabled = not SettingsMenuState.isOpen()
+	tool.Enabled = not ActionLock.isLocked()
 	targetHighlight:start(character)
 	toolConnections[child] = child.Activated:Connect(function()
 		swing(character)
@@ -92,9 +92,9 @@ local function watchCharacter(character: Model)
 	end
 end
 
-SettingsMenuState.onChanged(function(isOpen)
+ActionLock.onChanged(function(isLocked)
 	for tool in toolConnections do
-		(tool :: Tool).Enabled = not isOpen
+		(tool :: Tool).Enabled = not isLocked
 	end
 end)
 

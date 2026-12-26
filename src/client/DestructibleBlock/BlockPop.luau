@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
+local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
@@ -129,7 +130,9 @@ local BlockPop = {}
 
 function BlockPop.play(brokenBlock: BlockConfig.BrokenBlock)
 	shrinkCopy(brokenBlock)
-	scatterDebris(brokenBlock)
+	if not GraphicsQuality.isLow() then
+		scatterDebris(brokenBlock)
+	end
 end
 
 return table.freeze(BlockPop)

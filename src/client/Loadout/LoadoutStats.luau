@@ -1,0 +1,86 @@
+--!strict
+-- Atributos da arma vista, com o valor do catálogo e uma barra: mais cheia é melhor.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
+local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
+local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+
+local menu = SettingsConfig.Menu
+local config = LoadoutConfig.Screen
+
+local LABEL_WIDTH = 92
+local VALUE_WIDTH = 64
+local BAR_GAP = 8
+local BAR_HEIGHT = 4
+local TEXT_SIZE = 13
+local MISSING_VALUE = "-"
+
+type Row = { value: TextLabel, fill: Frame }
+
+type State = { _rows: { Row } }
+
+local LoadoutStats = {}
+LoadoutStats.__index = LoadoutStats
+
+export type LoadoutStats = typeof(setmetatable({} :: State, LoadoutStats))
+
+local function createRow(stat: LoadoutConfig.Stat, order: number, parent: Instance): Row
+	local row = Instance.new("Frame")
+	row.Name = stat.Attribute
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, config.StatRowHeight)
+	row.BackgroundTransparency = 1
+	row.Parent = parent
+
+	local label = SettingsElements.createLabel(stat.Label, TEXT_SIZE, row)
+	label.Size = UDim2.new(0, LABEL_WIDTH, 1, 0)
+	label.TextColor3 = menu.MutedTextColor
+
+	local track = SettingsElements.createFrame(menu.TrackColor, 0, row)
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.new(0, LABEL_WIDTH, 0.5, 0)
+	track.Size = UDim2.new(1, -(LABEL_WIDTH + VALUE_WIDTH + BAR_GAP), 0, BAR_HEIGHT)
+
+	local value = SettingsElements.createLabel("", TEXT_SIZE, row)
+	value.Position = UDim2.new(1, -VALUE_WIDTH, 0, 0)
+	value.Size = UDim2.new(0, VALUE_WIDTH, 1, 0)
+	value.TextXAlignment = Enum.TextXAlignment.Right
+
+	return { value = value, fill = SettingsElements.createFrame(menu.TextColor, 0, track) }
+end
+
+local function showValue(row: Row, stat: LoadoutConfig.Stat, value: number?)
+	if not value then
+		row.value.Text = MISSING_VALUE
+		row.fill.Size = UDim2.fromScale(0, 1)
+		return
+	end
+
+	local ratio = math.clamp((value - stat.Empty) / (stat.Full - stat.Empty), 0, 1)
+	row.value.Text = `{value}{stat.Unit}`
+	row.fill.Size = UDim2.fromScale(ratio, 1)
+end
+
+function LoadoutStats.new(parent: Instance): LoadoutStats
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = parent
+
+	local rows = {}
+	for order, stat in LoadoutConfig.Stats do
+		rows[order] = createRow(stat, order, parent)
+	end
+
+	return setmetatable({ _rows = rows }, LoadoutStats)
+end
+
+function LoadoutStats.show(self: LoadoutStats, weapon: WeaponConfig.Weapon)
+	for index, stat in LoadoutConfig.Stats do
+		showValue(self._rows[index], stat, (weapon :: any)[stat.Attribute])
+	end
+end
+
+return LoadoutStats

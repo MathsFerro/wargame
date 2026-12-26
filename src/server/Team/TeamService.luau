@@ -7,6 +7,7 @@ local Teams = game:GetService("Teams")
 
 local FriendQuery = require(script.Parent.FriendQuery)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
+local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local TeamAssigner = require(script.Parent.TeamAssigner)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule)
@@ -23,6 +24,7 @@ type PlayerState = {
 	-- "Deploy" feito antes de o time ser definido
 	isDeployRequested: boolean,
 	diedAt: number?,
+	isSwitchDeath: boolean, -- a morte pela troca de time não entra nas estatísticas
 }
 
 local states: { [Player]: PlayerState } = {}
@@ -90,6 +92,9 @@ local function onDeath(player: Player, state: PlayerState)
 	end
 
 	state.diedAt = os.clock()
+	if not state.isSwitchDeath then
+		StatsService.reportDeath(player)
+	end
 	scheduleRespawn(player, state)
 end
 
@@ -98,6 +103,7 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 	cancelRespawn(state)
 	state.isAwaitingDeploy = false
 	state.diedAt = nil
+	state.isSwitchDeath = false
 	-- Com StreamingEnabled, a câmera de morte precisa de um eliminador distante no client
 	character.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
@@ -175,6 +181,7 @@ local function addPlayer(player: Player)
 		isSpawning = false,
 		isAwaitingDeploy = true,
 		isDeployRequested = false,
+		isSwitchDeath = false,
 	}
 	states[player] = state
 
@@ -228,15 +235,6 @@ function TeamService.init()
 
 	for _, player in Players:GetPlayers() do
 		addPlayer(player)
-	end
-end
-
--- Quem ataca abre mão da proteção ao nascer
-function TeamService.endSpawnProtection(character: Model)
-	for _, child in character:GetChildren() do
-		if child:IsA("ForceField") then
-			child:Destroy()
-		end
 	end
 end
 
@@ -296,11 +294,13 @@ function TeamService.switchTeam(player: Player): Response
 	end
 
 	player.Team = otherTeam
+	StatsService.resetStreak(player)
 
 	-- Zerar a vida não passa pela arma, então não conta kill. Quem já morreu só renasce na base nova
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if humanoid and humanoid.Health > 0 then
+		state.isSwitchDeath = true
 		humanoid.Health = 0
 	end
 

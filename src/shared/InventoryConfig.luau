@@ -42,13 +42,13 @@ local SLOTS: { Slot } = {
 	{ Key = Enum.KeyCode.One, ToolNames = findWeaponIds("Primary") },
 	{ Key = Enum.KeyCode.Two, ToolNames = findWeaponIds("Secondary") },
 	{ Key = Enum.KeyCode.Three, ToolNames = { ShovelConfig.ToolName } },
-	{ Key = Enum.KeyCode.Four, ReservedName = "Grenade" },
+	{ Key = Enum.KeyCode.Four, ReservedName = "Gadget" },
+	{ Key = Enum.KeyCode.Five, ReservedName = "Grenade" },
 	{
-		Key = Enum.KeyCode.Five,
+		Key = Enum.KeyCode.Six,
 		ToolNames = { BlockPlacementConfig.ToolName },
 		ShowsBlockCount = true,
 	},
-	{ Key = Enum.KeyCode.Six, ReservedName = "Gadget" },
 }
 
 local WEAPON_FRAMING: Framing = {

@@ -23,21 +23,25 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
-- [002 - Sensibilidade no mouse e no toque](tasks/menu-de-settings/002-sensibilidade-no-mouse-e-no-toque.md) · Release 1.0.0
-- [003 - Gráficos Low/High](tasks/menu-de-settings/003-graficos-low-high.md) · Release 1.0.0
+- [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
 
 ## Dev Doing
 
-- [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0
-
+- [004 - Menu amigável para crianças no mobile](tasks/menu-de-settings/004-menu-amigavel-para-criancas-no-mobile.md) · Release 1.0.0
 ## Dev Done
 
 ## Test Pending (code)
 
+- [002 - Tela de loadout no padrão da referência](tasks/loadout/002-tela-de-loadout-no-padrao-da-referencia.md) · Release 1.0.0
+
 ## Test Doing (code)
+
 
 ## Test Pending (studio)
 
+- [001 - Contagem de estatísticas](tasks/estatisticas-do-jogador/001-contagem-de-estatisticas.md) · Release 1.0.0
+- [002 - Sensibilidade no mouse e no toque](tasks/menu-de-settings/002-sensibilidade-no-mouse-e-no-toque.md) · Release 1.0.0
+- [003 - Gráficos Low/High](tasks/menu-de-settings/003-graficos-low-high.md) · Release 1.0.0
 - [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0
 - [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md) · Release 1.0.0
 - [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0
@@ -46,6 +50,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [001 - Instruções de teclas no PC](tasks/instrucoes-de-teclas/001-instrucoes-de-teclas-no-pc.md) · Release 1.0.0
+- [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0
 - [003 - Crosshair dinâmico e precisão das armas](tasks/sistema-de-tiro/003-crosshair-dinamico-e-precisao.md) · Release 1.0.0
 - [001 - Efeitos de disparo e impacto](tasks/efeitos-de-disparo-e-impacto/001-efeitos-de-disparo-e-impacto.md) · Release 1.0.0
 - [001 - Sistema de tiro](tasks/sistema-de-tiro/001-sistema-de-tiro.md) · Release 1.0.0
@@ -61,3 +67,4 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [001 - Tela de loadout e Deploy](tasks/loadout/001-tela-de-loadout-e-deploy.md) · Release 1.0.0
 - [001 - Itens na mão vistos pelos outros jogadores](tasks/itens-na-mao/001-itens-na-mao-vistos-pelos-outros.md) · Release 1.0.0
 - [001 - UI do Inventário](tasks/ui-do-inventario/001-ui-do-inventario.md) · Release 1.0.0
+- [001 - Feedback de acerto e dano](tasks/feedback-de-acerto-e-dano/001-feedback-de-acerto-e-dano.md) · Release 1.0.0

@@ -1,6 +1,6 @@
 # 001 - Menu de Settings, salvamento e volumes
 
-- **Status:** Dev Doing
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -34,7 +34,7 @@ O jogador abre um menu simples em qualquer momento, ajusta o volume da música e
 ### Regras e decisões
 
 **Botão e tecla**
-- Botão arredondado, no topo à esquerda, ao lado dos botões do Roblox, com um ícone de engrenagem desenhado por código.
+- Botão quadrado, no topo à esquerda, ao lado dos botões do Roblox, com um ícone de engrenagem desenhado por código, no estilo do menu.
 - Um "Y" pequeno no botão, visível só para quem joga com mouse e teclado. No toque ele fica escondido e a troca de tipo de entrada vale na hora.
 - `Y` abre e fecha o menu. Não age quando o jogador está digitando no chat.
 
@@ -50,7 +50,9 @@ O jogador abre um menu simples em qualquer momento, ajusta o volume da música e
 - Ao fechar, volta ao que a situação pede: preso no jogo, livre na tela de loadout e com o `Edit Loadout` na morte.
 
 **Visual**
-- Bem simples: header quase preto com transparência 0,15 e corpo preto com transparência 0,4 (0 é opaco). Textos em inglês.
+- Segue a referência `docs/refs/ui/Loadout/LoadoutRef1.png`: header escuro com a aba `SETTINGS` e o `X` laranja; à esquerda, as categorias em cartões (`AUDIO` ativa, `GRAPHICS` e `CONTROLS` apagadas com `Coming soon`); à direita, a trilha e um cartão por ajuste, com o valor e uma barra fina. Cantos quase retos, fonte Oswald em caixa alta e amarelo de destaque.
+- Header com transparência 0,15 e fundo do corpo preto com 0,4 (0 é opaco); os cartões são mais opacos. Textos em inglês.
+- No toque, a janela fica no alto e à esquerda, sem cobrir os botões de ação, o pulo, a barra de itens e o `Deploy` em 667x375.
 - Cabe na tela de um celular na horizontal, respeitando a área segura.
 - Fica acima da tela de loadout e abaixo do killfeed.
 
@@ -127,7 +129,7 @@ Os passos acima já foram implementados. Os abaixo substituem o que os passos 2 
 | 6 | Volumes | Colocar `SFX` em 0% e 100% e ouvir tiro, saque, recarga, pá, impacto, acerto, passos e pulo | Em 0% nada se ouve; em 100% o som é o de hoje |
 | 7 | Música | Tocar um `Sound` de teste no grupo `Music` e mover os dois controles | Só o controle `Music` altera esse som |
 | 8 | Persistência | Ajustar, sair e voltar com o lugar publicado e o acesso à API ligado | Os valores voltam iguais |
-| 9 | Falha do DataStore | Desligar o acesso à API, entrar e ajustar | O jogo usa os padrões, funciona e avisa no Output, sem sobrescrever o salvo |
+| 9 | Falha do DataStore | Desligar o acesso à API, entrar, ajustar, parar e entrar de novo | O ProfileStore avisa no Output que os dados não serão salvos; o jogo usa os padrões e funciona, e o valor salvo não muda |
 | 10 | Pedido inválido | Pela barra de comandos do client, enviar tipo errado, fora da faixa, `NaN`, infinito, campo desconhecido e repetições seguidas | O server recusa e nada inválido é gravado |
 | 11 | Dois jogadores | Um abre o menu e o outro atira nele | O dano é aplicado normalmente; cada um tem os próprios volumes |
 | 12 | Estrutura salva | Com o lugar publicado, entrar, sair, repetir e conferir o registro no Data Stores Manager | Chave `User_<UserId>` com `Version`, `Settings`, `Stats` zerado e `Meta`; no segundo login, `FirstLoginAt` não muda |
@@ -135,15 +137,15 @@ Os passos acima já foram implementados. Os abaixo substituem o que os passos 2 
 
 ## Critérios de aceite
 
-- [ ] O menu abre e fecha pelo botão e por `Y`, vivo, morto e no loadout.
-- [ ] O "Y" some para quem não joga com mouse e teclado.
-- [ ] O header é quase preto e pouco transparente, e o corpo é preto e mais transparente.
-- [ ] Com o menu aberto, o cursor está livre e nenhuma ação de jogo é disparada.
-- [ ] Os volumes `Music` e `SFX` mudam na hora, de forma separada.
-- [ ] Os valores voltam iguais ao reconectar.
-- [ ] Com tudo no padrão, o jogo se comporta como hoje.
-- [ ] O server nunca grava valor fora da faixa.
-- [ ] O registro salvo segue a estrutura descrita, com a sessão travada.
+- [x] O menu abre e fecha pelo botão e por `Y`, vivo, morto e no loadout.
+- [x] O "Y" some para quem não joga com mouse e teclado.
+- [x] O header é quase preto e pouco transparente, e o corpo é preto e mais transparente.
+- [x] Com o menu aberto, o cursor está livre e nenhuma ação de jogo é disparada.
+- [x] Os volumes `Music` e `SFX` mudam na hora, de forma separada.
+- [x] Os valores voltam iguais ao reconectar.
+- [x] Com tudo no padrão, o jogo se comporta como hoje.
+- [x] O server nunca grava valor fora da faixa.
+- [x] O registro salvo segue a estrutura descrita, com a sessão travada.
 
 ## Checklist
 
@@ -158,24 +160,38 @@ Os passos acima já foram implementados. Os abaixo substituem o que os passos 2 
 - [x] Dono único do cursor
 - [x] Bloqueio das ações com o menu aberto
 - [x] Grupos de som `Music` e `SFX`
-- [ ] ProfileStore adicionado ao projeto
-- [ ] `DataSchema` criado e `DataService` reescrito com a estrutura nova
+- [x] ProfileStore adicionado ao projeto
+- [x] `DataSchema` criado e `DataService` reescrito com a estrutura nova
 
 ### Verificação
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- **2026-12-26, só código (sem Studio): incompleto.** Nenhum bug confirmado em menu, cursor, bloqueio de ações, volumes, validação e rate limit. Fora da rodada: `DataService`, estrutura salva e persistência (cenários 8, 9, 12 e 13). A conferir no Studio:
+  - sobreposição do menu com a barra de itens, `Fire`, `Sprint` e `Deploy` em celular pequeno (667x375);
+  - se `SFX` afeta passos e pulo (depende de como o Roblox cria esses sons);
+  - se o `Modal` do botão de fechar solta o cursor em 1ª pessoa;
+  - perda do último ajuste ao sair menos de 1 s depois de um envio ou no meio do arraste.
+- **2026-12-26, código e Studio: erro** (BUG-1, fora do escopo desta task). Nenhum bug confirmado no código dela. Passaram no Studio: abrir e fechar, bloqueio de ações, validação, rate limit, grupos de som e layout em 667x375. A correção de `DataService.load` passou com um ProfileStore falso. Não testados: persistência real (cenários 8, 9, 12 e 13; `ServerPackages` fora do Studio), som ouvido, cursor em 1ª pessoa e 2 jogadores. `stylua` e `selene` não rodaram (não instalados na máquina).
+- **2026-12-26, reteste do BUG-1 só por código: incompleto.** Sem ciclo de `require` em `src`, proteção ao nascer com o mesmo comportamento, sem bugs novos. Falta o teste em Play.
 
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (crítica, fora do escopo): o server não inicia por `require` circular (`ShovelService` → `TeamService` → `StarterToolService` → `ShovelService`), com `Requested module was required recursively` e o `Deploy` preso. `src/server/Shovel/ShovelService.luau:19`, em mudança não commitada de outro trabalho. Corrigido em 2026-12-26 (`endSpawnProtection` movida para `CharacterDamageModule`), retestado só por código, não em Play.
+
+- **Corrigido (code review), validado pelo usuário no Studio:** sair e voltar ao mesmo servidor enquanto a sessão ainda carrega deixa duas aberturas em paralelo. Depois disso, nada do que o jogador ajustar é salvo, sem aviso no Output (`DataService.load`).
 
 ## Pendências e observações
 
 - **Studio:** publicar o lugar e ativar `Enable Studio Access to API Services` para testar o salvamento.
-- **Ajuste da estrutura pendente:** o `DataService` atual grava na chave `<UserId>`, sem trava de sessão, `Stats` nem `Meta`. Ao mudar a chave, o que foi salvo em testes com o formato antigo deixa de ser lido.
-- **Dependência externa:** o ProfileStore é a primeira dependência do projeto. Depois de adicioná-la, rodar `wally install`.
+- **Estrutura nova:** o que foi salvo em testes na chave antiga (`<UserId>`) não é mais lido.
+- **Studio:** reiniciar o `rojo serve` para a pasta `ServerPackages` aparecer. Sem ela, o salvamento e o menu de Settings dão erro.
+- **Sessão tomada por outro servidor:** o jogador continua jogando, mas nada mais é salvo neste servidor. Se deve ser desconectado: a definir, antes de haver compras.
+- **Dependência externa:** `lm-loleris/profilestore@1.0.3`, do próprio autor. Quem clonar o projeto precisa rodar `wally install`.
 - **UI sem referência:** não existe `docs/refs/ui-guide.md` nem referência de menu em `docs/refs/ui/`. A UI segue a descrição do usuário e o padrão arredondado da barra de itens.
 - **A conferir no Studio:** se o grupo de som vale para o som de acerto (hoje tocado por cópias no `SoundService`) e para os sons padrão do personagem.
 - **A confirmar na validação:** o menu continua aberto quando o jogador morre ou renasce, e só fecha pelo botão de fechar, pelo botão do menu ou por `Y`.

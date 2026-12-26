@@ -42,6 +42,14 @@ function SettingsState.commit(name: string)
 	committed:Fire(name, values[name])
 end
 
+-- Volta todos os ajustes ao padrão e salva, como um ajuste feito pelo jogador
+function SettingsState.reset()
+	for name, value in SettingsModule.getDefaults() do
+		SettingsState.set(name, value)
+		SettingsState.commit(name)
+	end
+end
+
 function SettingsState.applyLoaded(loaded: SettingsConfig.Settings)
 	for name, value in loaded do
 		if not adjusted[name] then

@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
 local ShovelService = require(script.Parent.ShovelService)
@@ -22,8 +23,8 @@ ShovelService.observeSwing(function(swinger: Player)
 	end
 end)
 
-shovelHit.OnServerEvent:Connect(function(player: Player, block: unknown, point: unknown)
-	if typeof(block) ~= "Instance" or not block:IsA("BasePart") then
+shovelHit.OnServerEvent:Connect(function(player: Player, part: unknown, point: unknown)
+	if typeof(part) ~= "Instance" or not part:IsA("BasePart") then
 		return
 	end
 
@@ -31,5 +32,8 @@ shovelHit.OnServerEvent:Connect(function(player: Player, block: unknown, point: 
 		return
 	end
 
-	ShovelService.hit(player, block, point)
+	local response = ShovelService.hit(player, part, point)
+	if response.Hit then
+		CombatFeedbackService.reportHit(player, response.Hit)
+	end
 end)

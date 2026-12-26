@@ -32,7 +32,7 @@ function SettingsService.save(player: Player, request: unknown): Response
 		if not SettingsModule.isValid(name, value) then
 			return { Success = false, Message = "Invalid settings" }
 		end
-		changes[name :: string] = value :: number
+		changes[name :: string] = value :: SettingsConfig.Value
 	end
 
 	if not DataService.updateSettings(player.UserId, changes) then

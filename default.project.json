@@ -21,6 +21,9 @@
         "EliminationConfirmed": {
           "$className": "RemoteEvent"
         },
+        "DamageTaken": {
+          "$className": "RemoteEvent"
+        },
         "ShovelHit": {
           "$className": "RemoteEvent"
         },
@@ -31,6 +34,9 @@
           "$className": "RemoteFunction"
         },
         "Deploy": {
+          "$className": "RemoteFunction"
+        },
+        "SaveLoadout": {
           "$className": "RemoteFunction"
         },
         "EditLoadout": {

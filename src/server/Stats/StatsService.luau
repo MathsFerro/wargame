@@ -1,0 +1,139 @@
+--!strict
+-- Regra das estatísticas: kills, mortes, assistências, headshots, sequência e blocos.
+-- Como vítima, só jogadores contam: bonecos de teste são ignorados.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BlockPlacementService = require(script.Parent.Parent.BlockPlacement.BlockPlacementService)
+local DataService = require(script.Parent.Parent.Data.DataService)
+local StatsConfig = require(ReplicatedStorage.Shared.StatsConfig)
+
+type DamageEntry = { attacker: Player, amount: number, dealtAt: number }
+
+-- Dano que cada jogador levou na vida atual, do mais antigo para o mais novo
+local damageTaken: { [Player]: { DamageEntry } } = {}
+local killStreaks: { [Player]: number } = {}
+local characterConnections: { [Player]: RBXScriptConnection } = {}
+
+local StatsService = {}
+
+local function pruneOldDamage(entries: { DamageEntry }, now: number)
+	while entries[1] and now - entries[1].dealtAt > StatsConfig.AssistWindow do
+		table.remove(entries, 1)
+	end
+end
+
+local function sumRecentDamage(victim: Player): { [Player]: number }
+	local damageByAttacker: { [Player]: number } = {}
+	local entries = damageTaken[victim]
+	if not entries then
+		return damageByAttacker
+	end
+
+	pruneOldDamage(entries, os.clock())
+	for _, entry in entries do
+		damageByAttacker[entry.attacker] = (damageByAttacker[entry.attacker] or 0) + entry.amount
+	end
+
+	return damageByAttacker
+end
+
+local function awardAssists(victim: Player, killer: Player)
+	for attacker, damage in sumRecentDamage(victim) do
+		local hasLeft = attacker.Parent ~= Players
+		if attacker ~= killer and not hasLeft and damage >= StatsConfig.MinAssistDamage then
+			DataService.addStat(attacker.UserId, "Assists")
+		end
+	end
+end
+
+-- damage é o que de fato entrou
+function StatsService.reportDamage(attacker: Player, victimCharacter: Model, damage: number)
+	local victim = Players:GetPlayerFromCharacter(victimCharacter)
+	if not victim or damage <= 0 then
+		return
+	end
+
+	local now = os.clock()
+	local entries = damageTaken[victim] or {}
+	damageTaken[victim] = entries
+	pruneOldDamage(entries, now)
+	table.insert(entries, { attacker = attacker, amount = damage, dealtAt = now })
+end
+
+-- A morte da vítima é contada à parte, por reportDeath, que também cobre queda e reset
+function StatsService.reportKill(
+	killer: Player,
+	victimCharacter: Model,
+	weaponId: string,
+	isHeadshot: boolean
+)
+	local victim = Players:GetPlayerFromCharacter(victimCharacter)
+	if not victim then
+		return
+	end
+
+	DataService.addStat(killer.UserId, "Kills")
+	DataService.addWeaponKill(killer.UserId, weaponId)
+	if isHeadshot then
+		DataService.addStat(killer.UserId, "Headshots")
+	end
+
+	local streak = (killStreaks[killer] or 0) + 1
+	killStreaks[killer] = streak
+	DataService.recordKillStreak(killer.UserId, streak)
+
+	awardAssists(victim, killer)
+end
+
+function StatsService.resetStreak(player: Player)
+	killStreaks[player] = nil
+end
+
+function StatsService.reportDeath(player: Player)
+	DataService.addStat(player.UserId, "Deaths")
+	StatsService.resetStreak(player)
+end
+
+function StatsService.reportBlockDestroyed(player: Player)
+	DataService.addStat(player.UserId, "BlocksDestroyed")
+end
+
+local function reportBlockPlaced(player: Player)
+	DataService.addStat(player.UserId, "BlocksPlaced")
+end
+
+local function addPlayer(player: Player)
+	if characterConnections[player] then
+		return
+	end
+
+	-- Zera no renascimento, e não na morte: o Died pode disparar antes de a kill ser registrada
+	characterConnections[player] = player.CharacterAdded:Connect(function()
+		damageTaken[player] = nil
+	end)
+end
+
+local function removePlayer(player: Player)
+	damageTaken[player] = nil
+	killStreaks[player] = nil
+
+	local connection = characterConnections[player]
+	if connection then
+		connection:Disconnect()
+		characterConnections[player] = nil
+	end
+end
+
+function StatsService.init()
+	BlockPlacementService.observeBuild(reportBlockPlaced)
+	Players.PlayerAdded:Connect(addPlayer)
+	Players.PlayerRemoving:Connect(removePlayer)
+
+	for _, player in Players:GetPlayers() do
+		addPlayer(player)
+	end
+end
+
+return table.freeze(StatsService)

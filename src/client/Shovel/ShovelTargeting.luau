@@ -1,30 +1,31 @@
 --!strict
--- Mira da pá: o bloco que um golpe atingiria agora. Vale para o golpe e para o contorno.
+-- Mira da pá: o que um golpe atingiria agora. O golpe vale para bloco e corpo; o contorno, só
+-- para bloco.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
+local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
--- RespectCanCollide atravessa acessórios, como o raio do server
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-raycastParams.RespectCanCollide = true
 
 local ShovelTargeting = {}
 
--- O server confere a visão a partir da cabeça: a câmera pode ver um bloco que ela não alcança
-local function canSee(head: BasePart, point: Vector3, block: Instance): boolean
+-- O server confere a visão a partir da cabeça: a câmera pode ver algo que ela não alcança
+local function canSee(head: BasePart, point: Vector3, part: Instance): boolean
 	local toPoint = point - head.Position
 	local direction = toPoint + toPoint.Unit * ShovelConfig.AimRayOvershoot
-	local result = workspace:Raycast(head.Position, direction, raycastParams)
+	local result = MeleeRayModule.cast(raycastParams, head.Position, direction)
 
-	return result ~= nil and result.Instance == block
+	return result ~= nil and result.Instance == part
 end
 
-function ShovelTargeting.findBlock(character: Model): (BasePart?, Vector3?)
+-- A peça no centro da tela ao alcance do golpe, e o ponto atingido
+function ShovelTargeting.findTarget(character: Model): (BasePart?, Vector3?)
 	local camera = workspace.CurrentCamera
 	local head = character:FindFirstChild("Head")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -40,22 +41,27 @@ function ShovelTargeting.findBlock(character: Model): (BasePart?, Vector3?)
 	local length = (start - head.Position).Magnitude + ShovelConfig.Range
 
 	raycastParams.FilterDescendantsInstances = { character }
-	local result = workspace:Raycast(start, direction * length, raycastParams)
+	local result = MeleeRayModule.cast(raycastParams, start, direction * length)
 	if not result then
 		return nil, nil
 	end
 
-	local block = result.Instance
-	if not block:HasTag(BlockConfig.Tag) or BlockHealthModule.getHealth(block) <= 0 then
-		return nil, nil
-	end
-
+	local part = result.Instance
 	local isInRange = (result.Position - head.Position).Magnitude <= ShovelConfig.Range
-	if not isInRange or not canSee(head, result.Position, block) then
+	if not isInRange or not canSee(head, result.Position, part) then
 		return nil, nil
 	end
 
-	return block, result.Position
+	return part, result.Position
+end
+
+function ShovelTargeting.findBlock(character: Model): BasePart?
+	local part = ShovelTargeting.findTarget(character)
+	if not part or not part:HasTag(BlockConfig.Tag) or BlockHealthModule.getHealth(part) <= 0 then
+		return nil
+	end
+
+	return part
 end
 
 return table.freeze(ShovelTargeting)

@@ -12,10 +12,12 @@ type RequestTimes = { [Player]: number }
 
 local events = ReplicatedStorage:WaitForChild("Events")
 local deploy = events:WaitForChild("Deploy") :: RemoteFunction
+local saveLoadout = events:WaitForChild("SaveLoadout") :: RemoteFunction
 local editLoadout = events:WaitForChild("EditLoadout") :: RemoteEvent
 
 local lastDeployTimes: RequestTimes = {}
 local lastEditTimes: RequestTimes = {}
+local lastSaveTimes: RequestTimes = {}
 
 local function isAllowedNow(lastTimes: RequestTimes, player: Player): boolean
 	local now = os.clock()
@@ -56,6 +58,23 @@ deploy.OnServerInvoke = function(
 	return TeamService.deploy(player)
 end
 
+-- Sem nascer: a escolha só vale no próximo nascimento, então pode ser salva a qualquer momento
+saveLoadout.OnServerInvoke = function(
+	player: Player,
+	primary: unknown,
+	secondary: unknown
+): LoadoutService.Response
+	if not isAllowedNow(lastSaveTimes, player) then
+		return { Success = false, Message = "Please wait before trying again" }
+	end
+
+	if typeof(primary) ~= "string" or typeof(secondary) ~= "string" then
+		return { Success = false, Message = "Invalid loadout" }
+	end
+
+	return LoadoutService.choose(player, { Primary = primary, Secondary = secondary })
+end
+
 editLoadout.OnServerEvent:Connect(function(player: Player)
 	if isAllowedNow(lastEditTimes, player) then
 		TeamService.holdRespawn(player)
@@ -65,4 +84,5 @@ end)
 Players.PlayerRemoving:Connect(function(player)
 	lastDeployTimes[player] = nil
 	lastEditTimes[player] = nil
+	lastSaveTimes[player] = nil
 end)

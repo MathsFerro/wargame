@@ -1,5 +1,5 @@
 --!strict
--- Regra da pá: valida cada golpe.
+-- Regra da pá: valida cada golpe, em um bloco ou em um inimigo.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,13 +7,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockInventoryService = require(script.Parent.Parent.BlockPlacement.BlockInventoryService)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
+local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
+local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
+local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
+local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local StatsService = require(script.Parent.Parent.Stats.StatsService)
 
-export type Response = { Success: boolean, Message: string }
+export type Response = {
+	Success: boolean,
+	Message: string,
+	Hit: CombatFeedbackService.Hit?, -- dano causado em um inimigo (bloco não conta)
+}
 export type SwingObserver = (player: Player) -> ()
 export type SwingHitObserver = (player: Player) -> ()
 
@@ -24,10 +34,8 @@ local swingHitObservers: { SwingHitObserver } = {}
 local nextAirSwingTimes: { [Player]: number } = {}
 local swingObservers: { SwingObserver } = {}
 
--- RespectCanCollide atravessa acessórios, como o raio do client
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-raycastParams.RespectCanCollide = true
 
 local ShovelService = {}
 
@@ -61,9 +69,124 @@ local function canSee(character: Model, from: Vector3, point: Vector3, block: Ba
 	local toPoint = point - from
 	-- O ponto fica na superfície, e o raio precisa passar dele para atingi-la
 	local direction = toPoint + toPoint.Unit * ShovelConfig.AimRayOvershoot
-	local result = workspace:Raycast(from, direction, raycastParams)
+	local result = MeleeRayModule.cast(raycastParams, from, direction)
 
 	return result ~= nil and result.Instance == block
+end
+
+-- O ponto visto pelo client fica para trás de um alvo em movimento: o alcance e a visão são
+-- conferidos até onde a peça está no server
+local function canReachCharacter(
+	attacker: Model,
+	head: BasePart,
+	part: BasePart,
+	target: Model
+): boolean
+	local toPart = part.Position - head.Position
+	if toPart.Magnitude > ShovelConfig.Range + ShovelConfig.CharacterRangeTolerance then
+		return false
+	end
+
+	raycastParams.FilterDescendantsInstances = { attacker }
+	local result = MeleeRayModule.cast(raycastParams, head.Position, toPart)
+
+	return result ~= nil and result.Instance:IsDescendantOf(target)
+end
+
+-- Só partes do corpo de um inimigo vivo: acessórios e itens na mão não contam
+local function findEnemy(player: Player, part: BasePart): (Humanoid?, Model?)
+	local model = part.Parent
+	if not model or not model:IsA("Model") or not model:IsDescendantOf(workspace) then
+		return nil, nil
+	end
+
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or CharacterDamageModule.isAlly(player, model) then
+		return nil, nil
+	end
+
+	return humanoid, model
+end
+
+-- Somar ao horário previsto impede que a tolerância aumente a cadência média
+local function acceptSwingHit(player: Player)
+	local now = os.clock()
+	nextSwingTimes[player] = math.max(nextSwingTimes[player] or now, now)
+		+ ShovelConfig.SwingInterval
+	for _, observer in swingHitObservers do
+		observer(player)
+	end
+end
+
+local function hitBlock(
+	player: Player,
+	character: Model,
+	head: BasePart,
+	block: BasePart,
+	point: Vector3
+): Response
+	if not DestructibleBlockService.canBeDamaged(block) then
+		return { Success = false, Message = "This block can't be damaged" }
+	end
+
+	if
+		not isPointOnBlock(block, point)
+		or (point - head.Position).Magnitude > ShovelConfig.Range + ShovelConfig.RangeTolerance
+		or not canSee(character, head.Position, point, block)
+	then
+		return { Success = false, Message = "Block out of reach" }
+	end
+
+	acceptSwingHit(player)
+
+	-- A pá quebra o bloco em um golpe, qualquer que seja a vida que resta
+	local response = DestructibleBlockService.applyDamage(block, BlockConfig.MaxHealth, true)
+	if response.Success then
+		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
+	end
+	if response.HasBroken then
+		StatsService.reportBlockDestroyed(player)
+	end
+
+	return response
+end
+
+local function hitEnemy(player: Player, character: Model, head: BasePart, part: BasePart): Response
+	local humanoid, target = findEnemy(player, part)
+	if not humanoid or not target then
+		return { Success = false, Message = "Nothing to hit" }
+	end
+
+	if not canReachCharacter(character, head, part, target) then
+		return { Success = false, Message = "Enemy out of reach" }
+	end
+
+	acceptSwingHit(player)
+	-- Como o tiro, atacar um inimigo encerra a proteção ao nascer
+	CharacterDamageModule.endSpawnProtection(character)
+
+	local hasHit, isElimination, damageDealt =
+		CharacterDamageModule.apply(humanoid, ShovelConfig.Damage)
+	StatsService.reportDamage(player, target, damageDealt)
+	if isElimination then
+		KillFeedService.reportKill(player, target, ShovelConfig.ToolName)
+		StatsService.reportKill(player, target, ShovelConfig.ToolName, false) -- a pá não tem headshot
+		DeathCamService.reportElimination(player, target)
+	end
+
+	local hit: CombatFeedbackService.Hit? = nil
+	if hasHit then
+		hit = {
+			Target = target,
+			-- A peça como está no server, e não o ponto enviado pelo client
+			Position = part.Position,
+			Damage = damageDealt,
+			IsHeadshot = false, -- a pá não tem acerto na cabeça
+			IsElimination = isElimination,
+		}
+	end
+
+	return { Success = true, Message = "Enemy hit", Hit = hit }
 end
 
 -- Avisa cada golpe aceito
@@ -83,7 +206,7 @@ function ShovelService.init()
 	end)
 end
 
--- Cadência própria: o golpe no bloco chega à parte, por ShovelService.hit
+-- Cadência própria: o golpe que acerta algo chega à parte, por ShovelService.hit
 function ShovelService.swing(player: Player)
 	local character = findDigger(player)
 	if not character or not DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE) then
@@ -102,8 +225,8 @@ function ShovelService.swing(player: Player)
 	end
 end
 
--- block e point já chegam com tipo e valores validados pelo controller
-function ShovelService.hit(player: Player, block: BasePart, point: Vector3): Response
+-- part e point já chegam com tipo e valores validados pelo controller
+function ShovelService.hit(player: Player, part: BasePart, point: Vector3): Response
 	local character, head = findDigger(player)
 	if not character or not head then
 		return { Success = false, Message = "You can't dig right now" }
@@ -113,37 +236,16 @@ function ShovelService.hit(player: Player, block: BasePart, point: Vector3): Res
 		return { Success = false, Message = "Still drawing your shovel" }
 	end
 
-	if not DestructibleBlockService.canBeDamaged(block) then
-		return { Success = false, Message = "This block can't be damaged" }
-	end
-
 	local now = os.clock()
-	local nextSwingTime = nextSwingTimes[player] or now
-	if now < nextSwingTime - ShovelConfig.SwingIntervalTolerance then
+	if now < (nextSwingTimes[player] or now) - ShovelConfig.SwingIntervalTolerance then
 		return { Success = false, Message = "Swinging too fast" }
 	end
 
-	if
-		not isPointOnBlock(block, point)
-		or (point - head.Position).Magnitude > ShovelConfig.Range + ShovelConfig.RangeTolerance
-		or not canSee(character, head.Position, point, block)
-	then
-		return { Success = false, Message = "Block out of reach" }
+	if CharacterDamageModule.findHumanoid(part) then
+		return hitEnemy(player, character, head, part)
 	end
 
-	-- Somar ao horário previsto impede que a tolerância aumente a cadência média
-	nextSwingTimes[player] = math.max(nextSwingTime, now) + ShovelConfig.SwingInterval
-	for _, observer in swingHitObservers do
-		observer(player)
-	end
-
-	-- A pá quebra o bloco em um golpe, qualquer que seja a vida que resta
-	local response = DestructibleBlockService.applyDamage(block, BlockConfig.MaxHealth, true)
-	if response.Success then
-		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
-	end
-
-	return response
+	return hitBlock(player, character, head, part, point)
 end
 
 return table.freeze(ShovelService)

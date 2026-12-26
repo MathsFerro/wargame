@@ -1,6 +1,6 @@
 --!strict
--- Cria os fantoches parados que mostram o dano levado: um não morre, o outro morre e
--- renasce. Só no Studio.
+-- Cria os fantoches parados para testar o dano: um não morre, o outro morre e renasce. Só no
+-- Studio.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -37,9 +37,8 @@ local function createLabel(head: BasePart): TextLabel
 	return label
 end
 
-local function watchDamage(humanoid: Humanoid, label: TextLabel, settings: Settings)
+local function watchHealth(humanoid: Humanoid, label: TextLabel, settings: Settings)
 	local previousHealth = humanoid.Health
-	local totalDamage = 0
 	local resetThread: thread? = nil
 
 	local function showIdle()
@@ -48,26 +47,22 @@ local function watchDamage(humanoid: Humanoid, label: TextLabel, settings: Setti
 
 	local function reset()
 		resetThread = nil
-		totalDamage = 0
 		humanoid.Health = humanoid.MaxHealth
 		showIdle()
 	end
 
 	showIdle()
 	humanoid.HealthChanged:Connect(function(health)
-		local damage = previousHealth - health
+		local hasTakenDamage = health < previousHealth
 		previousHealth = health
-		if damage <= 0 then
+		if not hasTakenDamage then
 			return
 		end
 
 		if settings.CanDie then
-			label.Text = `HP: {health}\nDamage: {damage}`
+			showIdle()
 			return
 		end
-
-		totalDamage += damage
-		label.Text = `Damage: {damage}\nTotal: {totalDamage}`
 
 		if resetThread then
 			task.cancel(resetThread)
@@ -94,7 +89,7 @@ local function createDummy(settings: Settings)
 	dummy:PivotTo(settings.CFrame)
 
 	local label = createLabel(dummy:FindFirstChild("Head") :: BasePart)
-	watchDamage(humanoid, label, settings)
+	watchHealth(humanoid, label, settings)
 
 	-- O corpo é escondido pelo BodyService; aqui só some o texto e nasce outro
 	humanoid.Died:Once(function()

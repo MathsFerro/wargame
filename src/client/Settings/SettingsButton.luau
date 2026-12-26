@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KeyboardInput = require(script.Parent.Parent.Input.KeyboardInput)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
+local SettingsElements = require(script.Parent.SettingsElements)
 
 local menu = SettingsConfig.Menu
 
@@ -64,7 +65,7 @@ local function createKeyLabel(parent: Instance): TextLabel
 	label.Position = UDim2.new(1, -2, 1, -1)
 	label.Size = UDim2.fromOffset(KEY_SIZE, KEY_SIZE)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = menu.TitleFont
 	label.Text = menu.ToggleKey.Name
 	label.TextColor3 = menu.AccentColor
 	label.TextSize = KEY_SIZE - 2
@@ -82,10 +83,12 @@ local function createButton(parent: Instance): TextButton
 	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
 	button.BackgroundColor3 = menu.HeaderColor
 	button.BackgroundTransparency = menu.HeaderTransparency
+	button.BorderSizePixel = 0
 	button.Selectable = false
 	button.Text = ""
 	button.Parent = parent
-	round(button)
+	SettingsElements.addCorner(button)
+	SettingsElements.addBorder(menu.BorderColor, button)
 
 	return button
 end

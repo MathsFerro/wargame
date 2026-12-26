@@ -4,14 +4,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatFeedbackConfig = require(ReplicatedStorage.Shared.CombatFeedbackConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
-local COLOR = Color3.new(1, 1, 1)
-local HEADSHOT_COLOR = Color3.fromRGB(255, 210, 60)
-local ELIMINATION_COLOR = Color3.fromRGB(255, 60, 60)
-local OUTLINE_COLOR = Color3.new(0, 0, 0)
+local COLORS = CombatFeedbackConfig.HitColors
+local SIZES = CombatFeedbackConfig.Marker
 local OUTLINE_THICKNESS = 1
-local LINE_SIZE = Vector2.new(9, 2)
 -- Do centro da tela até a ponta de dentro de cada traço, em pixels
 local CENTER_GAP = 9
 local START_GAP = 24 -- onde os traços aparecem, antes de fecharem
@@ -36,14 +34,14 @@ export type HitMarker = typeof(setmetatable({} :: State, HitMarker))
 local function createLine(direction: Vector2, parent: Instance): Frame
 	local line = Instance.new("Frame")
 	line.AnchorPoint = CENTER
-	line.Size = UDim2.fromOffset(LINE_SIZE.X, LINE_SIZE.Y)
+	line.Size = UDim2.fromOffset(SIZES.LineSize.X, SIZES.LineSize.Y)
 	line.Rotation = math.deg(math.atan2(direction.Y, direction.X))
-	line.BackgroundColor3 = COLOR
+	line.BackgroundColor3 = COLORS.Body
 	line.BorderSizePixel = 0
 	line.Parent = parent
 
 	local outline = Instance.new("UIStroke")
-	outline.Color = OUTLINE_COLOR
+	outline.Color = COLORS.Outline
 	outline.Thickness = OUTLINE_THICKNESS
 	outline.Parent = line
 
@@ -53,7 +51,7 @@ end
 -- O traço gira em torno do próprio centro, então é posicionado por ele
 local function placeLines(lines: { Frame }, gap: number)
 	for index, line in lines do
-		local offset = DIRECTIONS[index].Unit * (gap + LINE_SIZE.X / 2)
+		local offset = DIRECTIONS[index].Unit * (gap + line.Size.X.Offset / 2)
 		line.Position = UDim2.fromOffset(math.round(offset.X), math.round(offset.Y))
 	end
 end
@@ -85,14 +83,16 @@ function HitMarker.new(parent: Instance): HitMarker
 end
 
 -- Um acerto novo interrompe o anterior e recomeça a animação no mesmo marcador. A eliminação
--- pinta de vermelho mesmo quando foi na cabeça
+-- pinta de vermelho mesmo quando foi na cabeça, que mantém os traços maiores
 function HitMarker.show(self: HitMarker, isHeadshot: boolean, isElimination: boolean)
 	local color = if isElimination
-		then ELIMINATION_COLOR
-		elseif isHeadshot then HEADSHOT_COLOR
-		else COLOR
+		then COLORS.Elimination
+		elseif isHeadshot then COLORS.Headshot
+		else COLORS.Body
+	local size = if isHeadshot then SIZES.HeadshotLineSize else SIZES.LineSize
 	for _, line in self._lines do
 		line.BackgroundColor3 = color
+		line.Size = UDim2.fromOffset(size.X, size.Y)
 	end
 
 	if self._hideThread then

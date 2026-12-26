@@ -1,5 +1,5 @@
 --!strict
--- Entrada da barra de itens: toque, clique e teclas 1 a 6, no lugar da barra do Roblox.
+-- Entrada da barra de itens: toque, clique, teclas 1 a 6 e scroll, no lugar da barra do Roblox.
 -- Equipar é só trocar a Tool; o server acompanha a troca como antes.
 
 local Players = game:GetService("Players")
@@ -11,7 +11,7 @@ local BlockPlacementServiceClient =
 	require(script.Parent.Parent.BlockPlacement.BlockPlacementServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
@@ -88,7 +88,7 @@ local function selectSlot(index: number)
 	if not life or not toolNames or life.humanoid.Health <= 0 then
 		return
 	end
-	if SettingsMenuState.isOpen() then
+	if ActionLock.isLocked() then
 		return
 	end
 
@@ -103,6 +103,44 @@ local function selectSlot(index: number)
 	end
 
 	life.humanoid:EquipTool(tool)
+end
+
+local function findSlotIndex(toolName: string): number?
+	for index, slot in InventoryConfig.Slots do
+		if slot.ToolNames and table.find(slot.ToolNames, toolName) then
+			return index
+		end
+	end
+
+	return nil
+end
+
+-- Vai ao próximo slot com item no sentido dado, dando a volta e pulando os reservados.
+-- De mãos vazias, começa pela ponta da barra
+local function cycleSlot(step: number)
+	local life = currentLife
+	if not life then
+		return
+	end
+
+	local slotCount = #InventoryConfig.Slots
+	local equipped = life.character:FindFirstChildOfClass("Tool")
+	local equippedIndex = if equipped then findSlotIndex(equipped.Name) else nil
+	local startIndex = equippedIndex or (if step > 0 then 0 else slotCount + 1)
+
+	for offset = 1, slotCount do
+		local index = (startIndex - 1 + step * offset) % slotCount + 1
+		-- Voltar ao item da mão o guardaria
+		if index == equippedIndex then
+			return
+		end
+
+		local toolNames = InventoryConfig.Slots[index].ToolNames
+		if toolNames and findTool(life, toolNames) then
+			selectSlot(index)
+			return
+		end
+	end
 end
 
 local function watchContainer(container: Instance, connections: { RBXScriptConnection })
@@ -211,6 +249,20 @@ local function onInputBegan(input: InputObject, isGameProcessed: boolean)
 	end
 end
 
+-- Rolar para baixo avança na barra
+local function onInputChanged(input: InputObject, isGameProcessed: boolean)
+	if isGameProcessed or input.UserInputType ~= Enum.UserInputType.MouseWheel then
+		return
+	end
+
+	local scrolled = input.Position.Z
+	if scrolled == 0 then
+		return
+	end
+
+	cycleSlot(if scrolled < 0 then 1 else -1)
+end
+
 StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 hud = InventoryHud.new(player:WaitForChild("PlayerGui"), selectSlot)
 -- Os selos das teclas não fazem sentido no toque
@@ -223,6 +275,7 @@ BlockPlacementServiceClient.onCountChanged(function(count)
 end)
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)
 UserInputService.InputBegan:Connect(onInputBegan)
+UserInputService.InputChanged:Connect(onInputChanged)
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)

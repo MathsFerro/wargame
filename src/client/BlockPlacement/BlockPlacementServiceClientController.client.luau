@@ -11,7 +11,7 @@ local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConf
 local BlockPlacementServiceClient = require(script.Parent.BlockPlacementServiceClient)
 local BlockTargeting = require(script.Parent.BlockTargeting)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
@@ -67,7 +67,7 @@ end
 -- Segurando, coloca um bloco a cada intervalo onde o fantasma estiver
 local function startPlacing()
 	stopPlacing()
-	if SettingsMenuState.isOpen() then
+	if ActionLock.isLocked() then
 		return
 	end
 
@@ -159,7 +159,7 @@ BlockPlacementServiceClient.onBlockPlaced(PlaceSmoke.play)
 
 -- Fora da janela, o soltar do clique não chega
 UserInputService.WindowFocusReleased:Connect(stopPlacing)
-SettingsMenuState.onOpened(stopPlacing)
+ActionLock.onLocked(stopPlacing)
 
 player.CharacterAdded:Connect(watchCharacter)
 player.CharacterRemoving:Connect(stopWatchingCharacter)

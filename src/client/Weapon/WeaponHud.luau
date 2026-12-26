@@ -1,9 +1,10 @@
 --!strict
--- UI provisória da arma: botões, marcador de acerto, barra de recarga e ícone de eliminação.
--- A mira fica no Crosshair.
+-- UI provisória da arma: botões, marcador de acerto, pente, barra de recarga e efeitos de
+-- eliminação. A mira fica no Crosshair.
 
+local AmmoBar = require(script.Parent.AmmoBar)
+local EliminationFeedback = require(script.Parent.Elimination.EliminationFeedback)
 local HitMarker = require(script.Parent.HitMarker)
-local KillIcon = require(script.Parent.KillIcon)
 local ReloadBar = require(script.Parent.ReloadBar)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
@@ -32,7 +33,8 @@ type State = {
 	_aimButton: TextButton,
 	_hitMarker: HitMarker.HitMarker,
 	_reloadBar: ReloadBar.ReloadBar,
-	_killIcon: KillIcon.KillIcon,
+	_ammoBar: AmmoBar.AmmoBar,
+	_eliminationFeedback: EliminationFeedback.EliminationFeedback,
 }
 
 local WeaponHud = {}
@@ -120,7 +122,8 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 		_aimButton = aimButton,
 		_hitMarker = hitMarker,
 		_reloadBar = ReloadBar.new(aimScreen),
-		_killIcon = KillIcon.new(aimScreen),
+		_ammoBar = AmmoBar.new(aimScreen),
+		_eliminationFeedback = EliminationFeedback.new(aimScreen),
 	}, WeaponHud)
 end
 
@@ -157,15 +160,15 @@ function WeaponHud.setStowed(self: WeaponHud, isStowed: boolean)
 	self._controls.Enabled = not isStowed
 end
 
--- Morto, não há marcador, anel, ícone nem o que acionar
+-- Morto, não há marcador, anel, caveiras, moedas nem o que acionar
 function WeaponHud.setAlive(self: WeaponHud, isAlive: boolean)
 	self._aimScreen.Enabled = isAlive
 	self._fireButton.Visible = isAlive
 	self._reloadButton.Visible = isAlive
 	self._aimButton.Visible = isAlive
-	-- O ícone de uma eliminação não sobra para a vida seguinte
+	-- A sequência de eliminações não sobra para a vida seguinte
 	if not isAlive then
-		self._killIcon:hide()
+		self._eliminationFeedback:reset()
 	end
 end
 
@@ -174,7 +177,7 @@ function WeaponHud.showHit(self: WeaponHud, isHeadshot: boolean, isElimination: 
 end
 
 function WeaponHud.showKill(self: WeaponHud)
-	self._killIcon:show()
+	self._eliminationFeedback:show()
 end
 
 -- progress de 0 a 1; nil sem recarga em andamento
@@ -182,10 +185,21 @@ function WeaponHud.setReloadProgress(self: WeaponHud, progress: number?)
 	self._reloadBar:setProgress(progress)
 end
 
+-- ammo nil esconde o indicador; opacity vai de 0 a 1
+function WeaponHud.setAmmo(
+	self: WeaponHud,
+	ammo: number?,
+	magazineSize: number,
+	opacity: number
+)
+	self._ammoBar:setAmmo(ammo, magazineSize, opacity)
+end
+
 function WeaponHud.Destroy(self: WeaponHud)
 	self._hitMarker:Destroy()
 	self._reloadBar:Destroy()
-	self._killIcon:Destroy()
+	self._ammoBar:Destroy()
+	self._eliminationFeedback:Destroy()
 
 	for _, connection in self._connections do
 		connection:Disconnect()

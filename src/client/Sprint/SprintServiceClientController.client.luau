@@ -10,7 +10,7 @@ local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSig
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ReloadState = require(script.Parent.Parent.Weapon.ReloadState)
-local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local SprintButton = require(script.Parent.SprintButton)
 local SprintServiceClient = require(script.Parent.SprintServiceClient)
 local SprintState = require(script.Parent.SprintState)
@@ -99,7 +99,7 @@ local function interrupt()
 end
 
 local function onButtonPressed()
-	if SettingsMenuState.isOpen() then
+	if ActionLock.isLocked() then
 		return
 	end
 
@@ -185,7 +185,7 @@ local function startLife(character: Model)
 end
 
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or SettingsMenuState.isOpen() then
+	if isGameProcessed or ActionLock.isLocked() then
 		return
 	end
 
@@ -213,7 +213,7 @@ TouchInput.observe(function(isTouch)
 end)
 
 -- Fechar o menu não retoma a corrida: a tecla precisa ser apertada de novo
-SettingsMenuState.onOpened(function()
+ActionLock.onLocked(function()
 	table.clear(heldKeys)
 	interrupt()
 end)

@@ -4,12 +4,14 @@ local ShovelConfig = {
 	ToolName = "Shovel",
 	SwingInterval = 0.25,
 	Range = 12,
+	Damage = 20, -- em inimigo, sem bônus na cabeça
 	DrawDuration = 0.25, -- tempo de saque: após a pá aparecer, ainda não golpeia
 
 	-- Tolerâncias do server
 	SwingIntervalTolerance = 0.05, -- adiantamento aceito em um golpe, em segundos
 	RangeTolerance = 1, -- atraso de rede na posição do personagem
-	HitPointTolerance = 0.5, -- o bloco muda de tamanho no client durante a reação
+	CharacterRangeTolerance = 3, -- o alvo se move, e a distância é até o centro da peça
+	HitPointTolerance = 0.5,-- o bloco muda de tamanho no client durante a reação
 	AimRayOvershoot = 0.5, -- quanto o raio de visão passa do ponto atingido
 	DrawTolerance = 0.05, -- adiantamento aceito no fim do saque, em segundos
 

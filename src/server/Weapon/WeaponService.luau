@@ -4,7 +4,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
@@ -14,7 +16,7 @@ local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
 local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
-local TeamService = require(script.Parent.Parent.Team.TeamService)
+local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 export type Response = { Success: boolean, Message: string }
@@ -28,9 +30,7 @@ export type Trace = {
 export type FireResponse = {
 	Success: boolean,
 	Message: string,
-	HasHit: boolean,
-	HasEliminated: boolean?,
-	IsHeadshot: boolean?,
+	Hit: CombatFeedbackService.Hit?,
 	Trace: Trace?,
 }
 export type AmmoObserver = (
@@ -242,7 +242,7 @@ local function takeSpreadAngle(
 end
 
 local function rejectShot(message: string): FireResponse
-	return { Success = false, Message = message, HasHit = false }
+	return { Success = false, Message = message }
 end
 
 -- Retorna a arma na mão do personagem e o estado dela para este jogador
@@ -299,7 +299,7 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 	local stance = StanceModule.read(character, isAiming)
 	local spreadAngle = takeSpreadAngle(weapon, weaponState, stance)
 	weaponState.magazine:consume()
-	TeamService.endSpawnProtection(character)
+	CharacterDamageModule.endSpawnProtection(character)
 	for _, observer in shotObservers do
 		observer(player)
 	end
@@ -311,18 +311,17 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 		origin = origin,
 		direction = SpreadModule.deflect(direction, spreadAngle, spreadRandom),
 	})
-	local eliminatedCharacter = result.EliminatedCharacter
-	if eliminatedCharacter then
-		KillFeedService.reportKill(player, eliminatedCharacter, weapon.Id)
-		DeathCamService.reportElimination(player, eliminatedCharacter)
+	local hit = result.Hit
+	if hit and hit.IsElimination then
+		KillFeedService.reportKill(player, hit.Target, weapon.Id)
+		StatsService.reportKill(player, hit.Target, weapon.Id, hit.IsHeadshot)
+		DeathCamService.reportElimination(player, hit.Target)
 	end
 
 	return {
 		Success = true,
 		Message = "Shot fired",
-		HasHit = result.HasHit,
-		IsHeadshot = result.IsHeadshot,
-		HasEliminated = eliminatedCharacter ~= nil,
+		Hit = hit,
 		Trace = {
 			WeaponId = weapon.Id,
 			EndPoint = result.EndPoint,
