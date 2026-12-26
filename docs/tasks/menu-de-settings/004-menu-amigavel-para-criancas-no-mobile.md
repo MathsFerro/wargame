@@ -1,6 +1,6 @@
 # 004 - Menu amigável para crianças no mobile
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-26
 
 ## Descrição

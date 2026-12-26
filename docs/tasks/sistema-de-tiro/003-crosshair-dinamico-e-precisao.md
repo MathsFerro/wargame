@@ -100,16 +100,16 @@ Para medir a dispersão, atirar em uma parede ou pilha de blocos a distância fi
 
 ## Critérios de aceite
 
-- [ ] O primeiro tiro parado, no chão e recuperado acerta o centro, mirando ou não.
-- [ ] Andar, pular e segurar o disparo espalham os tiros dentro dos valores da tabela e nunca além de 3 graus.
-- [ ] Mirando, o desvio de andar é quase imperceptível.
-- [ ] A precisão volta depois de soltar o disparo, do máximo a zero em 0,4 s.
-- [ ] Os tracinhos abrem e fecham com o desvio e somem ao mirar.
-- [ ] Pá, bloco e mãos vazias mostram só o ponto.
-- [ ] Correndo de fato, não há tracinhos nem ponto; ao parar, voltam na hora.
-- [ ] O desvio é calculado e sorteado no server, e o client não envia nenhum valor de precisão.
-- [ ] Dano, cadência, alcance, munição, pá e bloco continuam iguais.
-- [ ] O GDD registra as novas regras.
+- [x] O primeiro tiro parado, no chão e recuperado acerta o centro, mirando ou não.
+- [x] Andar, pular e segurar o disparo espalham os tiros dentro dos valores da tabela e nunca além de 3 graus.
+- [x] Mirando, o desvio de andar é quase imperceptível.
+- [x] A precisão volta depois de soltar o disparo, do máximo a zero em 0,4 s.
+- [x] Os tracinhos abrem e fecham com o desvio e somem ao mirar.
+- [x] Pá, bloco e mãos vazias mostram só o ponto.
+- [x] Correndo de fato, não há tracinhos nem ponto; ao parar, voltam na hora.
+- [x] O desvio é calculado e sorteado no server, e o client não envia nenhum valor de precisão.
+- [x] Dano, cadência, alcance, munição, pá e bloco continuam iguais.
+- [x] O GDD registra as novas regras.
 
 ## Checklist
 
