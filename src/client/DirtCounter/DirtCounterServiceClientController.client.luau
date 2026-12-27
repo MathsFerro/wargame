@@ -12,7 +12,6 @@ local DirtCounterHud = require(script.Parent.DirtCounterHud)
 local HealthHudLayout = require(script.Parent.Parent.Health.HealthHudLayout)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HudVisibility = require(script.Parent.Parent.Hud.HudVisibility)
-local HudRowConfig = require(ReplicatedStorage.Shared.HudRowConfig)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local player = Players.LocalPlayer
@@ -35,7 +34,7 @@ local function applyPosition()
 	end
 
 	local healthBottom = HealthHudLayout.computeBottomOffset(isTouchInput, screenSize)
-	hud:setBottomOffset(healthBottom + HudRowConfig.IconSize + DirtCounterConfig.HealthGap)
+	hud:setBottomOffset(healthBottom + HealthHudLayout.HEIGHT + DirtCounterConfig.HealthGap)
 end
 
 local function onCountChanged(count: number, limit: number, isReset: boolean)

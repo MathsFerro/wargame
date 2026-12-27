@@ -1,5 +1,5 @@
 --!strict
--- Regeneração de vida e vida no HUD. Tempos em segundos e medidas em pixels.
+-- Regeneração de vida e barras de vida e escudo no HUD. Tempos em segundos e medidas em pixels.
 
 local InventoryConfig = require(script.Parent.InventoryConfig)
 local SettingsConfig = require(script.Parent.SettingsConfig)
@@ -19,7 +19,6 @@ local HealthConfig = {
 	}),
 	-- No canto inferior esquerdo
 	Hud = table.freeze({
-		Icon = "rbxassetid://74158727389983",
 		LeftMargin = MARGIN,
 		BottomOffset = MARGIN, -- com mouse e teclado
 		-- No toque, acima do círculo do analógico de movimento
@@ -38,6 +37,32 @@ local HealthConfig = {
 		LowTextColor = Color3.fromRGB(255, 100, 95),
 		TextStrokeTransparency = 0.4,
 		LowFraction = 0.3, -- vermelho com esta fração da vida ou menos
+
+		BarWidth = 140,
+		HealthBarHeight = 14,
+		ShieldBarHeight = 11,
+		BarGap = 3, -- entre o escudo, em cima, e a vida
+		NumberGap = 8, -- entre a barra de vida e a porcentagem
+		NumberWidth = 44, -- cabe "100%"
+		NumberTextSize = 16,
+		HealthColors = table.freeze({
+			Top = Color3.fromRGB(128, 224, 100),
+			Bottom = Color3.fromRGB(66, 190, 58),
+		}),
+		LowHealthColors = table.freeze({
+			Top = Color3.fromRGB(255, 122, 122),
+			Bottom = Color3.fromRGB(236, 66, 66),
+		}),
+	}),
+	-- Ainda sem regra de jogo: a barra só mostra o valor fixo abaixo
+	Shield = table.freeze({
+		Segments = 3,
+		SegmentGap = 4,
+		PreviewFraction = 1,
+		Colors = table.freeze({
+			Top = Color3.fromRGB(116, 196, 255),
+			Bottom = Color3.fromRGB(48, 142, 238),
+		}),
 	}),
 }
 

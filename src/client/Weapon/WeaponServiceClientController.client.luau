@@ -242,7 +242,8 @@ local function findReloadProgress(): number?
 	return (os.clock() - startedAt) / weapon.ReloadDuration
 end
 
--- Escondido sem arma na mão, antes de o server informar o pente e correndo, quando a mira some
+-- Escondido sem arma na mão, antes de o server informar o pente, na recarga (a barra de recarga
+-- toma o lugar) e correndo, quando a mira some
 local function updateAmmo()
 	local weapon = heldWeapon
 	if not weapon then
@@ -251,7 +252,7 @@ local function updateAmmo()
 	end
 
 	local state = ammoStates[weapon.Id]
-	local isShown = state ~= nil and not SprintState.isSprinting()
+	local isShown = state ~= nil and not state.isReloading and not SprintState.isSprinting()
 	local ammo = if isShown then state.ammo else nil
 	hud:setAmmo(ammo, weapon.MagazineSize)
 end
