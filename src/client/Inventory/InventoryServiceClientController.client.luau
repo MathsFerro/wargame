@@ -7,11 +7,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local BlockPlacementServiceClient =
 	require(script.Parent.Parent.BlockPlacement.BlockPlacementServiceClient)
+local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
-local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
@@ -46,16 +47,19 @@ local function findTool(life: Life, toolNames: { string }): Tool?
 	return nil
 end
 
-local function refreshCooldown(life: Life)
-	local tool = life.character:FindFirstChildOfClass("Tool")
-	local weapon = if tool then WeaponConfig.Weapons[tool.Name] else nil
-	local startedAt = if weapon then reloadStartTimes[weapon.Id] else nil
-	if not weapon or not startedAt then
-		hud:setCooldown(nil, 0, 0)
-		return
+-- A recarga do gadget aparece também com ele guardado; a da arma, só na mão
+local function findCooldown(toolName: string, equippedName: string?): (number?, number?)
+	local cooldown = GadgetServiceClient.getCooldown(toolName)
+	if cooldown then
+		return cooldown.startedAt, cooldown.duration
 	end
 
-	hud:setCooldown(weapon.Id, startedAt, weapon.ReloadDuration)
+	local weapon = WeaponConfig.Weapons[toolName]
+	if not weapon or toolName ~= equippedName then
+		return nil, nil
+	end
+
+	return reloadStartTimes[toolName], weapon.ReloadDuration
 end
 
 local function refresh()
@@ -64,6 +68,8 @@ local function refresh()
 		return
 	end
 
+	local equipped = life.character:FindFirstChildOfClass("Tool")
+	local equippedName = if equipped then equipped.Name else nil
 	for index, slot in InventoryConfig.Slots do
 		local tool = if slot.ToolNames then findTool(life, slot.ToolNames) else nil
 		-- Entre a mochila e a mão a Tool some por um instante; o ícone fica
@@ -73,12 +79,11 @@ local function refresh()
 			if ammo then
 				hud:setCount(index, ammo)
 			end
+			hud:setCooldown(index, findCooldown(tool.Name, equippedName))
 		end
 	end
 
-	local equipped = life.character:FindFirstChildOfClass("Tool")
-	hud:setEquipped(if equipped then equipped.Name else nil)
-	refreshCooldown(life)
+	hud:setEquipped(equippedName)
 end
 
 -- Tocar no item que está na mão o guarda
@@ -156,7 +161,9 @@ end
 
 local function endLife()
 	hud:setVisible(false)
-	hud:setCooldown(nil, 0, 0)
+	for index in InventoryConfig.Slots do
+		hud:setCooldown(index)
+	end
 	table.clear(reloadStartTimes)
 
 	local life = currentLife
@@ -274,6 +281,7 @@ BlockPlacementServiceClient.onCountChanged(function(count)
 	hud:setBlockCount(count)
 end)
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)
+GadgetServiceClient.onCooldownChanged(refresh)
 UserInputService.InputBegan:Connect(onInputBegan)
 UserInputService.InputChanged:Connect(onInputChanged)
 

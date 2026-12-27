@@ -2,7 +2,10 @@
 -- Mira da arma na 3ª pessoa: acha o ponto sob o centro da tela e mira nele a partir da cabeça.
 -- O server recusaria um tiro saindo da câmera, que fica longe do personagem.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
+local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 
 local MIN_AIM_DISTANCE = 0.001
 
@@ -11,7 +14,15 @@ raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local WeaponAim = {}
 
--- Atravessa acessórios, como o raio do server
+-- Atravessa o mesmo que o raio do server
+local function findPassThrough(part: BasePart): Instance?
+	if CrouchPoseModule.isProneRoot(part) then
+		return part
+	end
+
+	return part:FindFirstAncestorWhichIsA("Accoutrement")
+end
+
 local function findAimPoint(character: Model, from: Vector3, displacement: Vector3): Vector3
 	raycastParams.FilterDescendantsInstances = { character }
 
@@ -21,12 +32,12 @@ local function findAimPoint(character: Model, from: Vector3, displacement: Vecto
 			return from + displacement
 		end
 
-		local accessory = result.Instance:FindFirstAncestorWhichIsA("Accoutrement")
-		if not accessory then
+		local passThrough = findPassThrough(result.Instance)
+		if not passThrough then
 			return result.Position
 		end
 
-		raycastParams:AddToFilter(accessory)
+		raycastParams:AddToFilter(passThrough)
 	end
 end
 

@@ -1,14 +1,16 @@
 --!strict
--- Se há espaço sobre um personagem agachado para ele levantar. O server decide com ela, e o
+-- Se há espaço sobre um personagem deitado para ele levantar. O server decide com ela, e o
 -- client a usa para não pedir o que seria recusado.
 
 local BlockSpaceModule = require(script.Parent.BlockSpaceModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
 
--- Da cabeça agachada até a cabeça em pé
-local CHECK_HEIGHT = CrouchConfig.Drop + CrouchConfig.HeadroomMargin
+-- Do corpo deitado até a cabeça em pé
+local CHECK_HEIGHT = CrouchConfig.StandingHeight
+	- CrouchConfig.ProneHeight
+	+ CrouchConfig.HeadroomMargin
 local CHECK_SIZE = Vector3.new(CrouchConfig.HeadroomWidth, CHECK_HEIGHT, CrouchConfig.HeadroomDepth)
-local CENTER_ABOVE_FEET = CrouchConfig.StandingHeight - CrouchConfig.Drop + CHECK_HEIGHT / 2
+local CENTER_ABOVE_FEET = CrouchConfig.ProneHeight + CHECK_HEIGHT / 2
 
 local overlapParams = OverlapParams.new()
 overlapParams.FilterType = Enum.RaycastFilterType.Exclude

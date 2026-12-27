@@ -1,7 +1,10 @@
 --!strict
 -- Raio do golpe corpo a corpo, o mesmo no client e no server: para no que é sólido ou em uma
--- parte do corpo de um personagem vivo, e atravessa o resto (acessórios, itens na mão, efeitos).
+-- parte do corpo de um personagem vivo, e atravessa o resto (acessórios, itens na mão, efeitos e
+-- a raiz invisível de quem está deitado).
 -- RespectCanCollide não serve, porque braços e pernas não colidem.
+
+local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
 
 local MeleeRayModule = {}
 
@@ -10,6 +13,14 @@ local function isLivingBodyPart(part: BasePart): boolean
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
 
 	return humanoid ~= nil and humanoid.Health > 0
+end
+
+local function isHit(part: BasePart): boolean
+	if CrouchPoseModule.isProneRoot(part) then
+		return false
+	end
+
+	return part:IsA("Terrain") or part.CanCollide or isLivingBodyPart(part)
 end
 
 -- params é do tipo Exclude, com a lista já preenchida; o que for atravessado é somado a ela
@@ -24,12 +35,11 @@ function MeleeRayModule.cast(
 			return nil
 		end
 
-		local part = result.Instance
-		if part:IsA("Terrain") or part.CanCollide or isLivingBodyPart(part) then
+		if isHit(result.Instance) then
 			return result
 		end
 
-		params:AddToFilter(part)
+		params:AddToFilter(result.Instance)
 	end
 end
 

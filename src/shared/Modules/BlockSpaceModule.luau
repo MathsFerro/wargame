@@ -52,7 +52,7 @@ local function isSolid(part: BasePart): boolean
 	return part.CanCollide and not part:FindFirstAncestorWhichIsA("Accoutrement")
 end
 
--- O HipHeight conta porque agachado a raiz fica mais perto da sola
+-- O HipHeight conta porque deitado a raiz fica mais perto da sola
 local function getRootHeight(character: Model): number
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local hipHeight = if humanoid then humanoid.HipHeight else 0
@@ -89,9 +89,9 @@ local function hasClearedCell(character: Model, cell: Vector3, tolerance: number
 	return feet >= top - tolerance and not BlockSpaceModule.isStanding(character, root)
 end
 
--- Dobradas, as pernas saem do lugar em que o jogador está, e não ocupam célula
-local function isCrouchedLeg(part: BasePart): boolean
-	if part.Name ~= "Right Leg" and part.Name ~= "Left Leg" then
+-- Deitado, os braços se esticam à frente e não ocupam célula, para dar para construir ali
+local function isProneArm(part: BasePart): boolean
+	if part.Name ~= "Right Arm" and part.Name ~= "Left Arm" then
 		return false
 	end
 
@@ -107,7 +107,7 @@ function BlockSpaceModule.isOccupied(cell: Vector3, builder: Model, tolerance: n
 	local isBuilderAbove = hasClearedCell(builder, cell, tolerance)
 
 	for _, part in workspace:GetPartBoundsInBox(center, Vector3.one * INSET_SIZE) do
-		if isBuilderAbove and part:IsDescendantOf(builder) or isCrouchedLeg(part) then
+		if isBuilderAbove and part:IsDescendantOf(builder) or isProneArm(part) then
 			continue
 		end
 		if BlockSpaceModule.isCharacterPart(part) or isSolid(part) then

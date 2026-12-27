@@ -1,27 +1,27 @@
 --!strict
--- Tela de loadout: guarda as armas equipadas e a que está sendo vista, e monta as partes.
+-- Tela de loadout: guarda os itens equipados e o que está sendo visto, e monta as partes.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutDeployButton = require(script.Parent.LoadoutDeployButton)
 local LoadoutDetails = require(script.Parent.LoadoutDetails)
+local LoadoutItemList = require(script.Parent.LoadoutItemList)
 local LoadoutLayout = require(script.Parent.LoadoutLayout)
 local LoadoutSlots = require(script.Parent.LoadoutSlots)
-local LoadoutWeaponList = require(script.Parent.LoadoutWeaponList)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local config = LoadoutConfig.Screen
 
 type State = {
 	_layout: LoadoutLayout.Layout,
 	_slots: LoadoutSlots.LoadoutSlots,
-	_weapons: LoadoutWeaponList.LoadoutWeaponList,
+	_items: LoadoutItemList.LoadoutItemList,
 	_details: LoadoutDetails.LoadoutDetails,
 	_deployButton: LoadoutDeployButton.LoadoutDeployButton,
-	_equipped: WeaponConfig.Loadout,
-	_slot: WeaponConfig.Slot,
+	_equipped: LoadoutConfig.Loadout,
+	_slot: LoadoutConfig.Slot,
 	_viewedId: string,
 	_darkenTween: Tween,
 }
@@ -36,19 +36,19 @@ local function render(self: LoadoutScreen)
 
 	self._slots:setEquipped(self._equipped)
 	self._slots:setSelected(self._slot)
-	self._weapons:show(self._slot, self._viewedId, equippedId)
-	self._details:show(WeaponConfig.Weapons[self._viewedId], self._viewedId == equippedId)
+	self._items:show(self._slot, self._viewedId, equippedId)
+	self._details:show(LoadoutCatalog.Items[self._viewedId], self._viewedId == equippedId)
 end
 
--- Um slot sempre abre mostrando a arma equipada nele
-local function selectSlot(self: LoadoutScreen, slot: WeaponConfig.Slot)
+-- Um slot sempre abre mostrando o item equipado nele
+local function selectSlot(self: LoadoutScreen, slot: LoadoutConfig.Slot)
 	self._slot = slot
 	self._viewedId = self._equipped[slot]
 	render(self)
 end
 
-local function view(self: LoadoutScreen, weaponId: string)
-	self._viewedId = weaponId
+local function view(self: LoadoutScreen, itemId: string)
+	self._viewedId = itemId
 	render(self)
 end
 
@@ -66,14 +66,14 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		_slots = LoadoutSlots.new(layout.slotColumn, function(slot)
 			selectSlot(self, slot)
 		end),
-		_weapons = LoadoutWeaponList.new(layout.cardColumn, function(weaponId)
-			view(self, weaponId)
+		_items = LoadoutItemList.new(layout.cardColumn, function(itemId)
+			view(self, itemId)
 		end),
 		_details = LoadoutDetails.new(layout.detailColumn),
 		_deployButton = LoadoutDeployButton.new(layout.footer),
-		_equipped = table.clone(WeaponConfig.DefaultLoadout),
-		_slot = "Primary" :: WeaponConfig.Slot,
-		_viewedId = WeaponConfig.DefaultLoadout.Primary,
+		_equipped = table.clone(LoadoutConfig.DefaultLoadout),
+		_slot = "Primary" :: LoadoutConfig.Slot,
+		_viewedId = LoadoutConfig.DefaultLoadout.Primary,
 		_darkenTween = TweenService:Create(
 			layout.backdrop,
 			TweenInfo.new(config.DarkenDuration),
@@ -89,7 +89,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 	return self
 end
 
-function LoadoutScreen.open(self: LoadoutScreen, selection: WeaponConfig.Loadout)
+function LoadoutScreen.open(self: LoadoutScreen, selection: LoadoutConfig.Loadout)
 	self._equipped = table.clone(selection)
 	self._deployButton:setMessage("")
 	selectSlot(self, "Primary")
@@ -106,8 +106,8 @@ function LoadoutScreen.isOpen(self: LoadoutScreen): boolean
 	return self._layout.screen.Enabled
 end
 
--- As armas equipadas, não a que está só sendo vista
-function LoadoutScreen.getSelection(self: LoadoutScreen): WeaponConfig.Loadout
+-- Os itens equipados, não o que está só sendo visto
+function LoadoutScreen.getSelection(self: LoadoutScreen): LoadoutConfig.Loadout
 	return table.clone(self._equipped)
 end
 
@@ -130,7 +130,7 @@ function LoadoutScreen.darken(self: LoadoutScreen)
 	self._darkenTween:Play()
 end
 
--- Sem "Equip" durante o pedido: o personagem nasce com as armas já enviadas
+-- Sem "Equip" durante o pedido: o personagem nasce com os itens já enviados
 function LoadoutScreen.setDeploying(self: LoadoutScreen)
 	self._deployButton:setDeploying()
 	self._details:setDeploying(true)
@@ -149,7 +149,7 @@ function LoadoutScreen.Destroy(self: LoadoutScreen)
 		connection:Disconnect()
 	end
 	self._slots:Destroy()
-	self._weapons:Destroy()
+	self._items:Destroy()
 	self._details:Destroy()
 	self._deployButton:Destroy()
 	self._layout.screen:Destroy()

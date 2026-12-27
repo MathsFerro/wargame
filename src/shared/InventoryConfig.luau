@@ -3,6 +3,7 @@
 -- visual e de controle; o server continua decidindo o que cada item faz. Medidas em pixels.
 
 local BlockPlacementConfig = require(script.Parent.BlockPlacementConfig)
+local GadgetConfig = require(script.Parent.GadgetConfig)
 local ShovelConfig = require(script.Parent.ShovelConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
 
@@ -38,11 +39,20 @@ local function findWeaponIds(slot: WeaponConfig.Slot): { string }
 	return ids
 end
 
+local function findGadgetIds(): { string }
+	local ids = {}
+	for id in GadgetConfig.Gadgets do
+		table.insert(ids, id)
+	end
+
+	return ids
+end
+
 local SLOTS: { Slot } = {
 	{ Key = Enum.KeyCode.One, ToolNames = findWeaponIds("Primary") },
 	{ Key = Enum.KeyCode.Two, ToolNames = findWeaponIds("Secondary") },
 	{ Key = Enum.KeyCode.Three, ToolNames = { ShovelConfig.ToolName } },
-	{ Key = Enum.KeyCode.Four, ReservedName = "Gadget" },
+	{ Key = Enum.KeyCode.Four, ToolNames = findGadgetIds() },
 	{ Key = Enum.KeyCode.Five, ReservedName = "Grenade" },
 	{
 		Key = Enum.KeyCode.Six,
@@ -72,6 +82,13 @@ local FRAMINGS: { [string]: Framing } = {
 		Roll = 0,
 		Zoom = 0.75,
 	},
+	-- De trás e de cima, para o "+" aparecer
+	[GadgetConfig.Gadgets.MedKit.Id] = {
+		Yaw = math.rad(-25),
+		Pitch = math.rad(-30),
+		Roll = 0,
+		Zoom = 0.75,
+	},
 }
 
 -- Nome dos itens que não são armas; o das armas vem do WeaponConfig
@@ -79,6 +96,10 @@ local DISPLAY_NAMES: { [string]: string } = {
 	[ShovelConfig.ToolName] = "Shovel",
 	[BlockPlacementConfig.ToolName] = "Block",
 }
+
+for id, gadget in GadgetConfig.Gadgets do
+	DISPLAY_NAMES[id] = gadget.DisplayName
+end
 
 local InventoryConfig = {
 	Slots = table.freeze(SLOTS),

@@ -1,8 +1,10 @@
 --!strict
--- Regra do agachar: quem pode agachar e levantar, a altura e a pose do corpo e a velocidade.
+-- Regra do agachar (deitar e rastejar): quem pode deitar e levantar, a altura e a pose do corpo
+-- e a velocidade.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local BlockSpaceModule = require(ReplicatedStorage.Shared.Modules.BlockSpaceModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
@@ -31,17 +33,49 @@ local function reject(message: string): Response
 	return { Success = false, Message = message }
 end
 
--- amount é 0 em pé e 1 agachado. O raio do tiro usa as pernas que o server enxerga
-local function poseLegs(character: Model, amount: number)
-	local torso = character:FindFirstChild("Torso")
-	if not torso then
-		return
-	end
+local function findMotor(character: Model, partName: string, jointName: string): Motor6D?
+	local part = character:FindFirstChild(partName)
+	local motor = if part then part:FindFirstChild(jointName) else nil
 
-	for _, hip in CrouchPoseModule.Hips do
-		local motor = torso:FindFirstChild(hip.jointName)
-		if motor and motor:IsA("Motor6D") then
-			motor.C0 = CrouchPoseModule.hipC0(hip, amount)
+	return if motor and motor:IsA("Motor6D") then motor else nil
+end
+
+local function setC0(character: Model, partName: string, jointName: string, c0: CFrame)
+	local motor = findMotor(character, partName, jointName)
+	if motor then
+		motor.C0 = c0
+	end
+end
+
+-- amount é 0 em pé e 1 deitado. O raio do tiro usa o corpo que o server enxerga
+local function poseBody(character: Model, amount: number)
+	local standing = CrouchPoseModule.Standing
+	local tilt = CrouchPoseModule.tiltC0
+	local armLift = CrouchConfig.EmptyArmLift * amount
+
+	setC0(character, "HumanoidRootPart", "RootJoint", CrouchPoseModule.rootC0(amount))
+	setC0(character, "Torso", "Neck", tilt(standing.Neck, CrouchConfig.HeadLift * amount))
+	setC0(character, "Torso", "Right Shoulder", tilt(standing.RightShoulder, armLift))
+	setC0(character, "Torso", "Left Shoulder", tilt(standing.LeftShoulder, armLift))
+end
+
+local ANIMATED_JOINTS = {
+	{ "HumanoidRootPart", "RootJoint" },
+	{ "Torso", "Right Hip" },
+	{ "Torso", "Left Hip" },
+	{ "Torso", "Right Shoulder" },
+	{ "Torso", "Left Shoulder" },
+}
+
+-- A animação de andar replicada mexeria os membros para dentro do chão, onde o tiro não os vê.
+-- Precisa rodar em PreSimulation, depois da animação
+local function flattenLimbs()
+	for _, crouch in crouches do
+		for _, joint in ANIMATED_JOINTS do
+			local motor = findMotor(crouch.character, joint[1], joint[2])
+			if motor then
+				motor.Transform = CFrame.identity
+			end
 		end
 	end
 end
@@ -59,7 +93,7 @@ local function stopCrouching(player: Player)
 	-- Um corpo morto não precisa levantar
 	if crouch.humanoid.Health > 0 then
 		crouch.humanoid.HipHeight = CrouchConfig.StandingHipHeight
-		poseLegs(crouch.character, 0)
+		poseBody(crouch.character, 0)
 	end
 	crouch.character:SetAttribute(CrouchConfig.CrouchingAttribute, false)
 	WalkSpeedService.release(crouch.humanoid, "Crouch")
@@ -99,7 +133,7 @@ local function startCrouching(player: Player, character: Model, humanoid: Humano
 		connections = watchCrouch(player, humanoid),
 	}
 	humanoid.HipHeight = CrouchConfig.StandingHipHeight - CrouchConfig.Drop
-	poseLegs(character, 1)
+	poseBody(character, 1)
 	character:SetAttribute(CrouchConfig.CrouchingAttribute, true)
 	WalkSpeedService.request(humanoid, "Crouch", CrouchConfig.WalkSpeed)
 	for _, observer in crouchStartObservers do
@@ -154,6 +188,7 @@ function CrouchService.observeCrouchStart(observer: CrouchStartObserver)
 end
 
 function CrouchService.init()
+	RunService.PreSimulation:Connect(flattenLimbs)
 	Players.PlayerRemoving:Connect(function(player)
 		stopCrouching(player)
 		lastStartTimes[player] = nil

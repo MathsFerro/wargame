@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
+local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
@@ -32,7 +33,16 @@ export type Result = {
 
 local ShotResolver = {}
 
--- Acessórios são atravessados para um chapéu não anular o acerto na cabeça
+-- Acessórios são atravessados para um chapéu não anular o acerto na cabeça, e a raiz de quem está
+-- deitado, por ser invisível
+local function findPassThrough(part: BasePart): Instance?
+	if CrouchPoseModule.isProneRoot(part) then
+		return part
+	end
+
+	return part:FindFirstAncestorWhichIsA("Accoutrement")
+end
+
 local function castRay(
 	shooterCharacter: Model,
 	origin: Vector3,
@@ -46,12 +56,12 @@ local function castRay(
 			return nil
 		end
 
-		local accessory = result.Instance:FindFirstAncestorWhichIsA("Accoutrement")
-		if not accessory then
+		local passThrough = findPassThrough(result.Instance)
+		if not passThrough then
 			return result
 		end
 
-		raycastParams:AddToFilter(accessory)
+		raycastParams:AddToFilter(passThrough)
 	end
 end
 

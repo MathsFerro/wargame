@@ -90,20 +90,20 @@ function InventoryHud.setBlockCount(self: InventoryHud, count: number)
 	end
 end
 
--- Só o slot com o item dado mostra o anel; nil esconde todos
+-- startedAt em os.clock(); sem ele, o slot fica sem anel
 function InventoryHud.setCooldown(
 	self: InventoryHud,
-	toolName: string?,
-	startedAt: number,
-	duration: number
+	index: number,
+	startedAt: number?,
+	duration: number?
 )
-	for _, slot in self._slots do
-		if toolName and slot:getToolName() == toolName then
-			slot:startCooldown(startedAt, duration)
-		else
-			slot:stopCooldown()
-		end
+	local slot = self._slots[index]
+	if startedAt and duration then
+		slot:startCooldown(startedAt, duration)
+		return
 	end
+
+	slot:stopCooldown()
 end
 
 function InventoryHud.setBadgesVisible(self: InventoryHud, isVisible: boolean)

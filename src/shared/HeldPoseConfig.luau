@@ -4,6 +4,7 @@
 -- -Z = frente. Distâncias em studs e ângulos em radianos.
 
 local BlockPlacementConfig = require(script.Parent.BlockPlacementConfig)
+local GadgetConfig = require(script.Parent.GadgetConfig)
 local ShovelConfig = require(script.Parent.ShovelConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
 
@@ -50,12 +51,20 @@ local BLOCK: Pose = table.freeze({
 	SprintPitch = SPRINT_PITCH,
 })
 
+local MED_KIT: Pose = table.freeze({
+	RightArm = BLOCK.RightArm,
+	-- Apoiada em cima do braço, sem entrar nele
+	GripOffset = Vector3.new(0, 0.85, 0.15),
+	SprintPitch = SPRINT_PITCH,
+})
+
 local POSES: { [string]: Pose } = {
 	[WeaponConfig.Weapons.Rifle.Id] = WEAPON,
 	[WeaponConfig.Weapons.AK47.Id] = WEAPON,
 	[WeaponConfig.Weapons.Pistol.Id] = WEAPON,
 	[ShovelConfig.ToolName] = SHOVEL,
 	[BlockPlacementConfig.ToolName] = BLOCK,
+	[GadgetConfig.Gadgets.MedKit.Id] = MED_KIT,
 }
 
 return table.freeze({

@@ -1,6 +1,6 @@
 # 001 - Estrutura de gadgets
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -115,22 +115,22 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`.
 
 ### Implementação
 
-- [ ] Catálogo de gadgets em config
-- [ ] Gadget no loadout, com validação no server
-- [ ] Fábrica, service, controller e comportamento provisório da Caixa médica
-- [ ] Remotes de uso e recarga, com as validações
-- [ ] Entrega do gadget no nascimento
-- [ ] Entrada de uso e estado da recarga no client
-- [ ] Slot 4 da barra de itens com anel de recarga
-- [ ] Seção `Gadgets` do loadout
-- [ ] Item na 1ª pessoa e pose vista pelos outros
-- [ ] GDD atualizado
+- [x] Catálogo de gadgets em config
+- [x] Gadget no loadout, com validação no server
+- [x] Fábrica, service, controller e comportamento provisório da Caixa médica
+- [x] Remotes de uso e recarga, com as validações
+- [x] Entrega do gadget no nascimento
+- [x] Entrada de uso e estado da recarga no client
+- [x] Slot 4 da barra de itens com anel de recarga
+- [x] Seção `Gadgets` do loadout
+- [x] Item na 1ª pessoa e pose vista pelos outros
+- [x] GDD atualizado
 
 ### Verificação
 
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados

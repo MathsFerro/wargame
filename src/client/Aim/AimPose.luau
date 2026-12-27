@@ -3,12 +3,15 @@
 -- mira. A inclinação vai no C0, que as animações não sobrescrevem. Os braços com item vão no
 -- Transform, que precisa ser escrito em PreSimulation para prevalecer sobre a animação.
 -- Correndo (atributo publicado pelo server), os braços com item abaixam e não seguem a mira.
--- As pernas agachadas ficam com o CrouchPose.
+-- O tronco e as pernas de quem está deitado ficam com o CrouchPose; aqui a cabeça e os braços
+-- compensam o tronco deitado.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
+local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local CrouchPose = require(script.Parent.Parent.Crouch.CrouchPose)
+local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local HeldPoseConfig = require(ReplicatedStorage.Shared.HeldPoseConfig)
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
@@ -19,7 +22,8 @@ local settings = CameraConfig.AimPitch
 
 local JOINT_WAIT_TIMEOUT = 10
 
-type Joint = { motor: Motor6D, originalC0: CFrame }
+-- appliedC0 é o último escrito aqui: o server também escreve, ao deitar e levantar
+type Joint = { motor: Motor6D, originalC0: CFrame, appliedC0: CFrame? }
 type Joints = { neck: Joint, rightShoulder: Joint, leftShoulder: Joint }
 
 type State = {
@@ -38,6 +42,7 @@ type State = {
 	_rightTransform: CFrame?,
 	_leftTransform: CFrame?,
 	_crouch: CrouchPose.CrouchPose,
+	_appliedProne: number,
 }
 
 local AimPose = {}
@@ -45,13 +50,13 @@ AimPose.__index = AimPose
 
 export type AimPose = typeof(setmetatable({} :: State, AimPose))
 
-local function waitForJoint(torso: Instance, name: string): Joint?
+local function waitForJoint(torso: Instance, name: string, originalC0: CFrame): Joint?
 	local motor = torso:WaitForChild(name, JOINT_WAIT_TIMEOUT)
 	if not motor or not motor:IsA("Motor6D") then
 		return nil
 	end
 
-	return { motor = motor, originalC0 = motor.C0 }
+	return { motor = motor, originalC0 = originalC0 }
 end
 
 local function waitForJoints(character: Model): Joints?
@@ -60,9 +65,10 @@ local function waitForJoints(character: Model): Joints?
 		return nil
 	end
 
-	local neck = waitForJoint(torso, "Neck")
-	local rightShoulder = waitForJoint(torso, "Right Shoulder")
-	local leftShoulder = waitForJoint(torso, "Left Shoulder")
+	local standing = CrouchPoseModule.Standing
+	local neck = waitForJoint(torso, "Neck", standing.Neck)
+	local rightShoulder = waitForJoint(torso, "Right Shoulder", standing.RightShoulder)
+	local leftShoulder = waitForJoint(torso, "Left Shoulder", standing.LeftShoulder)
 	if not neck or not rightShoulder or not leftShoulder then
 		return nil
 	end
@@ -98,12 +104,19 @@ function AimPose.new(character: Model): AimPose?
 		_targetLowering = 0,
 		_appliedLowering = 0,
 		_crouch = crouch,
+		-- Força a primeira escrita de quem já está deitado
+		_appliedProne = 0,
 	}, AimPose)
 end
 
-local function tilt(joint: Joint, rotation: CFrame)
-	local original = joint.originalC0
-	joint.motor.C0 = CFrame.new(original.Position) * rotation * original.Rotation
+local function tilt(joint: Joint, pitch: number)
+	local c0 = CrouchPoseModule.tiltC0(joint.originalC0, pitch)
+	joint.motor.C0 = c0
+	joint.appliedC0 = c0
+end
+
+local function isOverwritten(joint: Joint): boolean
+	return joint.appliedC0 ~= nil and joint.motor.C0 ~= joint.appliedC0
 end
 
 local function armTransform(joint: Joint, arm: HeldPoseConfig.Arm, inwardSign: number): CFrame
@@ -134,19 +147,36 @@ local function changeHeldPose(self: AimPose, pose: HeldPoseConfig.Pose?)
 	self._leftTransform = left
 end
 
--- A cabeça sempre segue a mira; o braço, só se segura um item, e correndo ele abaixa
+-- A cabeça sempre segue a mira; o braço, só se segura um item, e correndo ele abaixa. Deitado, a
+-- cabeça e os braços voltam para a frente
 local function applyTilt(self: AimPose)
 	local pitch = self._appliedPitch
+	local prone = self._appliedProne
 	local joints = self._joints
 	local pose = self._heldPose
 	local armPitch = if pose
 		then pitch + (pose.SprintPitch - pitch) * self._appliedLowering
 		else pitch
-	local armRotation = CFrame.Angles(armPitch, 0, 0)
+	local heldPitch = armPitch + CrouchConfig.HeadLift * prone
+	local emptyPitch = CrouchConfig.EmptyArmLift * prone
+	local headPitch = math.min(pitch + CrouchConfig.HeadLift * prone, CrouchConfig.MaxHeadAngle)
 
-	tilt(joints.neck, CFrame.Angles(pitch, 0, 0))
-	tilt(joints.rightShoulder, if self._rightTransform then armRotation else CFrame.identity)
-	tilt(joints.leftShoulder, if self._leftTransform then armRotation else CFrame.identity)
+	tilt(joints.neck, headPitch)
+	tilt(joints.rightShoulder, if self._rightTransform then heldPitch else emptyPitch)
+	tilt(joints.leftShoulder, if self._leftTransform then heldPitch else emptyPitch)
+end
+
+local function hasOverwrittenJoint(joints: Joints): boolean
+	return isOverwritten(joints.neck)
+		or isOverwritten(joints.rightShoulder)
+		or isOverwritten(joints.leftShoulder)
+end
+
+-- Sem item, o braço de quem está deitado rasteja no lugar da animação de andar
+local function crawlArm(self: AimPose, joint: Joint, side: number)
+	local motor = joint.motor
+	local target = CrouchPoseModule.limbTransform(motor.C0, self._crouch:armSwing(side))
+	motor.Transform = motor.Transform:Lerp(target, self._appliedProne)
 end
 
 local function stepPitch(self: AimPose, pitch: number, deltaTime: number): number
@@ -185,9 +215,15 @@ function AimPose.update(self: AimPose, pitch: number, deltaTime: number)
 	if hasNewPose then
 		changeHeldPose(self, pose)
 	end
-	if hasNewPose or position ~= self._appliedPitch or lowering ~= self._appliedLowering then
+	local prone = self._crouch:amount()
+	local hasChanged = hasNewPose
+		or position ~= self._appliedPitch
+		or lowering ~= self._appliedLowering
+		or prone ~= self._appliedProne
+	if hasChanged or hasOverwrittenJoint(self._joints) then
 		self._appliedPitch = position
 		self._appliedLowering = lowering
+		self._appliedProne = prone
 		applyTilt(self)
 	end
 
@@ -200,6 +236,16 @@ function AimPose.update(self: AimPose, pitch: number, deltaTime: number)
 	end
 	if self._leftTransform then
 		self._joints.leftShoulder.motor.Transform = self._leftTransform
+	end
+
+	if prone <= 0 then
+		return
+	end
+	if not self._rightTransform then
+		crawlArm(self, self._joints.rightShoulder, 1)
+	end
+	if not self._leftTransform then
+		crawlArm(self, self._joints.leftShoulder, -1)
 	end
 end
 

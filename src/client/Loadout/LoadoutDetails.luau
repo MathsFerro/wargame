@@ -1,16 +1,17 @@
 --!strict
--- Painel da direita: preview parado, nome, atributos e o botão "Equip" da arma vista.
+-- Painel da direita: preview parado, nome, atributos (ou descrição) e o botão "Equip" do item
+-- visto.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
+local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutElements = require(script.Parent.LoadoutElements)
 local LoadoutStats = require(script.Parent.LoadoutStats)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -20,17 +21,22 @@ local NAME_SIZE = 22
 local NAME_INSET = 8
 local EQUIP_TEXT = "EQUIP"
 local EQUIPPED_TEXT = "EQUIPPED"
+local LOCKED_TEXT = "LOCKED"
+local DESCRIPTION_TEXT_SIZE = 13
 local EQUIP_TEXT_SIZE = 18
 local INNER_GAP = 4
 
 type State = {
 	_preview: Frame,
 	_icon: ItemIcon.ItemIcon?,
-	_weaponId: string?,
+	_itemId: string?,
 	_nameLabel: TextLabel,
+	_statsFrame: Frame,
 	_stats: LoadoutStats.LoadoutStats,
+	_description: TextLabel,
 	_equipButton: TextButton,
 	_isEquipped: boolean,
+	_isLocked: boolean,
 	_isDeploying: boolean,
 	_connections: { RBXScriptConnection },
 }
@@ -88,6 +94,18 @@ local function createEquipButton(parent: Instance): TextButton
 	return button
 end
 
+-- Ocupa o lugar dos atributos nos itens sem eles
+local function createDescription(offset: number, height: number, parent: Instance): TextLabel
+	local label = SettingsElements.createLabel("", DESCRIPTION_TEXT_SIZE, parent)
+	label.Name = "Description"
+	label.TextColor3 = menu.MutedTextColor
+	label.TextWrapped = true
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	placeAtBottom(label, offset, height)
+
+	return label
+end
+
 function LoadoutDetails.new(parent: Instance): LoadoutDetails
 	local statsHeight = #LoadoutConfig.Stats * config.StatRowHeight
 	local statsOffset = config.EquipHeight + INNER_GAP
@@ -102,36 +120,47 @@ function LoadoutDetails.new(parent: Instance): LoadoutDetails
 	return setmetatable({
 		_preview = preview,
 		_nameLabel = nameLabel,
+		_statsFrame = statsFrame,
 		_stats = LoadoutStats.new(statsFrame),
+		_description = createDescription(statsOffset, statsHeight, parent),
 		_equipButton = createEquipButton(parent),
 		_isEquipped = false,
+		_isLocked = false,
 		_isDeploying = false,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutDetails) :: LoadoutDetails
 end
 
-local function showWeapon(self: LoadoutDetails, weapon: WeaponConfig.Weapon)
-	if self._weaponId == weapon.Id then
+local function showItem(self: LoadoutDetails, item: LoadoutCatalog.Item)
+	if self._itemId == item.Id then
 		return
 	end
 
 	if self._icon then
 		self._icon:Destroy()
 	end
-	self._weaponId = weapon.Id
-	self._icon = ItemIcon.new(weapon.Id, ViewModelConfig.Items[weapon.Id], self._preview)
-	self._nameLabel.Text = string.upper(weapon.DisplayName)
-	self._stats:show(weapon)
+	self._itemId = item.Id
+	self._icon = ItemIcon.new(item.Id, ViewModelConfig.Items[item.Id], self._preview)
+	self._nameLabel.Text = string.upper(item.DisplayName)
+
+	local weapon = item.Weapon
+	self._statsFrame.Visible = weapon ~= nil
+	self._description.Visible = weapon == nil
+	self._description.Text = item.Description or ""
+	if weapon then
+		self._stats:show(weapon)
+	end
 end
 
 local function refreshEquipButton(self: LoadoutDetails)
 	local button = self._equipButton
 	local isEquipped = self._isEquipped
-	local isEnabled = not isEquipped and not self._isDeploying
+	local isLocked = self._isLocked
+	local isEnabled = not isEquipped and not isLocked and not self._isDeploying
 
 	button.Active = isEnabled
 	button.AutoButtonColor = isEnabled
-	button.Text = if isEquipped then EQUIPPED_TEXT else EQUIP_TEXT
+	button.Text = if isEquipped then EQUIPPED_TEXT elseif isLocked then LOCKED_TEXT else EQUIP_TEXT
 
 	if isEquipped then
 		button.BackgroundColor3 = menu.CardColor
@@ -143,9 +172,10 @@ local function refreshEquipButton(self: LoadoutDetails)
 	button.TextColor3 = if isEnabled then config.DarkTextColor else menu.MutedTextColor
 end
 
-function LoadoutDetails.show(self: LoadoutDetails, weapon: WeaponConfig.Weapon, isEquipped: boolean)
-	showWeapon(self, weapon)
+function LoadoutDetails.show(self: LoadoutDetails, item: LoadoutCatalog.Item, isEquipped: boolean)
+	showItem(self, item)
 	self._isEquipped = isEquipped
+	self._isLocked = item.IsLocked
 	refreshEquipButton(self)
 end
 

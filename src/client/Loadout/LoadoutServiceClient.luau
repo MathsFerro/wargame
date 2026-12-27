@@ -3,7 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 
 export type Response = { Success: boolean, Message: string }
 
@@ -17,11 +17,11 @@ local LoadoutServiceClient = {}
 -- Pausa a thread até o server responder
 local function send(
 	remote: RemoteFunction,
-	loadout: WeaponConfig.Loadout,
+	loadout: LoadoutConfig.Loadout,
 	failureMessage: string
 ): Response
 	local isOk, result = pcall(function()
-		return remote:InvokeServer(loadout.Primary, loadout.Secondary)
+		return remote:InvokeServer(loadout.Primary, loadout.Secondary, loadout.Gadget)
 	end)
 
 	if not isOk then
@@ -32,12 +32,12 @@ local function send(
 	return result
 end
 
-function LoadoutServiceClient.deploy(loadout: WeaponConfig.Loadout): Response
+function LoadoutServiceClient.deploy(loadout: LoadoutConfig.Loadout): Response
 	return send(deploy, loadout, "Couldn't deploy. Try again")
 end
 
 -- Guarda a escolha para o próximo nascimento
-function LoadoutServiceClient.save(loadout: WeaponConfig.Loadout): Response
+function LoadoutServiceClient.save(loadout: LoadoutConfig.Loadout): Response
 	return send(saveLoadout, loadout, "Couldn't save. Try again")
 end
 

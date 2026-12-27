@@ -1,13 +1,13 @@
 --!strict
--- Centro da tela: um cartão por arma do catálogo, mostrando só as do slot escolhido.
+-- Centro da tela: um cartão por item do catálogo, mostrando só os do slot escolhido.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutCard = require(script.Parent.LoadoutCard)
+local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -21,10 +21,10 @@ type State = {
 	_cards: { [string]: LoadoutCard.LoadoutCard },
 }
 
-local LoadoutWeaponList = {}
-LoadoutWeaponList.__index = LoadoutWeaponList
+local LoadoutItemList = {}
+LoadoutItemList.__index = LoadoutItemList
 
-export type LoadoutWeaponList = typeof(setmetatable({} :: State, LoadoutWeaponList))
+export type LoadoutItemList = typeof(setmetatable({} :: State, LoadoutItemList))
 
 local function createList(parent: Instance): ScrollingFrame
 	local list = Instance.new("ScrollingFrame")
@@ -60,46 +60,46 @@ local function createList(parent: Instance): ScrollingFrame
 	return list
 end
 
-function LoadoutWeaponList.new(
-	parent: Instance,
-	onViewed: (weaponId: string) -> ()
-): LoadoutWeaponList
+function LoadoutItemList.new(parent: Instance, onViewed: (itemId: string) -> ()): LoadoutItemList
 	local trail = SettingsElements.createLabel("", TRAIL_SIZE, parent)
 	trail.Size = UDim2.new(1, 0, 0, config.TrailHeight)
 
 	local list = createList(parent)
 	local cards: { [string]: LoadoutCard.LoadoutCard } = {}
-	for weaponId, weapon in WeaponConfig.Weapons do
-		local card = LoadoutCard.new(weapon, list)
+	for itemId, item in LoadoutCatalog.Items do
+		local card = LoadoutCard.new(item, list)
+		if item.IsLocked then
+			card:setLocked(item.Price)
+		end
 		card:onPressed(function()
-			onViewed(weaponId)
+			onViewed(itemId)
 		end)
-		cards[weaponId] = card
+		cards[itemId] = card
 	end
 
-	return setmetatable({ _trail = trail, _cards = cards }, LoadoutWeaponList)
+	return setmetatable({ _trail = trail, _cards = cards }, LoadoutItemList)
 end
 
-function LoadoutWeaponList.show(
-	self: LoadoutWeaponList,
-	slot: WeaponConfig.Slot,
+function LoadoutItemList.show(
+	self: LoadoutItemList,
+	slot: LoadoutConfig.Slot,
 	viewedId: string,
 	equippedId: string
 )
 	self._trail.Text = string.upper(slot)
 
-	for weaponId, card in self._cards do
-		card:setVisible(WeaponConfig.Weapons[weaponId].Slot == slot)
-		card:setViewed(weaponId == viewedId)
-		card:setEquipped(weaponId == equippedId)
+	for itemId, card in self._cards do
+		card:setVisible(LoadoutCatalog.Items[itemId].Slot == slot)
+		card:setViewed(itemId == viewedId)
+		card:setEquipped(itemId == equippedId)
 	end
 end
 
-function LoadoutWeaponList.Destroy(self: LoadoutWeaponList)
+function LoadoutItemList.Destroy(self: LoadoutItemList)
 	for _, card in self._cards do
 		card:Destroy()
 	end
 	table.clear(self._cards)
 end
 
-return LoadoutWeaponList
+return LoadoutItemList

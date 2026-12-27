@@ -1,5 +1,5 @@
 --!strict
--- Entrada do agachar: Ctrl, botão Crouch, pulo e a transição da altura do próprio personagem.
+-- Entrada do agachar: tecla C, botão Crouch, pulo e a transição da altura do próprio personagem.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +14,6 @@ local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ToggleButton = require(script.Parent.Parent.Input.ToggleButton)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 if not CrouchConfig.IsEnabled then
 	return
@@ -43,29 +42,18 @@ local button = ToggleButton.new(player:WaitForChild("PlayerGui"), {
 })
 
 local currentLife: Life? = nil
-local heldKeys: { [Enum.KeyCode]: boolean } = {}
--- Ligado pelo botão de toque
+-- Alternado pela tecla C e pelo botão de toque
 local isToggled = false
--- A corrida venceu o Ctrl que continua segurado; só um novo aperto volta a valer
-local isKeySuppressed = false
 -- Numera os pedidos, para a resposta de um antigo não desfazer o atual
 local requestId = 0
 local retryTime = 0
 local jumpGuardEnd = 0
 local ceilingExitTime = 0
 
-local function isCommanded(): boolean
-	return isToggled or (next(heldKeys) ~= nil and not isKeySuppressed)
-end
-
-local function publishCommand()
-	CrouchState.setCommanded(isCommanded())
-end
-
 local function setToggled(value: boolean)
 	isToggled = value
 	button:setOn(value)
-	publishCommand()
+	CrouchState.setCommanded(value)
 end
 
 local function setJumpEnabled(life: Life, isEnabled: boolean)
@@ -145,7 +133,7 @@ local function updateCrouched(life: Life)
 		checkHeadroom(life)
 	end
 
-	if not life.canStand or isCommanded() or now < math.max(retryTime, ceilingExitTime) then
+	if not life.canStand or isToggled or now < math.max(retryTime, ceilingExitTime) then
 		return
 	end
 
@@ -158,7 +146,7 @@ end
 
 local function updateStanding(life: Life)
 	local now = os.clock()
-	if isCommanded() and now >= math.max(retryTime, jumpGuardEnd) and isOnGround(life.humanoid) then
+	if isToggled and now >= math.max(retryTime, jumpGuardEnd) and isOnGround(life.humanoid) then
 		changeCrouching(life, true)
 	end
 end
@@ -203,36 +191,24 @@ local function onJumpRequest()
 end
 
 -- Agachar vence a corrida
-local function onCommandStarted()
-	publishCommand()
-	SprintState.interrupt()
-end
-
-local function onButtonPressed()
+local function onToggleRequested()
 	if ActionLock.isLocked() then
 		return
 	end
 
 	setToggled(not isToggled)
 	if isToggled then
-		onCommandStarted()
+		SprintState.interrupt()
 	end
 end
 
--- O último comando vence: a corrida desliga o botão e passa por cima do Ctrl segurado
+-- O último comando vence: a corrida levanta
 local function onStandRequested()
-	isKeySuppressed = true
-	setToggled(false)
-end
-
-local function clearInput()
-	table.clear(heldKeys)
-	isKeySuppressed = false
 	setToggled(false)
 end
 
 local function endLife()
-	clearInput()
+	setToggled(false)
 	button:setAlive(false)
 	CrouchState.setCrouching(false)
 
@@ -275,39 +251,12 @@ local function startLife(character: Model)
 end
 
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or ActionLock.isLocked() then
-		return
-	end
-
-	if table.find(CrouchConfig.Keys, input.KeyCode) then
-		heldKeys[input.KeyCode] = true
-		isKeySuppressed = false
-		onCommandStarted()
+	if not isGameProcessed and table.find(CrouchConfig.Keys, input.KeyCode) then
+		onToggleRequested()
 	end
 end)
 
--- Sem filtrar isGameProcessed: a tecla pode ser solta com o chat aberto
-UserInputService.InputEnded:Connect(function(input)
-	if heldKeys[input.KeyCode] then
-		heldKeys[input.KeyCode] = nil
-		publishCommand()
-	end
-end)
-
--- Fora da janela, o soltar da tecla não chega
-UserInputService.WindowFocusReleased:Connect(function()
-	table.clear(heldKeys)
-	publishCommand()
-end)
-
--- Sem toque o botão some, e o que ele ligou não teria como ser desligado
-TouchInput.observe(function(isTouch)
-	if not isTouch then
-		setToggled(false)
-	end
-end)
-
-button:onPressed(onButtonPressed)
+button:onPressed(onToggleRequested)
 CrouchState.onStandRequested(onStandRequested)
 UserInputService.JumpRequest:Connect(onJumpRequest)
 RunService.PreSimulation:Connect(update)

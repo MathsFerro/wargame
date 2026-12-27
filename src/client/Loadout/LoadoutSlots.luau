@@ -1,31 +1,31 @@
 --!strict
--- Coluna das cinco seções: primária e secundária escolhem as armas do centro; o bloco é só
--- exibido; gadgets e arremessáveis ainda não existem e aparecem apagados.
+-- Coluna das cinco seções: primária, secundária e gadget escolhem os itens do centro; o bloco é
+-- só exibido; arremessáveis ainda não existem e aparecem apagados.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
+local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutElements = require(script.Parent.LoadoutElements)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
--- Com slot, a seção escolhe a arma do centro; com toolName, só exibe o item; sem os dois, o item
+-- Com slot, a seção escolhe o item do centro; com toolName, só exibe o item; sem os dois, o item
 -- ainda não existe
-type Section = { title: string, slot: WeaponConfig.Slot?, toolName: string? }
+type Section = { title: string, slot: LoadoutConfig.Slot?, toolName: string? }
 
 -- Na ordem em que aparecem
 local SECTIONS: { Section } = {
-	{ title = "PRIMARY", slot = "Primary" :: WeaponConfig.Slot },
-	{ title = "SECONDARY", slot = "Secondary" :: WeaponConfig.Slot },
-	{ title = "GADGETS" },
+	{ title = "PRIMARY", slot = "Primary" :: LoadoutConfig.Slot },
+	{ title = "SECONDARY", slot = "Secondary" :: LoadoutConfig.Slot },
+	{ title = "GADGETS", slot = "Gadget" :: LoadoutConfig.Slot },
 	{ title = "THROWABLES" },
 	{ title = "BLOCKS", toolName = BlockPlacementConfig.ToolName },
 }
@@ -130,7 +130,7 @@ end
 
 function LoadoutSlots.new(
 	parent: Instance,
-	onSelected: (slot: WeaponConfig.Slot) -> ()
+	onSelected: (slot: LoadoutConfig.Slot) -> ()
 ): LoadoutSlots
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -161,17 +161,17 @@ function LoadoutSlots.new(
 	return setmetatable({ _entries = entries, _connections = connections }, LoadoutSlots)
 end
 
-function LoadoutSlots.setEquipped(self: LoadoutSlots, loadout: WeaponConfig.Loadout)
+function LoadoutSlots.setEquipped(self: LoadoutSlots, loadout: LoadoutConfig.Loadout)
 	for _, section in SECTIONS do
 		local slot = section.slot
 		if slot then
-			local weapon = WeaponConfig.Weapons[loadout[slot]]
-			setItem(self._entries[slot], weapon.Id, weapon.DisplayName)
+			local item = LoadoutCatalog.Items[(loadout :: any)[slot]]
+			setItem(self._entries[slot], item.Id, item.DisplayName)
 		end
 	end
 end
 
-function LoadoutSlots.setSelected(self: LoadoutSlots, selected: WeaponConfig.Slot)
+function LoadoutSlots.setSelected(self: LoadoutSlots, selected: LoadoutConfig.Slot)
 	for slot, entry in self._entries do
 		local isSelected = slot == selected
 		entry.bar.Visible = isSelected

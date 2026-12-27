@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockToolFactory = require(script.Parent.Parent.BlockPlacement.BlockToolFactory)
+local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
 local LoadoutService = require(script.Parent.Parent.Loadout.LoadoutService)
 local ShovelFactory = require(script.Parent.Parent.Shovel.ShovelFactory)
 local ShovelService = require(script.Parent.Parent.Shovel.ShovelService)
@@ -26,6 +27,7 @@ local function createTools(player: Player): { Tool }
 		ShovelService.swing(player)
 	end)
 	table.insert(tools, shovel)
+	table.insert(tools, GadgetService.createTool(player, LoadoutService.getGadgetId(player)))
 	table.insert(tools, BlockToolFactory.create())
 
 	return tools

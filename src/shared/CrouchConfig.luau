@@ -1,15 +1,16 @@
 --!strict
--- Valores do agachar. O server aplica a altura e a velocidade; o client decide a entrada e suaviza
--- a transição. Distâncias em studs, velocidades em studs/s, ângulos em radianos e tempos em segundos.
+-- Valores do agachar, que deita o personagem para rastejar. O server aplica a altura, a pose e a
+-- velocidade; o client decide a entrada e suaviza a transição. Distâncias em studs, velocidades em
+-- studs/s, ângulos em radianos e tempos em segundos.
 
 local CrouchConfig = {
-	IsEnabled = false, -- desativado por enquanto: sem tecla nem botão, e o server recusa os pedidos
+	IsEnabled = true, -- desligado, some a tecla e o botão, e o server recusa os pedidos
 	StandingHipHeight = 0, -- o do R6 em pé
-	Drop = 1.5, -- quanto o corpo desce, pelo HipHeight
-	WalkSpeed = 8,
+	Drop = 1.8, -- quanto a raiz desce, pelo HipHeight
+	WalkSpeed = 6,
 	RecoilScale = 0.5, -- quanto sobra do recuo visual
-	Keys = table.freeze({ Enum.KeyCode.LeftControl }),
-	-- Atributo publicado no personagem, para os clients suavizarem a pose das pernas
+	Keys = table.freeze({ Enum.KeyCode.C }),
+	-- Atributo publicado no personagem, para os clients suavizarem a pose
 	CrouchingAttribute = "IsCrouching",
 
 	-- Cerca de 0,15 s para a transição
@@ -27,18 +28,24 @@ local CrouchConfig = {
 	-- Espaço exigido para levantar: a largura e a profundidade do tronco, um pouco menores para
 	-- uma parede encostada não contar
 	StandingHeight = 5, -- da sola ao topo da cabeça
+	ProneHeight = 1.6, -- da sola ao topo de quem está deitado
 	HeadroomWidth = 1.95,
 	HeadroomDepth = 0.95,
 	HeadroomMargin = 0.05,
 
-	-- Quadris do R6 em pé. Fixos, para quem entra depois não tomar a pose agachada como original
-	RightHip = CFrame.new(1, -1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
-	LeftHip = CFrame.new(-1, -1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
-	-- Sobem para dentro do tronco e abrem as pernas, que no R6 não têm joelho.
-	-- Ângulo positivo leva a perna para a frente
-	HipLift = 0.8,
-	RightLegPitch = math.rad(60),
-	LeftLegPitch = math.rad(-50),
+	-- Pose deitada
+	BodyAngle = math.rad(90), -- inclinação do tronco, de barriga para baixo
+	BodyDrop = 0.65, -- quanto o tronco desce em relação à raiz
+	BodyShift = 0.4, -- para trás, para a cabeça não passar tanto da raiz
+	HeadLift = math.rad(90), -- a cabeça volta a olhar para a frente
+	MaxHeadAngle = math.rad(120), -- com a mira para cima, a cabeça não dobra para as costas
+	EmptyArmLift = math.rad(180), -- braço sem item, esticado para a frente
+	CameraOffset = Vector3.new(0, -1.45, -1.1), -- leva a visão até a cabeça
+
+	-- Rastejar: os membros abrem e fecham rente ao chão
+	CrawlRadiansPerStud = 1.4, -- avanço do ciclo
+	CrawlLegSpread = math.rad(35),
+	CrawlArmSpread = math.rad(30),
 }
 
 return table.freeze(CrouchConfig)

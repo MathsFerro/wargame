@@ -1,6 +1,7 @@
 --!strict
--- Dicas de teclas na borda direita, para quem joga com mouse e teclado. Medidas em pixels.
+-- Dicas de teclas no canto inferior direito, para quem joga com mouse e teclado. Medidas em pixels.
 
+local CrouchConfig = require(script.Parent.CrouchConfig)
 local LoadoutConfig = require(script.Parent.LoadoutConfig)
 local MovementConfig = require(script.Parent.MovementConfig)
 local SettingsConfig = require(script.Parent.SettingsConfig)
@@ -21,12 +22,17 @@ local function createLine(key: Enum.KeyCode, action: string, requiresAlive: bool
 	return table.freeze({ Text = `[{keyName}] {action}`, RequiresAlive = requiresAlive })
 end
 
--- De cima para baixo
+-- De cima para baixo, do texto mais curto para o mais longo
 local LINES: { Line } = {
 	createLine(LoadoutConfig.ToggleKey, "Loadout", false),
-	createLine(MovementConfig.SprintKeys[1], "Sprint", true),
 	createLine(SettingsConfig.Menu.ToggleKey, "Settings", false),
+	createLine(MovementConfig.SprintKeys[1], "Sprint", true),
 }
+
+-- Com o agachar desativado, a tecla não age e não é anunciada
+if CrouchConfig.IsEnabled then
+	table.insert(LINES, 1, createLine(CrouchConfig.Keys[1], "Crouch", true))
+end
 
 return table.freeze({
 	Lines = table.freeze(LINES),
@@ -36,6 +42,7 @@ return table.freeze({
 	TextSize = 18,
 	StrokeThickness = 1.5,
 	MarginRight = 12,
+	MarginBottom = 12,
 
 	Font = SettingsConfig.Menu.Font,
 	TextColor = SettingsConfig.Menu.TextColor,

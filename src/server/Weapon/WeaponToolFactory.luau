@@ -1,5 +1,5 @@
 --!strict
--- Monta a Tool provisória de uma arma com as peças do item dela no ViewModelConfig.
+-- Monta a Tool provisória de uma arma (ou gadget) com as peças do item no ViewModelConfig.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -42,17 +42,17 @@ local function weldToHandle(part: Part, handle: Part, offset: CFrame)
 	weld.Parent = part
 end
 
-function WeaponToolFactory.create(weaponId: string): Tool
-	local item = ViewModelConfig.Items[weaponId]
+function WeaponToolFactory.create(itemId: string): Tool
+	local item = ViewModelConfig.Items[itemId]
 	local gripSpec = if item then findGripSpec(item.Parts) else nil
-	assert(item and gripSpec, `arma "{weaponId}" sem item ou peça "Grip" no ViewModelConfig`)
+	assert(item and gripSpec, `item "{itemId}" sem entrada ou peça "Grip" no ViewModelConfig`)
 
 	local tool = Instance.new("Tool")
-	tool.Name = weaponId
+	tool.Name = itemId
 	-- Soltar a arma deixaria outro jogador ficar com duas
 	tool.CanBeDropped = false
 	-- Só o giro do cabo, para as outras peças ficarem alinhadas com o tronco
-	tool.Grip = HeldPoseModule.toolGrip(weaponId, gripSpec.Offset.Rotation)
+	tool.Grip = HeldPoseModule.toolGrip(itemId, gripSpec.Offset.Rotation)
 
 	local handle = createPart(gripSpec)
 	handle.Name = "Handle"

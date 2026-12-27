@@ -2,6 +2,14 @@
 -- Pedidos, tempos, atributos exibidos e medidas da tela de loadout. Medidas em pixels. Cores e
 -- fontes em comum vêm do SettingsConfig.Menu, para as duas telas terem o mesmo estilo.
 
+local GadgetConfig = require(script.Parent.GadgetConfig)
+local WeaponConfig = require(script.Parent.WeaponConfig)
+
+export type Slot = WeaponConfig.Slot | "Gadget"
+
+-- Id do item escolhido em cada slot
+export type Loadout = { Primary: string, Secondary: string, Gadget: string }
+
 -- Barra de um atributo do WeaponConfig: vazia em Empty e cheia em Full. Com Empty maior que Full,
 -- o valor menor é o melhor
 export type Stat = {
@@ -24,6 +32,12 @@ for _, stat in STATS do
 end
 
 local LoadoutConfig = {
+	-- Já marcado na primeira abertura da tela
+	DefaultLoadout = table.freeze({
+		Primary = WeaponConfig.DefaultWeapons.Primary,
+		Secondary = WeaponConfig.DefaultWeapons.Secondary,
+		Gadget = GadgetConfig.DefaultGadget,
+	}),
 	-- Abre a tela no PC; com o jogador vivo, também a fecha
 	ToggleKey = Enum.KeyCode.B,
 	-- Segundos entre pedidos do mesmo tipo (Deploy, Edit Loadout ou salvar)

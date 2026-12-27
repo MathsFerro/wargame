@@ -34,13 +34,18 @@ end
 deploy.OnServerInvoke = function(
 	player: Player,
 	primary: unknown,
-	secondary: unknown
+	secondary: unknown,
+	gadget: unknown
 ): LoadoutService.Response
 	if not isAllowedNow(lastDeployTimes, player) then
 		return { Success = false, Message = "Please wait before trying again" }
 	end
 
-	if typeof(primary) ~= "string" or typeof(secondary) ~= "string" then
+	if
+		typeof(primary) ~= "string"
+		or typeof(secondary) ~= "string"
+		or typeof(gadget) ~= "string"
+	then
 		return { Success = false, Message = "Invalid loadout" }
 	end
 
@@ -50,7 +55,8 @@ deploy.OnServerInvoke = function(
 		return check
 	end
 
-	local choice = LoadoutService.choose(player, { Primary = primary, Secondary = secondary })
+	local choice =
+		LoadoutService.choose(player, { Primary = primary, Secondary = secondary, Gadget = gadget })
 	if not choice.Success then
 		return choice
 	end
@@ -62,17 +68,25 @@ end
 saveLoadout.OnServerInvoke = function(
 	player: Player,
 	primary: unknown,
-	secondary: unknown
+	secondary: unknown,
+	gadget: unknown
 ): LoadoutService.Response
 	if not isAllowedNow(lastSaveTimes, player) then
 		return { Success = false, Message = "Please wait before trying again" }
 	end
 
-	if typeof(primary) ~= "string" or typeof(secondary) ~= "string" then
+	if
+		typeof(primary) ~= "string"
+		or typeof(secondary) ~= "string"
+		or typeof(gadget) ~= "string"
+	then
 		return { Success = false, Message = "Invalid loadout" }
 	end
 
-	return LoadoutService.choose(player, { Primary = primary, Secondary = secondary })
+	return LoadoutService.choose(
+		player,
+		{ Primary = primary, Secondary = secondary, Gadget = gadget }
+	)
 end
 
 editLoadout.OnServerEvent:Connect(function(player: Player)

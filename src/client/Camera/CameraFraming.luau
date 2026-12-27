@@ -1,11 +1,16 @@
 --!strict
--- Ponto de vista do personagem vivo: o ombro na 3ª pessoa mais o balanço, nos dois modos.
+-- Ponto de vista do personagem vivo: o ombro na 3ª pessoa mais o balanço, nos dois modos, e a
+-- descida até a cabeça de quem está deitado.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraSway = require(script.Parent.CameraSway)
+local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local MovementTracker = require(script.Parent.MovementTracker)
 local ShoulderOffset = require(script.Parent.ShoulderOffset)
 
 type State = {
+	_humanoid: Humanoid,
 	_tracker: MovementTracker.MovementTracker,
 	_sway: CameraSway.CameraSway,
 	_shoulder: ShoulderOffset.ShoulderOffset,
@@ -18,15 +23,24 @@ export type CameraFraming = typeof(setmetatable({} :: State, CameraFraming))
 
 function CameraFraming.new(humanoid: Humanoid, character: Model, rootPart: BasePart): CameraFraming
 	return setmetatable({
+		_humanoid = humanoid,
 		_tracker = MovementTracker.new(humanoid, rootPart),
 		_sway = CameraSway.new(humanoid),
 		_shoulder = ShoulderOffset.new(character, rootPart),
 	}, CameraFraming)
 end
 
+-- Acompanha o HipHeight, que já desce e sobe suavemente
+local function proneOffset(humanoid: Humanoid): Vector3
+	local drop = CrouchConfig.StandingHipHeight - humanoid.HipHeight
+
+	return CrouchConfig.CameraOffset * math.clamp(drop / CrouchConfig.Drop, 0, 1)
+end
+
 function CameraFraming.update(self: CameraFraming, deltaTime: number)
 	local motion = self._tracker:update(deltaTime)
-	self._sway:update(deltaTime, motion, self._shoulder:update(deltaTime))
+	local baseOffset = self._shoulder:update(deltaTime) + proneOffset(self._humanoid)
+	self._sway:update(deltaTime, motion, baseOffset)
 end
 
 function CameraFraming.Destroy(self: CameraFraming)

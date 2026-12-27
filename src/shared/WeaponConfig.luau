@@ -6,9 +6,6 @@
 
 export type Slot = "Primary" | "Secondary"
 
--- Id da arma escolhida em cada slot
-export type Loadout = { Primary: string, Secondary: string }
-
 export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,
@@ -114,8 +111,8 @@ end
 local WeaponConfig = {
 	Weapons = table.freeze(WEAPONS),
 
-	-- Arma entregue em cada slot
-	DefaultLoadout = table.freeze({
+	-- Arma já marcada em cada slot (ver LoadoutConfig.DefaultLoadout)
+	DefaultWeapons = table.freeze({
 		Primary = RIFLE.Id,
 		Secondary = PISTOL.Id,
 	}),

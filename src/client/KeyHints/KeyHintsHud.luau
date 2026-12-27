@@ -1,5 +1,5 @@
 --!strict
--- Linhas de texto no meio da borda direita. Só desenha: quem decide o que aparece é o controller.
+-- Linhas de texto no canto inferior direito. Só desenha: quem decide o que aparece é o controller.
 -- Nenhum elemento é botão, então não captura cliques nem toques.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,8 +18,8 @@ export type KeyHintsHud = typeof(setmetatable({} :: State, KeyHintsHud))
 
 local function createList(parent: Instance): Frame
 	local list = Instance.new("Frame")
-	list.AnchorPoint = Vector2.new(1, 0.5)
-	list.Position = UDim2.new(1, -KeyHintsConfig.MarginRight, 0.5, 0)
+	list.AnchorPoint = Vector2.new(1, 1)
+	list.Position = UDim2.new(1, -KeyHintsConfig.MarginRight, 1, -KeyHintsConfig.MarginBottom)
 	list.Size = UDim2.fromOffset(KeyHintsConfig.Width, 0)
 	list.AutomaticSize = Enum.AutomaticSize.Y
 	list.BackgroundTransparency = 1

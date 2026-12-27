@@ -83,6 +83,12 @@
         },
         "SaveSettings": {
           "$className": "RemoteEvent"
+        },
+        "UseGadget": {
+          "$className": "RemoteEvent"
+        },
+        "GadgetCooldownChanged": {
+          "$className": "RemoteEvent"
         }
       },
       "Shared": {

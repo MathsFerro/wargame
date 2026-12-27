@@ -1,16 +1,16 @@
 --!strict
--- Cartão de uma arma: miniatura, nome, marca de equipada, destaque do cartão visto e o estado
+-- Cartão de um item: miniatura, nome, marca de equipada, destaque do cartão visto e o estado
 -- bloqueado com preço.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
+local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutElements = require(script.Parent.LoadoutElements)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -99,18 +99,18 @@ local function createLock(parent: Instance)
 	stroke.Parent = shackle
 end
 
-function LoadoutCard.new(weapon: WeaponConfig.Weapon, parent: Instance): LoadoutCard
-	local button = LoadoutElements.createCardButton(weapon.Id, parent)
-	button.LayoutOrder = weapon.MenuOrder
+function LoadoutCard.new(item: LoadoutCatalog.Item, parent: Instance): LoadoutCard
+	local button = LoadoutElements.createCardButton(item.Id, parent)
+	button.LayoutOrder = item.MenuOrder
 	local stroke = SettingsElements.addBorder(menu.BorderColor, button)
-	createName(string.upper(weapon.DisplayName), button)
-	local item = ViewModelConfig.Items[weapon.Id]
+	createName(string.upper(item.DisplayName), button)
+	local viewModelItem = ViewModelConfig.Items[item.Id]
 
 	return setmetatable({
 		_button = button,
 		_stroke = stroke,
 		_mark = createEquippedMark(button),
-		_icon = ItemIcon.new(weapon.Id, item, createIconHolder(button)),
+		_icon = ItemIcon.new(item.Id, viewModelItem, createIconHolder(button)),
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutCard)
 end
@@ -137,7 +137,7 @@ function LoadoutCard.setEquipped(self: LoadoutCard, isEquipped: boolean)
 	self._mark.Visible = isEquipped
 end
 
--- Cadeado e preço. Nenhuma arma usa até existir a compra
+-- Cadeado e preço. Ainda não há compra
 function LoadoutCard.setLocked(self: LoadoutCard, price: number)
 	createLock(self._button)
 

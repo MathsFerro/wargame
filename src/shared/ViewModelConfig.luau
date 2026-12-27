@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
+local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -559,6 +560,64 @@ local BLOCK: Item = {
 	Sprint = BLOCK_SPRINT,
 }
 
+-- Caixa médica provisória: caixinha verde com um "+" branco (nunca uma cruz vermelha). As
+-- barras atravessam a caixa, para o "+" aparecer na frente, atrás, em cima e embaixo
+local MED_KIT_SIZE = Vector3.new(0.9, 0.65, 0.6)
+local MED_KIT_GREEN = Color3.fromRGB(58, 145, 74)
+local MED_KIT_WHITE = Color3.fromRGB(240, 240, 240)
+local PLUS_LENGTH = 0.42
+local PLUS_WIDTH = 0.14
+local PLUS_RELIEF = 0.03 -- quanto as barras saem da caixa
+
+local MED_KIT: Item = {
+	ToolName = GadgetConfig.Gadgets.MedKit.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.95, -1.05, -2.4),
+	Parts = {
+		{
+			Name = "Grip",
+			Size = MED_KIT_SIZE,
+			Offset = CFrame.identity,
+			Color = MED_KIT_GREEN,
+		},
+		{
+			Name = "FacePlusHorizontal",
+			Size = Vector3.new(PLUS_LENGTH, PLUS_WIDTH, MED_KIT_SIZE.Z + PLUS_RELIEF),
+			Offset = CFrame.identity,
+			Color = MED_KIT_WHITE,
+		},
+		{
+			Name = "FacePlusVertical",
+			Size = Vector3.new(PLUS_WIDTH, PLUS_LENGTH, MED_KIT_SIZE.Z + PLUS_RELIEF),
+			Offset = CFrame.identity,
+			Color = MED_KIT_WHITE,
+		},
+		{
+			Name = "TopPlusHorizontal",
+			Size = Vector3.new(PLUS_LENGTH, MED_KIT_SIZE.Y + PLUS_RELIEF, PLUS_WIDTH),
+			Offset = CFrame.identity,
+			Color = MED_KIT_WHITE,
+		},
+		{
+			Name = "TopPlusVertical",
+			Size = Vector3.new(PLUS_WIDTH, MED_KIT_SIZE.Y + PLUS_RELIEF, PLUS_LENGTH),
+			Offset = CFrame.identity,
+			Color = MED_KIT_WHITE,
+		},
+	},
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.45, 0.1),
+			Elbow = Vector3.new(0.3, -1, 1.4),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+	},
+	Sprint = BLOCK_SPRINT,
+}
+
 -- Com indexador, para o controlador poder percorrer os itens
 local ITEMS: { [string]: Item } = {
 	[RIFLE.ToolName] = RIFLE,
@@ -566,6 +625,7 @@ local ITEMS: { [string]: Item } = {
 	[PISTOL.ToolName] = PISTOL,
 	Shovel = SHOVEL,
 	Block = BLOCK,
+	[MED_KIT.ToolName] = MED_KIT,
 }
 
 local ViewModelConfig = {

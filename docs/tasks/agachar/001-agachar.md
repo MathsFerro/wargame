@@ -1,6 +1,6 @@
 # 001 - Agachar
 
-- **Status:** Test Pending (studio)
+- **Status:** Test Pending (code)
 - **Criada em:** 2026-12-26
 - **Release:** 1.0.0
 
@@ -185,7 +185,10 @@ Se A e B falharem no teste de viabilidade, parar e voltar ao usuário antes de t
 
 ## Pendências e observações
 
-- **Desabilitado em 2026-12-26, a pedido:** `CrouchConfig.IsEnabled = false` (ver `docs/features-disabled.md`). Para os testes no Studio, ligue a flag.
+- **2026-12-26, a pedido:** a tecla passou de `Ctrl` esquerdo para `C`. Onde esta task diz `Ctrl`, leia `C`. 
+- **Reativado em 2026-12-26, a pedido:** `CrouchConfig.IsEnabled = true`. Agachar passou a deitar e rastejar: velocidade 6, todas as ações liberadas, câmera e área de acerto no chão (regras no GDD, seção Agachar). Descrição, plano e critérios acima são da versão agachada.
+- **`C` como toggle (a pedido):** um aperto deita, outro levanta; teclado e botão `Crouch` dividem o mesmo estado, que não desliga ao trocar de tipo de entrada.
+- **Rastejar, como foi feito:** tronco pela `RootJoint`, `HipHeight` -1,8; cabeça e braços compensam no `AimPose`; o raio do tiro, da mira e da pá ignora a `HumanoidRootPart` de quem está deitado. Em Play, sem latência, o server viu tronco e pernas a 0,55 stud do chão, cabeça a 1,05 e velocidade 6. Faltam: túnel, parede, levantar, tiro em deitado, emulador de celular e 2 jogadores.
 - **Passo 2 concluído: abordagem A (`HipHeight` -1,5).** No Studio, em Play, sem latência: 10 passagens a 8 studs/s em túnel de 4 studs curto, longo, a 45 graus e em L, sem travar nem quicar (raiz constante em 1,5; topo da cabeça em 3,5). Zigue-zague contra as paredes, pulo e descida de degrau também passaram.
 - Limitação da abordagem A: agachado só se sobe degrau de até 0,5 stud (1 stud já barra, como o spawn). Em pé nada muda.
 - Do passo 2 falta: emulador de celular e 2 jogadores com latência.

@@ -15,7 +15,6 @@ local LoadoutScreen = require(script.Parent.LoadoutScreen)
 local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local COUNTDOWN_STEP = 0.1
 
@@ -25,7 +24,7 @@ local screen = LoadoutScreen.new(playerGui)
 local editButton = LoadoutEditButton.new(playerGui)
 
 -- A última aceita pelo server, que já vem marcada na próxima abertura
-local usedLoadout: WeaponConfig.Loadout = WeaponConfig.DefaultLoadout
+local usedLoadout: LoadoutConfig.Loadout = LoadoutConfig.DefaultLoadout
 -- nil com o personagem vivo ou antes do primeiro nascimento
 local deathTime: number? = nil
 local countdownThread: thread? = nil
@@ -222,6 +221,7 @@ local function confirmNextRespawn()
 	local selection = screen:getSelection()
 	local isUnchanged = selection.Primary == usedLoadout.Primary
 		and selection.Secondary == usedLoadout.Secondary
+		and selection.Gadget == usedLoadout.Gadget
 	if isUnchanged then
 		closeScreen()
 		return

@@ -1,6 +1,6 @@
 # 001 - Instruções de teclas no PC
 
-- **Status:** Done
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -127,3 +127,5 @@ Sem Remotes, dados ou mudança no server.
 - 2026-12-26: o usuário pediu para marcar como Done, sem QA. Os cenários de teste e os critérios de aceite ficam desmarcados porque não houve relato de teste no Studio.
 - O code review pediu só a ordem dos `require`, já corrigida à mão. O `stylua` não está instalado nesta máquina e não rodou.
 - Possível sobreposição com o killfeed em janela baixa (cerca de 430 px de altura ou menos); se aparecer, descer as linhas pelo `KeyHintsConfig`.
+- 2026-12-26: ajuste pedido pelo usuário, que substitui a posição e a ordem descritas acima: canto inferior direito e linhas do texto mais curto para o mais longo (`[B] Loadout`, `[Y] Settings`, `[Shift] Sprint`). Falta testar no Studio.
+- 2026-12-26: a pedido do usuário, `[C] Crouch` entra no topo da lista, mas só com o agachar ativado (`CrouchConfig.IsEnabled`), que continua desligado.

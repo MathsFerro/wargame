@@ -11,7 +11,7 @@ function CrouchState.isCrouching(): boolean
 	return isCrouching
 end
 
--- Ctrl ou botão mandando agachar. Sob um teto, dá para estar agachado sem o comando
+-- C ou botão mandando agachar. Sob um teto, dá para estar agachado sem o comando
 function CrouchState.isCommanded(): boolean
 	return isCommanded
 end
