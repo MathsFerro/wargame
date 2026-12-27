@@ -10,4 +10,10 @@ function BlockHealthModule.getHealth(block: BasePart): number
 	return (block:GetAttribute(BlockConfig.HealthAttribute) :: number?) or BlockConfig.MaxHealth
 end
 
+function BlockHealthModule.canBeDamaged(block: BasePart): boolean
+	return block:IsDescendantOf(workspace)
+		and block:HasTag(BlockConfig.Tag)
+		and BlockHealthModule.getHealth(block) > 0
+end
+
 return table.freeze(BlockHealthModule)

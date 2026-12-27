@@ -14,6 +14,7 @@ local Crosshair = require(script.Parent.Crosshair)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local ReloadState = require(script.Parent.ReloadState)
 local ShotEffects = require(script.Parent.Parent.ShotEffects.ShotEffects)
+local ShotPrediction = require(script.Parent.Parent.ShotEffects.ShotPrediction)
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
@@ -195,6 +196,12 @@ local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 	ViewModelHands.recoil()
 	WeaponSounds.play(life.character, weapon.Id, "Shoot")
 	ShotEffects.playOwnFlash(weapon.Id)
+	ShotPrediction.play({
+		character = life.character,
+		weapon = weapon,
+		origin = origin,
+		direction = direction,
+	})
 	crosshair:kick()
 end
 

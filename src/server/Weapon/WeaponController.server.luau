@@ -54,7 +54,7 @@ local function isWithinEffectReach(player: Player, from: Vector3, to: Vector3): 
 	return SegmentModule.distanceTo(position, from, to) <= EFFECT_REACH
 end
 
--- Inclui quem atirou, que só sabe pelo server onde a bala parou
+-- Quem atirou já previu o efeito no próprio client. Com o desvio, só o server sabe onde a bala parou
 local function broadcastShotEffect(shooter: Player, origin: Vector3, trace: WeaponService.Trace)
 	local weaponNetId = table.find(ShotEffectConfig.NetWeaponIds, trace.WeaponId)
 	local surfaceNetId = table.find(ShotEffectConfig.NetSurfaces, trace.Surface)
@@ -63,7 +63,8 @@ local function broadcastShotEffect(shooter: Player, origin: Vector3, trace: Weap
 	local normal = if hasImpact then trace.Normal else nil
 
 	for _, player in Players:GetPlayers() do
-		if isWithinEffectReach(player, origin, trace.EndPoint) then
+		local isPredicted = player == shooter and not WeaponConfig.Spread.IsEnabled
+		if not isPredicted and isWithinEffectReach(player, origin, trace.EndPoint) then
 			shotEffect:FireClient(
 				player,
 				shooter,

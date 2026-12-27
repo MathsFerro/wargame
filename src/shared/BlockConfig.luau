@@ -18,6 +18,9 @@ local BlockConfig = {
 	-- Duração da reação. Na quebra não há espera: o bloco some na hora
 	HitDuration = 0.5,
 
+	-- Quanto o client espera o server confirmar o dano que previu no próprio tiro, em segundos
+	PredictionLifetime = 1,
+
 	-- A cor do bloco avança até DamageColor conforme perde vida. MaxTint é o quanto chega no fim
 	DamageColor = Color3.fromRGB(230, 50, 50),
 	MaxTint = 0.55,

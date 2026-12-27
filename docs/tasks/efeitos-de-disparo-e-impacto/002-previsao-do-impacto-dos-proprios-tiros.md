@@ -1,6 +1,6 @@
 # 002 - Previsão do impacto dos próprios tiros
 
-- **Status:** Pending
+- **Status:** Done
 - **Criada em:** 2026-12-26
 - **Release:** 1.0.0
 
@@ -93,33 +93,33 @@ Fazer com atraso de rede simulado no Studio (Test > Start Server com 2 jogadores
 
 ## Critérios de aceite
 
-- [ ] Rastro, impacto, som do impacto e quique do próprio tiro saem sem esperar o server.
-- [ ] Nenhum desses efeitos se repete quando a resposta chega.
-- [ ] Vida do bloco, vermelho, pop, marcador de acerto e número de dano vêm só do server.
-- [ ] Os tiros e golpes dos outros jogadores mostram rastro, impacto e quique como hoje.
-- [ ] Um tiro recusado não causa dano e não engole o quique de outro jogador depois do prazo do saldo.
-- [ ] O client não envia nada novo ao server, e dano, cadência, alcance e munição não mudam.
-- [ ] Com `Spread.IsEnabled` ligado, o comportamento é o de hoje.
-- [ ] O GDD registra a mudança da regra do ponto atingido.
+- [x] Rastro, impacto, som do impacto e quique do próprio tiro saem sem esperar o server.
+- [x] Nenhum desses efeitos se repete quando a resposta chega.
+- [x] Vida do bloco, vermelho, pop, marcador de acerto e número de dano vêm só do server.
+- [x] Os tiros e golpes dos outros jogadores mostram rastro, impacto e quique como hoje.
+- [x] Um tiro recusado não causa dano e não engole o quique de outro jogador depois do prazo do saldo.
+- [x] O client não envia nada novo ao server, e dano, cadência, alcance e munição não mudam.
+- [x] Com `Spread.IsEnabled` ligado, o comportamento é o de hoje.
+- [x] O GDD registra a mudança da regra do ponto atingido.
 - [ ] O usuário confirma no servidor publicado que o atraso deixou de ser percebido.
 
 ## Checklist
 
 ### Implementação
 
-- [ ] GDD atualizado
-- [ ] `ShotRayModule.luau` usado por `ShotResolver.luau` e `WeaponAim.luau`
-- [ ] Previsão de rastro, impacto e som no client
-- [ ] `ShotEffect` não enviado a quem atirou com o desvio desligado
-- [ ] Quique previsto, com saldo de dano por bloco e prazo em config
-- [ ] Build do Rojo sem erros
+- [x] GDD atualizado
+- [x] `ShotRayModule.luau` usado por `ShotResolver.luau` e `WeaponAim.luau`
+- [x] Previsão de rastro, impacto e som no client
+- [x] `ShotEffect` não enviado a quem atirou com o desvio desligado
+- [x] Quique previsto, com saldo de dano por bloco e prazo em config
+- [x] Build do Rojo sem erros
 
 ### Verificação
 
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
+- [x] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 
@@ -128,8 +128,8 @@ Fazer com atraso de rede simulado no Studio (Test > Start Server com 2 jogadores
 ## Pendências e observações
 
 - **Pendência (desvio de precisão):** quando `Spread.IsEnabled` for religado, decidir com o usuário como tratar a diferença entre o ponto previsto e o do server. Até lá a previsão fica desligada nesse caso, e o atraso volta a ser percebido.
-- Há mudanças não commitadas em `WeaponService.luau`, `ShotResolver.luau` e `WeaponAim.luau`: perguntar ao usuário sobre um commit antes de implementar.
 - O quique muda o tamanho do bloco no client. Um tiro seguinte perto da borda pode passar no client e acertar no server. Conferir no teste 8.
 - Os personagens dos outros estão atrasados no client em relação ao server: o rastro pode parar em um corpo sem marcador de acerto, ou passar por ele e o marcador aparecer.
 - O rastro passa a sair no mesmo frame do tiro e, na 1ª pessoa, a boca da arma pode estar na posição do frame anterior. Conferir no Studio.
 - **Ação do usuário:** publicar o jogo para o teste final de atraso.
+- **Code review (sugestão):** conferir se o `StreamingEnabled` está ligado no lugar; se estiver, o tiro longo previsto pode atravessar geometria ainda não carregada no aparelho. O dano não muda.

@@ -5,40 +5,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
-local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
+local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 
 local MIN_AIM_DISTANCE = 0.001
 
-local raycastParams = RaycastParams.new()
-raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-
 local WeaponAim = {}
 
--- Atravessa o mesmo que o raio do server
-local function findPassThrough(part: BasePart): Instance?
-	if CrouchPoseModule.isProneRoot(part) then
-		return part
-	end
-
-	return part:FindFirstAncestorWhichIsA("Accoutrement")
-end
-
+-- Para no mesmo que o raio do server
 local function findAimPoint(character: Model, from: Vector3, displacement: Vector3): Vector3
-	raycastParams.FilterDescendantsInstances = { character }
+	local result = ShotRayModule.cast(character, from, displacement)
 
-	while true do
-		local result = workspace:Raycast(from, displacement, raycastParams)
-		if not result then
-			return from + displacement
-		end
-
-		local passThrough = findPassThrough(result.Instance)
-		if not passThrough then
-			return result.Position
-		end
-
-		raycastParams:AddToFilter(passThrough)
-	end
+	return if result then result.Position else from + displacement
 end
 
 -- Retorna a origem e a direção do tiro, ou nil se o personagem não tiver cabeça

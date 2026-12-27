@@ -182,7 +182,7 @@ A seleção aparece quando o jogador conecta.
 - **Cor do rastro:** a do time de quem atira; sem time, neutra.
 - **Impacto:** poeira na terra e nos blocos, faísca nas demais superfícies. Em jogador ou boneco o rastro para no corpo, sem poeira nem som; peça invisível também não tem. Tiro para o céu vai até o alcance da arma.
 - **Som do impacto:** `ImpactDirt` (terra e blocos) e `ImpactHard` (o resto), em `ReplicatedStorage.Sounds.Impacts`.
-- **Ponto atingido:** rastro e impacto usam o ponto calculado pelo server, inclusive para quem atira. O clarão de quem atira sai na hora.
+- **Ponto atingido:** quem atira vê e ouve na hora o rastro, o impacto e o quique do bloco, no ponto previsto pelo próprio client; os outros veem o ponto calculado pelo server. O server continua decidindo o tiro e o dano: vida do bloco, vermelho, pop, marcador de acerto e número de dano esperam por ele. Tiro recusado pelo server mantém o efeito já mostrado, sem dano. Com o desvio de precisão ligado não há previsão, e todos veem o ponto do server. O clarão de quem atira sai na hora.
 - **Distâncias (valores iniciais, em studs):** clarão 150 (da câmera até a boca da arma), rastro 300 (até o ponto mais próximo do trajeto), impacto 150 (até o ponto atingido) e som do impacto 60.
 
 ## Construção

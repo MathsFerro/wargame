@@ -24,10 +24,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Pending
 
 - [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
-- [002 - Previsão do impacto dos próprios tiros](tasks/efeitos-de-disparo-e-impacto/002-previsao-do-impacto-dos-proprios-tiros.md) · Release 1.0.0
 
 ## Dev Doing
-
 
 ## Dev Done
 
@@ -54,6 +52,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [002 - Previsão do impacto dos próprios tiros](tasks/efeitos-de-disparo-e-impacto/002-previsao-do-impacto-dos-proprios-tiros.md) · Release 1.0.0
 - [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0
 - [003 - Crosshair dinâmico e precisão das armas](tasks/sistema-de-tiro/003-crosshair-dinamico-e-precisao.md) · Release 1.0.0
 - [001 - Efeitos de disparo e impacto](tasks/efeitos-de-disparo-e-impacto/001-efeitos-de-disparo-e-impacto.md) · Release 1.0.0

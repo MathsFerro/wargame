@@ -2,23 +2,13 @@
 -- Dano em personagens (jogadores e bonecos), comum às armas e à pá.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
 
 local CharacterDamageModule = {}
 
--- O personagem a que a peça pertence, subindo pelos modelos
-function CharacterDamageModule.findHumanoid(part: Instance): (Humanoid?, Model?)
-	local model = part:FindFirstAncestorOfClass("Model")
-
-	while model do
-		local humanoid = model:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			return humanoid, model
-		end
-		model = model:FindFirstAncestorOfClass("Model")
-	end
-
-	return nil, nil
-end
+CharacterDamageModule.findHumanoid = CharacterLookupModule.findHumanoid
 
 -- Não há fogo amigo
 function CharacterDamageModule.isAlly(attacker: Player, targetCharacter: Model): boolean

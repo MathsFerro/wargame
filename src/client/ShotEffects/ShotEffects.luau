@@ -73,13 +73,13 @@ local function playTracer(shot: Shot)
 	Tracer.play(muzzle or shot.origin, shot.endPoint, getTracerColor(shot.shooter))
 end
 
--- O clarão do próprio tiro sai na hora, sem esperar o server
+-- O clarão do próprio tiro é separado porque sai mesmo quando não há previsão do impacto
 function ShotEffects.playOwnFlash(weaponId: string)
 	local isAiming = AimDownSightsState.isAiming()
 	playFlash(localPlayer, weaponId, if isAiming then ShotEffectConfig.MuzzleFlash.AimScale else 1)
 end
 
--- Um tiro que o server aceitou
+-- Um tiro que o server aceitou, ou o próprio tiro previsto pelo client
 function ShotEffects.playShot(shot: Shot)
 	if shot.shooter ~= localPlayer then
 		playFlash(shot.shooter, shot.weaponId, 1)

@@ -5,16 +5,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
-local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
+local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
-
--- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
-local raycastParams = RaycastParams.new()
-raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 
 export type Shot = {
 	shooter: Player,
@@ -33,58 +29,8 @@ export type Result = {
 
 local ShotResolver = {}
 
--- Acessórios são atravessados para um chapéu não anular o acerto na cabeça, e a raiz de quem está
--- deitado, por ser invisível
-local function findPassThrough(part: BasePart): Instance?
-	if CrouchPoseModule.isProneRoot(part) then
-		return part
-	end
-
-	return part:FindFirstAncestorWhichIsA("Accoutrement")
-end
-
-local function castRay(
-	shooterCharacter: Model,
-	origin: Vector3,
-	displacement: Vector3
-): RaycastResult?
-	raycastParams.FilterDescendantsInstances = { shooterCharacter }
-
-	while true do
-		local result = workspace:Raycast(origin, displacement, raycastParams)
-		if not result then
-			return nil
-		end
-
-		local passThrough = findPassThrough(result.Instance)
-		if not passThrough then
-			return result
-		end
-
-		raycastParams:AddToFilter(passThrough)
-	end
-end
-
 function ShotResolver.isPathClear(shooterCharacter: Model, from: Vector3, to: Vector3): boolean
-	return castRay(shooterCharacter, from, to - from) == nil
-end
-
-local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
-	local part = result.Instance
-	if CharacterDamageModule.findHumanoid(part) then
-		return "Character"
-	end
-
-	-- A transparência do Terrain não diz se ele aparece
-	if part.Transparency >= 1 and not part:IsA("Terrain") then
-		return "None"
-	end
-
-	if DestructibleBlockService.canBeDamaged(part) then
-		return "Dirt"
-	end
-
-	return if ShotEffectConfig.DirtMaterials[result.Material] then "Dirt" else "Hard"
+	return ShotRayModule.cast(shooterCharacter, from, to - from) == nil
 end
 
 -- nil se o disparo não tirou vida de um personagem
@@ -129,24 +75,15 @@ end
 
 function ShotResolver.resolve(shot: Shot): Result
 	local displacement = shot.direction * shot.weapon.Range
-	local result = castRay(shot.shooterCharacter, shot.origin, displacement)
-	if not result then
-		return {
-			EndPoint = shot.origin + displacement,
-			Normal = Vector3.zero,
-			Surface = "None",
-		}
-	end
-
-	-- Antes do dano: o bloco pode ser destruído e o eliminado some
-	local surface = classifySurface(result)
-	local hit = applyDamage(shot, result.Instance, result.Position)
+	local trace = ShotRayModule.trace(shot.shooterCharacter, shot.origin, displacement)
+	local part = trace.Part
+	local hit = if part then applyDamage(shot, part, trace.EndPoint) else nil
 
 	return {
 		Hit = hit,
-		EndPoint = result.Position,
-		Normal = result.Normal,
-		Surface = surface,
+		EndPoint = trace.EndPoint,
+		Normal = trace.Normal,
+		Surface = trace.Surface,
 	}
 end
 

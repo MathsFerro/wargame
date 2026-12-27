@@ -50,11 +50,7 @@ function DestructibleBlockService.observeBreak(observer: BreakObserver)
 	breakObserver = observer
 end
 
-function DestructibleBlockService.canBeDamaged(block: BasePart): boolean
-	return block:IsDescendantOf(workspace)
-		and block:HasTag(BlockConfig.Tag)
-		and BlockHealthModule.getHealth(block) > 0
-end
+DestructibleBlockService.canBeDamaged = BlockHealthModule.canBeDamaged
 
 function DestructibleBlockService.applyDamage(
 	block: BasePart,
