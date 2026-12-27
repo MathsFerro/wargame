@@ -6,10 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
+local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
+local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
-local MedKitModule = require(ReplicatedStorage.Shared.Modules.MedKitModule)
-local MedKitService = require(script.Parent.Parent.MedKit.MedKitService)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -36,7 +36,7 @@ function ShotResolver.isPathClear(shooterCharacter: Model, from: Vector3, to: Ve
 	return ShotRayModule.cast(shooterCharacter, from, to - from) == nil
 end
 
--- nil se o disparo não tirou vida de um personagem
+-- nil se o disparo não causou dano em um personagem
 local function applyDamage(
 	shot: Shot,
 	part: BasePart,
@@ -54,9 +54,9 @@ local function applyDamage(
 	end
 
 	-- A caixa para a bala sem marcador de acerto nem número de dano
-	local medKit = MedKitModule.find(part)
-	if medKit then
-		MedKitService.damage(medKit, shot.shooter)
+	local box = DeployableBoxModule.find(part)
+	if box then
+		DeployableBoxService.damage(box, shot.shooter)
 		return nil
 	end
 
@@ -71,18 +71,20 @@ local function applyDamage(
 
 	local isHeadshot = part.Name == "Head" and part.Parent == character
 	local damage = if isHeadshot then weapon.HeadDamage else weapon.BodyDamage
-	local hasHit, isElimination, damageDealt = CharacterDamageModule.apply(humanoid, damage)
-	StatsService.reportDamage(shot.shooter, character, damageDealt)
-	if not hasHit then
+	local result = CharacterDamageModule.apply(humanoid, damage)
+	StatsService.reportDamage(shot.shooter, character, result.Damage)
+	if not result.HasHit then
 		return nil
 	end
 
 	return {
 		Target = character,
 		Position = position,
-		Damage = damageDealt,
+		Damage = result.Damage,
 		IsHeadshot = isHeadshot,
-		IsElimination = isElimination,
+		IsElimination = result.IsElimination,
+		IsShielded = result.IsShielded,
+		HasBrokenShield = result.HasBrokenShield,
 	}
 end
 

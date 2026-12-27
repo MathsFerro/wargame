@@ -9,7 +9,7 @@ local SettingsElements = require(script.Parent.SettingsElements)
 
 local menu = SettingsConfig.Menu
 
-local LEFT_MARGIN = 4
+local TOPBAR_SLOT = 0
 local GEAR_SIZE = 24
 local TOOTH_WIDTH = 5
 local TOOTH_COUNT = 4 -- cada barra cruza o centro e forma dois dentes
@@ -75,24 +75,6 @@ local function createKeyLabel(parent: Instance): TextLabel
 	return label
 end
 
-local function createButton(parent: Instance): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = "Settings"
-	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, LEFT_MARGIN, 0.5, 0)
-	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
-	button.BackgroundColor3 = menu.HeaderColor
-	button.BackgroundTransparency = menu.HeaderTransparency
-	button.BorderSizePixel = 0
-	button.Selectable = false
-	button.Text = ""
-	button.Parent = parent
-	SettingsElements.addCorner(button)
-	SettingsElements.addBorder(menu.BorderColor, button)
-
-	return button
-end
-
 function SettingsButton.new(playerGui: Instance): SettingsButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "SettingsButton"
@@ -103,7 +85,7 @@ function SettingsButton.new(playerGui: Instance): SettingsButton
 	screen.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	screen.Parent = playerGui
 
-	local button = createButton(screen)
+	local button = SettingsElements.createTopbarButton("Settings", TOPBAR_SLOT, screen)
 	drawGear(button)
 	local keyLabel = createKeyLabel(button)
 	local keyboardConnection = KeyboardInput.observe(function(isKeyboard)

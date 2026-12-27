@@ -13,14 +13,14 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
+local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
+local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
 local DirtPileService = require(script.Parent.Parent.DirtPile.DirtPileService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
-local MedKitModule = require(ReplicatedStorage.Shared.Modules.MedKitModule)
-local MedKitService = require(script.Parent.Parent.MedKit.MedKitService)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -42,13 +42,13 @@ type DirtPileSwing = {
 	pile: Model,
 }
 
-type MedKitSwing = {
+type BoxSwing = {
 	player: Player,
 	character: Model,
 	head: BasePart,
 	part: BasePart,
 	point: Vector3,
-	medKit: Model,
+	box: Model,
 }
 
 local MINIMUM_DRAW_AGE = ShovelConfig.DrawDuration - ShovelConfig.DrawTolerance
@@ -105,7 +105,8 @@ end
 
 local function isPointInReach(head: BasePart, part: BasePart, point: Vector3): boolean
 	return isPointOnBlock(part, point)
-		and (point - head.Position).Magnitude <= ShovelConfig.Range + ShovelConfig.RangeTolerance
+		and (point - head.Position).Magnitude
+			<= ShovelConfig.Range + ShovelConfig.RangeTolerance
 end
 
 -- O ponto visto pelo client fica para trás de um alvo em movimento: o alcance e a visão são
@@ -211,24 +212,24 @@ local function hitDirtPile(swing: DirtPileSwing): Response
 	return { Success = true, Message = "Dirt collected" }
 end
 
-local function hitMedKit(swing: MedKitSwing): Response
-	if not MedKitService.canDamage(swing.medKit, swing.player) then
-		return { Success = false, Message = "That's your team's med kit" }
+local function hitBox(swing: BoxSwing): Response
+	if not DeployableBoxService.canDamage(swing.box, swing.player) then
+		return { Success = false, Message = "That's your team's box" }
 	end
 
 	local seen = if isPointInReach(swing.head, swing.part, swing.point)
 		then castToPoint(swing.character, swing.head.Position, swing.point)
 		else nil
-	if not seen or MedKitModule.find(seen) ~= swing.medKit then
-		return { Success = false, Message = "Med kit out of reach" }
+	if not seen or DeployableBoxModule.find(seen) ~= swing.box then
+		return { Success = false, Message = "Box out of reach" }
 	end
 
 	acceptSwingHit(swing.player)
 	-- Como golpear um inimigo, encerra a proteção ao nascer
 	CharacterDamageModule.endSpawnProtection(swing.character)
-	MedKitService.damage(swing.medKit, swing.player)
+	DeployableBoxService.damage(swing.box, swing.player)
 
-	return { Success = true, Message = "Med kit hit" }
+	return { Success = true, Message = "Box hit" }
 end
 
 local function hitEnemy(player: Player, character: Model, head: BasePart, part: BasePart): Response
@@ -245,24 +246,25 @@ local function hitEnemy(player: Player, character: Model, head: BasePart, part: 
 	-- Como o tiro, atacar um inimigo encerra a proteção ao nascer
 	CharacterDamageModule.endSpawnProtection(character)
 
-	local hasHit, isElimination, damageDealt =
-		CharacterDamageModule.apply(humanoid, ShovelConfig.Damage)
-	StatsService.reportDamage(player, target, damageDealt)
-	if isElimination then
+	local result = CharacterDamageModule.apply(humanoid, ShovelConfig.Damage)
+	StatsService.reportDamage(player, target, result.Damage)
+	if result.IsElimination then
 		KillFeedService.reportKill(player, target, ShovelConfig.ToolName)
 		StatsService.reportKill(player, target, ShovelConfig.ToolName, false) -- a pá não tem headshot
 		DeathCamService.reportElimination(player, target)
 	end
 
 	local hit: CombatFeedbackService.Hit? = nil
-	if hasHit then
+	if result.HasHit then
 		hit = {
 			Target = target,
 			-- A peça como está no server, e não o ponto enviado pelo client
 			Position = part.Position,
-			Damage = damageDealt,
+			Damage = result.Damage,
 			IsHeadshot = false, -- a pá não tem acerto na cabeça
-			IsElimination = isElimination,
+			IsElimination = result.IsElimination,
+			IsShielded = result.IsShielded,
+			HasBrokenShield = result.HasBrokenShield,
 		}
 	end
 
@@ -325,15 +327,15 @@ function ShovelService.hit(player: Player, part: BasePart, point: Vector3): Resp
 		return hitEnemy(player, character, head, part)
 	end
 
-	local medKit = MedKitModule.find(part)
-	if medKit then
-		return hitMedKit({
+	local box = DeployableBoxModule.find(part)
+	if box then
+		return hitBox({
 			player = player,
 			character = character,
 			head = head,
 			part = part,
 			point = point,
-			medKit = medKit,
+			box = box,
 		})
 	end
 

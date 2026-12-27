@@ -11,7 +11,7 @@ local CONFIG = HealthConfig.Hud
 
 local HealthHudLayout = {}
 
-HealthHudLayout.WIDTH = CONFIG.BarWidth + CONFIG.NumberGap + CONFIG.NumberWidth
+HealthHudLayout.WIDTH = CONFIG.BarWidth
 HealthHudLayout.HEIGHT = CONFIG.ShieldBarHeight + CONFIG.BarGap + CONFIG.HealthBarHeight
 
 -- No toque sobe, para não cobrir o analógico

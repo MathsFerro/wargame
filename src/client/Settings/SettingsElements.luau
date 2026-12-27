@@ -7,6 +7,9 @@ local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 
 local menu = SettingsConfig.Menu
 
+-- Folga entre os botões da barra do topo
+local TOPBAR_GAP = 4
+
 local SettingsElements = {}
 
 -- Medidas do rótulo, comuns às linhas de ajuste. A altura da linha é de cada controle
@@ -63,6 +66,29 @@ function SettingsElements.createButton(text: string, parent: Instance): TextButt
 	button.TextColor3 = menu.TextColor
 	button.TextSize = menu.TitleTextSize
 	button.Selectable = false
+	button.Parent = parent
+	SettingsElements.addCorner(button)
+	SettingsElements.addBorder(menu.BorderColor, button)
+
+	return button
+end
+
+-- Botão quadrado na barra do topo, sem conteúdo. slot 0 é o mais à esquerda
+function SettingsElements.createTopbarButton(
+	name: string,
+	slot: number,
+	parent: Instance
+): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.AnchorPoint = Vector2.new(0, 0.5)
+	button.Position = UDim2.new(0, TOPBAR_GAP + slot * (menu.ButtonSize + TOPBAR_GAP), 0.5, 0)
+	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
+	button.BackgroundColor3 = menu.HeaderColor
+	button.BackgroundTransparency = menu.HeaderTransparency
+	button.BorderSizePixel = 0
+	button.Selectable = false
+	button.Text = ""
 	button.Parent = parent
 	SettingsElements.addCorner(button)
 	SettingsElements.addBorder(menu.BorderColor, button)

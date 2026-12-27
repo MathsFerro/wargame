@@ -33,6 +33,8 @@ export type Hit = {
 	Damage: number,
 	IsHeadshot: boolean,
 	IsElimination: boolean,
+	IsShielded: boolean, -- o alvo ainda tem escudo depois do golpe
+	HasBrokenShield: boolean,
 }
 
 local WeaponServiceClient = {}
@@ -61,7 +63,10 @@ function WeaponServiceClient.onHitConfirmed(callback: (hit: Hit) -> ())
 end
 
 function WeaponServiceClient.onEliminationConfirmed(
-	callback: (victimName: string, isHeadshot: boolean) -> ()
+	callback: (
+		victimName: string,
+		isHeadshot: boolean
+	) -> ()
 )
 	eliminationConfirmed.OnClientEvent:Connect(callback)
 end

@@ -24,10 +24,10 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Pending
 
 - [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
-- [001 - Scoreboard](tasks/scoreboard/001-scoreboard.md) · Release 1.0.0
 
 ## Dev Doing
 
+- [001 - Caixa de Shields](tasks/caixa-de-shields/001-caixa-de-shields.md) · Release 1.0.0
 
 ## Dev Done
 
@@ -43,8 +43,10 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
 ## Test Pending (studio)
 
+- [001 - Scoreboard](tasks/scoreboard/001-scoreboard.md) · Release 1.0.0
 - [001 - Capacete por time](tasks/capacetes/001-capacete-por-time.md) · Release 1.0.0
 
 - [001 - Caixa médica](tasks/caixa-medica/001-caixa-medica.md) · Release 1.0.0

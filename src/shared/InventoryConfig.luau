@@ -64,6 +64,13 @@ local WEAPON_FRAMING: Framing = {
 	Zoom = 1,
 }
 
+local BOX_FRAMING: Framing = {
+	Yaw = math.rad(-25),
+	Pitch = math.rad(-40),
+	Roll = 0,
+	Zoom = 0.75,
+}
+
 local FRAMINGS: { [string]: Framing } = {
 	-- Vista mais de cima, para a lâmina não aparecer só de perfil
 	[ShovelConfig.ToolName] = {
@@ -79,12 +86,8 @@ local FRAMINGS: { [string]: Framing } = {
 		Zoom = 0.8,
 	},
 	-- De trás e de cima, para o "+" aparecer
-	[GadgetConfig.Gadgets.MedKit.Id] = {
-		Yaw = math.rad(-25),
-		Pitch = math.rad(-40),
-		Roll = 0,
-		Zoom = 0.75,
-	},
+	[GadgetConfig.Gadgets.MedKit.Id] = BOX_FRAMING,
+	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX_FRAMING,
 }
 
 -- Nome dos itens que não são armas; o das armas vem do WeaponConfig

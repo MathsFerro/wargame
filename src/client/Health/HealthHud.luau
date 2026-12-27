@@ -1,22 +1,22 @@
 --!strict
--- Vida do jogador: a barra com a porcentagem à direita e, acima, o escudo em segmentos.
+-- Vida do jogador: a barra e, acima dela, o escudo em segmentos.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.HealthHudLayout)
 local ProgressBar = require(script.Parent.Parent.Hud.ProgressBar)
+local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local CONFIG = HealthConfig.Hud
 local SHIELD = HealthConfig.Shield
--- Sobra da divisão em ponto flutuante, para 30 de 100 não virar 31%
-local ROUNDING_TOLERANCE = 1e-6
 
 type State = {
 	_screen: ScreenGui,
+	_shieldSegments: { ProgressBar.ProgressBar },
+	_shieldPulse: SpringModule.Spring<number>,
 	_bar: ProgressBar.ProgressBar,
-	_number: TextLabel,
 	_place: () -> (),
 	_connections: { RBXScriptConnection },
 }
@@ -37,7 +37,8 @@ local function createContainer(parent: Instance): Frame
 	return container
 end
 
-local function createShieldBar(parent: Instance)
+local function createShieldBar(parent: Instance): { ProgressBar.ProgressBar }
+	local segments = {}
 	local count = SHIELD.Segments
 	local width = (CONFIG.BarWidth - SHIELD.SegmentGap * (count - 1)) / count
 
@@ -48,9 +49,32 @@ local function createShieldBar(parent: Instance)
 			UDim2.fromOffset(width, CONFIG.ShieldBarHeight),
 			SHIELD.Colors
 		)
-		-- Os segmentos enchem um de cada vez, da esquerda para a direita
-		segment:setFraction(SHIELD.PreviewFraction * count - (index - 1))
+		table.insert(segments, segment)
 	end
+
+	return segments
+end
+
+-- A linha dos segmentos, ancorada no centro para o pulso crescer por igual
+local function createShieldRow(parent: Instance): (Frame, SpringModule.Spring<number>)
+	local row = Instance.new("Frame")
+	row.Name = "Shield"
+	row.AnchorPoint = Vector2.one / 2
+	row.Position = UDim2.fromOffset(CONFIG.BarWidth / 2, CONFIG.ShieldBarHeight / 2)
+	row.Size = UDim2.fromOffset(CONFIG.BarWidth, CONFIG.ShieldBarHeight)
+	row.BackgroundTransparency = 1
+	row.Parent = parent
+
+	local scale = Instance.new("UIScale")
+	scale.Parent = row
+
+	-- 1 no instante do ganho, 0 assentado
+	local pulse = SpringModule.new(0, CONFIG.ShieldGain.Spring)
+	pulse:Bind(function(value)
+		scale.Scale = 1 + (CONFIG.ShieldGain.Scale - 1) * value
+	end)
+
+	return row, pulse
 end
 
 local function createHealthBar(parent: Instance): ProgressBar.ProgressBar
@@ -60,22 +84,6 @@ local function createHealthBar(parent: Instance): ProgressBar.ProgressBar
 		UDim2.fromOffset(CONFIG.BarWidth, CONFIG.HealthBarHeight),
 		CONFIG.HealthColors
 	)
-end
-
-local function createNumber(parent: Instance): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = "Number"
-	label.AnchorPoint = Vector2.new(1, 0.5)
-	label.Position = UDim2.new(1, 0, 1, -CONFIG.HealthBarHeight / 2)
-	label.Size = UDim2.fromOffset(CONFIG.NumberWidth, CONFIG.NumberTextSize)
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = CONFIG.NumberTextSize
-	label.TextStrokeTransparency = CONFIG.TextStrokeTransparency
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.Parent = parent
-
-	return label
 end
 
 local function watchPlacement(
@@ -109,15 +117,16 @@ function HealthHud.new(playerGui: Instance): HealthHud
 	screen.Parent = playerGui
 
 	local container = createContainer(screen)
-	createShieldBar(container)
+	local shieldRow, shieldPulse = createShieldRow(container)
+	local shieldSegments = createShieldBar(shieldRow)
 	local bar = createHealthBar(container)
-	local number = createNumber(container)
 	local place, connections = watchPlacement(screen, container)
 
 	return setmetatable({
 		_screen = screen,
+		_shieldSegments = shieldSegments,
+		_shieldPulse = shieldPulse,
 		_bar = bar,
-		_number = number,
 		_place = place,
 		_connections = connections,
 	}, HealthHud)
@@ -130,9 +139,20 @@ function HealthHud.setHealth(self: HealthHud, health: number, maxHealth: number)
 
 	self._bar:setFraction(fraction)
 	self._bar:setColors(if isLow then CONFIG.LowHealthColors else CONFIG.HealthColors)
-	-- Arredonda para cima, para quem está vivo nunca ler 0%
-	self._number.Text = `{math.ceil(fraction * 100 - ROUNDING_TOLERANCE)}%`
-	self._number.TextColor3 = if isLow then CONFIG.LowTextColor else CONFIG.TextColor
+end
+
+-- Os segmentos enchem um de cada vez, da esquerda para a direita
+function HealthHud.setShield(self: HealthHud, points: number)
+	local filled = points / SHIELD.MaxPoints * #self._shieldSegments
+	for index, segment in self._shieldSegments do
+		segment:setFraction(filled - (index - 1))
+	end
+end
+
+-- Só o movimento: o quanto está cheio vem do setShield
+function HealthHud.playShieldGain(self: HealthHud)
+	self._shieldPulse:SetPosition(1)
+	self._shieldPulse:SetTarget(0)
 end
 
 function HealthHud.setVisible(self: HealthHud, isVisible: boolean)
@@ -148,6 +168,7 @@ function HealthHud.Destroy(self: HealthHud)
 		connection:Disconnect()
 	end
 	table.clear(self._connections)
+	self._shieldPulse:Destroy()
 	self._screen:Destroy()
 end
 

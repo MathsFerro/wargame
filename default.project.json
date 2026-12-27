@@ -99,10 +99,16 @@
         "MedKitHealed": {
           "$className": "RemoteEvent"
         },
-        "MedKitDeployed": {
+        "BoxDeployed": {
           "$className": "RemoteEvent"
         },
-        "MedKitDestroyed": {
+        "BoxDestroyed": {
+          "$className": "RemoteEvent"
+        },
+        "UseShieldBox": {
+          "$className": "RemoteEvent"
+        },
+        "ShieldReceived": {
           "$className": "RemoteEvent"
         }
       },

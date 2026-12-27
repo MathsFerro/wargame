@@ -3,7 +3,7 @@
 
 local ProgressBarConfig = {
 	OutlineColor = Color3.fromRGB(42, 30, 62),
-	OutlineThickness = 2,
+	OutlineThickness = 1,
 	TrackColor = Color3.fromRGB(60, 46, 86),
 	FillPadding = 1, -- entre o contorno e o preenchimento
 	Shine = table.freeze({

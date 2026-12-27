@@ -1,15 +1,15 @@
 --!strict
--- Sons da caixa médica: os da caixa solta e destruída, na posição dela, e o da cura, só para quem
--- a recebe.
+-- Sons das caixas: os da caixa solta e destruída, na posição dela, e os pessoais (cura e escudo),
+-- só para quem recebe.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
-local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
+local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
 local SoundGroups = require(script.Parent.Parent.Settings.SoundGroups)
 
-local CONFIG = MedKitConfig.Sounds
+local CONFIG = DeployableBoxConfig.Sounds
 
 type Emitter = {
 	attachment: Attachment,
@@ -17,7 +17,7 @@ type Emitter = {
 }
 
 local emitterPools: { [string]: ObjectPoolModule.ObjectPool<Emitter> } = {}
-local healSound: Sound? = nil
+local personalSounds: { [string]: Sound } = {}
 
 -- Os sons são montados no Studio e não vêm do Rojo
 local function findTemplate(name: string): Sound?
@@ -88,40 +88,40 @@ local function playAt(name: string, position: Vector3)
 	emitter.sound:Play()
 end
 
-local MedKitSounds = {}
+local BoxSounds = {}
 
-function MedKitSounds.playDeploy(position: Vector3)
+function BoxSounds.playDeploy(position: Vector3)
 	playAt(CONFIG.DeployName, position)
 end
 
-function MedKitSounds.playDestroy(position: Vector3)
+function BoxSounds.playDestroy(position: Vector3)
 	playAt(CONFIG.DestroyName, position)
 end
 
-local function findHealSound(): Sound?
-	if healSound then
-		return healSound
+local function findPersonalSound(name: string): Sound?
+	if personalSounds[name] then
+		return personalSounds[name]
 	end
 
-	local template = findTemplate(CONFIG.HealName)
+	local template = findTemplate(name)
 	if not template then
 		return nil
 	end
 
 	local sound = cloneSound(template)
 	sound.Parent = SoundService
-	healSound = sound
+	personalSounds[name] = sound
 
 	return sound
 end
 
--- Recomeça a cada cura, mesmo que ainda esteja tocando: o áudio dura mais que o intervalo entre
--- curas, e esperar o fim o tiraria do ritmo delas
-function MedKitSounds.playHeal()
-	local sound = findHealSound()
+-- Recomeça a cada vez, mesmo que ainda esteja tocando, sem se sobrepor: o áudio pode durar mais
+-- que o intervalo entre curas ou entre usos
+function BoxSounds.playPersonal(name: string)
+	local sound = findPersonalSound(name)
 	if sound then
 		sound:Play()
 	end
 end
 
-return table.freeze(MedKitSounds)
+return table.freeze(BoxSounds)

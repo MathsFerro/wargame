@@ -10,17 +10,31 @@ local DataService = require(script.Parent.Parent.Data.DataService)
 local StatsConfig = require(ReplicatedStorage.Shared.StatsConfig)
 
 type DamageEntry = { attacker: Player, amount: number, dealtAt: number }
+type KillObserver = (killer: Player, victim: Player, isHeadshot: boolean) -> ()
+type AssistObserver = (assister: Player, victim: Player) -> ()
+type DeathObserver = (player: Player) -> ()
 
 -- Dano que cada jogador levou na vida atual, do mais antigo para o mais novo
 local damageTaken: { [Player]: { DamageEntry } } = {}
 local killStreaks: { [Player]: number } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
-local assistObserver: ((assister: Player, victim: Player) -> ())? = nil
+local killObservers: { KillObserver } = {}
+local assistObservers: { AssistObserver } = {}
+local deathObservers: { DeathObserver } = {}
 
 local StatsService = {}
 
-function StatsService.observeAssists(observer: (assister: Player, victim: Player) -> ())
-	assistObserver = observer
+-- Só mortes e eliminações de jogadores chegam aos observadores, como nas estatísticas
+function StatsService.observeKills(observer: KillObserver)
+	table.insert(killObservers, observer)
+end
+
+function StatsService.observeAssists(observer: AssistObserver)
+	table.insert(assistObservers, observer)
+end
+
+function StatsService.observeDeaths(observer: DeathObserver)
+	table.insert(deathObservers, observer)
 end
 
 local function pruneOldDamage(entries: { DamageEntry }, now: number)
@@ -49,8 +63,8 @@ local function awardAssists(victim: Player, killer: Player)
 		local hasLeft = attacker.Parent ~= Players
 		if attacker ~= killer and not hasLeft and damage >= StatsConfig.MinAssistDamage then
 			DataService.addStat(attacker.UserId, "Assists")
-			if assistObserver then
-				assistObserver(attacker, victim)
+			for _, observer in assistObservers do
+				task.spawn(observer, attacker, victim)
 			end
 		end
 	end
@@ -91,6 +105,9 @@ function StatsService.reportKill(
 	local streak = (killStreaks[killer] or 0) + 1
 	killStreaks[killer] = streak
 	DataService.recordKillStreak(killer.UserId, streak)
+	for _, observer in killObservers do
+		task.spawn(observer, killer, victim, isHeadshot)
+	end
 
 	awardAssists(victim, killer)
 end
@@ -102,6 +119,9 @@ end
 function StatsService.reportDeath(player: Player)
 	DataService.addStat(player.UserId, "Deaths")
 	StatsService.resetStreak(player)
+	for _, observer in deathObservers do
+		task.spawn(observer, player)
+	end
 end
 
 function StatsService.reportBlockDestroyed(player: Player)

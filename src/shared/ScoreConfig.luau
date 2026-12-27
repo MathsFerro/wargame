@@ -1,0 +1,19 @@
+--!strict
+-- Pontos da partida: quanto vale cada ação e os atributos do Player onde o server os publica.
+-- A tela de eliminação mostra os mesmos valores.
+
+local ScoreConfig = {
+	Points = table.freeze({
+		Kill = 50,
+		HeadshotBonus = 25, -- somado ao da kill
+		Assist = 20,
+	}),
+	Attributes = table.freeze({
+		Score = "MatchScore",
+		Kills = "MatchKills",
+		Assists = "MatchAssists",
+		Deaths = "MatchDeaths",
+	}),
+}
+
+return table.freeze(ScoreConfig)

@@ -45,17 +45,19 @@ local function regenerate(life: Life)
 	life.regenerationThread = nil
 end
 
+local function restartRegeneration(life: Life)
+	life.lastDamageTime = os.clock()
+	stopRegeneration(life)
+	life.regenerationThread = task.spawn(regenerate, life)
+end
+
 -- Golpe barrado pelo ForceField não muda a vida, e por isso não reinicia a espera
 local function onHealthChanged(life: Life, health: number)
 	local isDamage = health < life.health
 	life.health = health
-	if not isDamage then
-		return
+	if isDamage then
+		restartRegeneration(life)
 	end
-
-	life.lastDamageTime = os.clock()
-	stopRegeneration(life)
-	life.regenerationThread = task.spawn(regenerate, life)
 end
 
 local function endLife(player: Player)
@@ -136,6 +138,14 @@ function HealthService.init()
 
 	for _, player in Players:GetPlayers() do
 		addPlayer(player)
+	end
+end
+
+-- Para o dano que não mexe na vida, como o absorvido pelo escudo
+function HealthService.registerDamage(player: Player)
+	local life = lives[player]
+	if life then
+		restartRegeneration(life)
 	end
 end
 

@@ -1,16 +1,16 @@
 --!strict
--- Entrada da caixa médica no client: desenha as caixas do mapa, solta os "+", mostra a cura e toca os sons.
+-- Entrada da caixa médica no client: desenha as áreas, solta os "+" e mostra a cura.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BoxSounds = require(script.Parent.Parent.DeployableBox.BoxSounds)
 local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local HealVignette = require(script.Parent.HealVignette)
 local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
 local MedKitServiceClient = require(script.Parent.MedKitServiceClient)
-local MedKitSounds = require(script.Parent.MedKitSounds)
 local MedKitView = require(script.Parent.MedKitView)
 local PlusSigns = require(script.Parent.PlusSigns)
 
@@ -86,10 +86,7 @@ end
 
 MedKitServiceClient.onHealed(function()
 	vignette:flash()
-	MedKitSounds.playHeal()
+	BoxSounds.playPersonal(MedKitConfig.HealSoundName)
 end)
-
-MedKitServiceClient.onDeployed(MedKitSounds.playDeploy)
-MedKitServiceClient.onDestroyed(MedKitSounds.playDestroy)
 
 RunService.Heartbeat:Connect(onStep)

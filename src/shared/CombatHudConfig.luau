@@ -1,6 +1,8 @@
 --!strict
 -- Valores do pente, da barra de recarga e dos efeitos de eliminação, no centro da tela.
 
+local ScoreConfig = require(script.Parent.ScoreConfig)
+
 local CombatHudConfig = {
 	-- Barra vertical do pente à direita da mira
 	AmmoBar = table.freeze({
@@ -50,9 +52,10 @@ local CombatHudConfig = {
 	}),
 	-- Só visual: o sistema de moedas ainda não existe
 	CoinReward = table.freeze({
-		PerElimination = 50,
-		PerAssist = 20,
-		PerHeadshot = 25, -- bônus somado ao da eliminação
+		-- Os mesmos valores dos pontos do Scoreboard, até existir economia
+		PerElimination = ScoreConfig.Points.Kill,
+		PerAssist = ScoreConfig.Points.Assist,
+		PerHeadshot = ScoreConfig.Points.HeadshotBonus, -- bônus somado ao da eliminação
 		Offset = Vector2.new(125, -28), -- do centro da tela até o canto inferior esquerdo do total
 		TextSize = 26,
 		Color = Color3.fromRGB(255, 205, 60),

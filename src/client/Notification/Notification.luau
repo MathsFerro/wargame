@@ -47,6 +47,16 @@ function Notification.new(playerGui: Instance): Notification
 	}, Notification)
 end
 
+local sharedNotification: Notification? = nil
+
+-- O aviso de todas as features: ficam no mesmo lugar, e separados se sobreporiam
+function Notification.getShared(playerGui: Instance): Notification
+	local notification = sharedNotification or Notification.new(playerGui)
+	sharedNotification = notification
+
+	return notification
+end
+
 local function cancelHide(self: Notification)
 	if self._hideThread then
 		task.cancel(self._hideThread)

@@ -51,7 +51,7 @@ local HAMMER: Pose = table.freeze({
 	SprintPitch = SPRINT_PITCH,
 })
 
-local MED_KIT: Pose = table.freeze({
+local BOX: Pose = table.freeze({
 	RightArm = HAMMER.RightArm,
 	-- Apoiada em cima do braço, sem entrar nele
 	GripOffset = Vector3.new(0, 0.68, 0.15),
@@ -64,7 +64,8 @@ local POSES: { [string]: Pose } = {
 	[WeaponConfig.Weapons.Pistol.Id] = WEAPON,
 	[ShovelConfig.ToolName] = SHOVEL,
 	[BlockPlacementConfig.ToolName] = HAMMER,
-	[GadgetConfig.Gadgets.MedKit.Id] = MED_KIT,
+	[GadgetConfig.Gadgets.MedKit.Id] = BOX,
+	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX,
 }
 
 return table.freeze({

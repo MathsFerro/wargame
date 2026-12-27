@@ -7,8 +7,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
 local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
+local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
+local ShieldService = require(script.Parent.Parent.Shield.ShieldService)
 local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
 
 type Settings = {
@@ -48,7 +51,12 @@ local function createLabel(head: BasePart): TextLabel
 	return label
 end
 
-local function watchHealth(humanoid: Humanoid, label: TextLabel, settings: Settings)
+-- O escudo cheio de nascimento, que os jogadores não têm, é o que permite testar o efeito
+local function grantShield(dummy: Model)
+	ShieldService.grant(dummy, HealthConfig.Shield.MaxPoints)
+end
+
+local function watchHealth(dummy: Model, humanoid: Humanoid, label: TextLabel, settings: Settings)
 	local previousHealth = humanoid.Health
 	local resetThread: thread? = nil
 
@@ -59,8 +67,28 @@ local function watchHealth(humanoid: Humanoid, label: TextLabel, settings: Setti
 	local function reset()
 		resetThread = nil
 		humanoid.Health = humanoid.MaxHealth
+		grantShield(dummy)
 		showIdle()
 	end
+
+	-- O imortal volta ao estado inicial depois de um tempo sem apanhar
+	local function scheduleReset()
+		if resetThread then
+			task.cancel(resetThread)
+		end
+		resetThread = task.delay(TestDummyConfig.ResetDelay, reset)
+	end
+
+	-- Golpe só no escudo não muda a vida, mas também adia a volta
+	local previousShield = ShieldModule.read(dummy)
+	dummy:GetAttributeChangedSignal(HealthConfig.Shield.CharacterAttribute):Connect(function()
+		local shield = ShieldModule.read(dummy)
+		local hasTakenDamage = shield < previousShield
+		previousShield = shield
+		if hasTakenDamage and not settings.CanDie then
+			scheduleReset()
+		end
+	end)
 
 	showIdle()
 	humanoid.HealthChanged:Connect(function(health)
@@ -75,10 +103,7 @@ local function watchHealth(humanoid: Humanoid, label: TextLabel, settings: Setti
 			return
 		end
 
-		if resetThread then
-			task.cancel(resetThread)
-		end
-		resetThread = task.delay(TestDummyConfig.ResetDelay, reset)
+		scheduleReset()
 	end)
 end
 
@@ -100,7 +125,8 @@ local function createDummy(settings: Settings)
 	dummy:PivotTo(settings.CFrame)
 
 	local label = createLabel(dummy:FindFirstChild("Head") :: BasePart)
-	watchHealth(humanoid, label, settings)
+	grantShield(dummy)
+	watchHealth(dummy, humanoid, label, settings)
 
 	-- O corpo é escondido pelo BodyService; aqui só some o texto e nasce outro
 	humanoid.Died:Once(function()

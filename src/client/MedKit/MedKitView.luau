@@ -1,21 +1,17 @@
 --!strict
--- O que o client desenha em uma caixa médica: a barra de vida, para os dois times, e a esfera da
--- área, só para o time do dono.
+-- A esfera da área de uma caixa médica, só para o time do dono.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
-
-local BAR = MedKitConfig.HealthBar
 
 local player = Players.LocalPlayer
 
 type State = {
 	_model: Model,
 	_area: SphereHandleAdornment,
-	_billboard: BillboardGui,
-	_fill: Frame,
 	_connection: RBXScriptConnection?,
 }
 
@@ -41,40 +37,14 @@ local function createArea(parent: Instance): SphereHandleAdornment
 	return area
 end
 
-local function createFrame(color: Color3, transparency: number, parent: Instance): Frame
-	local frame = Instance.new("Frame")
-	frame.Size = UDim2.fromScale(1, 1)
-	frame.BackgroundColor3 = color
-	frame.BackgroundTransparency = transparency
-	frame.BorderSizePixel = 0
-	frame.Parent = parent
-
-	return frame
-end
-
--- Sem AlwaysOnTop, paredes e blocos a escondem
-local function createHealthBar(model: Model, parent: Instance): (BillboardGui, Frame)
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "MedKitHealth"
-	billboard.Size = BAR.Size
-	billboard.MaxDistance = BAR.MaxDistance
-	billboard.StudsOffsetWorldSpace = Vector3.yAxis * BAR.Height
-	billboard.Adornee = model:FindFirstChild("Body") :: BasePart?
-	billboard.Parent = parent
-
-	local background = createFrame(BAR.BackgroundColor, BAR.BackgroundTransparency, billboard)
-
-	return billboard, createFrame(BAR.FillColor, 0, background)
-end
-
 -- Centro da base da caixa, se ela for do próprio time
 function MedKitView.getAreaCenter(self: MedKitView): Vector3?
 	local team = player.Team
-	if not team or self._model:GetAttribute(MedKitConfig.TeamAttribute) ~= team.Name then
+	if not team or self._model:GetAttribute(DeployableBoxConfig.TeamAttribute) ~= team.Name then
 		return nil
 	end
 
-	return self._model:GetAttribute(MedKitConfig.PositionAttribute) :: Vector3?
+	return self._model:GetAttribute(DeployableBoxConfig.PositionAttribute) :: Vector3?
 end
 
 function MedKitView.refresh(self: MedKitView)
@@ -83,19 +53,12 @@ function MedKitView.refresh(self: MedKitView)
 	if center then
 		self._area.CFrame = CFrame.new(center)
 	end
-
-	local health = self._model:GetAttribute(MedKitConfig.HealthAttribute) :: number?
-	local fraction = (health or MedKitConfig.HitsToDestroy) / MedKitConfig.HitsToDestroy
-	self._fill.Size = UDim2.fromScale(math.clamp(fraction, 0, 1), 1)
 end
 
 function MedKitView.new(model: Model, parent: Instance): MedKitView
-	local billboard, fill = createHealthBar(model, parent)
 	local self = setmetatable({
 		_model = model,
 		_area = createArea(parent),
-		_billboard = billboard,
-		_fill = fill,
 		_connection = nil :: RBXScriptConnection?,
 	}, MedKitView)
 
@@ -113,7 +76,6 @@ function MedKitView.Destroy(self: MedKitView)
 		self._connection = nil
 	end
 	self._area:Destroy()
-	self._billboard:Destroy()
 end
 
 return MedKitView

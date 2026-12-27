@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFeedbackConfig = require(ReplicatedStorage.Shared.CombatFeedbackConfig)
 local LineOfSight = require(script.Parent.LineOfSight)
+local ShieldBadge = require(script.Parent.ShieldBadge)
+local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
 
@@ -22,6 +24,9 @@ type State = {
 	_outline: UIStroke,
 	_pop: SpringModule.Spring<number>,
 	_target: Model?,
+	_badge: ShieldBadge.ShieldBadge?, -- criado no primeiro acerto em um escudo
+	_color: Color3, -- a do último acerto, sem contar o azul do escudo
+	_isShielded: boolean,
 	-- Onde o alvo estava da última vez em que foi visto vivo
 	_headPoint: Vector3,
 	_bodyPoint: Vector3,
@@ -84,6 +89,8 @@ function DamageNumber.new(parent: Instance): DamageNumber
 		_label = label,
 		_outline = outline,
 		_pop = pop,
+		_color = COLORS.Body,
+		_isShielded = false,
 		_headPoint = Vector3.zero,
 		_bodyPoint = Vector3.zero,
 		_nextSightCheck = 0,
@@ -129,6 +136,45 @@ end
 local function setFade(self: DamageNumber, transparency: number)
 	self._label.TextTransparency = transparency
 	self._outline.Transparency = transparency
+	if self._badge then
+		self._badge:setFade(transparency)
+	end
+end
+
+local function setShielded(self: DamageNumber, isShielded: boolean)
+	self._isShielded = isShielded
+	self._label.TextColor3 = if isShielded then COLORS.Shield else self._color
+end
+
+local function getBadge(self: DamageNumber): ShieldBadge.ShieldBadge
+	local badge = self._badge or ShieldBadge.new(self._label)
+	self._badge = badge
+
+	return badge
+end
+
+local function showShield(self: DamageNumber, hit: WeaponServiceClient.Hit)
+	setShielded(self, hit.IsShielded)
+	if hit.HasBrokenShield then
+		getBadge(self):shatter(os.clock())
+	elseif hit.IsShielded then
+		getBadge(self):pulse()
+	elseif self._badge then
+		self._badge:dismiss()
+	end
+end
+
+-- O escudo pode acabar sem um acerto próprio, quebrado por outro jogador
+local function refreshShield(self: DamageNumber)
+	local target = self._target
+	if not self._isShielded or not target or ShieldModule.read(target) > 0 then
+		return
+	end
+
+	setShielded(self, false)
+	if self._badge then
+		self._badge:hide()
+	end
 end
 
 local function hold(self: DamageNumber, now: number)
@@ -145,6 +191,10 @@ function DamageNumber.start(self: DamageNumber, target: Model?, position: Vector
 	self._isHolding = false
 	self._label.Position = REST_POSITION
 	self._label.Rotation = 0
+	self._isShielded = false
+	if self._badge then
+		self._badge:hide()
+	end
 	setFade(self, 0)
 	self._headPoint = position
 	self._bodyPoint = position
@@ -157,10 +207,11 @@ function DamageNumber.add(self: DamageNumber, hit: WeaponServiceClient.Hit)
 	local now = os.clock()
 	self._total += hit.Damage
 	self._label.Text = tostring(math.round(self._total))
-	self._label.TextColor3 = if hit.IsElimination
+	self._color = if hit.IsElimination
 		then COLORS.Elimination
 		elseif hit.IsHeadshot then COLORS.Headshot
 		else COLORS.Body
+	showShield(self, hit)
 	self._label.TextSize = if hit.IsHeadshot then CONFIG.HeadshotTextSize else CONFIG.TextSize
 	self._pop:SetPosition(1)
 	self._pop:SetTarget(0)
@@ -188,6 +239,10 @@ end
 -- Retorna true quando o número terminou de cair
 function DamageNumber.update(self: DamageNumber, now: number): boolean
 	refreshVisibility(self, now)
+	refreshShield(self)
+	if self._badge then
+		self._badge:update(now)
+	end
 
 	if self:isFalling(now) then
 		local progress = (now - self._fallsAt) / CONFIG.FallDuration
@@ -217,6 +272,9 @@ end
 
 function DamageNumber.Destroy(self: DamageNumber)
 	self._pop:Destroy()
+	if self._badge then
+		self._badge:Destroy()
+	end
 	self._billboard:Destroy()
 	self._anchor:Destroy()
 end

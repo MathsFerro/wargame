@@ -1,11 +1,11 @@
 --!strict
 -- Raio do golpe corpo a corpo, o mesmo no client e no server: para no que é sólido ou em uma
--- parte do corpo de um personagem vivo ou em uma caixa médica, e atravessa o resto (acessórios,
+-- parte do corpo de um personagem vivo ou em uma caixa solta, e atravessa o resto (acessórios,
 -- itens na mão, efeitos e a raiz invisível de quem está deitado).
 -- RespectCanCollide não serve, porque braços e pernas não colidem.
 
 local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
-local MedKitModule = require(script.Parent.MedKitModule)
+local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
 
 local MeleeRayModule = {}
 
@@ -24,7 +24,7 @@ local function isHit(part: BasePart): boolean
 	return part:IsA("Terrain")
 		or part.CanCollide
 		or isLivingBodyPart(part)
-		or MedKitModule.find(part) ~= nil
+		or DeployableBoxModule.find(part) ~= nil
 end
 
 -- params é do tipo Exclude, com a lista já preenchida; o que for atravessado é somado a ela

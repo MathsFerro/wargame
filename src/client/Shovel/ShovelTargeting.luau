@@ -8,8 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
+local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
 local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
-local MedKitModule = require(ReplicatedStorage.Shared.Modules.MedKitModule)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
@@ -27,13 +27,13 @@ local function canSee(head: BasePart, point: Vector3, part: Instance): boolean
 		return false
 	end
 
-	-- Na pilha e na caixa médica, vale qualquer peça delas, como no server
+	-- Na pilha e nas caixas, vale qualquer peça delas, como no server
 	local pile = DirtPileModule.findPile(part)
-	local medKit = MedKitModule.find(part)
+	local box = DeployableBoxModule.find(part)
 
 	return result.Instance == part
 		or (pile ~= nil and DirtPileModule.findPile(result.Instance) == pile)
-		or (medKit ~= nil and MedKitModule.find(result.Instance) == medKit)
+		or (box ~= nil and DeployableBoxModule.find(result.Instance) == box)
 end
 
 -- A peça no centro da tela ao alcance do golpe, e o ponto atingido

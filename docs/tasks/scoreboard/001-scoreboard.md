@@ -1,6 +1,6 @@
 # 001 - Scoreboard
 
-- **Status:** Pending
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-27
 
 ## Descrição
@@ -104,23 +104,28 @@ No Studio, servidor local com 3 ou mais clients, depois de `stylua`, `selene` e 
 ## Checklist
 
 ### Implementação
-- [ ] 1. `ScoreConfig` e valores da tela de eliminação
-- [ ] 2. Observadores no `StatsService`
-- [ ] 3. `ScoreService` e inicialização
-- [ ] 4. `ScoreboardConfig` e quadro no client
-- [ ] 5. `Tab`, botão de toque, bloqueio no toque e exclusão com o Settings
-- [ ] 6. Dica de tecla
-- [ ] 7. GDD atualizado
+- [x] 1. `ScoreConfig` e valores da tela de eliminação
+- [x] 2. Observadores no `StatsService`
+- [x] 3. `ScoreService` e inicialização
+- [x] 4. `ScoreboardConfig` e quadro no client
+- [x] 5. `Tab`, botão de toque, bloqueio no toque e exclusão com o Settings
+- [x] 6. Dica de tecla
+- [x] 7. GDD atualizado
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 
 - Nenhum.
+
+## QA
+
+- 2026-12-27: QA só no código, resultado **incompleto**: nenhum bug na análise; os testes em jogo (Studio) não foram feitos.
+- Ajustes pedidos pelo usuário após o code review, incluídos no QA: no toque, o quadro aberto barra o toque na tela de loadout; o desempate termina no `UserId`.
 
 ## Pendências e observações
 

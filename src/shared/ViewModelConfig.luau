@@ -17,9 +17,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
+local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
-local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -622,19 +622,19 @@ local HAMMER: Item = {
 	Sprint = HAMMER_SPRINT,
 }
 
--- A caixa médica na mão é o mesmo modelo que vai para o chão, menor. O corpo é a peça que a mão
--- segura
-local function buildMedKitParts(): { PartSpec }
-	local model = ReplicatedStorage.Shared:WaitForChild("Models"):WaitForChild("MedKit")
+-- A caixa na mão é o mesmo modelo que vai para o chão, menor, girado por rotation. O corpo é a
+-- peça que a mão segura
+local function buildBoxParts(modelName: string, rotation: CFrame): { PartSpec }
+	local model = ReplicatedStorage.Shared:WaitForChild("Models"):WaitForChild(modelName)
 	local body = model:WaitForChild("Body") :: BasePart
-	local scale = MedKitConfig.HeldScale
+	local scale = DeployableBoxConfig.HeldScale
 	local parts: { PartSpec } = {}
 	for _, child in model:GetChildren() do
 		local part = child :: BasePart
 		table.insert(parts, {
 			Name = if part == body then "Grip" else part.Name,
 			Size = part.Size * scale,
-			Offset = part.CFrame.Rotation + (part.Position - body.Position) * scale,
+			Offset = rotation * (part.CFrame.Rotation + (part.Position - body.Position) * scale),
 			Color = part.Color,
 		})
 	end
@@ -646,7 +646,7 @@ local MED_KIT: Item = {
 	ToolName = GadgetConfig.Gadgets.MedKit.Id,
 	-- Posição na tela: direita, altura e distância
 	RestOffset = Vector3.new(0.95, -1.05, -2.4),
-	Parts = buildMedKitParts(),
+	Parts = buildBoxParts("MedKit", CFrame.identity),
 	Arms = {
 		{
 			Limb = "Right Arm",
@@ -660,6 +660,16 @@ local MED_KIT: Item = {
 	Sprint = HAMMER_SPRINT,
 }
 
+local SHIELD_BOX: Item = {
+	ToolName = GadgetConfig.Gadgets.ShieldBox.Id,
+	RestOffset = MED_KIT.RestOffset,
+	-- Girada, para o escudo ficar em pé para quem segura
+	Parts = buildBoxParts("ShieldBox", CFrame.Angles(0, math.pi, 0)),
+	Arms = MED_KIT.Arms,
+	Animations = MED_KIT.Animations,
+	Sprint = MED_KIT.Sprint,
+}
+
 -- Com indexador, para o controlador poder percorrer os itens
 local ITEMS: { [string]: Item } = {
 	[RIFLE.ToolName] = RIFLE,
@@ -668,6 +678,7 @@ local ITEMS: { [string]: Item } = {
 	Shovel = SHOVEL,
 	[HAMMER.ToolName] = HAMMER,
 	[MED_KIT.ToolName] = MED_KIT,
+	[SHIELD_BOX.ToolName] = SHIELD_BOX,
 }
 
 local ViewModelConfig = {

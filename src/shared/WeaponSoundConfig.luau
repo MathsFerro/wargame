@@ -26,6 +26,9 @@ return table.freeze({
 	HitSoundName = "HitmarkerSound",
 	HeadshotSoundName = "HeadshotSound",
 	EliminationSoundName = "EliminationSound",
+	-- No lugar dos de corpo e cabeça enquanto o alvo tem escudo, e no golpe que o quebra
+	ShieldHitSoundName = "ShieldHitSound",
+	ShieldBrokenSoundName = "ShieldBrokenSound",
 	DamageSoundName = "DamageSound",
 	FlatSoundVoices = 4, -- cópias, para um som não cortar o anterior
 	-- Segundos entre o disparo e o som do acerto, para o estouro do tiro não encobri-lo

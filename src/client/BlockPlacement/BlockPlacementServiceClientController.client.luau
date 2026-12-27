@@ -6,19 +6,20 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local BlockGhost = require(script.Parent.BlockGhost)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local BlockPlacementServiceClient = require(script.Parent.BlockPlacementServiceClient)
 local BlockTargeting = require(script.Parent.BlockTargeting)
-local Notification = require(script.Parent.Parent.Notification.Notification)
-local PlaceSmoke = require(script.Parent.PlaceSmoke)
-local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionMenu = require(script.Parent.Parent.Construction.ConstructionMenu)
 local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
 local ConstructionSelection = require(script.Parent.Parent.Construction.ConstructionSelection)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local Notification = require(script.Parent.Parent.Notification.Notification)
+local PlaceSmoke = require(script.Parent.PlaceSmoke)
+local PromptState = require(script.Parent.Parent.Input.PromptState)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
+local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 local player = Players.LocalPlayer
@@ -35,7 +36,7 @@ local holdConnection: RBXScriptConnection? = nil
 local target: BlockTargeting.Target? = nil
 local menu = ConstructionMenu.new(player:WaitForChild("PlayerGui"), ConstructionSelection.step)
 
-local notification = Notification.new(player:WaitForChild("PlayerGui"))
+local notification = Notification.getShared(player:WaitForChild("PlayerGui"))
 
 local function canAfford(): boolean
 	return blockCount >= ConstructionSelection.get().Cost
@@ -228,6 +229,10 @@ TouchInput.observe(function(isTouch)
 end)
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
 	if isGameProcessed or not menu:isVisible() then
+		return
+	end
+	-- Com um prompt na tela, a tecla é dele, já no primeiro aperto
+	if PromptState.isKeyTaken(input.KeyCode) then
 		return
 	end
 

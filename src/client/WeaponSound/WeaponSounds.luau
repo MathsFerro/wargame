@@ -16,6 +16,14 @@ type CharacterSounds = {
 	voices: { [string]: Voices }, -- pelo nome do Sound no Studio
 }
 
+-- O que decide o som de um acerto confirmado pelo server
+export type HitOutcome = {
+	IsHeadshot: boolean,
+	IsElimination: boolean,
+	IsShielded: boolean, -- o alvo ainda tem escudo depois do golpe
+	HasBrokenShield: boolean,
+}
+
 local characters: { [Model]: CharacterSounds } = {}
 local flatVoices: { [string]: Voices } = {} -- sons sem posição, pelo nome
 local missingTemplates: { [string]: boolean } = {}
@@ -172,21 +180,28 @@ local function playFlat(soundName: string)
 	playNextVoice(voices)
 end
 
--- Um só som por acerto: a eliminação vence a cabeça, que vence o corpo
-local function findHitSoundName(isHeadshot: boolean, isElimination: boolean): string
-	if isElimination then
+-- Um só som por acerto: a eliminação vence a quebra do escudo, que vence o acerto no escudo,
+-- que vence a cabeça, que vence o corpo
+local function findHitSoundName(hit: HitOutcome): string
+	if hit.IsElimination then
 		return WeaponSoundConfig.EliminationSoundName
 	end
+	if hit.HasBrokenShield then
+		return WeaponSoundConfig.ShieldBrokenSoundName
+	end
+	if hit.IsShielded then
+		return WeaponSoundConfig.ShieldHitSoundName
+	end
 
-	return if isHeadshot
+	return if hit.IsHeadshot
 		then WeaponSoundConfig.HeadshotSoundName
 		else WeaponSoundConfig.HitSoundName
 end
 
 -- Confirmação de acerto para quem atacou. shotAt, em os.clock(), é o disparo mais recente: se a
 -- resposta do server já chegou depois do atraso, o som toca na hora
-function WeaponSounds.playHit(shotAt: number, isHeadshot: boolean, isElimination: boolean)
-	local soundName = findHitSoundName(isHeadshot, isElimination)
+function WeaponSounds.playHit(shotAt: number, hit: HitOutcome)
+	local soundName = findHitSoundName(hit)
 	local remaining = shotAt + WeaponSoundConfig.HitSoundDelay - os.clock()
 	if remaining <= 0 then
 		playFlat(soundName)

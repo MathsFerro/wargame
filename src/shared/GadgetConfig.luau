@@ -25,13 +25,26 @@ local MED_KIT: Gadget = table.freeze({
 	Cooldown = 60,
 })
 
+local SHIELD_BOX: Gadget = table.freeze({
+	Id = "ShieldBox",
+	DisplayName = "Shield Box",
+	Description = "Shields for you and your team.",
+	MenuOrder = 2,
+	Price = 0, -- a definir
+	IsUnlocked = true,
+	Cooldown = 120,
+})
+
 local GADGETS: { [string]: Gadget } = {
 	[MED_KIT.Id] = MED_KIT,
+	[SHIELD_BOX.Id] = SHIELD_BOX,
 }
 
 local GadgetConfig = {
 	Gadgets = table.freeze(GADGETS),
 	DefaultGadget = MED_KIT.Id,
+	-- Aviso ao tentar sacar um gadget em recarga
+	CooldownMessage = "{name} is recharging ({seconds}s)",
 	DrawDuration = 0.25, -- tempo de saque: após o gadget aparecer, ainda não é usado
 
 	Server = table.freeze({

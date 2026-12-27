@@ -7,9 +7,11 @@ local Players = game:GetService("Players")
 export type Hit = {
 	Target: Model,
 	Position: Vector3, -- ponto atingido
-	Damage: number, -- vida de fato tirada
+	Damage: number, -- o que de fato saiu, somando escudo e vida
 	IsHeadshot: boolean,
 	IsElimination: boolean,
+	IsShielded: boolean, -- o alvo ainda tem escudo depois do golpe
+	HasBrokenShield: boolean,
 }
 
 export type DamageReport = {

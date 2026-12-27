@@ -3,14 +3,19 @@
 -- Equipar é só trocar a Tool; o server acompanha a troca como antes.
 
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
+local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
+local Notification = require(script.Parent.Parent.Notification.Notification)
+local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
@@ -23,6 +28,8 @@ type Life = {
 	connections: { RBXScriptConnection },
 }
 
+local PRIMARY_SLOT = 1
+
 local player = Players.LocalPlayer
 local currentLife: Life? = nil
 -- A da vida anterior ainda pode existir no nascimento, com a arma do loadout antigo
@@ -32,6 +39,7 @@ local reloadStartTimes: { [string]: number } = {}
 -- Balas no pente de cada arma. Não zera na morte: o envio do nascimento pode vir antes dele
 local ammoCounts: { [string]: number } = {}
 local hud: InventoryHud.InventoryHud
+local notification = Notification.getShared(player:WaitForChild("PlayerGui"))
 
 local function findTool(life: Life, toolNames: { string }): Tool?
 	for _, container in { life.character :: Instance, life.backpack } do
@@ -84,6 +92,24 @@ local function refresh()
 	hud:setEquipped(equippedName)
 end
 
+-- Só gadgets têm recarga que impede o saque: a da arma acontece com ela na mão
+local function isRecharging(toolName: string): boolean
+	return GadgetServiceClient.getCooldown(toolName) ~= nil
+end
+
+local function warnRecharging(toolName: string)
+	local cooldown = GadgetServiceClient.getCooldown(toolName)
+	local gadget = GadgetConfig.Gadgets[toolName]
+	if not cooldown or not gadget then
+		return
+	end
+
+	local remaining = cooldown.startedAt + cooldown.duration - os.clock()
+	local message = string.gsub(GadgetConfig.CooldownMessage, "{name}", gadget.DisplayName)
+	local seconds = tostring(math.max(1, math.ceil(remaining)))
+	notification:show((string.gsub(message, "{seconds}", seconds)))
+end
+
 -- Tocar no item que está na mão o guarda
 local function selectSlot(index: number)
 	local life = currentLife
@@ -105,7 +131,24 @@ local function selectSlot(index: number)
 		return
 	end
 
+	if isRecharging(tool.Name) then
+		warnRecharging(tool.Name)
+		return
+	end
+
 	life.humanoid:EquipTool(tool)
+end
+
+-- Quem usa a caixa com o martelo na mão sai dela com a arma primária
+local function onPromptTriggered(prompt: ProximityPrompt)
+	local life = currentLife
+	if not life or prompt.Name ~= ShieldBoxConfig.Prompt.Name then
+		return
+	end
+
+	if life.character:FindFirstChild(BlockPlacementConfig.ToolName) then
+		selectSlot(PRIMARY_SLOT)
+	end
 end
 
 local function findSlotIndex(toolName: string): number?
@@ -118,8 +161,8 @@ local function findSlotIndex(toolName: string): number?
 	return nil
 end
 
--- Vai ao próximo slot com item no sentido dado, dando a volta e pulando os reservados.
--- De mãos vazias, começa pela ponta da barra
+-- Vai ao próximo slot com item no sentido dado, dando a volta e pulando os reservados e o
+-- gadget em recarga. De mãos vazias, começa pela ponta da barra
 local function cycleSlot(step: number)
 	local life = currentLife
 	if not life then
@@ -139,7 +182,8 @@ local function cycleSlot(step: number)
 		end
 
 		local toolNames = InventoryConfig.Slots[index].ToolNames
-		if toolNames and findTool(life, toolNames) then
+		local tool = if toolNames then findTool(life, toolNames) else nil
+		if tool and not isRecharging(tool.Name) then
 			selectSlot(index)
 			return
 		end
@@ -279,6 +323,7 @@ WeaponServiceClient.onAmmoChanged(onAmmoChanged)
 GadgetServiceClient.onCooldownChanged(refresh)
 UserInputService.InputBegan:Connect(onInputBegan)
 UserInputService.InputChanged:Connect(onInputChanged)
+ProximityPromptService.PromptTriggered:Connect(onPromptTriggered)
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)

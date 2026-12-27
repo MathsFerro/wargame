@@ -33,18 +33,17 @@ local HealthConfig = {
 		-- Mesmo limite do menor lado da tela que o analógico e os botões de toque usam
 		PhoneMaxAxis = InventoryConfig.TouchButtons.PhoneMaxAxis,
 		ObstacleGap = 8, -- folga mínima até a barra de itens
-		TextColor = Color3.fromRGB(255, 255, 255),
-		LowTextColor = Color3.fromRGB(255, 100, 95),
-		TextStrokeTransparency = 0.4,
 		LowFraction = 0.3, -- vermelho com esta fração da vida ou menos
 
-		BarWidth = 140,
+		BarWidth = 170,
 		HealthBarHeight = 14,
 		ShieldBarHeight = 11,
 		BarGap = 3, -- entre o escudo, em cima, e a vida
-		NumberGap = 8, -- entre a barra de vida e a porcentagem
-		NumberWidth = 44, -- cabe "100%"
-		NumberTextSize = 16,
+		-- Pulso das barrinhas do escudo a cada escudo recebido
+		ShieldGain = table.freeze({
+			Scale = 1.35, -- tamanho no instante do ganho
+			Spring = table.freeze({ Frequency = 4, DampingRatio = 0.45 }),
+		}),
 		HealthColors = table.freeze({
 			Top = Color3.fromRGB(128, 224, 100),
 			Bottom = Color3.fromRGB(66, 190, 58),
@@ -54,11 +53,12 @@ local HealthConfig = {
 			Bottom = Color3.fromRGB(236, 66, 66),
 		}),
 	}),
-	-- Ainda sem regra de jogo: a barra só mostra o valor fixo abaixo
+	-- Absorve tiro e pá antes da vida. Ninguém nasce com ele, e ele não se recupera sozinho
 	Shield = table.freeze({
+		MaxPoints = 50,
+		CharacterAttribute = "Shield", -- no Model do personagem
 		Segments = 3,
-		SegmentGap = 4,
-		PreviewFraction = 1,
+		SegmentGap = 2,
 		Colors = table.freeze({
 			Top = Color3.fromRGB(116, 196, 255),
 			Bottom = Color3.fromRGB(48, 142, 238),

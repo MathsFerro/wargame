@@ -7,7 +7,7 @@ local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
-local MedKitModule = require(script.Parent.MedKitModule)
+local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
 
 local SIZE = BlockConfig.BlockSize
 local INSET_SIZE = SIZE - BlockPlacementConfig.OccupancyInset * 2
@@ -134,7 +134,7 @@ local function occupiesCell(part: BasePart, cell: Vector3): boolean
 	return table.find(ConstructionModule.getCells(construction, anchor, facing), cell) ~= nil
 end
 
--- Os membros do R6 e a caixa médica não colidem, mas também ocupam o lugar.
+-- Os membros do R6 e as caixas soltas não colidem, mas também ocupam o lugar.
 -- tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar abaixo do topo
 function BlockSpaceModule.isOccupied(
 	cell: Vector3,
@@ -152,7 +152,11 @@ function BlockSpaceModule.isOccupied(
 		if not occupiesCell(part, cell) then
 			continue
 		end
-		if BlockSpaceModule.isCharacterPart(part) or isSolid(part) or MedKitModule.find(part) then
+		if
+			BlockSpaceModule.isCharacterPart(part)
+			or isSolid(part)
+			or DeployableBoxModule.find(part)
+		then
 			return true
 		end
 	end
@@ -204,7 +208,9 @@ end
 -- sequência de rampas
 function BlockSpaceModule.touchesConstructionBelow(cell: Vector3): boolean
 	for _, direction in SIDE_AND_TOP do
-		if direction.Y == 0 and hasBlock(cell + direction - Vector3.yAxis, ConstructionConfig.Tag) then
+		if
+			direction.Y == 0 and hasBlock(cell + direction - Vector3.yAxis, ConstructionConfig.Tag)
+		then
 			return true
 		end
 	end
@@ -237,7 +243,7 @@ function BlockSpaceModule.isLineOccupied(cframe: CFrame, size: Vector3): boolean
 		if BlockSpaceModule.isCharacterPart(part) or isOnGridLine(part) then
 			return true
 		end
-		if MedKitModule.find(part) then
+		if DeployableBoxModule.find(part) then
 			return true
 		end
 		if isSolid(part) and not part:HasTag(BlockConfig.Tag) then

@@ -4,6 +4,7 @@
 local CrouchConfig = require(script.Parent.CrouchConfig)
 local LoadoutConfig = require(script.Parent.LoadoutConfig)
 local MovementConfig = require(script.Parent.MovementConfig)
+local ScoreboardConfig = require(script.Parent.ScoreboardConfig)
 local SettingsConfig = require(script.Parent.SettingsConfig)
 
 export type Line = {
@@ -27,6 +28,7 @@ local LINES: { Line } = {
 	createLine(LoadoutConfig.ToggleKey, "Loadout", false),
 	createLine(SettingsConfig.Menu.ToggleKey, "Settings", false),
 	createLine(MovementConfig.SprintKeys[1], "Sprint", true),
+	createLine(ScoreboardConfig.ToggleKey, "Scoreboard", false),
 }
 
 -- Com o agachar desativado, a tecla não age e não é anunciada
