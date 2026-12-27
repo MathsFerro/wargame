@@ -4,10 +4,15 @@
 local BlockConfig = require(script.Parent.Parent.BlockConfig)
 local BlockGridModule = require(script.Parent.BlockGridModule)
 local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
+local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
+local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
+local MedKitModule = require(script.Parent.MedKitModule)
 
 local SIZE = BlockConfig.BlockSize
 local INSET_SIZE = SIZE - BlockPlacementConfig.OccupancyInset * 2
+local LINE_MARGIN = 0.5 -- descontada da largura e da altura de uma peça sobre a linha
+local LINE_PROBE_DEPTH = 0.05
 -- Sonda pequena no centro da célula vizinha: basta para achar o bloco que está nela
 local NEIGHBOR_PROBE_SIZE = Vector3.one
 -- Embaixo não entra: o apoio de baixo vale para qualquer chão, não só para blocos
@@ -100,17 +105,54 @@ local function isProneArm(part: BasePart): boolean
 	return model ~= nil and model:GetAttribute(CrouchConfig.CrouchingAttribute) == true
 end
 
--- Os membros do R6 não colidem, mas também ocupam o lugar.
+local function findConstruction(part: BasePart): ConstructionConfig.Construction?
+	local id = part:GetAttribute(ConstructionConfig.IdAttribute)
+
+	return if id then ConstructionConfig.Catalog[id :: string] else nil
+end
+
+local function isOnGridLine(part: BasePart): boolean
+	local construction = findConstruction(part)
+
+	return construction ~= nil and construction.IsOnGridLine == true
+end
+
+-- A espessura de uma construção passa um pouco da borda das células: vale onde ela foi
+-- construída, e não o volume da peça. As da linha da grade não ocupam célula
+local function occupiesCell(part: BasePart, cell: Vector3): boolean
+	local construction = findConstruction(part)
+	if not construction then
+		return true
+	end
+	if construction.IsOnGridLine then
+		return false
+	end
+
+	local anchor = part:GetAttribute(ConstructionConfig.AnchorAttribute) :: Vector3
+	local facing = part:GetAttribute(ConstructionConfig.FacingAttribute) :: number
+
+	return table.find(ConstructionModule.getCells(construction, anchor, facing), cell) ~= nil
+end
+
+-- Os membros do R6 e a caixa médica não colidem, mas também ocupam o lugar.
 -- tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar abaixo do topo
-function BlockSpaceModule.isOccupied(cell: Vector3, builder: Model, tolerance: number): boolean
+function BlockSpaceModule.isOccupied(
+	cell: Vector3,
+	builder: Model,
+	tolerance: number,
+	ignoresBuilder: boolean?
+): boolean
 	local center = CFrame.new(BlockGridModule.toPosition(cell))
-	local isBuilderAbove = hasClearedCell(builder, cell, tolerance)
+	local isBuilderIgnored = ignoresBuilder or hasClearedCell(builder, cell, tolerance)
 
 	for _, part in workspace:GetPartBoundsInBox(center, Vector3.one * INSET_SIZE) do
-		if isBuilderAbove and part:IsDescendantOf(builder) or isProneArm(part) then
+		if isBuilderIgnored and part:IsDescendantOf(builder) or isProneArm(part) then
 			continue
 		end
-		if BlockSpaceModule.isCharacterPart(part) or isSolid(part) then
+		if not occupiesCell(part, cell) then
+			continue
+		end
+		if BlockSpaceModule.isCharacterPart(part) or isSolid(part) or MedKitModule.find(part) then
 			return true
 		end
 	end
@@ -132,10 +174,10 @@ local function hasGroundBelow(cell: Vector3): boolean
 	return false
 end
 
-local function hasBlock(cell: Vector3): boolean
+local function hasBlock(cell: Vector3, tag: string?): boolean
 	local center = CFrame.new(BlockGridModule.toPosition(cell))
 	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
-		if part:HasTag(BlockConfig.Tag) then
+		if part:HasTag(tag or BlockConfig.Tag) then
 			return true
 		end
 	end
@@ -151,6 +193,69 @@ function BlockSpaceModule.isSupported(cell: Vector3): boolean
 
 	for _, direction in SIDE_AND_TOP do
 		if hasBlock(cell + direction) then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Uma construção na célula de baixo ao lado, encostada só pela aresta, como o degrau de uma
+-- sequência de rampas
+function BlockSpaceModule.touchesConstructionBelow(cell: Vector3): boolean
+	for _, direction in SIDE_AND_TOP do
+		if direction.Y == 0 and hasBlock(cell + direction - Vector3.yAxis, ConstructionConfig.Tag) then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function hasDirtBlock(cell: Vector3): boolean
+	local center = CFrame.new(BlockGridModule.toPosition(cell))
+	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
+		if part:HasTag(BlockConfig.Tag) and not part:HasTag(ConstructionConfig.Tag) then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Terra dos dois lados: uma peça na linha ficaria enterrada
+function BlockSpaceModule.isBuried(cell: Vector3, neighbor: Vector3): boolean
+	return hasDirtBlock(cell) and hasDirtBlock(neighbor)
+end
+
+-- Algo no plano de uma peça sobre a linha: personagem, outra peça de linha ou cenário. Blocos e
+-- rampas podem encostar nela. A folga nas bordas deixa as paredes formarem cantos
+function BlockSpaceModule.isLineOccupied(cframe: CFrame, size: Vector3): boolean
+	local probe = Vector3.new(size.X - LINE_MARGIN, size.Y - LINE_MARGIN, LINE_PROBE_DEPTH)
+
+	for _, part in workspace:GetPartBoundsInBox(cframe, probe) do
+		if BlockSpaceModule.isCharacterPart(part) or isOnGridLine(part) then
+			return true
+		end
+		if MedKitModule.find(part) then
+			return true
+		end
+		if isSolid(part) and not part:HasTag(BlockConfig.Tag) then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Chão, bloco ou outra peça logo abaixo da borda de baixo
+function BlockSpaceModule.isLineSupported(cframe: CFrame, size: Vector3): boolean
+	local depth = BlockPlacementConfig.SupportDepth
+	local center = cframe * CFrame.new(0, -(size.Y + depth) / 2, 0)
+	local probe = Vector3.new(size.X - LINE_MARGIN, depth, LINE_PROBE_DEPTH)
+
+	for _, part in workspace:GetPartBoundsInBox(center, probe) do
+		if isSolid(part) and not BlockSpaceModule.isCharacterPart(part) then
 			return true
 		end
 	end

@@ -42,7 +42,14 @@ function ViewModelBuilder.buildParts(item: ViewModelConfig.Item): Model
 	local model = Instance.new("Model")
 
 	for _, spec in item.Parts do
-		createPart(spec.Name, spec.Size, spec.Offset, model).Color = spec.Color
+		local part = createPart(spec.Name, spec.Size, spec.Offset, model)
+		part.Color = spec.Color
+		part.Material = spec.Material or part.Material
+		if spec.Shape then
+			part.Shape = spec.Shape
+			-- Trocar o formato pode ajustar o tamanho
+			part.Size = spec.Size
+		end
 	end
 
 	return model

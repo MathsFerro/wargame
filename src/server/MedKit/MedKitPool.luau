@@ -24,6 +24,9 @@ local function createPool(): ObjectPoolModule.ObjectPool<Model>
 			local medKit = template:Clone()
 			-- A origem das peças é o centro da base, para a caixa assentar no chão
 			medKit.WorldPivot = CFrame.identity
+			medKit:AddTag(MedKitConfig.Tag)
+			-- Com StreamingEnabled, a caixa e a área chegam inteiras a todos, a qualquer distância
+			medKit.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
 			return medKit
 		end,

@@ -1,6 +1,8 @@
 --!strict
 -- Some com o corpo de quem morre, jogador ou boneco de teste.
 
+local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
+
 local BodyService = {}
 
 -- O corpo é escondido em vez de destruído: destruí-lo junto da morte poderia impedir
@@ -37,6 +39,9 @@ local function watchDeath(instance: Instance)
 	instance.Died:Once(function()
 		local body = instance.Parent
 		if body then
+			-- Antes de esconder: o capacete é reaproveitado e não pode sumir junto do corpo. Chamado
+			-- daqui porque a ordem entre dois Died não é garantida
+			HelmetService.recover(body :: Model)
 			hideBody(body)
 		end
 	end)

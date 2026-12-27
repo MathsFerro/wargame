@@ -101,7 +101,7 @@ Fazer com atraso de rede simulado no Studio (Test > Start Server com 2 jogadores
 - [x] O client não envia nada novo ao server, e dano, cadência, alcance e munição não mudam.
 - [x] Com `Spread.IsEnabled` ligado, o comportamento é o de hoje.
 - [x] O GDD registra a mudança da regra do ponto atingido.
-- [ ] O usuário confirma no servidor publicado que o atraso deixou de ser percebido.
+- [x] O usuário confirma no servidor publicado que o atraso deixou de ser percebido.
 
 ## Checklist
 

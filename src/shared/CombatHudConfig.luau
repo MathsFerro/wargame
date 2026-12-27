@@ -2,24 +2,19 @@
 -- Valores do pente, da barra de recarga e dos efeitos de eliminação, no centro da tela.
 
 local CombatHudConfig = {
-	-- Coluna de balas à direita da mira
+	-- Barra vertical do pente à direita da mira
 	AmmoBar = table.freeze({
 		OffsetX = 52, -- do centro da tela até a borda esquerda, em pixels
-		CaseLength = 6,
-		TipGap = 1,
-		TipLength = 2,
-		BulletHeight = 1,
-		Spacing = 1,
-		FullColor = Color3.fromRGB(125, 225, 110),
+		Width = 4,
+		Height = 36,
+		ShowFraction = 0.4, -- só aparece com esta fração do pente ou menos
+		LowFraction = 0.2, -- vermelho com esta fração ou menos; acima dela, amarelo
 		MediumColor = Color3.fromRGB(255, 205, 60),
 		LowColor = Color3.fromRGB(255, 75, 65),
-		MediumFraction = 0.5, -- amarelo com esta fração do pente ou menos
-		LowFraction = 0.2, -- vermelho com esta fração ou menos
-		Transparency = 0.35,
-		SpentColor = Color3.fromRGB(50, 50, 55),
-		SpentTransparency = 0.75,
-		HoldDuration = 2, -- segundos inteiro na tela depois do último tiro
-		FadeDuration = 1, -- segundos para sumir
+		Transparency = 0.15,
+		TrackColor = Color3.fromRGB(50, 50, 55),
+		TrackTransparency = 0.4,
+		OutlineTransparency = 0.3,
 	}),
 	ReloadBar = table.freeze({
 		Width = 32, -- em pixels
@@ -35,13 +30,18 @@ local CombatHudConfig = {
 	}),
 	KillIcon = table.freeze({
 		OffsetY = 80, -- abaixo do centro da tela, abaixo da barra de recarga
-		Spacing = 38, -- distância entre os centros de duas caveiras
-		MaxSkulls = 10, -- para a fileira caber na tela do celular
-		StartScale = 2.2,
+		Spacing = 52, -- distância entre os centros de duas caveiras
+		MergeAbove = 3, -- passando disso, viram uma só com o contador (x4, x5...)
+		CounterGap = 2, -- entre a caveira e o contador
+		CounterWidth = 48,
+		CounterTextSize = 30,
+		StartScale = 2.6,
 		StartRotation = -25, -- em graus, desfeita ao assentar
+		Image = "rbxassetid://92250776853682",
+		Size = 44,
 		Color = Color3.new(1, 1, 1),
-		DetailColor = Color3.fromRGB(190, 40, 40), -- olhos, nariz e dentes
-		OutlineColor = Color3.new(0, 0, 0),
+		-- Contorno: cópias da imagem por baixo, deslocadas em volta
+		OutlineColor = Color3.fromRGB(230, 30, 30),
 		OutlineThickness = 2,
 		Spring = table.freeze({
 			Frequency = 7,
@@ -51,6 +51,8 @@ local CombatHudConfig = {
 	-- Só visual: o sistema de moedas ainda não existe
 	CoinReward = table.freeze({
 		PerElimination = 50,
+		PerAssist = 20,
+		PerHeadshot = 25, -- bônus somado ao da eliminação
 		Offset = Vector2.new(70, -28), -- do centro da tela até o canto inferior esquerdo do total
 		TextSize = 22,
 		Color = Color3.fromRGB(255, 205, 60),
@@ -66,6 +68,26 @@ local CombatHudConfig = {
 			Frequency = 3,
 			DampingRatio = 1,
 		}),
+	}),
+	-- Tempo que falta para a sequência sumir, na cor do total
+	ExpiryBar = table.freeze({
+		GapBelowTotal = 3, -- em pixels
+		Width = 90,
+		Height = 4,
+		TrackColor = Color3.fromRGB(50, 50, 55),
+		TrackTransparency = 0.4,
+	}),
+	-- Linhas do que rendeu o total, abaixo da barra de tempo
+	RewardList = table.freeze({
+		GapBelowTotal = 11, -- em pixels
+		NameColor = Color3.fromRGB(170, 170, 170),
+		FadeDuration = 0.5, -- segundos finais em que a linha esmaece
+		Width = 220, -- o nome que não couber é cortado com reticências
+		LineHeight = 18,
+		TextSize = 15,
+		Color = Color3.new(1, 1, 1),
+		OutlineThickness = 1.5,
+		MaxLines = 5, -- passando disso, a mais antiga sai
 	}),
 	-- Impacto na tela: anel que se abre da mira e brilho nas bordas
 	KillImpact = table.freeze({

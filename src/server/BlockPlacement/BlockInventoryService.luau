@@ -6,7 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 
-export type CountObserver = (player: Player, count: number, limit: number) -> ()
+-- isReset marca o estoque do nascimento (ou o estado inicial), que não é ganho nem gasto
+export type CountObserver = (player: Player, count: number, limit: number, isReset: boolean) -> ()
 
 type PlayerState = {
 	count: number,
@@ -23,10 +24,16 @@ local function getLimit(_player: Player): number
 	return BlockPlacementConfig.CarryLimit
 end
 
-local function setCount(player: Player, state: PlayerState, count: number)
-	state.count = math.min(count, getLimit(player))
+local function setCount(player: Player, state: PlayerState, count: number, isReset: boolean?)
+	local newCount = math.min(count, getLimit(player))
+	-- O nascimento avisa mesmo sem mudança: o client precisa saber que é um estoque novo
+	if newCount == state.count and not isReset then
+		return
+	end
+
+	state.count = newCount
 	if countObserver then
-		countObserver(player, state.count, getLimit(player))
+		countObserver(player, state.count, getLimit(player), isReset == true)
 	end
 end
 
@@ -39,11 +46,11 @@ local function addPlayer(player: Player)
 	states[player] = state
 
 	state.characterConnection = player.CharacterAdded:Connect(function()
-		setCount(player, state, BlockPlacementConfig.StartingCount)
+		setCount(player, state, BlockPlacementConfig.StartingCount, true)
 	end)
 
 	if player.Character then
-		setCount(player, state, BlockPlacementConfig.StartingCount)
+		setCount(player, state, BlockPlacementConfig.StartingCount, true)
 	end
 end
 
@@ -73,7 +80,7 @@ function BlockInventoryService.observeCount(observer: CountObserver)
 	countObserver = observer
 
 	for player, state in states do
-		observer(player, state.count, getLimit(player))
+		observer(player, state.count, getLimit(player), true)
 	end
 end
 
@@ -85,14 +92,14 @@ function BlockInventoryService.add(player: Player, amount: number)
 	end
 end
 
--- Gasta um bloco. Retorna false se não houver nenhum
-function BlockInventoryService.spend(player: Player): boolean
+-- Gasta a terra de uma construção. Retorna false, sem gastar nada, se não houver o bastante
+function BlockInventoryService.spend(player: Player, amount: number): boolean
 	local state = states[player]
-	if not state or state.count <= 0 then
+	if not state or state.count < amount then
 		return false
 	end
 
-	setCount(player, state, state.count - 1)
+	setCount(player, state, state.count - amount)
 
 	return true
 end

@@ -12,8 +12,8 @@ export type BrokenBlock = {
 local BlockConfig = {
 	Tag = "DestructibleBlock",
 	HealthAttribute = "Health",
-	MaxHealth = 75, -- 3 tiros ou 1 golpe de pá
-	BlockSize = 4, -- aresta do cubo, em studs
+	MaxHealth = 75, -- 5 tiros ou 1 golpe de pá
+	BlockSize = 3, -- aresta do cubo, em studs
 
 	-- Duração da reação. Na quebra não há espera: o bloco some na hora
 	HitDuration = 0.5,
@@ -25,16 +25,12 @@ local BlockConfig = {
 	DamageColor = Color3.fromRGB(230, 50, 50),
 	MaxTint = 0.55,
 
-	-- A mola vai de 0 (bloco original) a 1 (encolhido) e balança até parar. Só o client a usa
+	-- A mola vai de 0 (parado) a 1 (abaixado) e balança até parar. Só o client a usa
 	HitSpring = table.freeze({
 		Frequency = 3.5,
 		DampingRatio = 0.45,
 		Impulse = 38,
-		-- Quanto o bloco encolhe com a mola em 1; negativa, ele passa um pouco do tamanho original
-		Shrink = 0.25,
-		-- Limites do tamanho em relação ao original
-		MinScale = 0.75,
-		MaxScale = 1.04,
+		Distance = 0.2, -- quanto o bloco desce com a mola em 1, em studs
 	}),
 
 	-- Efeito de quebra, só no client. Durações em segundos, distâncias em studs
@@ -67,7 +63,9 @@ local BlockConfig = {
 	-- Monte de blocos de terra apoiado no chão
 	Mound = table.freeze({
 		BaseCenter = Vector3.zero, -- centro da face de baixo
-		BlockCount = Vector3.new(6, 3, 4), -- largura, altura e profundidade, em blocos
+		-- Largura, altura e profundidade, em blocos. Largura e profundidade pares mantêm o monte
+		-- alinhado à grade
+		BlockCount = Vector3.new(8, 4, 6),
 		Color = Color3.fromRGB(134, 94, 62),
 		Material = Enum.Material.Ground,
 	}),

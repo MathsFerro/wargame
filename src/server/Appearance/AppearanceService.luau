@@ -1,26 +1,57 @@
 --!strict
--- Ajusta o avatar de quem nasce: os CharacterMesh mudam o formato do corpo R6, então saem.
--- Cor de pele, roupas e acessórios ficam como são.
+-- Ajusta o avatar de quem nasce: os CharacterMesh mudam o formato do corpo R6, e chapéus e
+-- cabelos atravessariam o capacete, então saem. Cor de pele, roupas e os demais acessórios ficam.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local meshConnections: { [Player]: RBXScriptConnection } = {}
+local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
+
+local appearanceConnections: { [Player]: RBXScriptConnection } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
 
 local AppearanceService = {}
 
+local function isAttachedToHead(accessory: Instance): boolean
+	local handle = accessory:FindFirstChild("Handle")
+	if not handle then
+		return false
+	end
+
+	for _, attachmentName in HelmetConfig.RemovedAttachmentNames do
+		if handle:FindFirstChild(attachmentName) then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function isHatOrHair(instance: Instance): boolean
+	-- O capacete do jogo também é do tipo Hat
+	if not instance:IsA("Accoutrement") or instance:HasTag(HelmetConfig.Tag) then
+		return false
+	end
+
+	if instance:IsA("Accessory") and instance.AccessoryType ~= Enum.AccessoryType.Unknown then
+		return HelmetConfig.RemovedAccessoryTypes[instance.AccessoryType] == true
+	end
+
+	return isAttachedToHead(instance)
+end
+
 -- Adiado porque não se pode tirar do pai uma instância que ainda está entrando nele
-local function removeBodyMesh(instance: Instance)
-	if instance:IsA("CharacterMesh") then
+local function removeUnwanted(instance: Instance)
+	if instance:IsA("CharacterMesh") or isHatOrHair(instance) then
 		task.defer(instance.Destroy, instance)
 	end
 end
 
 local function stopWatchingCharacter(player: Player)
-	local connection = meshConnections[player]
+	local connection = appearanceConnections[player]
 	if connection then
 		connection:Disconnect()
-		meshConnections[player] = nil
+		appearanceConnections[player] = nil
 	end
 end
 
@@ -28,9 +59,9 @@ local function watchCharacter(player: Player, character: Model)
 	stopWatchingCharacter(player)
 
 	-- A aparência pode terminar de carregar depois do CharacterAdded
-	meshConnections[player] = character.ChildAdded:Connect(removeBodyMesh)
+	appearanceConnections[player] = character.ChildAdded:Connect(removeUnwanted)
 	for _, child in character:GetChildren() do
-		removeBodyMesh(child)
+		removeUnwanted(child)
 	end
 end
 

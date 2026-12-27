@@ -18,15 +18,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
+local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
+local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
-export type PartSpec = {
-	Name: string,
-	Size: Vector3,
-	Offset: CFrame, -- posição e giro da peça a partir da mão
-	Color: Color3,
-}
+export type PartSpec = HolographicSightModule.PartSpec
 export type ArmSpec = {
 	Limb: string, -- braço do personagem que dá a cor de pele
 	Hand: Vector3, -- onde fica a mão, a partir da posição de repouso
@@ -58,6 +55,8 @@ export type Aim = {
 	FieldOfView: number, -- campo de visão mirando
 	Spring: SpringSettings,
 	EyeDistance: number,
+	-- Peça cujo centro vai para o centro da tela (mira red dot); sem ela, alinha alça e massa
+	ReticlePart: string?,
 	RecoilScale: number, -- de 0 (sem recuo) a 1 (recuo normal)
 	SwayScale: number,
 }
@@ -68,7 +67,7 @@ export type Item = {
 	Arms: { ArmSpec }, -- braços que o seguram
 	Animations: Animations,
 	Sprint: Pose, -- pose abaixada mantida durante a corrida
-	Aim: Aim?, -- só nas armas que miram; exige as peças de ViewModelConfig.Sight
+	Aim: Aim?, -- só nas armas que miram; exige o ReticlePart ou as peças de ViewModelConfig.Sight
 	MuzzlePoint: Vector3?, -- só nas armas: ponta do cano, de onde saem o clarão e o rastro
 	RecoilYawScale: number?, -- fração do desvio lateral de Recoil.YawImpulse; sem ela, 1
 }
@@ -92,7 +91,7 @@ local SHOVEL_SPRINT: Pose = {
 	Offset = Vector3.new(0, -0.45, 0.1),
 	Rotation = Vector3.new(math.rad(-20), 0, 0),
 }
-local BLOCK_SPRINT: Pose = {
+local HAMMER_SPRINT: Pose = {
 	Spring = SPRINT_SPRING,
 	Offset = Vector3.new(0, -0.5, 0),
 	Rotation = Vector3.new(math.rad(-15), 0, 0),
@@ -181,6 +180,87 @@ local RIFLE_RECOIL_YAW_SCALE = 0.75
 -- Receita completa em docs/3d/models/m4a1/README.md
 local RIFLE_METAL = Color3.fromRGB(55, 58, 60)
 local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
+local RIFLE_SIGHT_BLACK = Color3.fromRGB(18, 19, 22)
+
+local RETICLE_PART_NAME = "RedDot"
+
+-- Anel da red dot, em studs. O centro é a altura da linha de mira: a massa (topo em 0,4) tem de
+-- ficar abaixo da janela
+local RED_DOT = table.freeze({
+	Center = Vector3.new(0, 0.555, 0),
+	Sides = 20,
+	InnerRadius = 0.061,
+	OuterRadius = 0.0765,
+	Depth = 0.077,
+	-- A borda de fora tem o centro abaixo do da janela, para o anel ser fino no alto e não
+	-- tampar o número de dano sobre o inimigo
+	OuterDrop = 0.0085,
+	TopDepth = 0.026,
+	DotSize = 0.007,
+	DotColor = Color3.fromRGB(255, 30, 30),
+})
+
+local function sightPart(name: string, size: Vector3, offset: CFrame): PartSpec
+	return { Name = name, Size = size, Offset = offset, Color = RIFLE_SIGHT_BLACK }
+end
+
+-- Anel vazado em segmentos retos, com os dois botões, o pé e o ponto vermelho
+local function buildRedDotParts(): { PartSpec }
+	local center = CFrame.new(RED_DOT.Center)
+	local step = math.pi * 2 / RED_DOT.Sides
+
+	local parts: { PartSpec } = {
+		sightPart("SightRail", Vector3.new(0.085, 0.11, 0.29), CFrame.new(0, 0.31, 0)),
+		sightPart("SightClamp", Vector3.new(0.109, 0.034, 0.128), CFrame.new(0, 0.377, 0)),
+		sightPart("SightNeck", Vector3.new(0.051, 0.09, 0.064), CFrame.new(0, 0.43, 0)),
+		sightPart(
+			"SightTopKnob",
+			Vector3.new(0.026, 0.01, 0.017),
+			center * CFrame.new(0, RED_DOT.OuterRadius - RED_DOT.OuterDrop + 0.0026, 0)
+		),
+		sightPart(
+			"SightSideKnob",
+			Vector3.new(0.029, 0.037, 0.038),
+			center * CFrame.new(RED_DOT.OuterRadius + 0.0017, 0, 0)
+		),
+		{
+			Name = RETICLE_PART_NAME,
+			Size = Vector3.one * RED_DOT.DotSize,
+			Offset = center,
+			Color = RED_DOT.DotColor,
+			Material = Enum.Material.Neon,
+			Shape = Enum.PartType.Ball,
+		},
+	}
+
+	local drop = RED_DOT.OuterDrop
+	local outerCenter = center * CFrame.new(0, -drop, 0)
+	-- Medido na borda de fora, para os segmentos se encostarem sem fresta
+	local width = 2 * RED_DOT.OuterRadius * math.tan(step / 2)
+	for index = 1, RED_DOT.Sides do
+		local angle = step * (index - 1)
+		-- Do centro de fora até a borda da janela, nessa direção
+		local windowEdge = drop * math.cos(angle)
+			+ math.sqrt(RED_DOT.InnerRadius ^ 2 - (drop * math.sin(angle)) ^ 2)
+		local thickness = RED_DOT.OuterRadius - windowEdge
+		-- 1 no topo e 0 dos lados para baixo
+		local topness = math.max(math.cos(angle), 0)
+		local depth = RED_DOT.Depth + (RED_DOT.TopDepth - RED_DOT.Depth) * topness
+		local offset = outerCenter
+			* CFrame.Angles(0, 0, angle)
+			* CFrame.new(0, windowEdge + thickness / 2, 0)
+		table.insert(
+			parts,
+			sightPart(`SightRing{index}`, Vector3.new(width, thickness, depth), offset)
+		)
+	end
+
+	return parts
+end
+
+local function joinParts(first: { PartSpec }, second: { PartSpec }): { PartSpec }
+	return table.move(second, 1, #second, #first + 1, table.clone(first))
+end
 
 local RIFLE: Item = {
 	ToolName = WeaponConfig.Weapons.Rifle.Id,
@@ -188,7 +268,7 @@ local RIFLE: Item = {
 	RestOffset = Vector3.new(0.55, -0.78, -1.5),
 	MuzzlePoint = Vector3.new(0, 0.15, -1.87),
 	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
-	Parts = {
+	Parts = joinParts({
 		{
 			Name = "Receiver",
 			Size = Vector3.new(0.24, 0.24, 0.74),
@@ -263,35 +343,17 @@ local RIFLE: Item = {
 		},
 		{
 			Name = "FrontSight",
-			Size = Vector3.new(0.08, 0.3, 0.08),
-			Offset = CFrame.new(0, 0.31, -1.3),
+			Size = Vector3.new(0.08, 0.24, 0.08),
+			Offset = CFrame.new(0, 0.28, -1.3),
 			Color = RIFLE_DARK_METAL,
 		},
 		{
 			Name = "FrontSightBrace",
 			Size = Vector3.new(0.06, 0.07, 0.28),
-			Offset = CFrame.new(0, 0.31, -1.215) * CFrame.Angles(math.rad(58), 0, 0),
+			Offset = CFrame.new(0, 0.25, -1.215) * CFrame.Angles(math.rad(58), 0, 0),
 			Color = RIFLE_DARK_METAL,
 		},
-		{
-			Name = "RearSight",
-			Size = Vector3.new(0.14, 0.12, 0.24),
-			Offset = CFrame.new(0, 0.31, 0.08),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "RearSightLeft",
-			Size = Vector3.new(0.04, 0.09, 0.06),
-			Offset = CFrame.new(-0.05, 0.415, 0.08),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "RearSightRight",
-			Size = Vector3.new(0.04, 0.09, 0.06),
-			Offset = CFrame.new(0.05, 0.415, 0.08),
-			Color = RIFLE_DARK_METAL,
-		},
-	},
+	}, buildRedDotParts()),
 	Arms = {
 		{
 			Limb = "Right Arm",
@@ -319,7 +381,8 @@ local RIFLE: Item = {
 		FieldOfView = 50,
 		-- Rapidez com que a arma vai até o centro e volta
 		Spring = { Frequency = 4, DampingRatio = 1 },
-		EyeDistance = 1, -- do olho até a alça, em studs
+		EyeDistance = 1, -- do olho até o anel da red dot, em studs
+		ReticlePart = RETICLE_PART_NAME,
 		RecoilScale = 0.12, -- quanto do recuo sobra mirando
 		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
 	},
@@ -329,6 +392,9 @@ local RIFLE: Item = {
 local AK47_WOOD = Color3.fromRGB(86, 72, 63)
 local AK47_METAL = Color3.fromRGB(55, 58, 60)
 local AK47_DARK_METAL = Color3.fromRGB(32, 34, 36)
+
+-- Sobre o topo da caixa, no lugar da alça de ferro
+local AK47_SIGHT_POSITION = Vector3.new(0, 0.24, -0.2)
 
 local AK47: Item = {
 	ToolName = WeaponConfig.Weapons.AK47.Id,
@@ -394,7 +460,7 @@ local AK47: Item = {
 		{
 			Name = "GasTube",
 			Size = Vector3.new(0.14, 0.12, 0.7),
-			Offset = CFrame.new(0, 0.25, -0.88),
+			Offset = CFrame.new(0, 0.22, -0.88),
 			Color = AK47_DARK_METAL,
 		},
 		{
@@ -409,28 +475,11 @@ local AK47: Item = {
 			Offset = CFrame.new(0, 0.13, -1.78),
 			Color = AK47_DARK_METAL,
 		},
+		-- Baixo, para não aparecer dentro da janela da mira
 		{
-			Name = "FrontSight",
-			Size = Vector3.new(0.08, 0.22, 0.1),
-			Offset = CFrame.new(0, 0.29, -1.55),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "RearSight",
-			Size = Vector3.new(0.14, 0.08, 0.2),
-			Offset = CFrame.new(0, 0.27, -0.42),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "RearSightLeft",
-			Size = Vector3.new(0.04, 0.09, 0.06),
-			Offset = CFrame.new(-0.05, 0.355, -0.42),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "RearSightRight",
-			Size = Vector3.new(0.04, 0.09, 0.06),
-			Offset = CFrame.new(0.05, 0.355, -0.42),
+			Name = "GasBlock",
+			Size = Vector3.new(0.12, 0.1, 0.12),
+			Offset = CFrame.new(0, 0.21, -1.55),
 			Color = AK47_DARK_METAL,
 		},
 	},
@@ -461,11 +510,18 @@ local AK47: Item = {
 		FieldOfView = 50,
 		-- Rapidez com que a arma vai até o centro e volta
 		Spring = { Frequency = 3.8, DampingRatio = 1 },
-		EyeDistance = 1, -- do olho até a alça, em studs
+		EyeDistance = 1, -- do olho até o retículo, em studs
 		RecoilScale = 0.12, -- quanto do recuo sobra mirando
 		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+		ReticlePart = HolographicSightModule.ReticlePartName,
 	},
 }
+
+HolographicSightModule.addParts(AK47.Parts, {
+	Position = AK47_SIGHT_POSITION,
+	BodyColor = AK47_METAL,
+	FrameColor = AK47_DARK_METAL,
+})
 
 -- Inclinação da pá parada: o primeiro ângulo é o do cabo (0 = em pé, -90 = deitado
 -- para a frente, abaixo de -90 = lâmina para baixo); o segundo aponta a lâmina para o centro
@@ -522,100 +578,86 @@ local SHOVEL: Item = {
 	Sprint = SHOVEL_SPRINT,
 }
 
--- Inclinação do bloco parado, para mostrar três faces
-local BLOCK_TILT = CFrame.Angles(math.rad(10), math.rad(30), 0)
+-- Cabo do martelo parado, inclinado para a frente
+local HAMMER_TILT = CFrame.Angles(math.rad(-35), math.rad(15), 0)
 
-local BLOCK: Item = {
+local HAMMER: Item = {
 	ToolName = BlockPlacementConfig.ToolName,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(1.2, -1.35, -3),
+	RestOffset = Vector3.new(1.1, -1.15, -2.6),
 	Parts = {
 		{
-			Name = "Block",
-			Size = BlockPlacementConfig.Held.Size,
-			Offset = BLOCK_TILT,
-			Color = BlockPlacementConfig.Held.Color,
+			Name = "Handle",
+			Size = BlockPlacementConfig.Handle.Size,
+			Offset = HAMMER_TILT * CFrame.new(0, 0.4, 0),
+			Color = BlockPlacementConfig.Handle.Color,
+		},
+		{
+			Name = "Head",
+			Size = BlockPlacementConfig.Head.Size,
+			Offset = HAMMER_TILT * CFrame.new(0, 0.4, 0) * BlockPlacementConfig.Head.Offset,
+			Color = BlockPlacementConfig.Head.Color,
 		},
 	},
 	Arms = {
 		{
 			Limb = "Right Arm",
-			Hand = Vector3.new(0.1, -0.55, 0.15),
-			Elbow = Vector3.new(0.35, -1.1, 1.4),
+			Hand = Vector3.new(0.05, -0.1, 0.1),
+			Elbow = Vector3.new(0.35, -0.8, 1.4),
 		},
 	},
 	Animations = {
 		Equip = EQUIP,
-		-- Batida leve ao colocar um bloco. A volta começa em RiseDuration e precisa terminar
+		-- Martelada ao construir. A volta começa em RiseDuration e precisa terminar
 		-- dentro de BlockPlacementConfig.PlaceInterval
 		Swing = {
 			Spring = { Frequency = 6, DampingRatio = 0.8 },
-			StartOffset = Vector3.new(0, -0.05, 0.05),
-			StartRotation = Vector3.new(math.rad(5), 0, 0),
-			PeakOffset = Vector3.new(-0.12, 0.05, -0.3),
-			PeakRotation = Vector3.new(math.rad(-15), 0, 0),
+			StartOffset = Vector3.new(0, 0.1, 0.05),
+			StartRotation = Vector3.new(math.rad(20), 0, 0),
+			PeakOffset = Vector3.new(-0.15, 0, -0.3),
+			PeakRotation = Vector3.new(math.rad(-40), 0, 0),
 			RiseDuration = 0.08,
 		},
 	},
-	Sprint = BLOCK_SPRINT,
+	Sprint = HAMMER_SPRINT,
 }
 
--- Caixa médica provisória: caixinha verde com um "+" branco (nunca uma cruz vermelha). As
--- barras atravessam a caixa, para o "+" aparecer na frente, atrás, em cima e embaixo
-local MED_KIT_SIZE = Vector3.new(0.9, 0.65, 0.6)
-local MED_KIT_GREEN = Color3.fromRGB(58, 145, 74)
-local MED_KIT_WHITE = Color3.fromRGB(240, 240, 240)
-local PLUS_LENGTH = 0.42
-local PLUS_WIDTH = 0.14
-local PLUS_RELIEF = 0.03 -- quanto as barras saem da caixa
+-- A caixa médica na mão é o mesmo modelo que vai para o chão, menor. O corpo é a peça que a mão
+-- segura
+local function buildMedKitParts(): { PartSpec }
+	local model = ReplicatedStorage.Shared:WaitForChild("Models"):WaitForChild("MedKit")
+	local body = model:WaitForChild("Body") :: BasePart
+	local scale = MedKitConfig.HeldScale
+	local parts: { PartSpec } = {}
+	for _, child in model:GetChildren() do
+		local part = child :: BasePart
+		table.insert(parts, {
+			Name = if part == body then "Grip" else part.Name,
+			Size = part.Size * scale,
+			Offset = part.CFrame.Rotation + (part.Position - body.Position) * scale,
+			Color = part.Color,
+		})
+	end
+
+	return parts
+end
 
 local MED_KIT: Item = {
 	ToolName = GadgetConfig.Gadgets.MedKit.Id,
 	-- Posição na tela: direita, altura e distância
 	RestOffset = Vector3.new(0.95, -1.05, -2.4),
-	Parts = {
-		{
-			Name = "Grip",
-			Size = MED_KIT_SIZE,
-			Offset = CFrame.identity,
-			Color = MED_KIT_GREEN,
-		},
-		{
-			Name = "FacePlusHorizontal",
-			Size = Vector3.new(PLUS_LENGTH, PLUS_WIDTH, MED_KIT_SIZE.Z + PLUS_RELIEF),
-			Offset = CFrame.identity,
-			Color = MED_KIT_WHITE,
-		},
-		{
-			Name = "FacePlusVertical",
-			Size = Vector3.new(PLUS_WIDTH, PLUS_LENGTH, MED_KIT_SIZE.Z + PLUS_RELIEF),
-			Offset = CFrame.identity,
-			Color = MED_KIT_WHITE,
-		},
-		{
-			Name = "TopPlusHorizontal",
-			Size = Vector3.new(PLUS_LENGTH, MED_KIT_SIZE.Y + PLUS_RELIEF, PLUS_WIDTH),
-			Offset = CFrame.identity,
-			Color = MED_KIT_WHITE,
-		},
-		{
-			Name = "TopPlusVertical",
-			Size = Vector3.new(PLUS_WIDTH, MED_KIT_SIZE.Y + PLUS_RELIEF, PLUS_LENGTH),
-			Offset = CFrame.identity,
-			Color = MED_KIT_WHITE,
-		},
-	},
+	Parts = buildMedKitParts(),
 	Arms = {
 		{
 			Limb = "Right Arm",
-			Hand = Vector3.new(0.05, -0.45, 0.1),
+			Hand = Vector3.new(0.05, -0.3, 0.1),
 			Elbow = Vector3.new(0.3, -1, 1.4),
 		},
 	},
 	Animations = {
 		Equip = EQUIP,
 	},
-	Sprint = BLOCK_SPRINT,
+	Sprint = HAMMER_SPRINT,
 }
 
 -- Com indexador, para o controlador poder percorrer os itens
@@ -624,7 +666,7 @@ local ITEMS: { [string]: Item } = {
 	[AK47.ToolName] = AK47,
 	[PISTOL.ToolName] = PISTOL,
 	Shovel = SHOVEL,
-	Block = BLOCK,
+	[HAMMER.ToolName] = HAMMER,
 	[MED_KIT.ToolName] = MED_KIT,
 }
 

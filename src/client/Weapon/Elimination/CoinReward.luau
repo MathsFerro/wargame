@@ -1,6 +1,6 @@
 --!strict
--- Moedas da sequência, à direita e acima da mira. Só visual. A cada eliminação o total sobe
--- contando e pula.
+-- Moedas da sequência, à direita e acima da mira. Só visual. A cada eliminação ou assistência o
+-- total sobe contando e pula.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,7 +8,7 @@ local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local CONFIG = CombatHudConfig.CoinReward
-local TOTAL_FORMAT = "+%d Coins"
+local TOTAL_FORMAT = "+%d"
 
 type State = {
 	_total: TextLabel,
@@ -61,17 +61,14 @@ function CoinReward.new(parent: Instance): CoinReward
 	return setmetatable({ _total = total, _count = count, _bump = bump }, CoinReward)
 end
 
--- streak é a posição desta eliminação na sequência, a partir de 1
-function CoinReward.add(self: CoinReward, streak: number)
-	local amount = streak * CONFIG.PerElimination
-	local isFirst = streak == 1
-
+-- total já inclui o ganho; isFirst marca o começo de uma sequência
+function CoinReward.show(self: CoinReward, total: number, isFirst: boolean)
 	-- A primeira já aparece com o valor cheio, sem contar a partir da sequência anterior
 	if isFirst then
-		self._count:SetPosition(amount)
-		self._total.Text = string.format(TOTAL_FORMAT, amount)
+		self._count:SetPosition(total)
+		self._total.Text = string.format(TOTAL_FORMAT, total)
 	end
-	self._count:SetTarget(amount)
+	self._count:SetTarget(total)
 
 	self._total.Visible = true
 	self._bump:SetPosition(if isFirst then CONFIG.StartScale else CONFIG.BumpScale)

@@ -39,12 +39,12 @@ local function createSizeSpring(button: TextButton): SpringModule.Spring<UDim2>
 end
 
 function InventorySlot.new(
-	number: number,
+	order: number,
 	slot: InventoryConfig.Slot,
 	parent: Instance
 ): InventorySlot
 	local isReserved = slot.ReservedName ~= nil
-	local button = Elements.createButton(isReserved, number, parent)
+	local button = Elements.createButton(isReserved, order, parent)
 	if slot.ReservedName then
 		Elements.createReservedLabel(slot.ReservedName, button)
 	end
@@ -52,7 +52,7 @@ function InventorySlot.new(
 	return setmetatable({
 		_button = button,
 		_stroke = Elements.createStroke(isReserved, button),
-		_badge = Elements.createBadge(number, button),
+		_badge = Elements.createBadge(slot.KeyLabel, button),
 		_nameLabel = Elements.createNameLabel(button),
 		_countLabel = Elements.createCountLabel(button),
 		_ring = CooldownRing.new(button),

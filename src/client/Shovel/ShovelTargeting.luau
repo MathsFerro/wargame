@@ -1,12 +1,15 @@
 --!strict
--- Mira da pá: o que um golpe atingiria agora. O golpe vale para bloco e corpo; o contorno, só
--- para bloco.
+-- Mira da pá: o que um golpe atingiria agora. O golpe vale para bloco, pilha e corpo; o
+-- contorno, só para bloco e para a pilha do próprio time.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
+local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
+local MedKitModule = require(ReplicatedStorage.Shared.Modules.MedKitModule)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
@@ -20,8 +23,17 @@ local function canSee(head: BasePart, point: Vector3, part: Instance): boolean
 	local toPoint = point - head.Position
 	local direction = toPoint + toPoint.Unit * ShovelConfig.AimRayOvershoot
 	local result = MeleeRayModule.cast(raycastParams, head.Position, direction)
+	if not result then
+		return false
+	end
 
-	return result ~= nil and result.Instance == part
+	-- Na pilha e na caixa médica, vale qualquer peça delas, como no server
+	local pile = DirtPileModule.findPile(part)
+	local medKit = MedKitModule.find(part)
+
+	return result.Instance == part
+		or (pile ~= nil and DirtPileModule.findPile(result.Instance) == pile)
+		or (medKit ~= nil and MedKitModule.find(result.Instance) == medKit)
 end
 
 -- A peça no centro da tela ao alcance do golpe, e o ponto atingido
@@ -55,9 +67,19 @@ function ShovelTargeting.findTarget(character: Model): (BasePart?, Vector3?)
 	return part, result.Position
 end
 
-function ShovelTargeting.findBlock(character: Model): BasePart?
+-- O que ganha contorno: o bloco, ou a pilha inteira do próprio time
+function ShovelTargeting.findHighlightTarget(character: Model): Instance?
 	local part = ShovelTargeting.findTarget(character)
-	if not part or not part:HasTag(BlockConfig.Tag) or BlockHealthModule.getHealth(part) <= 0 then
+	if not part then
+		return nil
+	end
+
+	local pile = DirtPileModule.findPile(part)
+	if pile then
+		return if DirtPileModule.isTeamPile(Players.LocalPlayer, pile) then pile else nil
+	end
+
+	if not part:HasTag(BlockConfig.Tag) or BlockHealthModule.getHealth(part) <= 0 then
 		return nil
 	end
 

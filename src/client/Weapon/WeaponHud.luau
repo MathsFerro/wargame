@@ -176,8 +176,12 @@ function WeaponHud.showHit(self: WeaponHud, isHeadshot: boolean, isElimination: 
 	self._hitMarker:show(isHeadshot, isElimination)
 end
 
-function WeaponHud.showKill(self: WeaponHud)
-	self._eliminationFeedback:show()
+function WeaponHud.showKill(self: WeaponHud, victimName: string, isHeadshot: boolean)
+	self._eliminationFeedback:showKill(victimName, isHeadshot)
+end
+
+function WeaponHud.showAssist(self: WeaponHud, victimName: string)
+	self._eliminationFeedback:showAssist(victimName)
 end
 
 -- progress de 0 a 1; nil sem recarga em andamento
@@ -185,14 +189,9 @@ function WeaponHud.setReloadProgress(self: WeaponHud, progress: number?)
 	self._reloadBar:setProgress(progress)
 end
 
--- ammo nil esconde o indicador; opacity vai de 0 a 1
-function WeaponHud.setAmmo(
-	self: WeaponHud,
-	ammo: number?,
-	magazineSize: number,
-	opacity: number
-)
-	self._ammoBar:setAmmo(ammo, magazineSize, opacity)
+-- ammo nil esconde o indicador
+function WeaponHud.setAmmo(self: WeaponHud, ammo: number?, magazineSize: number)
+	self._ammoBar:setAmmo(ammo, magazineSize)
 end
 
 function WeaponHud.Destroy(self: WeaponHud)

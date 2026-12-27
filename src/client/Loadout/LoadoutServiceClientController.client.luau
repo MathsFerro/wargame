@@ -12,6 +12,7 @@ local DeathCamState = require(script.Parent.Parent.DeathCam.DeathCamState)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutEditButton = require(script.Parent.LoadoutEditButton)
 local LoadoutScreen = require(script.Parent.LoadoutScreen)
+local LoadoutScreenState = require(script.Parent.LoadoutScreenState)
 local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
@@ -105,6 +106,7 @@ local function showScreen()
 	screen:open(usedLoadout)
 	setMenuCursor(true)
 	ActionLock.set("Loadout", true)
+	LoadoutScreenState.setOpen(true)
 end
 
 local function openScreen()
@@ -121,6 +123,7 @@ local function closeScreen()
 	screen:close()
 	setMenuCursor(false)
 	ActionLock.set("Loadout", false)
+	LoadoutScreenState.setOpen(false)
 end
 
 local function closeMenus()

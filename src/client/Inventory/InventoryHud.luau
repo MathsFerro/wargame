@@ -82,14 +82,6 @@ function InventoryHud.setCount(self: InventoryHud, index: number, count: number)
 	self._slots[index]:setCount(count)
 end
 
-function InventoryHud.setBlockCount(self: InventoryHud, count: number)
-	for index, config in InventoryConfig.Slots do
-		if config.ShowsBlockCount then
-			self._slots[index]:setCount(count)
-		end
-	end
-end
-
 -- startedAt em os.clock(); sem ele, o slot fica sem anel
 function InventoryHud.setCooldown(
 	self: InventoryHud,

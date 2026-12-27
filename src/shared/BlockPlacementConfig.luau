@@ -2,17 +2,15 @@
 -- Valores da colocação de blocos. O server é quem aplica; o client só usa para o fantasma,
 -- o contador e para limitar os envios. Distâncias em studs e tempos em segundos.
 
-local BlockConfig = require(script.Parent.BlockConfig)
-
 local BlockPlacementConfig = {
-	ToolName = "Block",
+	ToolName = "Hammer",
 	StartingCount = 10, -- a cada nascimento
-	CarryLimit = 10,
+	CarryLimit = 60,
 	BlocksPerDig = 1,
 	Range = 20, -- da cabeça até o ponto mirado
 	PlaceInterval = 0.25,
 	DrawDuration = 0.25, -- tempo de saque: após o bloco aparecer, ainda não coloca
-	MaxHeight = 24, -- topo mais alto de um bloco, a partir de Y = 0
+	MaxHeight = 500,-- topo mais alto de um bloco, a partir de Y = 0
 	SpawnMargin = 12, -- livre em volta de cada SpawnLocation, em qualquer altura
 	MaxPlacedBlocks = 600, -- colocados e ainda existentes no servidor
 	-- Atributo do workspace, escrito pelo server, para o client esconder o fantasma no teto
@@ -53,14 +51,21 @@ local BlockPlacementConfig = {
 	Ghost = table.freeze({
 		Color = Color3.fromRGB(255, 255, 255),
 		Transparency = 0.6,
+		MissingColor = Color3.fromRGB(255, 70, 60), -- terra insuficiente
 	}),
+	MissingDirtMessage = "You don't have enough dirt",
 
-	-- Aparência provisória do bloco na mão.
-	-- Apoiado em cima do braço (1 stud de grossura), sem entrar nele
-	Grip = CFrame.new(0, -0.95, -0.15),
-	Held = table.freeze({
-		Size = Vector3.one * 0.9,
-		Color = BlockConfig.Mound.Color,
+	-- Martelinho na mão, com posições relativas ao cabo
+	-- Cabo visto do ponto de pega, perto do fim: inclinado para a frente
+	HoldFrame = CFrame.Angles(math.rad(-45), 0, 0) * CFrame.new(0, 0.4, 0),
+	Handle = table.freeze({
+		Size = Vector3.new(0.22, 1.3, 0.22),
+		Color = Color3.fromRGB(150, 104, 62),
+	}),
+	Head = table.freeze({
+		Size = Vector3.new(0.4, 0.4, 0.85),
+		Offset = CFrame.new(0, 0.7, 0),
+		Color = Color3.fromRGB(125, 132, 142),
 	}),
 }
 

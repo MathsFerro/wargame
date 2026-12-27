@@ -1,5 +1,5 @@
 --!strict
--- Entrada da barra de itens: toque, clique, teclas 1 a 6 e scroll, no lugar da barra do Roblox.
+-- Entrada da barra de itens: toque, clique, teclas 1 a 5 e B, e scroll, no lugar da barra do Roblox.
 -- Equipar é só trocar a Tool; o server acompanha a troca como antes.
 
 local Players = game:GetService("Players")
@@ -8,8 +8,6 @@ local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
-local BlockPlacementServiceClient =
-	require(script.Parent.Parent.BlockPlacement.BlockPlacementServiceClient)
 local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
@@ -277,9 +275,6 @@ TouchInput.observe(function(isTouch)
 	hud:setBadgesVisible(not isTouch)
 end)
 
-BlockPlacementServiceClient.onCountChanged(function(count)
-	hud:setBlockCount(count)
-end)
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)
 GadgetServiceClient.onCooldownChanged(refresh)
 UserInputService.InputBegan:Connect(onInputBegan)

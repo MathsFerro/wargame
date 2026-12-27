@@ -1,6 +1,6 @@
 # 001 - Instruções de teclas no PC
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -129,3 +129,4 @@ Sem Remotes, dados ou mudança no server.
 - Possível sobreposição com o killfeed em janela baixa (cerca de 430 px de altura ou menos); se aparecer, descer as linhas pelo `KeyHintsConfig`.
 - 2026-12-26: ajuste pedido pelo usuário, que substitui a posição e a ordem descritas acima: canto inferior direito e linhas do texto mais curto para o mais longo (`[B] Loadout`, `[Y] Settings`, `[Shift] Sprint`). Falta testar no Studio.
 - 2026-12-26: a pedido do usuário, `[C] Crouch` entra no topo da lista, mas só com o agachar ativado (`CrouchConfig.IsEnabled`), que continua desligado.
+- 2026-12-26: o usuário confirmou a task como Done e o item foi marcado no backlog.

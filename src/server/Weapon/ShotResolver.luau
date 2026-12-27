@@ -3,10 +3,13 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local MedKitModule = require(ReplicatedStorage.Shared.Modules.MedKitModule)
+local MedKitService = require(script.Parent.Parent.MedKit.MedKitService)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -41,9 +44,19 @@ local function applyDamage(
 ): CombatFeedbackService.Hit?
 	local weapon = shot.weapon
 	if DestructibleBlockService.canBeDamaged(part) then
-		if DestructibleBlockService.applyDamage(part, weapon.BlockDamage).HasBroken then
+		local response =
+			DestructibleBlockService.applyDamage(part, weapon.BlockDamage, false, shot.shooter)
+		-- Construções não contam como blocos destruídos
+		if response.HasBroken and not BlockHealthModule.isConstruction(part) then
 			StatsService.reportBlockDestroyed(shot.shooter)
 		end
+		return nil
+	end
+
+	-- A caixa para a bala sem marcador de acerto nem número de dano
+	local medKit = MedKitModule.find(part)
+	if medKit then
+		MedKitService.damage(medKit, shot.shooter)
 		return nil
 	end
 

@@ -1,20 +1,26 @@
 --!strict
--- Regra da pá: valida cada golpe, em um bloco ou em um inimigo.
+-- Regra da pá: valida cada golpe, em um bloco, na pilha de terra ou em um inimigo.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
+local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 local BlockInventoryService = require(script.Parent.Parent.BlockPlacement.BlockInventoryService)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
+local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
+local DirtPileService = require(script.Parent.Parent.DirtPile.DirtPileService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
+local MedKitModule = require(ReplicatedStorage.Shared.Modules.MedKitModule)
+local MedKitService = require(script.Parent.Parent.MedKit.MedKitService)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -26,6 +32,24 @@ export type Response = {
 }
 export type SwingObserver = (player: Player) -> ()
 export type SwingHitObserver = (player: Player) -> ()
+
+type DirtPileSwing = {
+	player: Player,
+	character: Model,
+	head: BasePart,
+	part: BasePart,
+	point: Vector3,
+	pile: Model,
+}
+
+type MedKitSwing = {
+	player: Player,
+	character: Model,
+	head: BasePart,
+	part: BasePart,
+	point: Vector3,
+	medKit: Model,
+}
 
 local MINIMUM_DRAW_AGE = ShovelConfig.DrawDuration - ShovelConfig.DrawTolerance
 
@@ -62,16 +86,26 @@ local function isPointOnBlock(block: BasePart, point: Vector3): boolean
 		and math.abs(offset.Z) <= limit.Z
 end
 
--- Só vale se o raio chegar ao próprio bloco: nada na frente e nenhum golpe no ar.
--- Ele passa pelo ponto sem desviar, para não cair no vizinho perto da divisa
-local function canSee(character: Model, from: Vector3, point: Vector3, block: BasePart): boolean
+-- A primeira peça no caminho até o ponto. O raio passa por ele sem desviar, para não cair no
+-- vizinho perto da divisa
+local function castToPoint(character: Model, from: Vector3, point: Vector3): BasePart?
 	raycastParams.FilterDescendantsInstances = { character }
 	local toPoint = point - from
 	-- O ponto fica na superfície, e o raio precisa passar dele para atingi-la
 	local direction = toPoint + toPoint.Unit * ShovelConfig.AimRayOvershoot
 	local result = MeleeRayModule.cast(raycastParams, from, direction)
 
-	return result ~= nil and result.Instance == block
+	return if result then result.Instance else nil
+end
+
+-- Só vale se o raio chegar ao próprio bloco: nada na frente e nenhum golpe no ar
+local function canSee(character: Model, from: Vector3, point: Vector3, block: BasePart): boolean
+	return castToPoint(character, from, point) == block
+end
+
+local function isPointInReach(head: BasePart, part: BasePart, point: Vector3): boolean
+	return isPointOnBlock(part, point)
+		and (point - head.Position).Magnitude <= ShovelConfig.Range + ShovelConfig.RangeTolerance
 end
 
 -- O ponto visto pelo client fica para trás de um alvo em movimento: o alcance e a visão são
@@ -130,8 +164,7 @@ local function hitBlock(
 	end
 
 	if
-		not isPointOnBlock(block, point)
-		or (point - head.Position).Magnitude > ShovelConfig.Range + ShovelConfig.RangeTolerance
+		not isPointInReach(head, block, point)
 		or not canSee(character, head.Position, point, block)
 	then
 		return { Success = false, Message = "Block out of reach" }
@@ -139,8 +172,15 @@ local function hitBlock(
 
 	acceptSwingHit(player)
 
-	-- A pá quebra o bloco em um golpe, qualquer que seja a vida que resta
-	local response = DestructibleBlockService.applyDamage(block, BlockConfig.MaxHealth, true)
+	-- A pá quebra o bloco de terra em um golpe; a construção perde um tanto por golpe
+	local isConstruction = BlockHealthModule.isConstruction(block)
+	local damage = if isConstruction then ConstructionConfig.ShovelDamage else BlockConfig.MaxHealth
+	local response = DestructibleBlockService.applyDamage(block, damage, true, player)
+	-- Só terra repõe o estoque; a construção devolve pelo ConstructionService
+	if isConstruction then
+		return response
+	end
+
 	if response.Success then
 		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
 	end
@@ -149,6 +189,46 @@ local function hitBlock(
 	end
 
 	return response
+end
+
+-- A pilha não tem vida: o golpe só repõe o estoque
+local function hitDirtPile(swing: DirtPileSwing): Response
+	if not DirtPileService.canDig(swing.player, swing.pile) then
+		return { Success = false, Message = "That's the enemy dirt pile" }
+	end
+
+	local seen = if isPointInReach(swing.head, swing.part, swing.point)
+		then castToPoint(swing.character, swing.head.Position, swing.point)
+		else nil
+	-- As peças se sobrepõem na vista: vale qualquer uma da mesma pilha
+	if not seen or DirtPileModule.findPile(seen) ~= swing.pile then
+		return { Success = false, Message = "Dirt pile out of reach" }
+	end
+
+	acceptSwingHit(swing.player)
+	DirtPileService.dig(swing.player, swing.point)
+
+	return { Success = true, Message = "Dirt collected" }
+end
+
+local function hitMedKit(swing: MedKitSwing): Response
+	if not MedKitService.canDamage(swing.medKit, swing.player) then
+		return { Success = false, Message = "That's your team's med kit" }
+	end
+
+	local seen = if isPointInReach(swing.head, swing.part, swing.point)
+		then castToPoint(swing.character, swing.head.Position, swing.point)
+		else nil
+	if not seen or MedKitModule.find(seen) ~= swing.medKit then
+		return { Success = false, Message = "Med kit out of reach" }
+	end
+
+	acceptSwingHit(swing.player)
+	-- Como golpear um inimigo, encerra a proteção ao nascer
+	CharacterDamageModule.endSpawnProtection(swing.character)
+	MedKitService.damage(swing.medKit, swing.player)
+
+	return { Success = true, Message = "Med kit hit" }
 end
 
 local function hitEnemy(player: Player, character: Model, head: BasePart, part: BasePart): Response
@@ -243,6 +323,30 @@ function ShovelService.hit(player: Player, part: BasePart, point: Vector3): Resp
 
 	if CharacterDamageModule.findHumanoid(part) then
 		return hitEnemy(player, character, head, part)
+	end
+
+	local medKit = MedKitModule.find(part)
+	if medKit then
+		return hitMedKit({
+			player = player,
+			character = character,
+			head = head,
+			part = part,
+			point = point,
+			medKit = medKit,
+		})
+	end
+
+	local pile = DirtPileModule.findPile(part)
+	if pile then
+		return hitDirtPile({
+			player = player,
+			character = character,
+			head = head,
+			part = part,
+			point = point,
+			pile = pile,
+		})
 	end
 
 	return hitBlock(player, character, head, part, point)

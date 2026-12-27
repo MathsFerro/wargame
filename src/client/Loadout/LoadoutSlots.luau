@@ -1,11 +1,9 @@
 --!strict
--- Coluna das cinco seções: primária, secundária e gadget escolhem os itens do centro; o bloco é
--- só exibido; arremessáveis ainda não existem e aparecem apagados.
+-- Coluna das quatro seções: primária, secundária e gadget escolhem os itens do centro;
+-- arremessáveis ainda não existem e aparecem apagados.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
-local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
@@ -17,9 +15,8 @@ local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
--- Com slot, a seção escolhe o item do centro; com toolName, só exibe o item; sem os dois, o item
--- ainda não existe
-type Section = { title: string, slot: LoadoutConfig.Slot?, toolName: string? }
+-- Com slot, a seção escolhe o item do centro; sem ele, o item ainda não existe
+type Section = { title: string, slot: LoadoutConfig.Slot? }
 
 -- Na ordem em que aparecem
 local SECTIONS: { Section } = {
@@ -27,7 +24,6 @@ local SECTIONS: { Section } = {
 	{ title = "SECONDARY", slot = "Secondary" :: LoadoutConfig.Slot },
 	{ title = "GADGETS", slot = "Gadget" :: LoadoutConfig.Slot },
 	{ title = "THROWABLES" },
-	{ title = "BLOCKS", toolName = BlockPlacementConfig.ToolName },
 }
 local COMING_SOON = "Coming soon"
 local BAR_WIDTH = 5
@@ -111,17 +107,12 @@ local function setItem(entry: Entry, itemId: string, displayName: string)
 	entry.nameLabel.Text = string.upper(displayName)
 end
 
--- Seção sem ação: só exibe o item ou o "Coming soon"
+-- Seção sem ação, com o "Coming soon"
 local function addStaticSection(section: Section, order: number, parent: Instance)
 	local card = SettingsElements.createCard(menu.CardColor, parent)
 	place(card, order)
 	local entry = createContent(section.title, card)
 
-	local toolName = section.toolName
-	if toolName then
-		setItem(entry, toolName, InventoryConfig.DisplayNames[toolName])
-		return
-	end
 
 	entry.nameLabel.Text = COMING_SOON
 	entry.titleLabel.TextTransparency = menu.DisabledTextTransparency

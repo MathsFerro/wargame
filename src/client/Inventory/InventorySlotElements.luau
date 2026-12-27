@@ -62,7 +62,7 @@ function InventorySlotElements.createStroke(isReserved: boolean, parent: Instanc
 	return stroke
 end
 
-function InventorySlotElements.createBadge(number: number, parent: Instance): TextLabel
+function InventorySlotElements.createBadge(keyLabel: string, parent: Instance): TextLabel
 	local config = InventoryConfig.Badge
 	local badge = createText(config.TextSize, parent)
 	badge.Position = UDim2.fromOffset(config.Offset, config.Offset)
@@ -71,7 +71,7 @@ function InventorySlotElements.createBadge(number: number, parent: Instance): Te
 	badge.BackgroundTransparency = 0
 	badge.TextColor3 = config.TextColor
 	badge.TextStrokeTransparency = 1
-	badge.Text = tostring(number)
+	badge.Text = keyLabel
 	badge.ZIndex = 5
 	addCorner(badge, InventoryConfig.CornerRadius / 2)
 

@@ -22,9 +22,10 @@ end
 local function createPart(spec: ViewModelConfig.PartSpec): Part
 	local part = Instance.new("Part")
 	part.Name = spec.Name
+	part.Shape = spec.Shape or Enum.PartType.Block
 	part.Size = spec.Size
 	part.Color = spec.Color
-	part.Material = Enum.Material.SmoothPlastic
+	part.Material = spec.Material or Enum.Material.SmoothPlastic
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
@@ -59,7 +60,7 @@ function WeaponToolFactory.create(itemId: string): Tool
 	handle.Parent = tool
 
 	for _, spec in item.Parts do
-		if spec ~= gripSpec then
+		if spec ~= gripSpec and not spec.IsViewModelOnly then
 			local part = createPart(spec)
 			weldToHandle(part, handle, gripSpec.Offset:ToObjectSpace(spec.Offset))
 			part.Parent = tool

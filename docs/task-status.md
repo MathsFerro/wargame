@@ -27,20 +27,28 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Doing
 
+
 ## Dev Done
 
 ## Test Pending (code)
 
+- [001 - Pilha de terra na base](tasks/pilha-de-terra-na-base/001-pilha-de-terra-na-base.md) · Release 1.0.0
+- [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
 - [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0
 - [002 - Tela de loadout no padrão da referência](tasks/loadout/002-tela-de-loadout-no-padrao-da-referencia.md) · Release 1.0.0
 
 ## Test Doing (code)
 
 
+
+
 ## Test Pending (studio)
 
+- [001 - Capacete por time](tasks/capacetes/001-capacete-por-time.md) · Release 1.0.0
+
+- [001 - Caixa médica](tasks/caixa-medica/001-caixa-medica.md) · Release 1.0.0
+- [001 - Regeneração de vida e barra de vida](tasks/regeneracao-de-vida/001-regeneracao-de-vida-e-barra-de-vida.md) · Release 1.0.0
 - [001 - Estrutura de gadgets](tasks/gadgets/001-estrutura-de-gadgets.md) · Release 1.0.0
-- [001 - Instruções de teclas no PC](tasks/instrucoes-de-teclas/001-instrucoes-de-teclas-no-pc.md) · Release 1.0.0
 - [004 - Menu amigável para crianças no mobile](tasks/menu-de-settings/004-menu-amigavel-para-criancas-no-mobile.md) · Release 1.0.0
 - [001 - Contagem de estatísticas](tasks/estatisticas-do-jogador/001-contagem-de-estatisticas.md) · Release 1.0.0
 - [002 - Sensibilidade no mouse e no toque](tasks/menu-de-settings/002-sensibilidade-no-mouse-e-no-toque.md) · Release 1.0.0
@@ -52,6 +60,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [001 - Instruções de teclas no PC](tasks/instrucoes-de-teclas/001-instrucoes-de-teclas-no-pc.md) · Release 1.0.0
 - [002 - Previsão do impacto dos próprios tiros](tasks/efeitos-de-disparo-e-impacto/002-previsao-do-impacto-dos-proprios-tiros.md) · Release 1.0.0
 - [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0
 - [003 - Crosshair dinâmico e precisão das armas](tasks/sistema-de-tiro/003-crosshair-dinamico-e-precisao.md) · Release 1.0.0

@@ -9,11 +9,12 @@ local BlockInventoryService = require(script.Parent.BlockInventoryService)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local BlockPlacementModule = require(ReplicatedStorage.Shared.Modules.BlockPlacementModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
-local DirtBlockFactory = require(script.Parent.Parent.DestructibleBlock.DirtBlockFactory)
+local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
+local ConstructionService = require(script.Parent.Parent.Construction.ConstructionService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 
 export type Response = { Success: boolean, Message: string }
-export type BuildObserver = (player: Player) -> ()
+export type BuildObserver = (player: Player, constructionId: ConstructionConfig.Id) -> ()
 
 local MINIMUM_DRAW_AGE = BlockPlacementConfig.DrawDuration - BlockPlacementConfig.DrawTolerance
 local MAXIMUM_DISTANCE = BlockPlacementConfig.Range + BlockPlacementConfig.RangeTolerance
@@ -65,8 +66,7 @@ local function setPlacedCount(count: number)
 	workspace:SetAttribute(BlockPlacementConfig.LimitReachedAttribute, isLimitReached)
 end
 
-local function createBlock(cell: Vector3)
-	local block = DirtBlockFactory.create(BlockGridModule.toPosition(cell))
+local function addToWorld(block: BasePart, anchor: Vector3)
 	setPlacedCount(placedCount + 1)
 	block.Destroying:Once(function()
 		setPlacedCount(placedCount - 1)
@@ -74,7 +74,7 @@ local function createBlock(cell: Vector3)
 	block.Parent = placedFolder
 
 	if placedObserver then
-		placedObserver(block.Position)
+		placedObserver(anchor)
 	end
 end
 
@@ -97,29 +97,22 @@ function BlockPlacementService.observeBuild(observer: BuildObserver)
 	table.insert(buildObservers, observer)
 end
 
--- Tira o bloco da mão quando o estoque acaba, para todos que veem o personagem
-function BlockPlacementService.setHeldBlockVisible(player: Player, isVisible: boolean)
-	-- Guardada, a ferramenta fica na mochila; na mão, no personagem
-	local containers: { Instance? } = { player.Character, player:FindFirstChildOfClass("Backpack") }
-	for _, container in containers do
-		local tool = container:FindFirstChild(BlockPlacementConfig.ToolName)
-		local handle = if tool then tool:FindFirstChild("Handle") else nil
-		if handle and handle:IsA("BasePart") then
-			handle.Transparency = if isVisible then 0 else 1
-		end
-	end
-end
-
--- cell e point já chegam com tipo e valores validados pelo controller.
+-- Os argumentos já chegam com tipo e valores validados pelo controller.
 -- Nada aqui pode pausar a thread: o teto e o estoque são conferidos e gastos de uma vez
-function BlockPlacementService.place(player: Player, cell: Vector3, point: Vector3): Response
+function BlockPlacementService.place(
+	player: Player,
+	construction: ConstructionConfig.Construction,
+	cell: Vector3,
+	point: Vector3,
+	facing: number
+): Response
 	local character, head = findBuilder(player)
 	if not character or not head then
 		return reject("You can't build right now")
 	end
 
 	if not DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE) then
-		return reject("Still drawing your block")
+		return reject("Still drawing your hammer")
 	end
 
 	if not takeRequestSlot(player) then
@@ -134,6 +127,8 @@ function BlockPlacementService.place(player: Player, cell: Vector3, point: Vecto
 		character = character,
 		head = head,
 		cell = cell,
+		construction = construction,
+		facing = facing,
 		point = point,
 		maxDistance = MAXIMUM_DISTANCE,
 		jumpTolerance = BlockPlacementConfig.JumpTolerance,
@@ -142,16 +137,18 @@ function BlockPlacementService.place(player: Player, cell: Vector3, point: Vecto
 		return reject(problem)
 	end
 
-	if not BlockInventoryService.spend(player) then
-		return reject("No blocks left")
+	if not BlockInventoryService.spend(player, construction.Cost) then
+		return reject("Not enough dirt")
 	end
 
-	createBlock(cell)
+	local block = ConstructionService.create(player, construction, cell, facing)
+	-- A fumaça sai da célula mirada, e não do centro da construção
+	addToWorld(block, BlockGridModule.toPosition(cell))
 	for _, observer in buildObservers do
-		observer(player)
+		observer(player, construction.Id)
 	end
 
-	return { Success = true, Message = "Block placed" }
+	return { Success = true, Message = "Built" }
 end
 
 return table.freeze(BlockPlacementService)

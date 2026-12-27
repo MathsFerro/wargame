@@ -9,7 +9,6 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
-local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local Crosshair = require(script.Parent.Crosshair)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local ReloadState = require(script.Parent.ReloadState)
@@ -53,8 +52,6 @@ local currentLife: Life? = nil
 local triggerInput: InputObject? = nil
 local nextShotTime = 0
 local lastShotAt = 0
--- Último tiro da arma que está na mão; nil enquanto ela não dispara, com o pente oculto
-local heldShotAt: number? = nil
 -- nil com as mãos vazias ou com uma ferramenta que não é arma
 local heldWeapon: WeaponConfig.Weapon? = nil
 -- Cópia do estado do server por arma, usada para a recarga e para não pedir tiro sem bala
@@ -93,7 +90,6 @@ end
 
 local function refreshHeldWeapon(character: Model)
 	heldWeapon = HeldItemModule.findWeapon(character)
-	heldShotAt = nil
 	hud:setStowed(heldWeapon == nil)
 	-- Trocar de item zera a rajada, como no server
 	bloom = SpreadModule.NO_BLOOM
@@ -189,7 +185,6 @@ local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 	nextShotTime = (if isLate then now else nextShotTime) + 1 / weapon.FireRate
 
 	lastShotAt = now
-	heldShotAt = now
 	WeaponServiceClient.fire(origin, direction)
 	bloom = SpreadModule.addShot(weapon, bloom, now)
 	SprintState.interrupt()
@@ -247,29 +242,18 @@ local function findReloadProgress(): number?
 	return (os.clock() - startedAt) / weapon.ReloadDuration
 end
 
--- Inteiro logo após um tiro, depois some aos poucos
-local function findAmmoOpacity(): number
-	if not heldShotAt then
-		return 0
-	end
-
-	local fadingFor = os.clock() - heldShotAt - CombatHudConfig.AmmoBar.HoldDuration
-
-	return 1 - math.clamp(fadingFor / CombatHudConfig.AmmoBar.FadeDuration, 0, 1)
-end
-
 -- Escondido sem arma na mão, antes de o server informar o pente e correndo, quando a mira some
 local function updateAmmo()
 	local weapon = heldWeapon
 	if not weapon then
-		hud:setAmmo(nil, 0, 0)
+		hud:setAmmo(nil, 0)
 		return
 	end
 
 	local state = ammoStates[weapon.Id]
 	local isShown = state ~= nil and not SprintState.isSprinting()
 	local ammo = if isShown then state.ammo else nil
-	hud:setAmmo(ammo, weapon.MagazineSize, findAmmoOpacity())
+	hud:setAmmo(ammo, weapon.MagazineSize)
 end
 
 local function update(deltaTime: number)
@@ -383,8 +367,11 @@ WeaponServiceClient.onHitConfirmed(function(hit)
 	hud:showHit(hit.IsHeadshot, hit.IsElimination)
 	WeaponSounds.playHit(lastShotAt, hit.IsHeadshot, hit.IsElimination)
 end)
-WeaponServiceClient.onEliminationConfirmed(function()
-	hud:showKill()
+WeaponServiceClient.onEliminationConfirmed(function(victimName, isHeadshot)
+	hud:showKill(victimName, isHeadshot)
+end)
+WeaponServiceClient.onAssistConfirmed(function(victimName)
+	hud:showAssist(victimName)
 end)
 
 -- Depois da câmera, para o tiro usar a visão do frame atual

@@ -39,7 +39,7 @@ local LoadoutConfig = {
 		Gadget = GadgetConfig.DefaultGadget,
 	}),
 	-- Abre a tela no PC; com o jogador vivo, também a fecha
-	ToggleKey = Enum.KeyCode.B,
+	ToggleKey = Enum.KeyCode.T,
 	-- Segundos entre pedidos do mesmo tipo (Deploy, Edit Loadout ou salvar)
 	RequestCooldown = 0.5,
 	-- Segundos a mais na contagem do client: o server pode perceber a morte depois dele

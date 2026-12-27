@@ -22,7 +22,7 @@ local function findHandle(tool: Tool): BasePart?
 	return if handle and handle:IsA("BasePart") then handle else nil
 end
 
--- A Tool continua na mão, mas o item sumiu (bloco sem estoque)
+-- A Tool continua na mão, mas o item sumiu (gadget em recarga)
 function HeldItemModule.isHoldingHiddenItem(character: Instance): boolean
 	local tool = character:FindFirstChildWhichIsA("Tool")
 	local handle = if tool then findHandle(tool) else nil

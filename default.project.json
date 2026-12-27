@@ -21,6 +21,9 @@
         "EliminationConfirmed": {
           "$className": "RemoteEvent"
         },
+        "AssistConfirmed": {
+          "$className": "RemoteEvent"
+        },
         "DamageTaken": {
           "$className": "RemoteEvent"
         },
@@ -57,6 +60,9 @@
         "BlockPlaced": {
           "$className": "RemoteEvent"
         },
+        "DirtPileDug": {
+          "$className": "UnreliableRemoteEvent"
+        },
         "WeaponSound": {
           "$className": "RemoteEvent"
         },
@@ -88,6 +94,15 @@
           "$className": "RemoteEvent"
         },
         "GadgetCooldownChanged": {
+          "$className": "RemoteEvent"
+        },
+        "MedKitHealed": {
+          "$className": "RemoteEvent"
+        },
+        "MedKitDeployed": {
+          "$className": "RemoteEvent"
+        },
+        "MedKitDestroyed": {
           "$className": "RemoteEvent"
         }
       },
@@ -146,11 +161,18 @@
 
     "StarterPlayer": {
       "$properties": {
-        "EnableMouseLockOption": false
+        "EnableMouseLockOption": false,
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 4.5
       },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
+        }
+      },
+      "StarterCharacterScripts": {
+        "Health": {
+          "$className": "Script"
         }
       }
     }

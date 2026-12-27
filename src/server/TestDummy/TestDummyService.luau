@@ -6,6 +6,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
+local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
 local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
 
 type Settings = {
@@ -16,7 +18,14 @@ type Settings = {
 	CanDie: boolean,
 }
 
+-- Os que não fazem parte da fileira
+local SINGLE_DUMMIES: { Settings } = { TestDummyConfig.Immortal, TestDummyConfig.Mortal }
+
 local TestDummyService = {}
+
+local function isEnabled(): boolean
+	return TestDummyConfig.IsEnabled and RunService:IsStudio()
+end
 
 local function createLabel(head: BasePart): TextLabel
 	local billboard = Instance.new("BillboardGui")
@@ -101,6 +110,7 @@ local function createDummy(settings: Settings)
 	end)
 
 	dummy.Parent = workspace
+	HelmetService.equip(dummy, HelmetConfig.DummyTeamName)
 end
 
 local function createRow()
@@ -118,14 +128,20 @@ local function createRow()
 	end
 end
 
+-- Quantos fantoches o init cria
+function TestDummyService.getDummyCount(): number
+	return if isEnabled() then #SINGLE_DUMMIES + TestDummyConfig.Row.Count else 0
+end
+
 function TestDummyService.init()
-	if not TestDummyConfig.IsEnabled or not RunService:IsStudio() then
+	if not isEnabled() then
 		return
 	end
 
 	-- A criação do modelo pausa a thread, e não deve atrasar os demais services
-	task.spawn(createDummy, TestDummyConfig.Immortal)
-	task.spawn(createDummy, TestDummyConfig.Mortal)
+	for _, settings in SINGLE_DUMMIES do
+		task.spawn(createDummy, settings)
+	end
 	createRow()
 end
 

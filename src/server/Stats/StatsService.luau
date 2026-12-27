@@ -15,8 +15,13 @@ type DamageEntry = { attacker: Player, amount: number, dealtAt: number }
 local damageTaken: { [Player]: { DamageEntry } } = {}
 local killStreaks: { [Player]: number } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
+local assistObserver: ((assister: Player, victim: Player) -> ())? = nil
 
 local StatsService = {}
+
+function StatsService.observeAssists(observer: (assister: Player, victim: Player) -> ())
+	assistObserver = observer
+end
 
 local function pruneOldDamage(entries: { DamageEntry }, now: number)
 	while entries[1] and now - entries[1].dealtAt > StatsConfig.AssistWindow do
@@ -44,6 +49,9 @@ local function awardAssists(victim: Player, killer: Player)
 		local hasLeft = attacker.Parent ~= Players
 		if attacker ~= killer and not hasLeft and damage >= StatsConfig.MinAssistDamage then
 			DataService.addStat(attacker.UserId, "Assists")
+			if assistObserver then
+				assistObserver(attacker, victim)
+			end
 		end
 	end
 end
@@ -127,7 +135,12 @@ local function removePlayer(player: Player)
 end
 
 function StatsService.init()
-	BlockPlacementService.observeBuild(reportBlockPlaced)
+	-- Só os blocos contam; as construções ainda não têm estatística
+	BlockPlacementService.observeBuild(function(player, constructionId)
+		if constructionId == "Block" then
+			reportBlockPlaced(player)
+		end
+	end)
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)
 

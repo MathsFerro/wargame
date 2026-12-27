@@ -5,6 +5,8 @@
 *.rbxmx
 *.lock
 !wally.lock
+# Modelos do jogo que não cabem em model.json
+!src/shared/Models/*.rbxm
 
 # Wally
 /Packages

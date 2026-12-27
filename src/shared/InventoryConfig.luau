@@ -9,9 +9,9 @@ local WeaponConfig = require(script.Parent.WeaponConfig)
 
 export type Slot = {
 	Key: Enum.KeyCode,
+	KeyLabel: string, -- texto do selo no canto do slot
 	ToolNames: { string }?, -- Tools que podem ocupar o slot
 	ReservedName: string?, -- slot apagado, de um item que ainda não existe
-	ShowsBlockCount: boolean?,
 }
 
 -- Enquadramento de uma miniatura. Ângulos em radianos
@@ -49,16 +49,12 @@ local function findGadgetIds(): { string }
 end
 
 local SLOTS: { Slot } = {
-	{ Key = Enum.KeyCode.One, ToolNames = findWeaponIds("Primary") },
-	{ Key = Enum.KeyCode.Two, ToolNames = findWeaponIds("Secondary") },
-	{ Key = Enum.KeyCode.Three, ToolNames = { ShovelConfig.ToolName } },
-	{ Key = Enum.KeyCode.Four, ToolNames = findGadgetIds() },
-	{ Key = Enum.KeyCode.Five, ReservedName = "Grenade" },
-	{
-		Key = Enum.KeyCode.Six,
-		ToolNames = { BlockPlacementConfig.ToolName },
-		ShowsBlockCount = true,
-	},
+	{ Key = Enum.KeyCode.One, KeyLabel = "1", ToolNames = findWeaponIds("Primary") },
+	{ Key = Enum.KeyCode.Two, KeyLabel = "2", ToolNames = findWeaponIds("Secondary") },
+	{ Key = Enum.KeyCode.Three, KeyLabel = "3", ToolNames = { ShovelConfig.ToolName } },
+	{ Key = Enum.KeyCode.Four, KeyLabel = "4", ToolNames = findGadgetIds() },
+	{ Key = Enum.KeyCode.Five, KeyLabel = "5", ReservedName = "Grenade" },
+	{ Key = Enum.KeyCode.B, KeyLabel = "B", ToolNames = { BlockPlacementConfig.ToolName } },
 }
 
 local WEAPON_FRAMING: Framing = {
@@ -78,14 +74,14 @@ local FRAMINGS: { [string]: Framing } = {
 	},
 	[BlockPlacementConfig.ToolName] = {
 		Yaw = math.rad(-90),
-		Pitch = math.rad(-25),
-		Roll = 0,
-		Zoom = 0.75,
+		Pitch = math.rad(-10),
+		Roll = math.rad(30),
+		Zoom = 0.8,
 	},
 	-- De trás e de cima, para o "+" aparecer
 	[GadgetConfig.Gadgets.MedKit.Id] = {
 		Yaw = math.rad(-25),
-		Pitch = math.rad(-30),
+		Pitch = math.rad(-40),
 		Roll = 0,
 		Zoom = 0.75,
 	},
@@ -94,7 +90,7 @@ local FRAMINGS: { [string]: Framing } = {
 -- Nome dos itens que não são armas; o das armas vem do WeaponConfig
 local DISPLAY_NAMES: { [string]: string } = {
 	[ShovelConfig.ToolName] = "Shovel",
-	[BlockPlacementConfig.ToolName] = "Block",
+	[BlockPlacementConfig.ToolName] = "Hammer",
 }
 
 for id, gadget in GadgetConfig.Gadgets do
@@ -179,5 +175,9 @@ local InventoryConfig = {
 		}),
 	}),
 }
+
+-- Largura da barra com um slot equipado, que é sempre no máximo um
+InventoryConfig.BarWidth = (#SLOTS - 1) * (InventoryConfig.SlotSize + InventoryConfig.SlotGap)
+	+ EQUIPPED_SIZE
 
 return table.freeze(InventoryConfig)

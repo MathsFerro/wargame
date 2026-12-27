@@ -10,7 +10,11 @@ local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthMo
 export type Response = { Success: boolean, Message: string, HasBroken: boolean? }
 export type BreakObserver = (brokenBlock: BlockConfig.BrokenBlock) -> ()
 
+-- attacker é quem deu o último dano
+export type DestroyedObserver = (block: BasePart, attacker: Player?) -> ()
+
 local breakObserver: BreakObserver? = nil
+local destroyedObserver: DestroyedObserver? = nil
 
 local DestructibleBlockService = {}
 
@@ -24,15 +28,19 @@ local function registerBlock(block: Instance)
 	block:SetAttribute(BlockConfig.HealthAttribute, BlockHealthModule.getHealth(block))
 end
 
-local function breakBlock(block: BasePart, isDug: boolean)
+local function breakBlock(block: BasePart, isDug: boolean, attacker: Player?)
 	if breakObserver then
 		breakObserver({
 			cframe = block.CFrame,
 			size = block.Size,
 			color = block.Color,
 			material = block.Material,
-			isDug = isDug,
+			-- O som de terra é só dos blocos
+			isDug = isDug and not BlockHealthModule.isConstruction(block),
 		})
+	end
+	if destroyedObserver then
+		destroyedObserver(block, attacker)
 	end
 
 	block:Destroy()
@@ -50,12 +58,18 @@ function DestructibleBlockService.observeBreak(observer: BreakObserver)
 	breakObserver = observer
 end
 
+-- Chamado antes de o bloco sumir
+function DestructibleBlockService.observeDestroyed(observer: DestroyedObserver)
+	destroyedObserver = observer
+end
+
 DestructibleBlockService.canBeDamaged = BlockHealthModule.canBeDamaged
 
 function DestructibleBlockService.applyDamage(
 	block: BasePart,
 	amount: number,
-	isDigging: boolean?
+	isDigging: boolean?,
+	attacker: Player?
 ): Response
 	if not DestructibleBlockService.canBeDamaged(block) then
 		return { Success = false, Message = "This block can't be damaged" }
@@ -70,7 +84,7 @@ function DestructibleBlockService.applyDamage(
 	block:SetAttribute(BlockConfig.HealthAttribute, health)
 
 	if health == 0 then
-		breakBlock(block, isDigging == true)
+		breakBlock(block, isDigging == true, attacker)
 	end
 
 	return { Success = true, Message = "Block damaged", HasBroken = health == 0 }

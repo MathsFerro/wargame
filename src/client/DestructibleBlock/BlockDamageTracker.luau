@@ -1,5 +1,5 @@
 --!strict
--- Reação de cada bloco ao dano, prevista no tiro próprio ou vinda da vida replicada. Guarda o dano
+-- Reação de cada bloco e construção ao dano, prevista no tiro próprio ou vinda da vida replicada. Guarda o dano
 -- previsto e ainda não confirmado, para o bloco não quicar duas vezes pelo mesmo tiro.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +31,7 @@ end
 
 local function showDamage(block: BasePart, watch: Watch): BlockReaction.BlockReaction
 	local reaction = getReaction(block, watch)
-	reaction:setDamage(1 - watch.health / BlockConfig.MaxHealth)
+	reaction:setDamage(1 - watch.health / BlockHealthModule.getMaxHealth(block))
 
 	return reaction
 end
@@ -79,6 +79,10 @@ local function onHealthChanged(block: BasePart, watch: Watch)
 	local damage = watch.health - health
 	watch.health = health
 	if damage <= 0 then
+		-- A construção regenera, e o vermelho diminui junto
+		if damage < 0 then
+			showDamage(block, watch)
+		end
 		return
 	end
 
@@ -130,7 +134,7 @@ function BlockDamageTracker.watch(block: Instance)
 	watches[block] = watch
 
 	-- Quem entra depois também vê o dano que o bloco já sofreu
-	if watch.health < BlockConfig.MaxHealth then
+	if watch.health < BlockHealthModule.getMaxHealth(block) then
 		showDamage(block, watch)
 	end
 end

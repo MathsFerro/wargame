@@ -40,7 +40,7 @@ local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
 		return "None"
 	end
 
-	if BlockHealthModule.canBeDamaged(part) then
+	if BlockHealthModule.canBeDamaged(part) and not BlockHealthModule.isConstruction(part) then
 		return "Dirt"
 	end
 

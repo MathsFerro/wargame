@@ -9,12 +9,12 @@ A M4A1 é só o **visual** do item `Rifle`. `Id`, nome, dano, cadência e pente 
 | Item | Valor |
 | --- | --- |
 | Formato | Parts (blocos), montadas por código. Sem malha e sem textura |
-| Peças | 17 (acima do teto de 15 do guia, pela alça em dois postes), 204 triângulos |
+| Peças | 40: 14 da arma e 26 da red dot (acima do teto de 15 do guia, pelo anel em 20 segmentos); 39 blocos e 1 esfera |
 | Comprimento (Z) | 2,9 studs, de -1,87 (boca) a 1,03 (soleira) |
-| Altura (Y) | 1,105 studs, de -0,645 (carregador) a 0,46 (mira frontal) |
+| Altura (Y) | 1,275 studs, de -0,645 (carregador) a 0,63 (botão de cima da mira) |
 | Largura (X) | 0,26 stud (guarda-mão) |
-| Cores | Metal `#373A3C` (55, 58, 60) e Metal escuro `#202224` (32, 34, 36) |
-| Material | `SmoothPlastic` (definido pelo código de montagem) |
+| Cores | Metal `#373A3C` (55, 58, 60), Metal escuro `#202224` (32, 34, 36), preto da mira (18, 19, 22) e ponto vermelho (255, 30, 30) |
+| Material | `SmoothPlastic` (definido pelo código de montagem); o ponto é `Neon` |
 
 ## Eixos e pivô
 
@@ -39,15 +39,12 @@ A M4A1 é só o **visual** do item `Rifle`. `Id`, nome, dano, cadência e pente 
 | Handguard | 0,26 · 0,22 · 0,6 | 0 · 0,135 · -0,78 | 0° | Metal escuro |
 | Barrel | 0,1 · 0,1 · 0,66 | 0 · 0,15 · -1,39 | 0° | Metal |
 | Muzzle | 0,14 · 0,14 · 0,18 | 0 · 0,15 · -1,78 | 0° | Metal escuro |
-| FrontSight | 0,08 · 0,3 · 0,08 | 0 · 0,31 · -1,3 | 0° | Metal escuro |
-| FrontSightBrace | 0,06 · 0,07 · 0,28 | 0 · 0,31 · -1,215 | 58° | Metal escuro |
-| RearSight | 0,14 · 0,12 · 0,24 | 0 · 0,31 · 0,08 | 0° | Metal escuro |
-| RearSightLeft | 0,04 · 0,09 · 0,06 | -0,05 · 0,415 · 0,08 | 0° | Metal escuro |
-| RearSightRight | 0,04 · 0,09 · 0,06 | 0,05 · 0,415 · 0,08 | 0° | Metal escuro |
+| FrontSight | 0,08 · 0,24 · 0,08 | 0 · 0,28 · -1,3 | 0° | Metal escuro |
+| FrontSightBrace | 0,06 · 0,07 · 0,28 | 0 · 0,25 · -1,215 | 58° | Metal escuro |
 
-A alça é uma base (`RearSight`) com dois postes. O topo dos postes fica na altura do topo da massa (0,46), e o vão entre eles deixa a massa visível na mira. A posição da arma na mira é calculada a partir de `FrontSight`, `RearSightLeft` e `RearSightRight`.
+No lugar da alça de ferro há uma mira red dot, gerada por `buildRedDotParts` a partir de `RED_DOT` (raios, altura, número de lados), em `src/shared/ViewModelConfig.luau`: trilho (`SightRail`), presilha (`SightClamp`), pé (`SightNeck`), anel de 20 segmentos (`SightRing1` a `20`, janela de raio 0,061 com centro em Y 0,555 e borda de fora de raio 0,0765 com centro 0,0085 abaixo, para o anel ser fino no alto e não tampar o número de dano), dois botões (em cima e à direita) e o ponto `RedDot`. Mirando, o centro do `RedDot` vai para o centro da tela (`Aim.ReticlePart`). A massa (topo em 0,4) fica abaixo da janela do anel.
 
-O que dá a identidade, e não deve se perder: carregador curvo (dois blocos com giros diferentes), mira frontal triangular (poste e escora), coronha retrátil (tubo fino, base e diagonal) e cano curto depois do guarda-mão.
+O que dá a identidade, e não deve se perder: carregador curvo (dois blocos com giros diferentes), red dot redonda, mira frontal triangular (poste e escora), coronha retrátil (tubo fino, base e diagonal) e cano curto depois do guarda-mão.
 
 As larguras diferentes entre peças sobrepostas são de propósito: evitam faces coincidentes piscando. Os nomes precisam ser únicos, porque o ViewModel procura as peças pelo nome.
 
@@ -57,7 +54,7 @@ O cano exposto (cerca de 0,27 do comprimento, com a boca) fica um pouco abaixo d
 
 | Campo | Valor |
 | --- | --- |
-| `RestOffset` | (0,65, -0,6, -1,65) |
+| `RestOffset` | (0,55, -0,78, -1,5) |
 | Braço direito (punho) | `Hand` (0,05, -0,2, 0,2), `Elbow` (0,2, -0,9, 1,4) |
 | Braço esquerdo (guarda-mão) | `Hand` (-0,1, -0,08, -0,82), `Elbow` (-1, -0,95, 0,4) |
 | `Equip` | `EQUIP`, compartilhada por todos os itens |
@@ -68,6 +65,7 @@ O cano exposto (cerca de 0,27 do comprimento, com a boca) fica um pouco abaixo d
 | `Aim.FieldOfView` | 50 |
 | `Aim.Spring` | `Frequency` 4, `DampingRatio` 1 |
 | `Aim.EyeDistance` | 1 |
+| `Aim.ReticlePart` | `RedDot` |
 | `Aim.RecoilScale` | 0,12 |
 | `Aim.SwayScale` | 0,15 |
 
@@ -81,7 +79,7 @@ Nada precisa ser montado, importado ou enviado no Studio.
 
 ## Como recriar
 
-1. Em `src/shared/ViewModelConfig.luau`, cole o trecho abaixo no lugar das definições de `RIFLE_METAL`, `RIFLE_DARK_METAL` e de tudo de `ToolName` até `Arms` dentro de `RIFLE`. Se a tabela não existir mais, crie `local RIFLE: Item = { ... }` com este trecho, `Animations` (tabela acima) e a entrada `[RIFLE.ToolName] = RIFLE` em `ITEMS`.
+1. Em `src/shared/ViewModelConfig.luau`, cole o trecho abaixo no lugar das definições de `RIFLE_METAL`, `RIFLE_DARK_METAL` e de tudo de `ToolName` até `Arms` dentro de `RIFLE`. O trecho traz só as peças da arma; a red dot entra com `Parts = joinParts({ ... }, buildRedDotParts())`. Se a tabela não existir mais, crie `local RIFLE: Item = { ... }` com este trecho, `Animations` (tabela acima) e a entrada `[RIFLE.ToolName] = RIFLE` em `ITEMS`.
 2. Rode `stylua src` e `selene src`.
 3. Sincronize com `rojo serve` e confira no Studio.
 
@@ -93,7 +91,7 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 ```lua
 	ToolName = WeaponConfig.Weapons.Rifle.Id,
 	-- Posição na tela: direita, altura e distância
-	RestOffset = Vector3.new(0.65, -0.6, -1.65),
+	RestOffset = Vector3.new(0.55, -0.78, -1.5),
 	Parts = {
 		{
 			Name = "Receiver",
@@ -169,32 +167,14 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 		},
 		{
 			Name = "FrontSight",
-			Size = Vector3.new(0.08, 0.3, 0.08),
-			Offset = CFrame.new(0, 0.31, -1.3),
+			Size = Vector3.new(0.08, 0.24, 0.08),
+			Offset = CFrame.new(0, 0.28, -1.3),
 			Color = RIFLE_DARK_METAL,
 		},
 		{
 			Name = "FrontSightBrace",
 			Size = Vector3.new(0.06, 0.07, 0.28),
-			Offset = CFrame.new(0, 0.31, -1.215) * CFrame.Angles(math.rad(58), 0, 0),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "RearSight",
-			Size = Vector3.new(0.14, 0.12, 0.24),
-			Offset = CFrame.new(0, 0.31, 0.08),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "RearSightLeft",
-			Size = Vector3.new(0.04, 0.09, 0.06),
-			Offset = CFrame.new(-0.05, 0.415, 0.08),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "RearSightRight",
-			Size = Vector3.new(0.04, 0.09, 0.06),
-			Offset = CFrame.new(0.05, 0.415, 0.08),
+			Offset = CFrame.new(0, 0.25, -1.215) * CFrame.Angles(math.rad(58), 0, 0),
 			Color = RIFLE_DARK_METAL,
 		},
 	},
@@ -216,7 +196,7 @@ local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
 
 Sem o Studio:
 
-- 17 entradas em `Parts`, com nomes únicos e uma delas chamada `Grip`.
+- 40 entradas em `Parts`, com nomes únicos e uma delas chamada `Grip`.
 - Comprimento: borda de trás da `Stock` (0,84 + 0,38 / 2 = 1,03) menos borda da frente da `Muzzle` (-1,78 - 0,18 / 2 = -1,87) = 2,9.
 - Nenhuma peça solta: cada uma encosta ou se sobrepõe a outra.
 

@@ -128,11 +128,16 @@ end
 
 local BlockPop = {}
 
-function BlockPop.play(brokenBlock: BlockConfig.BrokenBlock)
-	shrinkCopy(brokenBlock)
+-- Só os pedacinhos, para quando nada quebra. O gráfico "Low" os desliga
+function BlockPop.scatter(brokenBlock: BlockConfig.BrokenBlock)
 	if not GraphicsQuality.isLow() then
 		scatterDebris(brokenBlock)
 	end
+end
+
+function BlockPop.play(brokenBlock: BlockConfig.BrokenBlock)
+	shrinkCopy(brokenBlock)
+	BlockPop.scatter(brokenBlock)
 end
 
 return table.freeze(BlockPop)

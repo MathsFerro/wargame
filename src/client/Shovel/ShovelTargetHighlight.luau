@@ -1,5 +1,5 @@
 --!strict
--- Contorno no bloco que a pá vai atingir. Um único Highlight, que troca de alvo.
+-- Contorno no bloco ou na pilha que a pá vai atingir. Um único Highlight, que troca de alvo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -32,9 +32,9 @@ local function createHighlight(parent: Instance): Highlight
 	return highlight
 end
 
-local function setTarget(self: ShovelTargetHighlight, block: BasePart?)
-	self._highlight.Adornee = block
-	self._highlight.Enabled = block ~= nil
+local function setTarget(self: ShovelTargetHighlight, target: Instance?)
+	self._highlight.Adornee = target
+	self._highlight.Enabled = target ~= nil
 end
 
 function ShovelTargetHighlight.new(): ShovelTargetHighlight
@@ -52,8 +52,7 @@ end
 function ShovelTargetHighlight.start(self: ShovelTargetHighlight, character: Model)
 	-- Depois da câmera e do balanço, para mirar de onde o jogador está vendo
 	RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Last.Value, function()
-		local block = ShovelTargeting.findBlock(character)
-		setTarget(self, block)
+		setTarget(self, ShovelTargeting.findHighlightTarget(character))
 	end)
 end
 

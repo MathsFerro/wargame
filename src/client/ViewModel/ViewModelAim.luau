@@ -1,6 +1,6 @@
 --!strict
--- A mira pela arma em 1ª pessoa: leva o item do repouso até o centro da tela, com a alça e a
--- massa alinhadas, e aproxima o campo de visão.
+-- A mira pela arma em 1ª pessoa: leva o item do repouso até o centro da tela, com a linha de
+-- mira alinhada, e aproxima o campo de visão.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,18 +22,30 @@ ViewModelAim.__index = ViewModelAim
 
 export type ViewModelAim = typeof(setmetatable({} :: State, ViewModelAim))
 
-local function findTop(item: ViewModelConfig.Item, partName: string): Vector3
+local function findPart(item: ViewModelConfig.Item, partName: string): ViewModelConfig.PartSpec
 	for _, spec in item.Parts do
 		if spec.Name == partName then
-			return spec.Offset:PointToWorldSpace(Vector3.new(0, spec.Size.Y / 2, 0))
+			return spec
 		end
 	end
 
 	error(`item "{item.ToolName}" sem a peça de mira "{partName}"`)
 end
 
--- Onde o item fica, em relação à câmera, para a linha alça-massa passar pelo centro da tela
-local function getAimCFrame(item: ViewModelConfig.Item, eyeDistance: number): CFrame
+local function findTop(item: ViewModelConfig.Item, partName: string): Vector3
+	local spec = findPart(item, partName)
+
+	return spec.Offset:PointToWorldSpace(Vector3.new(0, spec.Size.Y / 2, 0))
+end
+
+-- Onde o item fica, em relação à câmera, para o ponto da red dot, ou a linha alça-massa, passar
+-- pelo centro da tela
+local function getAimCFrame(item: ViewModelConfig.Item, aim: ViewModelConfig.Aim): CFrame
+	local eye = CFrame.new(0, 0, -aim.EyeDistance)
+	if aim.ReticlePart then
+		return eye * CFrame.new(-findPart(item, aim.ReticlePart).Offset.Position)
+	end
+
 	local sight = ViewModelConfig.Sight
 	local rear = Vector3.zero
 	for _, partName in sight.RearParts do
@@ -43,7 +55,7 @@ local function getAimCFrame(item: ViewModelConfig.Item, eyeDistance: number): CF
 
 	local sightLine = CFrame.lookAt(rear, findTop(item, sight.FrontPart))
 
-	return CFrame.new(0, 0, -eyeDistance) * sightLine:Inverse()
+	return eye * sightLine:Inverse()
 end
 
 -- Retorna nil para um item sem mira
@@ -69,7 +81,7 @@ function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
 		_tilt = tilt,
 		_aim = aim,
 		_restCFrame = CFrame.new(item.RestOffset),
-		_aimCFrame = getAimCFrame(item, aim.EyeDistance),
+		_aimCFrame = getAimCFrame(item, aim),
 		_progress = progress,
 		_target = 0,
 	}, ViewModelAim)

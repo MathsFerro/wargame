@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
+local DirtPileReaction = require(script.Parent.Parent.DirtPile.DirtPileReaction)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
 local ShovelTargetHighlight = require(script.Parent.ShovelTargetHighlight)
@@ -33,8 +35,16 @@ local function swing(character: Model)
 	SprintState.interrupt()
 
 	local part, point = ShovelTargeting.findTarget(character)
-	if part and point then
-		ShovelServiceClient.hit(part, point)
+	if not part or not point then
+		return
+	end
+
+	ShovelServiceClient.hit(part, point)
+
+	-- Na hora, sem esperar o server
+	local pile = DirtPileModule.findPile(part)
+	if pile and DirtPileModule.isTeamPile(player, pile) then
+		DirtPileReaction.play(pile)
 	end
 end
 
