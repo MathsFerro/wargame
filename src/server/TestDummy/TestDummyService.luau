@@ -1,7 +1,8 @@
 --!strict
--- Cria os fantoches parados para testar o dano: um não morre, o outro morre e renasce. Só no
--- Studio.
+-- Cria os fantoches parados para testar o dano e a identificação dos times: um não morre, os
+-- outros morrem e renascem. Só no Studio.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,6 +17,7 @@ type Settings = {
 	CFrame: CFrame,
 	MaxHealth: number,
 	CanDie: boolean,
+	Team: string?,
 }
 
 -- Os que não fazem parte da fileira
@@ -109,8 +111,15 @@ local function createDummy(settings: Settings)
 		end)
 	end)
 
+	if settings.Team then
+		-- Persistente como os personagens: o client não perde as peças com o streaming
+		dummy.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+		dummy:SetAttribute(TestDummyConfig.TeamAttribute, settings.Team)
+		CollectionService:AddTag(dummy, TestDummyConfig.TeamTag)
+	end
+
 	dummy.Parent = workspace
-	HelmetService.equip(dummy, HelmetConfig.DummyTeamName)
+	HelmetService.equip(dummy, settings.Team or HelmetConfig.DummyTeamName)
 end
 
 local function createRow()
@@ -130,7 +139,11 @@ end
 
 -- Quantos fantoches o init cria
 function TestDummyService.getDummyCount(): number
-	return if isEnabled() then #SINGLE_DUMMIES + TestDummyConfig.Row.Count else 0
+	if not isEnabled() then
+		return 0
+	end
+
+	return #SINGLE_DUMMIES + #TestDummyConfig.TeamDummies + TestDummyConfig.Row.Count
 end
 
 function TestDummyService.init()
@@ -140,6 +153,9 @@ function TestDummyService.init()
 
 	-- A criação do modelo pausa a thread, e não deve atrasar os demais services
 	for _, settings in SINGLE_DUMMIES do
+		task.spawn(createDummy, settings)
+	end
+	for _, settings in TestDummyConfig.TeamDummies do
 		task.spawn(createDummy, settings)
 	end
 	createRow()

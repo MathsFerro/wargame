@@ -1,17 +1,23 @@
 --!strict
--- Contorno dos aliados: um Highlight por aliado, reaproveitado a cada respawn.
+-- Identificação dos aliados: um Highlight por aliado, reaproveitado a cada respawn, e um
+-- losango novo a cada personagem. O aliado é um jogador ou um fantoche de teste com time.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Teams = game:GetService("Teams")
 
+local AllyMarker = require(script.Parent.AllyMarker)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
 
 local localPlayer = Players.LocalPlayer
 
 type State = {
 	_folder: Folder,
-	_highlights: { [Player]: Highlight },
-	_playerConnections: { [Player]: { RBXScriptConnection } },
+	_highlights: { [Instance]: Highlight },
+	_markers: { [Instance]: AllyMarker.AllyMarker },
+	_subjectConnections: { [Instance]: { RBXScriptConnection } },
 	_connections: { RBXScriptConnection },
 }
 
@@ -41,58 +47,85 @@ local function getHighlightColor(team: Team): Color3
 	return team.TeamColor.Color
 end
 
-local function removeHighlight(self: AllyHighlights, player: Player)
-	local highlight = self._highlights[player]
-	if highlight then
-		highlight:Destroy()
-		self._highlights[player] = nil
+-- Time e corpo de um jogador ou de um fantoche de teste
+local function getTeamAndCharacter(subject: Instance): (Team?, Model?)
+	if subject:IsA("Player") then
+		return subject.Team, subject.Character
+	end
+
+	local teamName = subject:GetAttribute(TestDummyConfig.TeamAttribute)
+	if typeof(teamName) ~= "string" then
+		return nil, nil
+	end
+
+	return Teams:FindFirstChild(teamName) :: Team?, subject :: Model
+end
+
+local function removeMarker(self: AllyHighlights, subject: Instance)
+	local marker = self._markers[subject]
+	if marker then
+		marker:Destroy()
+		self._markers[subject] = nil
 	end
 end
 
-local function refresh(self: AllyHighlights, player: Player)
-	local team = player.Team
-	local character = player.Character
-	if player == localPlayer or not team or team ~= localPlayer.Team or not character then
-		removeHighlight(self, player)
+local function removeIndicators(self: AllyHighlights, subject: Instance)
+	removeMarker(self, subject)
+
+	local highlight = self._highlights[subject]
+	if highlight then
+		highlight:Destroy()
+		self._highlights[subject] = nil
+	end
+end
+
+local function refresh(self: AllyHighlights, subject: Instance)
+	local team, character = getTeamAndCharacter(subject)
+	if subject == localPlayer or not team or team ~= localPlayer.Team or not character then
+		removeIndicators(self, subject)
 		return
 	end
 
-	local highlight = self._highlights[player] or createHighlight(self._folder)
-	self._highlights[player] = highlight
+	local highlight = self._highlights[subject] or createHighlight(self._folder)
+	self._highlights[subject] = highlight
 	local color = getHighlightColor(team)
 	highlight.OutlineColor = color
-	highlight.FillColor = color
 	highlight.Adornee = character
+
+	removeMarker(self, subject)
+	self._markers[subject] = AllyMarker.new(character, color, self._folder)
 end
 
 local function refreshAll(self: AllyHighlights)
-	for _, player in Players:GetPlayers() do
-		refresh(self, player)
+	for subject in self._subjectConnections do
+		refresh(self, subject)
 	end
 end
 
-local function watchPlayer(self: AllyHighlights, player: Player)
-	if player == localPlayer or self._playerConnections[player] then
+local function watch(self: AllyHighlights, subject: Instance)
+	if subject == localPlayer or self._subjectConnections[subject] then
 		return
 	end
 
 	local function update()
-		refresh(self, player)
+		refresh(self, subject)
 	end
 
-	self._playerConnections[player] = {
-		player.CharacterAdded:Connect(update),
-		player:GetPropertyChangedSignal("Team"):Connect(update),
-	}
+	self._subjectConnections[subject] = if subject:IsA("Player")
+		then {
+			subject.CharacterAdded:Connect(update),
+			subject:GetPropertyChangedSignal("Team"):Connect(update),
+		}
+		else {}
 	update()
 end
 
-local function unwatchPlayer(self: AllyHighlights, player: Player)
-	for _, connection in self._playerConnections[player] or {} do
+local function unwatch(self: AllyHighlights, subject: Instance)
+	for _, connection in self._subjectConnections[subject] or {} do
 		connection:Disconnect()
 	end
-	self._playerConnections[player] = nil
-	removeHighlight(self, player)
+	self._subjectConnections[subject] = nil
+	removeIndicators(self, subject)
 end
 
 function AllyHighlights.new(): AllyHighlights
@@ -102,25 +135,35 @@ function AllyHighlights.new(): AllyHighlights
 
 	local self = setmetatable({
 		_folder = folder,
-		_highlights = {} :: { [Player]: Highlight },
-		_playerConnections = {} :: { [Player]: { RBXScriptConnection } },
+		_highlights = {} :: { [Instance]: Highlight },
+		_markers = {} :: { [Instance]: AllyMarker.AllyMarker },
+		_subjectConnections = {} :: { [Instance]: { RBXScriptConnection } },
 		_connections = {} :: { RBXScriptConnection },
 	}, AllyHighlights)
 
+	local function watchSubject(subject: Instance)
+		watch(self, subject)
+	end
+
+	local function unwatchSubject(subject: Instance)
+		unwatch(self, subject)
+	end
+
 	self._connections = {
-		Players.PlayerAdded:Connect(function(player)
-			watchPlayer(self, player)
-		end),
-		Players.PlayerRemoving:Connect(function(player)
-			unwatchPlayer(self, player)
-		end),
+		Players.PlayerAdded:Connect(watchSubject),
+		Players.PlayerRemoving:Connect(unwatchSubject),
+		CollectionService:GetInstanceAddedSignal(TestDummyConfig.TeamTag):Connect(watchSubject),
+		CollectionService:GetInstanceRemovedSignal(TestDummyConfig.TeamTag):Connect(unwatchSubject),
 		localPlayer:GetPropertyChangedSignal("Team"):Connect(function()
 			refreshAll(self)
 		end),
 	}
 
 	for _, player in Players:GetPlayers() do
-		watchPlayer(self, player)
+		watch(self, player)
+	end
+	for _, dummy in CollectionService:GetTagged(TestDummyConfig.TeamTag) do
+		watch(self, dummy)
 	end
 
 	return self
@@ -132,8 +175,8 @@ function AllyHighlights.Destroy(self: AllyHighlights)
 	end
 	table.clear(self._connections)
 
-	for player in table.clone(self._playerConnections) do
-		unwatchPlayer(self, player)
+	for subject in table.clone(self._subjectConnections) do
+		unwatch(self, subject)
 	end
 
 	self._folder:Destroy()

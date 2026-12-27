@@ -14,9 +14,10 @@ local SkullRow = require(script.Parent.SkullRow)
 local CONFIG = CombatHudConfig.EliminationStreak
 local REWARDS = CombatHudConfig.CoinReward
 local NAME_COLOR = CombatHudConfig.RewardList.NameColor:ToHex()
-local KILL_FORMAT = '+%d Enemy Killed <font color="#%s">(%s)</font>'
+local KILL_FORMAT = '+%d Kill <font color="#%s">(%s)</font>'
 local ASSIST_FORMAT = '+%d Assist <font color="#%s">(%s)</font>'
-local HEADSHOT_FORMAT = "+%d Headshot"
+local HEADSHOT_COLOR = CombatHudConfig.RewardList.HeadshotColor:ToHex()
+local HEADSHOT_FORMAT = '<font color="#%s">+%d Headshot</font>'
 
 type State = {
 	_skulls: SkullRow.SkullRow,
@@ -103,7 +104,7 @@ function EliminationFeedback.showKill(
 
 	if isHeadshot then
 		local bonus = REWARDS.PerHeadshot
-		addReward(self, bonus, HEADSHOT_FORMAT:format(bonus))
+		addReward(self, bonus, HEADSHOT_FORMAT:format(HEADSHOT_COLOR, bonus))
 	end
 end
 

@@ -10,6 +10,29 @@ local TestDummyConfig = {
 	IsEnabled = true,
 	ResetDelay = 3, -- imortal: segundos sem levar dano até o total zerar e a vida voltar
 	RespawnDelay = 3, -- mortal: segundos entre morrer e renascer
+	-- Marcam o fantoche com time: o client o identifica e o server barra o fogo amigo
+	TeamTag = "TeamDummy",
+	TeamAttribute = "DummyTeam",
+
+	-- Um por time, para haver um aliado seja qual for o time sorteado
+	TeamDummies = table.freeze({
+		table.freeze({
+			Name = "BlueDummy",
+			Title = "Blue Dummy",
+			Team = "Blue",
+			CFrame = faceSpawn(Vector3.new(-4, 3, 26)),
+			MaxHealth = 100,
+			CanDie = true,
+		}),
+		table.freeze({
+			Name = "RedDummy",
+			Title = "Red Dummy",
+			Team = "Red",
+			CFrame = faceSpawn(Vector3.new(6, 3, 26)),
+			MaxHealth = 100,
+			CanDie = true,
+		}),
+	}),
 
 	Immortal = table.freeze({
 		Name = "TestDummy",

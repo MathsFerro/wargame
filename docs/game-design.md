@@ -34,7 +34,7 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Amigos:** se houver amigo no servidor, vai para o time dele, desde que haja vaga e o time não fique com mais de 2 jogadores de vantagem (contando quem entra); senão, vai para o outro. Com amigos nos dois, vai para o que tem mais; no empate, o menor.
 - Não há rebalanceamento quando alguém sai.
 - **Troca (`Switch Team`):** liberada somente se o outro time tiver pelo menos 2 jogadores a menos. Quem troca vivo morre sem contar kill e renasce na base nova após a espera normal; quem está morto já renasce nela. O botão fica oculto por enquanto; layout e confirmação: A definir.
-- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (contorno e leve preenchimento, em cor forte do time), que não atravessa paredes. Não há nome nem barra de vida acima dos personagens. A única exceção é o número de dano, visto só por quem causou o dano (ver Controles e interface). O avatar não é pintado: cor de pele, roupa e acessórios ficam como são, exceto chapéus e cabelos, que saem por causa do capacete (ver Arte e áudio).
+- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (só o contorno, sem preenchimento, em cor forte do time), que não atravessa paredes. Sobre a cabeça de cada aliado vivo há um losango na cor forte do time, visto só pelo próprio time, através de paredes e blocos, de tamanho fixo na tela (não cresce nem encolhe com a distância) e que some a mais de 125 studs da câmera (valores em `src/shared/TeamConfig.luau`). Não há nome nem barra de vida acima dos personagens. Além do losango, só o número de dano aparece sobre eles, visto só por quem causou o dano (ver Controles e interface). O avatar não é pintado: cor de pele, roupa e acessórios ficam como são, exceto chapéus e cabelos, que saem por causa do capacete (ver Arte e áudio).
 
 ## Votação do modo de jogo
 
@@ -140,8 +140,8 @@ A seleção aparece quando o jogador conecta.
 | Valor             | Rifle        | AK47         | Pistola      |
 | ----------------- | ------------ | ------------ | ------------ |
 | Slot              | Primária     | Primária     | Secundária   |
-| Dano no corpo     | 12,75        | 16,5         | 18,75        |
-| Dano na cabeça    | 25,5         | 33           | 37,5         |
+| Dano no corpo     | 9,5625       | 12,375       | 14,0625      |
+| Dano na cabeça    | 19,125       | 24,75        | 28,125       |
 | Dano em bloco     | 15 (5 tiros) | 15 (5 tiros) | 15 (5 tiros) |
 | Tiros por segundo | 7            | 6,5          | 4            |
 | Pente             | 30           | 30           | 12           |

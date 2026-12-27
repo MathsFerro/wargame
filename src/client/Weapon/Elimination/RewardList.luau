@@ -42,13 +42,14 @@ end
 local function createLine(text: string, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = "Reward"
-	label.Size = UDim2.fromOffset(CONFIG.Width, CONFIG.LineHeight)
+	-- A largura acompanha o texto, para o nome nunca ser cortado
+	label.Size = UDim2.fromOffset(0, CONFIG.LineHeight)
+	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = CONFIG.TextSize
 	label.TextColor3 = CONFIG.Color
 	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.RichText = true
 	label.Text = text
 	label.Parent = parent

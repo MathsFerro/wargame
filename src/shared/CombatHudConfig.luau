@@ -4,7 +4,7 @@
 local CombatHudConfig = {
 	-- Barra vertical do pente à direita da mira
 	AmmoBar = table.freeze({
-		OffsetX = 52, -- do centro da tela até a borda esquerda, em pixels
+		OffsetX = 36, -- do centro da tela até a borda esquerda, em pixels
 		Width = 4,
 		Height = 36,
 		ShowFraction = 0.4, -- só aparece com esta fração do pente ou menos
@@ -25,7 +25,7 @@ local CombatHudConfig = {
 		ProgressColor = Color3.fromRGB(255, 190, 50),
 	}),
 	EliminationStreak = table.freeze({
-		Window = 4, -- segundos sem eliminar até a sequência sumir
+		Window = 5, -- segundos sem eliminar até a sequência sumir
 		ExitDuration = 0.2,
 	}),
 	KillIcon = table.freeze({
@@ -53,7 +53,7 @@ local CombatHudConfig = {
 		PerElimination = 50,
 		PerAssist = 20,
 		PerHeadshot = 25, -- bônus somado ao da eliminação
-		Offset = Vector2.new(70, -28), -- do centro da tela até o canto inferior esquerdo do total
+		Offset = Vector2.new(100, -28), -- do centro da tela até o canto inferior esquerdo do total
 		TextSize = 22,
 		Color = Color3.fromRGB(255, 205, 60),
 		OutlineColor = Color3.new(0, 0, 0),
@@ -80,9 +80,9 @@ local CombatHudConfig = {
 	-- Linhas do que rendeu o total, abaixo da barra de tempo
 	RewardList = table.freeze({
 		GapBelowTotal = 11, -- em pixels
-		NameColor = Color3.fromRGB(170, 170, 170),
+		NameColor = Color3.fromRGB(200, 200, 200),
+		HeadshotColor = Color3.fromRGB(255, 90, 80),
 		FadeDuration = 0.5, -- segundos finais em que a linha esmaece
-		Width = 220, -- o nome que não couber é cortado com reticências
 		LineHeight = 18,
 		TextSize = 15,
 		Color = Color3.new(1, 1, 1),

@@ -1,2 +1,2 @@
-- Trocar para progressbar a UI de balas que fica ao lado do Crosshair; Mostra-la apenas quando estiver para acabar as balas;
+- 
 - 

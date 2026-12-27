@@ -60,7 +60,8 @@ local function showValue(row: Row, stat: LoadoutConfig.Stat, value: number?)
 	end
 
 	local ratio = math.clamp((value - stat.Empty) / (stat.Full - stat.Empty), 0, 1)
-	row.value.Text = `{value}{stat.Unit}`
+	-- Uma casa decimal: o valor exato do dano não cabe bem no card
+	row.value.Text = `{math.floor(value * 10 + 0.5) / 10}{stat.Unit}`
 	row.fill.Size = UDim2.fromScale(ratio, 1)
 end
 
