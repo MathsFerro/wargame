@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local createRingSegments = require(script.Parent.Parent.Ring.createRingSegments)
 
 type State = {
 	_holder: Frame,
@@ -41,34 +42,6 @@ local function createHolder(parent: Instance): Frame
 	corner.Parent = holder
 
 	return holder
-end
-
--- Tracinhos em círculo, no sentido horário a partir do topo
-local function createSegments(parent: Instance): { Frame }
-	local config = InventoryConfig.Cooldown
-	local ring = Instance.new("Frame")
-	ring.AnchorPoint = Vector2.one / 2
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.fromOffset(config.Diameter, config.Diameter)
-	ring.BackgroundTransparency = 1
-	ring.Parent = parent
-
-	local length = math.ceil(math.pi * config.Diameter / config.Segments) + 1
-	local segments = {}
-	for index = 1, config.Segments do
-		local angle = (index - 0.5) / config.Segments * 2 * math.pi
-		local segment = Instance.new("Frame")
-		segment.AnchorPoint = Vector2.one / 2
-		segment.Position = UDim2.fromScale(0.5 + math.sin(angle) / 2, 0.5 - math.cos(angle) / 2)
-		segment.Size = UDim2.fromOffset(length, config.Thickness)
-		segment.Rotation = math.deg(angle)
-		segment.BackgroundColor3 = config.Color
-		segment.BorderSizePixel = 0
-		segment.Parent = ring
-		table.insert(segments, segment)
-	end
-
-	return segments
 end
 
 local function createLabel(parent: Instance): TextLabel
@@ -107,7 +80,7 @@ function CooldownRing.new(parent: Instance): CooldownRing
 
 	return setmetatable({
 		_holder = holder,
-		_segments = createSegments(holder),
+		_segments = createRingSegments(holder, InventoryConfig.Cooldown),
 		_label = createLabel(holder),
 		_startedAt = 0,
 		_duration = 0,

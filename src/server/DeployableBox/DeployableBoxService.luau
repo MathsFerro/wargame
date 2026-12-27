@@ -3,6 +3,7 @@
 -- tipo faz (curar, dar escudo) fica na feature dele.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local DeployableBoxPlacement = require(script.Parent.DeployableBoxPlacement)
@@ -130,11 +131,22 @@ function DeployableBoxService.drop(
 		health = DeployableBoxConfig.HitsToDestroy,
 	}
 	boxes[owner] = box
+	model:SetAttribute(
+		DeployableBoxConfig.ExpiresAtAttribute,
+		Workspace:GetServerTimeNow() + DeployableBoxConfig.Lifetime
+	)
 	settle(owner, box, point)
 	-- Sem apoio, o settle já a removeu
 	if boxes[owner] ~= box then
 		return nil
 	end
+
+	-- Some sem aviso nem som. A comparação ignora o prazo de uma caixa que já saiu do mapa
+	task.delay(DeployableBoxConfig.Lifetime, function()
+		if boxes[owner] == box then
+			DeployableBoxService.remove(owner)
+		end
+	end)
 
 	if deployObserver then
 		deployObserver(box.position)

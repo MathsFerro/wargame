@@ -37,6 +37,7 @@ local function createPrompt(): ProximityPrompt
 	prompt.KeyboardKeyCode = PROMPT.KeyCode
 	prompt.HoldDuration = PROMPT.HoldDuration
 	prompt.MaxActivationDistance = PROMPT.MaxDistance
+	prompt.UIOffset = PROMPT.UIOffset
 	prompt.Enabled = false
 
 	return prompt

@@ -18,6 +18,7 @@ local ShieldBoxConfig = {
 		HoldDuration = 1,
 		MaxDistance = 8,
 		Height = 0.75, -- acima do centro do corpo, para a própria caixa não o esconder
+		UIOffset = Vector2.new(0, 60), -- em pixels, para cima, sem cobrir o anel do tempo
 	}),
 
 	Server = table.freeze({

@@ -13,6 +13,9 @@ local DeployableBoxConfig = {
 	TeamAttribute = "Team", -- nome do time do dono
 	HealthAttribute = "Health", -- acertos que ainda aguenta
 	PositionAttribute = "Position", -- centro da base
+	ExpiresAtAttribute = "ExpiresAt", -- no relógio do server (GetServerTimeNow)
+
+	Lifetime = 180, -- segundos no mapa até sumir sozinha
 
 	DropDistance = 4,
 	MinDropDistance = -1, -- colado numa parede, recua até aqui
@@ -33,6 +36,20 @@ local DeployableBoxConfig = {
 		BackgroundColor = Color3.fromRGB(12, 12, 16),
 		BackgroundTransparency = 0.3,
 		FillColor = Color3.fromRGB(85, 210, 95),
+	}),
+
+	-- Anel no centro da caixa que esvazia até ela sumir, visto só de perto
+	Timer = table.freeze({
+		Diameter = 26, -- em pixels, no meio da faixa do anel
+		Thickness = 5,
+		Segments = 16,
+		Gap = 1, -- em pixels, entre um gomo e outro
+		-- Os gomos vão do claro, no topo, ao escuro, no sentido horário
+		Color = Color3.fromRGB(235, 247, 255),
+		EndColor = Color3.fromRGB(16, 110, 180),
+		MaxDistance = 12, -- studs a partir da câmera
+		CameraOffset = 1.2, -- studs à frente do centro, para a própria caixa não o esconder
+		UpdateInterval = 0.5, -- segundos
 	}),
 
 	-- Sounds montados no Studio, em ReplicatedStorage.Sounds
