@@ -44,9 +44,11 @@ local DeployableBoxConfig = {
 		Thickness = 5,
 		Segments = 16,
 		Gap = 1, -- em pixels, entre um gomo e outro
-		-- Os gomos vão do claro, no topo, ao escuro, no sentido horário
-		Color = Color3.fromRGB(235, 247, 255),
-		EndColor = Color3.fromRGB(16, 110, 180),
+		-- O anel inteiro muda de cor com o tempo: verde no começo, amarelo na metade e
+		-- vermelho no fim
+		Color = Color3.fromRGB(40, 220, 40),
+		HalfColor = Color3.fromRGB(255, 215, 0),
+		EndColor = Color3.fromRGB(235, 30, 30),
 		MaxDistance = 12, -- studs a partir da câmera
 		CameraOffset = 1.2, -- studs à frente do centro, para a própria caixa não o esconder
 		UpdateInterval = 0.5, -- segundos

@@ -37,13 +37,13 @@ local function createBillboard(model: Model, parent: Instance): BillboardGui
 	return billboard
 end
 
-local function createSegments(parent: Instance): { Frame }
-	local segments = createRingSegments(parent, TIMER)
-	for index, segment in segments do
-		segment.BackgroundColor3 = TIMER.Color:Lerp(TIMER.EndColor, (index - 1) / (#segments - 1))
+-- fraction: quanto do tempo resta, de 0 a 1
+local function colorFor(fraction: number): Color3
+	if fraction > 0.5 then
+		return TIMER.HalfColor:Lerp(TIMER.Color, (fraction - 0.5) * 2)
 	end
 
-	return segments
+	return TIMER.EndColor:Lerp(TIMER.HalfColor, fraction * 2)
 end
 
 function BoxTimer.refresh(self: BoxTimer)
@@ -53,9 +53,10 @@ function BoxTimer.refresh(self: BoxTimer)
 		else DeployableBoxConfig.Lifetime
 	local fraction = math.clamp(remaining / DeployableBoxConfig.Lifetime, 0, 1)
 	local filled = math.ceil(fraction * #self._segments)
-	-- Os claros somem primeiro: o que resta continua visível sobre o chão
+	local color = colorFor(fraction)
 	for index, segment in self._segments do
 		segment.Visible = index > #self._segments - filled
+		segment.BackgroundColor3 = color
 	end
 end
 
@@ -64,7 +65,7 @@ function BoxTimer.new(model: Model, parent: Instance): BoxTimer
 	local self = setmetatable({
 		_model = model,
 		_billboard = billboard,
-		_segments = createSegments(billboard),
+		_segments = createRingSegments(billboard, TIMER),
 		_thread = nil :: thread?,
 	}, BoxTimer)
 
