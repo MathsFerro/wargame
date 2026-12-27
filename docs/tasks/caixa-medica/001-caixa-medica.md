@@ -42,7 +42,7 @@ O jogador solta uma caixa que cura o dono e os aliados, para ajudar o time a se 
 
 - Um toque ou clique solta a caixa logo à frente, a 4 studs, sempre em pé. Não é um lançamento longo.
 - Uma caixa por jogador: a nova substitui a anterior.
-- Recarga de 60 s, que não zera com destruição da caixa, morte, reset, troca de time ou de loadout, nem reconexão no mesmo servidor. Em outro servidor, começa zerada.
+- Recarga de 90 s, que não zera com destruição da caixa, morte, reset, troca de time ou de loadout, nem reconexão no mesmo servidor. Em outro servidor, começa zerada.
 - Sem chão, a caixa cai até o próximo apoio, inclusive quando cavam embaixo dela.
 - Não se coloca bloco no lugar dela.
 - Se cair para fora do mapa, some.
@@ -104,7 +104,7 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`. No Studio, usa
 | 6 | Sobreposição | Duas caixas aliadas com áreas sobrepostas | Continua 3/s |
 | 7 | Destruição | O inimigo acerta 5 vezes, misturando tiro e pá | A barra esvazia, a caixa some e a recarga segue |
 | 8 | Fogo do time | Atirar e dar golpe de pá como dono e aliado | A caixa não perde vida |
-| 9 | Fim da caixa | Morrer e resetar; depois trocar de time, sair e soltar outra após 60 s | A caixa fica na morte; nos demais casos não sobra a antiga; os 60 s não zeram |
+| 9 | Fim da caixa | Morrer e resetar; depois trocar de time, sair e soltar outra após 90 s | A caixa fica na morte; nos demais casos não sobra a antiga; os 90 s não zeram |
 | 10 | Apoio e blocos | Cavar embaixo da caixa e tentar colocar um bloco no lugar dela | A caixa cai, e o bloco é recusado |
 | 11 | Visual | Ver como inimigo, no gráfico `Low` e com a câmera dentro e fora da esfera | O inimigo vê a caixa e a barra, sem a área; no `Low`, sem `+`; a esfera continua visível sem atrapalhar |
 | 12 | Barra e celular | Olhar a barra atrás de parede e emular 667x375 | A barra some atrás da parede, e nada cobre os controles |

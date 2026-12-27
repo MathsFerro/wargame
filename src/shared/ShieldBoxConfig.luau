@@ -8,7 +8,7 @@ local ShieldBoxConfig = {
 	ModelName = "ShieldBox", -- em Shared.Models
 	StockAttribute = "Stock", -- usos que restam, escrito só pelo server
 
-	Stock = 10, -- cada uso enche um segmento do escudo
+	Stock = 9, -- cada uso enche um segmento do escudo
 
 	Prompt = table.freeze({
 		Name = "ShieldBoxPrompt",

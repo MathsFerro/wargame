@@ -57,7 +57,7 @@ Um segundo gadget para o time se proteger: o jogador solta uma caixa que dá esc
 - Mesma lógica da Caixa médica: solta no chão, destruída por inimigos, removida quando o dono troca de time ou sai do servidor, e mantida quando o dono morre.
 - Uma caixa por jogador, de qualquer tipo: soltar uma remove a outra, inclusive a médica. Cada gadget mantém a própria recarga (confirmado pelo usuário).
 - Modelo no mesmo estilo e tamanho de `src/shared/Models/MedKit.model.json`, em azul e com um escudo no lugar do `+` (confirmado pelo usuário).
-- Estoque de 10 (o usuário reduziu de 30 para 10). Cada uso aceito gasta 1 e enche 1 barrinha. Ao chegar a 0, a caixa é destruída.
+- Estoque de 9 (o usuário reduziu de 30 para 10 e depois para 9). Cada uso aceito gasta 1 e enche 1 barrinha. Ao chegar a 0, a caixa é destruída.
 - Só o dono e os aliados veem o prompt e o ícone e conseguem usar.
 
 **Uso**
@@ -76,7 +76,7 @@ Um segundo gadget para o time se proteger: o jogador solta uma caixa que dá esc
 
 - Com uma barrinha gasta em parte, o uso soma 50/3 até o máximo de 50.
 - Com o escudo cheio, o prompt some e o estoque não é gasto.
-- Recarga de 120 s (confirmado pelo usuário), 5 acertos para destruir, soltar a 4 studs e prompt a 8 studs.
+- Recarga de 90 s (confirmado pelo usuário), 5 acertos para destruir, soltar a 4 studs e prompt a 8 studs.
 - O ícone é escondido por paredes e tem tamanho fixo na tela e some além de 125 studs (assim como a barra de vida das caixas); o estoque restante aparece no texto do prompt. Textos em inglês.
 - O escudo não regenera nem expira, e a Caixa médica não o repõe. Zera na morte.
 - Reset, queda e troca de time ignoram o escudo. A proteção ao nascer não o consome.
@@ -125,10 +125,10 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`. No Studio, usa
 | 6 | Só no escudo | Levar dano no escudo com a vida incompleta, dentro da área de uma Caixa médica aliada, e fora dela | A cura para por 2 s e a regeneração reinicia; a assistência conta |
 | 7 | Eliminação | Eliminar um jogador com escudo | Morte, killfeed e estatísticas como antes, com o dano total certo |
 | 8 | Proteção ao nascer e mortes sem tiro | Levar golpe sob `ForceField`; resetar, cair e trocar de time com escudo | Escudo intacto sob proteção; nas mortes o escudo não impede nada |
-| 9 | Estoque | Gastar os 10 usos, com dois jogadores no último | A caixa some, só um recebe o último, e a recarga segue |
+| 9 | Estoque | Gastar os 9 usos, com dois jogadores no último | A caixa some, só um recebe o último, e a recarga segue |
 | 10 | Times | Inimigo perto da caixa; aliado usa | Inimigo sem ícone e sem prompt; aliado recebe |
 | 11 | Destruição | Inimigo acerta 5 vezes com tiro e pá; dono e aliado atacam | Só o inimigo destrói, com `CrackSound` |
-| 12 | Fim da caixa | Morrer; trocar de time; sair; soltar outra após 120 s | Fica na morte; nos demais casos não sobra a antiga |
+| 12 | Fim da caixa | Morrer; trocar de time; sair; soltar outra após 90 s | Fica na morte; nos demais casos não sobra a antiga |
 | 13 | Uma por jogador | Soltar a médica, trocar de gadget e soltar a de Shields, e o contrário | A anterior some; cada recarga segue separada |
 | 14 | Martelo | `E` e toque no prompt com o martelo; `E` e `Q` longe da caixa | Saca a primária sem trocar a construção; longe, `Q` e `E` funcionam como antes |
 | 15 | Bloqueios e celular | Menu de Settings e tela de loadout abertos; emular 667x375; gráfico `Low` | Prompt bloqueado; nada coberto; vinheta continua |

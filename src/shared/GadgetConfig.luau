@@ -22,7 +22,7 @@ local MED_KIT: Gadget = table.freeze({
 	MenuOrder = 1,
 	Price = 0, -- a definir
 	IsUnlocked = true,
-	Cooldown = 60,
+	Cooldown = 90,
 })
 
 local SHIELD_BOX: Gadget = table.freeze({
@@ -32,7 +32,7 @@ local SHIELD_BOX: Gadget = table.freeze({
 	MenuOrder = 2,
 	Price = 0, -- a definir
 	IsUnlocked = true,
-	Cooldown = 120,
+	Cooldown = 90,
 })
 
 local GADGETS: { [string]: Gadget } = {
