@@ -16,22 +16,18 @@ local shieldReceived = events:WaitForChild("ShieldReceived") :: RemoteEvent
 local rateLimiter = RateLimiterModule.new(1, 1 / ShieldBoxConfig.Server.MinUseInterval)
 
 useShieldBox.OnServerEvent:Connect(function(player: Player, model: unknown)
-	print("[ShieldBox DEBUG] server: pedido recebido", player.Name, model)
 	if typeof(model) ~= "Instance" or not model:IsA("Model") then
 		return
 	end
 
 	if not rateLimiter.allow(player) then
-		print("[ShieldBox DEBUG] server: recusado pelo intervalo")
 		return
 	end
 
 	local response = ShieldBoxService.use(player, model)
-	print("[ShieldBox DEBUG] server:", response.Message)
 	if response.Success then
 		shieldReceived:FireClient(player)
 	end
 end)
 
 Players.PlayerRemoving:Connect(rateLimiter.forget)
-print("[ShieldBox DEBUG] server: controller pronto, ouvindo", useShieldBox:GetFullName())

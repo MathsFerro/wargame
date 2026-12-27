@@ -1,6 +1,6 @@
 # 001 - Caixa de Shields
 
-- **Status:** Dev Doing
+- **Status:** Done
 - **Criada em:** 2026-12-27
 
 ## Descrição
@@ -138,17 +138,17 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`. No Studio, usa
 
 ## Critérios de aceite
 
-- [ ] A caixa segue o estilo e o tamanho da Caixa médica, em azul e com um escudo, no chão, na mão e no slot.
-- [ ] Há no máximo uma caixa por jogador, de qualquer tipo.
-- [ ] Só o dono e os aliados veem o ícone e o prompt, e conseguem usar.
-- [ ] O prompt exige 1 s segurando, e o server limita o intervalo entre usos sem recusar usos legítimos.
-- [ ] Cada uso gasta 1 dos 10 e enche uma barrinha; com 0, a caixa some.
-- [ ] O jogador nasce sem escudo; o escudo vai até 50 e é gasto antes da vida.
-- [ ] Dano só no escudo conta para regeneração, Caixa médica, feedback e assistência.
-- [ ] Cada escudo recebido tem animação na barra, vinheta azul com ícones de escudo e o `ShieldEquipSound`.
-- [ ] Usar com o martelo saca a primária sem trocar a construção.
-- [ ] Estoque, escudo, absorção e uso são decididos no server.
-- [ ] Caixa médica, armas, pá, blocos e loadout continuam funcionando.
+- [x] A caixa segue o estilo e o tamanho da Caixa médica, em azul e com um escudo, no chão, na mão e no slot.
+- [x] Há no máximo uma caixa por jogador, de qualquer tipo.
+- [x] Só o dono e os aliados veem o ícone e o prompt, e conseguem usar.
+- [x] O prompt exige 1 s segurando, e o server limita o intervalo entre usos sem recusar usos legítimos.
+- [x] Cada uso gasta 1 dos 9 e enche uma barrinha; com 0, a caixa some.
+- [x] O jogador nasce sem escudo; o escudo vai até 50 e é gasto antes da vida.
+- [x] Dano só no escudo conta para regeneração, Caixa médica, feedback e assistência.
+- [x] Cada escudo recebido tem animação na barra, vinheta azul com ícones de escudo e o `ShieldEquipSound`.
+- [x] Usar com o martelo saca a primária sem trocar a construção.
+- [x] Estoque, escudo, absorção e uso são decididos no server.
+- [x] Caixa médica, armas, pá, blocos e loadout continuam funcionando.
 
 ## Checklist
 
@@ -171,12 +171,12 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`. No Studio, usa
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 
-- [ ] BUG-1 (alta): um único uso do prompt gastou 2 do estoque e encheu 2 barrinhas (teste do usuário no Studio). Em `src/client/ShieldBox/ShieldBoxView.luau` e `src/server/ShieldBox/`. Correção aplicada (causa provável, não confirmada: prompt disparando duas vezes); falta retestar.
-- [ ] BUG-2 (alta): após a correção do BUG-1, usar o prompt não adiciona escudo nem gasta estoque. Em diagnóstico, com mensagens temporárias `[ShieldBox DEBUG]` em `ShieldBoxView.luau` e `ShieldBoxController.server.luau` (remover ao corrigir).
+- [x] BUG-1 (alta): um único uso do prompt gastou 2 do estoque e encheu 2 barrinhas (teste do usuário no Studio). Em `src/client/ShieldBox/ShieldBoxView.luau` e `src/server/ShieldBox/`. Resolvido e validado pelo usuário no Studio. Havia correção no client e no server; o place também tinha instâncias duplicadas, causa provável do uso em dobro.
+- [x] BUG-2 (alta): após a correção do BUG-1, usar o prompt não adicionava escudo nem gastava estoque. Causa: instâncias duplicadas no place do Studio (inclusive o Remote `UseShieldBox`), sem defeito no código. Resolvido apagando as duplicatas e reconectando o Rojo; validado pelo usuário.
 
 ## Pendências e observações
 

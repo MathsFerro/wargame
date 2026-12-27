@@ -27,7 +27,6 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Doing
 
-- [001 - Caixa de Shields](tasks/caixa-de-shields/001-caixa-de-shields.md) · Release 1.0.0
 
 ## Dev Done
 
@@ -63,6 +62,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [001 - Caixa de Shields](tasks/caixa-de-shields/001-caixa-de-shields.md) · Release 1.0.0
 - [001 - Instruções de teclas no PC](tasks/instrucoes-de-teclas/001-instrucoes-de-teclas-no-pc.md) · Release 1.0.0
 - [002 - Previsão do impacto dos próprios tiros](tasks/efeitos-de-disparo-e-impacto/002-previsao-do-impacto-dos-proprios-tiros.md) · Release 1.0.0
 - [001 - Menu, salvamento e volumes](tasks/menu-de-settings/001-menu-salvamento-e-volumes.md) · Release 1.0.0

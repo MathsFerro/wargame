@@ -115,14 +115,12 @@ function ShieldBoxView.new(
 		self._connections,
 		prompt.PromptButtonHoldBegan:Connect(function()
 			self._hasUsedPress = false
-			print("[ShieldBox DEBUG] client: começou a segurar")
 		end)
 	)
 	-- Um aperto vale um uso, mesmo que o prompt dispare de novo
 	table.insert(
 		self._connections,
 		prompt.Triggered:Connect(function()
-			print("[ShieldBox DEBUG] client: Triggered, já usado =", self._hasUsedPress)
 			if self._hasUsedPress then
 				return
 			end
