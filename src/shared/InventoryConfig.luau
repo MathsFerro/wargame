@@ -5,13 +5,13 @@
 local BlockPlacementConfig = require(script.Parent.BlockPlacementConfig)
 local GadgetConfig = require(script.Parent.GadgetConfig)
 local ShovelConfig = require(script.Parent.ShovelConfig)
+local ThrowableConfig = require(script.Parent.ThrowableConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
 
 export type Slot = {
 	Key: Enum.KeyCode,
 	KeyLabel: string, -- texto do selo no canto do slot
-	ToolNames: { string }?, -- Tools que podem ocupar o slot
-	ReservedName: string?, -- slot apagado, de um item que ainda não existe
+	ToolNames: { string }, -- Tools que podem ocupar o slot
 }
 
 -- Enquadramento de uma miniatura. Ângulos em radianos
@@ -48,12 +48,21 @@ local function findGadgetIds(): { string }
 	return ids
 end
 
+local function findThrowableIds(): { string }
+	local ids = {}
+	for id in ThrowableConfig.Throwables do
+		table.insert(ids, id)
+	end
+
+	return ids
+end
+
 local SLOTS: { Slot } = {
 	{ Key = Enum.KeyCode.One, KeyLabel = "1", ToolNames = findWeaponIds("Primary") },
 	{ Key = Enum.KeyCode.Two, KeyLabel = "2", ToolNames = findWeaponIds("Secondary") },
 	{ Key = Enum.KeyCode.Three, KeyLabel = "3", ToolNames = { ShovelConfig.ToolName } },
 	{ Key = Enum.KeyCode.Four, KeyLabel = "4", ToolNames = findGadgetIds() },
-	{ Key = Enum.KeyCode.Five, KeyLabel = "5", ReservedName = "Grenade" },
+	{ Key = Enum.KeyCode.Five, KeyLabel = "5", ToolNames = findThrowableIds() },
 	{ Key = Enum.KeyCode.B, KeyLabel = "B", ToolNames = { BlockPlacementConfig.ToolName } },
 }
 
@@ -70,6 +79,13 @@ local BOX_FRAMING: Framing = {
 	Roll = 0,
 	Zoom = 0.75,
 }
+
+local THROWABLE_FRAMING: Framing = table.freeze({
+	Yaw = math.rad(-90),
+	Pitch = math.rad(-15),
+	Roll = math.rad(15),
+	Zoom = 0.7,
+})
 
 local FRAMINGS: { [string]: Framing } = {
 	-- Vista mais de cima, para a lâmina não aparecer só de perfil
@@ -88,6 +104,8 @@ local FRAMINGS: { [string]: Framing } = {
 	-- De trás e de cima, para o "+" aparecer
 	[GadgetConfig.Gadgets.MedKit.Id] = BOX_FRAMING,
 	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX_FRAMING,
+	[ThrowableConfig.Throwables.Grenade.Id] = THROWABLE_FRAMING,
+	[ThrowableConfig.Throwables.Smoke.Id] = THROWABLE_FRAMING,
 }
 
 -- Nome dos itens que não são armas; o das armas vem do WeaponConfig
@@ -98,6 +116,10 @@ local DISPLAY_NAMES: { [string]: string } = {
 
 for id, gadget in GadgetConfig.Gadgets do
 	DISPLAY_NAMES[id] = gadget.DisplayName
+end
+
+for id, throwable in ThrowableConfig.Throwables do
+	DISPLAY_NAMES[id] = throwable.DisplayName
 end
 
 local InventoryConfig = {
@@ -113,11 +135,9 @@ local InventoryConfig = {
 
 	BackgroundColor = Color3.fromRGB(12, 12, 16),
 	BackgroundTransparency = 0.45,
-	ReservedBackgroundTransparency = 0.7,
 	BorderColor = Color3.fromRGB(255, 255, 255),
 	BorderThickness = 1,
 	BorderTransparency = 0.7,
-	ReservedBorderTransparency = 0.85,
 	EquippedBorderThickness = 3,
 
 	-- Selo com o número da tecla
@@ -136,8 +156,8 @@ local InventoryConfig = {
 	Name = table.freeze({ Gap = NAME_GAP, Height = NAME_HEIGHT, TextSize = 14 }),
 	CountTextSize = 14,
 	CountPadding = Vector2.new(4, 3), -- do canto inferior direito do slot
-	ReservedTextSize = 10,
-	ReservedTextTransparency = 0.6,
+	-- Item sem unidades
+	DimmedIconTransparency = 0.7,
 
 	Icon = table.freeze({
 		FieldOfView = 20,

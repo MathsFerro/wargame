@@ -1,6 +1,9 @@
 --!strict
 -- Valores do killfeed e o formato da entrada que o server envia aos clients.
 
+local ConstructionConfig = require(script.Parent.ConstructionConfig)
+local ThrowableConfig = require(script.Parent.ThrowableConfig)
+
 export type Entry = {
 	killerName: string,
 	killerColor: Color3,
@@ -21,7 +24,8 @@ local KillFeedConfig = {
 		Frequency = 4,
 		DampingRatio = 1, -- sem ultrapassar, para a linha não voltar
 	}),
-	-- Por identificador de arma. Sem IconId, a linha mostra o DisplayName do WeaponConfig
+	-- Por identificador de arma. Sem IconId, a linha mostra o DisplayName daqui ou o do
+	-- WeaponConfig
 	Weapons = table.freeze({
 		Rifle = table.freeze({
 			IconId = "",
@@ -31,6 +35,14 @@ local KillFeedConfig = {
 		}),
 		Pistol = table.freeze({
 			IconId = "",
+		}),
+		Grenade = table.freeze({
+			IconId = "",
+			DisplayName = ThrowableConfig.Throwables.Grenade.DisplayName,
+		}),
+		BarbedWire = table.freeze({
+			IconId = "",
+			DisplayName = ConstructionConfig.Catalog.BarbedWire.DisplayName,
 		}),
 	}),
 }

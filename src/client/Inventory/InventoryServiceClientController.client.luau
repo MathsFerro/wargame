@@ -16,6 +16,8 @@ local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
+local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
+local ThrowableServiceClient = require(script.Parent.Parent.Throwable.ThrowableServiceClient)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
@@ -34,6 +36,8 @@ local player = Players.LocalPlayer
 local currentLife: Life? = nil
 -- A da vida anterior ainda pode existir no nascimento, com a arma do loadout antigo
 local previousBackpack: Instance? = nil
+-- O último item na mão que não é arremessável, para voltar a ele depois do arremesso
+local lastHeldName: string? = nil
 -- Quando começou a recarga em andamento de cada arma, em os.clock()
 local reloadStartTimes: { [string]: number } = {}
 -- Balas no pente de cada arma. Não zera na morte: o envio do nascimento pode vir antes dele
@@ -76,15 +80,21 @@ local function refresh()
 
 	local equipped = life.character:FindFirstChildOfClass("Tool")
 	local equippedName = if equipped then equipped.Name else nil
+	if equippedName and not ThrowableConfig.Throwables[equippedName] then
+		lastHeldName = equippedName
+	end
+
 	for index, slot in InventoryConfig.Slots do
-		local tool = if slot.ToolNames then findTool(life, slot.ToolNames) else nil
+		local tool = findTool(life, slot.ToolNames)
 		-- Entre a mochila e a mão a Tool some por um instante; o ícone fica
 		if tool then
 			hud:setItem(index, tool.Name)
-			local ammo = ammoCounts[tool.Name]
-			if ammo then
-				hud:setCount(index, ammo)
+			local units = ThrowableServiceClient.getCount(tool.Name)
+			local count = units or ammoCounts[tool.Name]
+			if count then
+				hud:setCount(index, count)
 			end
+			hud:setDimmed(index, units == 0)
 			hud:setCooldown(index, findCooldown(tool.Name, equippedName))
 		end
 	end
@@ -92,12 +102,19 @@ local function refresh()
 	hud:setEquipped(equippedName)
 end
 
--- Só gadgets têm recarga que impede o saque: a da arma acontece com ela na mão
-local function isRecharging(toolName: string): boolean
+-- Gadget em recarga e arremessável sem unidades não são sacados. A recarga da arma acontece com
+-- ela na mão
+local function isUnavailable(toolName: string): boolean
 	return GadgetServiceClient.getCooldown(toolName) ~= nil
+		or ThrowableServiceClient.getCount(toolName) == 0
 end
 
-local function warnRecharging(toolName: string)
+local function warnUnavailable(toolName: string)
+	if ThrowableConfig.Throwables[toolName] then
+		notification:show(ThrowableConfig.EmptyMessage)
+		return
+	end
+
 	local cooldown = GadgetServiceClient.getCooldown(toolName)
 	local gadget = GadgetConfig.Gadgets[toolName]
 	if not cooldown or not gadget then
@@ -114,7 +131,7 @@ end
 local function selectSlot(index: number)
 	local life = currentLife
 	local toolNames = InventoryConfig.Slots[index].ToolNames
-	if not life or not toolNames or life.humanoid.Health <= 0 then
+	if not life or life.humanoid.Health <= 0 then
 		return
 	end
 	if ActionLock.isLocked() then
@@ -131,8 +148,8 @@ local function selectSlot(index: number)
 		return
 	end
 
-	if isRecharging(tool.Name) then
-		warnRecharging(tool.Name)
+	if isUnavailable(tool.Name) then
+		warnUnavailable(tool.Name)
 		return
 	end
 
@@ -153,7 +170,7 @@ end
 
 local function findSlotIndex(toolName: string): number?
 	for index, slot in InventoryConfig.Slots do
-		if slot.ToolNames and table.find(slot.ToolNames, toolName) then
+		if table.find(slot.ToolNames, toolName) then
 			return index
 		end
 	end
@@ -161,8 +178,8 @@ local function findSlotIndex(toolName: string): number?
 	return nil
 end
 
--- Vai ao próximo slot com item no sentido dado, dando a volta e pulando os reservados e o
--- gadget em recarga. De mãos vazias, começa pela ponta da barra
+-- Vai ao próximo slot com item no sentido dado, dando a volta e pulando o gadget em recarga e o
+-- arremessável sem unidades. De mãos vazias, começa pela ponta da barra
 local function cycleSlot(step: number)
 	local life = currentLife
 	if not life then
@@ -181,13 +198,31 @@ local function cycleSlot(step: number)
 			return
 		end
 
-		local toolNames = InventoryConfig.Slots[index].ToolNames
-		local tool = if toolNames then findTool(life, toolNames) else nil
-		if tool and not isRecharging(tool.Name) then
+		local tool = findTool(life, InventoryConfig.Slots[index].ToolNames)
+		if tool and not isUnavailable(tool.Name) then
 			selectSlot(index)
 			return
 		end
 	end
+end
+
+-- Depois de arremessar, volta ao item anterior, ou à primária se ele não puder ser sacado
+local function onThrowableCountChanged(throwableId: string, hasThrown: boolean)
+	local life = currentLife
+	if not life then
+		return
+	end
+
+	if hasThrown and life.character:FindFirstChild(throwableId) then
+		local previous = if lastHeldName then findTool(life, { lastHeldName }) else nil
+		if not previous or isUnavailable(previous.Name) then
+			previous = findTool(life, InventoryConfig.Slots[PRIMARY_SLOT].ToolNames)
+		end
+		if previous then
+			life.humanoid:EquipTool(previous)
+		end
+	end
+	refresh()
 end
 
 local function watchContainer(container: Instance, connections: { RBXScriptConnection })
@@ -207,6 +242,7 @@ local function endLife()
 		hud:setCooldown(index)
 	end
 	table.clear(reloadStartTimes)
+	lastHeldName = nil
 
 	local life = currentLife
 	if not life then
@@ -321,6 +357,7 @@ end)
 
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)
 GadgetServiceClient.onCooldownChanged(refresh)
+ThrowableServiceClient.onCountChanged(onThrowableCountChanged)
 UserInputService.InputBegan:Connect(onInputBegan)
 UserInputService.InputChanged:Connect(onInputChanged)
 ProximityPromptService.PromptTriggered:Connect(onPromptTriggered)

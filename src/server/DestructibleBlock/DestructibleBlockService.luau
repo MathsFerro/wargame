@@ -8,13 +8,15 @@ local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 
 export type Response = { Success: boolean, Message: string, HasBroken: boolean? }
-export type BreakObserver = (brokenBlock: BlockConfig.BrokenBlock) -> ()
+export type BreakObserver = (brokenBlocks: { BlockConfig.BrokenBlock }) -> ()
 
 -- attacker é quem deu o último dano
 export type DestroyedObserver = (block: BasePart, attacker: Player?) -> ()
 
 local breakObserver: BreakObserver? = nil
 local destroyedObserver: DestroyedObserver? = nil
+-- As quebras de um groupBreaks, para um só aviso
+local groupedBreaks: { BlockConfig.BrokenBlock }? = nil
 
 local DestructibleBlockService = {}
 
@@ -30,14 +32,20 @@ end
 
 local function breakBlock(block: BasePart, isDug: boolean, attacker: Player?)
 	if breakObserver then
-		breakObserver({
+		local brokenBlock: BlockConfig.BrokenBlock = {
 			cframe = block.CFrame,
 			size = block.Size,
 			color = block.Color,
 			material = block.Material,
+			isHollow = block.Transparency >= 1,
 			-- O som de terra é só dos blocos
 			isDug = isDug and not BlockHealthModule.isConstruction(block),
-		})
+		}
+		if groupedBreaks then
+			table.insert(groupedBreaks, brokenBlock)
+		else
+			breakObserver({ brokenBlock })
+		end
 	end
 	if destroyedObserver then
 		destroyedObserver(block, attacker)
@@ -56,6 +64,18 @@ end
 
 function DestructibleBlockService.observeBreak(observer: BreakObserver)
 	breakObserver = observer
+end
+
+-- Junta em um só aviso tudo o que quebrar durante a ação, que não pode pausar a thread
+function DestructibleBlockService.groupBreaks(action: () -> ())
+	local broken: { BlockConfig.BrokenBlock } = {}
+	groupedBreaks = broken
+	action()
+	groupedBreaks = nil
+
+	if breakObserver and #broken > 0 then
+		breakObserver(broken)
+	end
 end
 
 -- Chamado antes de o bloco sumir

@@ -10,8 +10,8 @@ local blockBroken = events:WaitForChild("BlockBroken") :: RemoteEvent
 
 local DestructibleBlockServiceClient = {}
 
-function DestructibleBlockServiceClient.onBlockBroken(callback: (
-	brokenBlock: BlockConfig.BrokenBlock
+function DestructibleBlockServiceClient.onBlocksBroken(callback: (
+	brokenBlocks: { BlockConfig.BrokenBlock }
 ) -> ())
 	blockBroken.OnClientEvent:Connect(callback)
 end

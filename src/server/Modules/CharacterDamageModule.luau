@@ -32,7 +32,7 @@ local CharacterDamageModule = {}
 CharacterDamageModule.findHumanoid = CharacterLookupModule.findHumanoid
 
 -- Os fantoches de teste com time valem como aliados de quem é do mesmo time
-local function getTeamName(character: Model): string?
+function CharacterDamageModule.getTeamName(character: Model): string?
 	local player = Players:GetPlayerFromCharacter(character)
 	if not player then
 		return character:GetAttribute(TestDummyConfig.TeamAttribute)
@@ -47,7 +47,7 @@ end
 function CharacterDamageModule.isAlly(attacker: Player, targetCharacter: Model): boolean
 	local team = attacker.Team
 
-	return team ~= nil and getTeamName(targetCharacter) == team.Name
+	return team ~= nil and CharacterDamageModule.getTeamName(targetCharacter) == team.Name
 end
 
 -- Quem ataca abre mão da proteção ao nascer

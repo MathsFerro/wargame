@@ -10,6 +10,7 @@ local TestDummyConfig = {
 	IsEnabled = true,
 	ResetDelay = 3, -- imortal: segundos sem levar dano até o total zerar e a vida voltar
 	RespawnDelay = 3, -- mortal: segundos entre morrer e renascer
+	Tag = "TestDummy", -- todos, para o server achar os fantoches
 	-- Marcam o fantoche com time: o client o identifica e o server barra o fogo amigo
 	TeamTag = "TeamDummy",
 	TeamAttribute = "DummyTeam",

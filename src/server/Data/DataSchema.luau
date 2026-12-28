@@ -22,10 +22,15 @@ export type Stats = {
 	PlayTimeSeconds: number,
 }
 
+export type Progress = {
+	Xp: number, -- total; o nível é derivado dela
+}
+
 export type Data = {
 	Version: number, -- para converter registros antigos quando o formato mudar
 	Settings: SettingsConfig.Settings,
 	Stats: Stats,
+	Progress: Progress,
 	Meta: { FirstLoginAt: number, LastLoginAt: number }, -- os.time()
 }
 
@@ -53,6 +58,7 @@ function DataSchema.getDefaults(): Data
 			FlagsCaptured = 0,
 			PlayTimeSeconds = 0,
 		},
+		Progress = { Xp = 0 },
 		Meta = { FirstLoginAt = 0, LastLoginAt = 0 },
 	}
 end
@@ -92,6 +98,19 @@ function DataSchema.mergeStats(target: Stats, pending: Stats)
 	for weaponId, kills in pending.KillsByWeapon do
 		target.KillsByWeapon[weaponId] = (target.KillsByWeapon[weaponId] or 0) + kills
 	end
+end
+
+-- Recusa negativos, NaN e infinito
+function DataSchema.isProgressReadable(progress: any): boolean
+	return typeof(progress) == "table"
+		and typeof(progress.Xp) == "number"
+		and progress.Xp >= 0
+		and progress.Xp < math.huge
+end
+
+-- Soma em target o que foi ganho antes de o registro salvo chegar
+function DataSchema.mergeProgress(target: Progress, pending: Progress)
+	target.Xp += pending.Xp
 end
 
 return table.freeze(DataSchema)

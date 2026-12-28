@@ -21,7 +21,12 @@ local function send(
 	failureMessage: string
 ): Response
 	local isOk, result = pcall(function()
-		return remote:InvokeServer(loadout.Primary, loadout.Secondary, loadout.Gadget)
+		return remote:InvokeServer(
+			loadout.Primary,
+			loadout.Secondary,
+			loadout.Gadget,
+			loadout.Throwable
+		)
 	end)
 
 	if not isOk then

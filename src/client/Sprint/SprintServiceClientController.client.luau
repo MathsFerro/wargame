@@ -6,11 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local BarbedWireConfig = require(ReplicatedStorage.Shared.BarbedWireConfig)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ReloadState = require(script.Parent.Parent.Weapon.ReloadState)
-local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local SprintButton = require(script.Parent.SprintButton)
 local SprintServiceClient = require(script.Parent.SprintServiceClient)
 local SprintState = require(script.Parent.SprintState)
@@ -120,9 +121,22 @@ local function cancelReload()
 	WeaponServiceClient.cancelReload()
 end
 
+-- Atributo escrito pelo server no personagem
+local function isInBarbedWire(humanoid: Humanoid): boolean
+	local character = humanoid.Parent
+
+	return character ~= nil and character:GetAttribute(BarbedWireConfig.CharacterAttribute) == true
+end
+
 local function update()
 	local life = currentLife
 	if not life then
+		return
+	end
+
+	-- Dentro do arame a corrida para, e o botão de toque desliga
+	if isInBarbedWire(life.humanoid) then
+		interrupt()
 		return
 	end
 

@@ -7,12 +7,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
-local BoxSounds = require(script.Parent.Parent.DeployableBox.BoxSounds)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local ShieldBoxServiceClient = require(script.Parent.ShieldBoxServiceClient)
 local ShieldBoxView = require(script.Parent.ShieldBoxView)
 local ShieldVignette = require(script.Parent.ShieldVignette)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 
 local player = Players.LocalPlayer
 local vignette = ShieldVignette.new(player:WaitForChild("PlayerGui"))
@@ -84,7 +84,7 @@ end
 
 ShieldBoxServiceClient.onShieldReceived(function()
 	vignette:flash()
-	BoxSounds.playPersonal(ShieldBoxConfig.EquipSoundName)
+	StudioSounds.playPersonal(ShieldBoxConfig.EquipSoundName)
 end)
 
 player.CharacterAdded:Connect(watchCharacter)

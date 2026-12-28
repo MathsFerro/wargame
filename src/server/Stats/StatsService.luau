@@ -13,6 +13,7 @@ type DamageEntry = { attacker: Player, amount: number, dealtAt: number }
 type KillObserver = (killer: Player, victim: Player, isHeadshot: boolean) -> ()
 type AssistObserver = (assister: Player, victim: Player) -> ()
 type DeathObserver = (player: Player) -> ()
+type DummyKillObserver = (killer: Player, isHeadshot: boolean) -> ()
 
 -- Dano que cada jogador levou na vida atual, do mais antigo para o mais novo
 local damageTaken: { [Player]: { DamageEntry } } = {}
@@ -21,8 +22,14 @@ local characterConnections: { [Player]: RBXScriptConnection } = {}
 local killObservers: { KillObserver } = {}
 local assistObservers: { AssistObserver } = {}
 local deathObservers: { DeathObserver } = {}
+local dummyKillObservers: { DummyKillObserver } = {}
 
 local StatsService = {}
+
+-- Eliminação de boneco de teste: fica fora das estatísticas, dos pontos e da sequência
+function StatsService.observeDummyKills(observer: DummyKillObserver)
+	table.insert(dummyKillObservers, observer)
+end
 
 -- Só mortes e eliminações de jogadores chegam aos observadores, como nas estatísticas
 function StatsService.observeKills(observer: KillObserver)
@@ -93,6 +100,9 @@ function StatsService.reportKill(
 )
 	local victim = Players:GetPlayerFromCharacter(victimCharacter)
 	if not victim then
+		for _, observer in dummyKillObservers do
+			task.spawn(observer, killer, isHeadshot)
+		end
 		return
 	end
 

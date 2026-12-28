@@ -86,6 +86,13 @@ function Magazine.refill(self: Magazine)
 	notify(self)
 end
 
+-- Fica com as balas de uma arma pega do chão
+function Magazine.setAmmo(self: Magazine, ammo: number)
+	self:cancelReload()
+	self._ammo = math.clamp(math.floor(ammo), 0, self._size)
+	notify(self)
+end
+
 function Magazine.Destroy(self: Magazine)
 	if self._reloadThread then
 		task.cancel(self._reloadThread)

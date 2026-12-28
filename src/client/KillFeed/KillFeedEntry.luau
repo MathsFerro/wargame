@@ -65,7 +65,9 @@ local function createWeapon(weaponId: string, order: number, parent: Instance)
 	local style = (KillFeedConfig.Weapons :: any)[weaponId]
 	if not style or style.IconId == "" then
 		local weapon = WeaponConfig.Weapons[weaponId]
-		local text = if weapon then weapon.DisplayName else weaponId
+		-- O que não é arma do WeaponConfig traz o nome no próprio estilo
+		local styleName = if style then style.DisplayName else nil
+		local text = styleName or (if weapon then weapon.DisplayName else weaponId)
 		createText(text, WEAPON_TEXT_COLOR, order, parent)
 		return
 	end

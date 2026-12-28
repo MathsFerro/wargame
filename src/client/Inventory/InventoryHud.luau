@@ -54,12 +54,10 @@ function InventoryHud.new(playerGui: Instance, onSlotPressed: (index: number) ->
 	for index, config in InventoryConfig.Slots do
 		local slot = InventorySlot.new(index, config, bar)
 		slots[index] = slot
-		if not config.ReservedName then
-			local connection = slot:onPressed(function()
-				onSlotPressed(index)
-			end)
-			table.insert(connections, connection)
-		end
+		local connection = slot:onPressed(function()
+			onSlotPressed(index)
+		end)
+		table.insert(connections, connection)
 	end
 
 	return setmetatable(
@@ -80,6 +78,10 @@ end
 
 function InventoryHud.setCount(self: InventoryHud, index: number, count: number)
 	self._slots[index]:setCount(count)
+end
+
+function InventoryHud.setDimmed(self: InventoryHud, index: number, isDimmed: boolean)
+	self._slots[index]:setDimmed(isDimmed)
 end
 
 -- startedAt em os.clock(); sem ele, o slot fica sem anel

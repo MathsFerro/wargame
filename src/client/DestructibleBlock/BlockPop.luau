@@ -135,9 +135,14 @@ function BlockPop.scatter(brokenBlock: BlockConfig.BrokenBlock)
 	end
 end
 
-function BlockPop.play(brokenBlock: BlockConfig.BrokenBlock)
-	shrinkCopy(brokenBlock)
-	BlockPop.scatter(brokenBlock)
+-- order é a posição do bloco na quebra em grupo, a partir de 1
+function BlockPop.play(brokenBlock: BlockConfig.BrokenBlock, order: number)
+	if not brokenBlock.isHollow and order <= settings.MaxShrinkBlocks then
+		shrinkCopy(brokenBlock)
+	end
+	if order <= settings.MaxDebrisBlocks then
+		BlockPop.scatter(brokenBlock)
+	end
 end
 
 return table.freeze(BlockPop)

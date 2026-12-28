@@ -110,6 +110,21 @@
         },
         "ShieldReceived": {
           "$className": "RemoteEvent"
+        },
+        "ThrowItem": {
+          "$className": "RemoteEvent"
+        },
+        "ThrowableCountChanged": {
+          "$className": "RemoteEvent"
+        },
+        "ThrowableThrown": {
+          "$className": "RemoteEvent"
+        },
+        "ThrowableExploded": {
+          "$className": "RemoteEvent"
+        },
+        "PickUpWeapon": {
+          "$className": "RemoteEvent"
         }
       },
       "Shared": {

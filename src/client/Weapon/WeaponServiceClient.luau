@@ -35,6 +35,7 @@ export type Hit = {
 	IsElimination: boolean,
 	IsShielded: boolean, -- o alvo ainda tem escudo depois do golpe
 	HasBrokenShield: boolean,
+	IsSilent: boolean?, -- sem marcador nem som: outro acerto do mesmo golpe já os dá
 }
 
 local WeaponServiceClient = {}

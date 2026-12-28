@@ -225,6 +225,7 @@ local function confirmNextRespawn()
 	local isUnchanged = selection.Primary == usedLoadout.Primary
 		and selection.Secondary == usedLoadout.Secondary
 		and selection.Gadget == usedLoadout.Gadget
+		and selection.Throwable == usedLoadout.Throwable
 	if isUnchanged then
 		closeScreen()
 		return

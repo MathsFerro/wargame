@@ -1,9 +1,10 @@
 --!strict
--- Raio do golpe corpo a corpo, o mesmo no client e no server: para no que é sólido ou em uma
--- parte do corpo de um personagem vivo ou em uma caixa solta, e atravessa o resto (acessórios,
--- itens na mão, efeitos e a raiz invisível de quem está deitado).
+-- Raio do golpe corpo a corpo, o mesmo no client e no server: para no que é sólido, em uma
+-- parte do corpo de um personagem vivo, em uma caixa solta ou no arame farpado, e atravessa o
+-- resto (acessórios, itens na mão, efeitos e a raiz invisível de quem está deitado).
 -- RespectCanCollide não serve, porque braços e pernas não colidem.
 
+local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
 
@@ -16,9 +17,13 @@ local function isLivingBodyPart(part: BasePart): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
-local function isHit(part: BasePart): boolean
+local function isHit(part: BasePart, ignoresPassable: boolean): boolean
 	if CrouchPoseModule.isProneRoot(part) then
 		return false
+	end
+
+	if ConstructionModule.isPassable(part) then
+		return not ignoresPassable
 	end
 
 	return part:IsA("Terrain")
@@ -27,11 +32,13 @@ local function isHit(part: BasePart): boolean
 		or DeployableBoxModule.find(part) ~= nil
 end
 
--- params é do tipo Exclude, com a lista já preenchida; o que for atravessado é somado a ela
+-- params é do tipo Exclude, com a lista já preenchida; o que for atravessado é somado a ela.
+-- ignoresPassable atravessa o arame, para um golpe em quem está dentro dele
 function MeleeRayModule.cast(
 	params: RaycastParams,
 	origin: Vector3,
-	displacement: Vector3
+	displacement: Vector3,
+	ignoresPassable: boolean?
 ): RaycastResult?
 	while true do
 		local result = workspace:Raycast(origin, displacement, params)
@@ -39,7 +46,7 @@ function MeleeRayModule.cast(
 			return nil
 		end
 
-		if isHit(result.Instance) then
+		if isHit(result.Instance, ignoresPassable == true) then
 			return result
 		end
 

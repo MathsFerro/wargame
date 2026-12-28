@@ -20,12 +20,16 @@ local function findVictimName(target: Model): string
 	return if victim then victim.DisplayName else target.Name
 end
 
+local function notifyElimination(attacker: Player, target: Model, isHeadshot: boolean)
+	eliminationConfirmed:FireClient(attacker, findVictimName(target), isHeadshot)
+end
+
 CombatFeedbackService.setObserver({
+	onElimination = notifyElimination,
 	onHitConfirmed = function(attacker, hit)
 		hitConfirmed:FireClient(attacker, hit)
 		if hit.IsElimination then
-			local victimName = findVictimName(hit.Target)
-			eliminationConfirmed:FireClient(attacker, victimName, hit.IsHeadshot)
+			notifyElimination(attacker, hit.Target, hit.IsHeadshot)
 		end
 	end,
 	onDamageTaken = function(victim, report)

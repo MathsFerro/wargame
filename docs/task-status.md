@@ -28,10 +28,25 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Dev Doing
 
 
+
+
+
+
+
+
+
+
 ## Dev Done
+
+
+
 
 ## Test Pending (code)
 
+
+
+
+- [002 - Barricada de sacos de areia e Arame farpado](tasks/martelo-de-construcao/002-barricada-e-arame-farpado.md) · Release 1.0.0
 - [001 - Pilha de terra na base](tasks/pilha-de-terra-na-base/001-pilha-de-terra-na-base.md) · Release 1.0.0
 - [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
 - [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0
@@ -43,10 +58,25 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
+
+
+
+
+
+
+
+
 ## Test Pending (studio)
 
+- [001 - Granada de fumaça](tasks/granada-de-fumaca/001-granada-de-fumaca.md) · Release 1.0.0
+
+- [001 - XP e Level](tasks/xp-e-level/001-xp-e-level.md) · Release 1.0.0
+
+
+- [001 - Granada](tasks/granada/001-granada.md) · Release 1.0.0
+
 - [001 - Scoreboard](tasks/scoreboard/001-scoreboard.md) · Release 1.0.0
-- [001 - Capacete por time](tasks/capacetes/001-capacete-por-time.md) · Release 1.0.0
 
 - [001 - Caixa médica](tasks/caixa-medica/001-caixa-medica.md) · Release 1.0.0
 - [001 - Regeneração de vida e barra de vida](tasks/regeneracao-de-vida/001-regeneracao-de-vida-e-barra-de-vida.md) · Release 1.0.0
@@ -62,6 +92,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [001 - Armas dropadas na morte](tasks/armas-dropadas-na-morte/001-armas-dropadas-na-morte.md) · Release 1.0.0
+- [001 - Capacete por time](tasks/capacetes/001-capacete-por-time.md) · Release 1.0.0
 - [001 - Caixa de Shields](tasks/caixa-de-shields/001-caixa-de-shields.md) · Release 1.0.0
 - [001 - Instruções de teclas no PC](tasks/instrucoes-de-teclas/001-instrucoes-de-teclas-no-pc.md) · Release 1.0.0
 - [002 - Previsão do impacto dos próprios tiros](tasks/efeitos-de-disparo-e-impacto/002-previsao-do-impacto-dos-proprios-tiros.md) · Release 1.0.0

@@ -62,7 +62,7 @@ CombatFeedbackServiceClient.onDamageTaken(function(attacker, damage, attackerPos
 	end
 
 	vignette:flash(damage)
-	if attacker then
+	if attacker and attackerPosition then
 		arcs:show(attacker, attackerPosition)
 	end
 end)

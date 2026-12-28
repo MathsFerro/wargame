@@ -1,6 +1,6 @@
 # 001 - Capacete por time
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -89,11 +89,11 @@ Não há pedido vindo do client, então não há teste de Remote.
 
 ## Critérios de aceite
 
-- [ ] Todo jogador e boneco vivo tem exatamente um capacete na cor certa, visto pelos outros.
-- [ ] Nenhum chapéu ou cabelo do avatar aparece.
-- [ ] Morte, renascimento e saída não deixam capacete solto nem duplicado, e o capacete é reaproveitado (salvo perda na queda do mapa).
-- [ ] Movimento, tiro, headshot, pá, blocos, construção e agachar funcionam como antes.
-- [ ] O próprio capacete não aparece em 1ª pessoa.
+- [x] Todo jogador e boneco vivo tem exatamente um capacete na cor certa, visto pelos outros.
+- [x] Nenhum chapéu ou cabelo do avatar aparece.
+- [x] Morte, renascimento e saída não deixam capacete solto nem duplicado, e o capacete é reaproveitado (salvo perda na queda do mapa).
+- [x] Movimento, tiro, headshot, pá, blocos, construção e agachar funcionam como antes.
+- [x] O próprio capacete não aparece em 1ª pessoa.
 
 ## Checklist
 
@@ -111,7 +111,7 @@ Não há pedido vindo do client, então não há teste de Remote.
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 

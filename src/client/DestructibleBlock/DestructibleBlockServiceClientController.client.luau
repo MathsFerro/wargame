@@ -10,10 +10,12 @@ local BlockDamageTracker = require(script.Parent.BlockDamageTracker)
 local BlockPop = require(script.Parent.BlockPop)
 local DestructibleBlockServiceClient = require(script.Parent.DestructibleBlockServiceClient)
 
-DestructibleBlockServiceClient.onBlockBroken(function(brokenBlock)
-	BlockPop.play(brokenBlock)
-	if brokenBlock.isDug then
-		BlockBreakSound.play(brokenBlock.cframe.Position)
+DestructibleBlockServiceClient.onBlocksBroken(function(brokenBlocks)
+	for index, brokenBlock in brokenBlocks do
+		BlockPop.play(brokenBlock, index)
+		if brokenBlock.isDug then
+			BlockBreakSound.play(brokenBlock.cframe.Position)
+		end
 	end
 end)
 

@@ -343,6 +343,31 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 	}
 end
 
+-- Balas no pente de uma arma do jogador, esteja ela na mão ou não
+function WeaponService.getAmmo(player: Player, weaponId: string): number?
+	local state = states[player]
+	local weaponState = if state then state.weapons[weaponId] else nil
+	if not weaponState then
+		return nil
+	end
+
+	local ammo = weaponState.magazine:getState()
+
+	return ammo
+end
+
+-- Cancela a recarga e a rajada em andamento, como uma troca de item
+function WeaponService.setAmmo(player: Player, weaponId: string, ammo: number)
+	local state = states[player]
+	local weaponState = if state then state.weapons[weaponId] else nil
+	if not weaponState then
+		return
+	end
+
+	weaponState.bloom = SpreadModule.NO_BLOOM
+	weaponState.magazine:setAmmo(ammo)
+end
+
 function WeaponService.isReloading(player: Player): boolean
 	local character = CharacterModule.findAlive(player)
 	if not character then

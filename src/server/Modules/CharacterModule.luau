@@ -1,7 +1,25 @@
 --!strict
--- Consultas sobre o personagem de um jogador no server.
+-- Consultas sobre personagens no server.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
 
 local CharacterModule = {}
+
+-- Os personagens dos jogadores e os bonecos de teste, vivos ou não
+function CharacterModule.findAll(): { Model }
+	local characters = CollectionService:GetTagged(TestDummyConfig.Tag) :: { any }
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(characters, player.Character)
+		end
+	end
+
+	return characters
+end
 
 -- Retorna o personagem vivo e a cabeça dele, ou nil se o jogador não puder agir
 function CharacterModule.findAlive(player: Player): (Model?, BasePart?)

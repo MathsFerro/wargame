@@ -79,6 +79,10 @@ function ConstructionService.create(
 
 	model:SetAttribute(ConstructionConfig.MaxHealthAttribute, construction.MaxHealth)
 	model:SetAttribute(ConstructionConfig.OwnerAttribute, owner.UserId)
+	-- Gravado agora: a peça continua no time original se o dono trocar de time ou sair
+	if owner.Team then
+		model:SetAttribute(ConstructionConfig.TeamAttribute, owner.Team.Name)
+	end
 	model:SetAttribute(ConstructionConfig.CostAttribute, construction.Cost)
 	model:SetAttribute(ConstructionConfig.IdAttribute, construction.Id)
 	model:SetAttribute(ConstructionConfig.AnchorAttribute, anchor)

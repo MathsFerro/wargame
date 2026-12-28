@@ -12,17 +12,20 @@ export type Hit = {
 	IsElimination: boolean,
 	IsShielded: boolean, -- o alvo ainda tem escudo depois do golpe
 	HasBrokenShield: boolean,
+	Origin: Vector3?, -- de onde veio o dano, se não foi do atacante (explosão)
+	IsSilent: boolean?, -- sem marcador nem som: outro acerto do mesmo golpe já os dá
 }
 
 export type DamageReport = {
-	Attacker: Player,
+	Attacker: Player?, -- nil sem direção a mostrar, como no arame farpado
 	Damage: number,
-	AttackerPosition: Vector3, -- no momento do acerto
+	AttackerPosition: Vector3?, -- no momento do acerto
 }
 
 export type Observer = {
 	onHitConfirmed: (attacker: Player, hit: Hit) -> (),
 	onDamageTaken: (victim: Player, report: DamageReport) -> (),
+	onElimination: (attacker: Player, target: Model, isHeadshot: boolean) -> (),
 }
 
 local observer: Observer? = nil
@@ -31,6 +34,28 @@ local CombatFeedbackService = {}
 
 function CombatFeedbackService.setObserver(newObserver: Observer)
 	observer = newObserver
+end
+
+-- Dano sem acerto de quem o causou: só a vítima fica sabendo. Sem origem, sem direção
+function CombatFeedbackService.reportDamageTaken(
+	victim: Player,
+	damage: number,
+	attacker: Player?,
+	origin: Vector3?
+)
+	if observer then
+		observer.onDamageTaken(
+			victim,
+			{ Damage = damage, Attacker = attacker, AttackerPosition = origin }
+		)
+	end
+end
+
+-- Eliminação sem marcador nem número de dano
+function CombatFeedbackService.reportElimination(attacker: Player, target: Model)
+	if observer then
+		observer.onElimination(attacker, target, false)
+	end
 end
 
 function CombatFeedbackService.reportHit(attacker: Player, hit: Hit)
@@ -43,11 +68,13 @@ function CombatFeedbackService.reportHit(attacker: Player, hit: Hit)
 
 	local victim = Players:GetPlayerFromCharacter(hit.Target)
 	local attackerCharacter = attacker.Character
-	if victim and attackerCharacter then
+	local origin = hit.Origin
+		or (if attackerCharacter then attackerCharacter:GetPivot().Position else nil)
+	if victim and origin then
 		current.onDamageTaken(victim, {
 			Attacker = attacker,
 			Damage = hit.Damage,
-			AttackerPosition = attackerCharacter:GetPivot().Position,
+			AttackerPosition = origin,
 		})
 	end
 end

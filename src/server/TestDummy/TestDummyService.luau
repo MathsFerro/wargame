@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedWeaponService)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
 local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
@@ -131,6 +132,7 @@ local function createDummy(settings: Settings)
 	-- O corpo é escondido pelo BodyService; aqui só some o texto e nasce outro
 	humanoid.Died:Once(function()
 		label.Visible = false
+		DroppedWeaponService.dropRandom(dummy)
 		task.delay(TestDummyConfig.RespawnDelay, function()
 			dummy:Destroy()
 			createDummy(settings)
@@ -144,6 +146,7 @@ local function createDummy(settings: Settings)
 		CollectionService:AddTag(dummy, TestDummyConfig.TeamTag)
 	end
 
+	CollectionService:AddTag(dummy, TestDummyConfig.Tag)
 	dummy.Parent = workspace
 	HelmetService.equip(dummy, settings.Team or HelmetConfig.DummyTeamName)
 end

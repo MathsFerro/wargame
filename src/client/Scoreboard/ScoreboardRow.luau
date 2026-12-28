@@ -105,7 +105,10 @@ function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 	self._nameLabel.Text = entry.name
 
 	for _, column in ScoreboardConfig.StatColumns do
-		self._statLabels[column.Key].Text = tostring(entry[column.Key])
+		local value = entry[column.Key]
+		self._statLabels[column.Key].Text = if value
+			then tostring(value)
+			else ScoreboardConfig.MissingValueText
 	end
 end
 

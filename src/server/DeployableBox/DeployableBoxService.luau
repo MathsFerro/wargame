@@ -203,6 +203,14 @@ function DeployableBoxService.damage(model: Model, attacker: Player)
 	model:SetAttribute(DeployableBoxConfig.HealthAttribute, box.health)
 end
 
+-- Uma explosão destrói de uma vez a caixa inimiga do time que a causou
+function DeployableBoxService.destroyIfEnemy(model: Model, team: Team)
+	local owner, box = findOwner(model)
+	if owner and box and box.team ~= team then
+		DeployableBoxService.destroy(owner)
+	end
+end
+
 -- Se há uma caixa do tipo e do time a até radius da posição
 function DeployableBoxService.isNear(
 	kind: DeployableBoxPool.Kind,

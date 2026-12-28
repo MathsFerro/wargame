@@ -1,8 +1,11 @@
 --!strict
--- A câmera enxerga um ponto? Só o cenário tampa: personagens, o que está preso à câmera (a arma
--- na tela) e peças invisíveis são atravessados.
+-- A câmera enxerga um ponto? Só o cenário e a fumaça tampam: personagens, o que está preso à
+-- câmera (a arma na tela) e peças invisíveis são atravessados.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SmokeVolumeModule = require(ReplicatedStorage.Shared.Modules.SmokeVolumeModule)
 
 -- Peças atravessadas antes de desistir e considerar o ponto tampado
 local MAX_PASSES = 8
@@ -46,6 +49,11 @@ function LineOfSight.isVisible(point: Vector3): boolean
 	end
 
 	local origin = camera.CFrame.Position
+	-- As bolas ficam fora dos raios, então a fumaça é conferida pela geometria
+	if SmokeVolumeModule.isSegmentBlocked(origin, point) then
+		return false
+	end
+
 	local ownCharacter: Instance = player.Character or camera
 	raycastParams.FilterDescendantsInstances = { camera, ownCharacter }
 

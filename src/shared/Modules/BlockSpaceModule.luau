@@ -12,6 +12,9 @@ local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
 local SIZE = BlockConfig.BlockSize
 local INSET_SIZE = SIZE - BlockPlacementConfig.OccupancyInset * 2
 local LINE_MARGIN = 0.5 -- descontada da largura e da altura de uma peça sobre a linha
+-- Descontada da largura ao procurar outra peça de linha. Maior que a maior espessura, para a
+-- ponta de uma perpendicular não impedir o canto
+local CORNER_MARGIN = 1.6
 local LINE_PROBE_DEPTH = 0.05
 -- Sonda pequena no centro da célula vizinha: basta para achar o bloco que está nela
 local NEIGHBOR_PROBE_SIZE = Vector3.one
@@ -105,14 +108,8 @@ local function isProneArm(part: BasePart): boolean
 	return model ~= nil and model:GetAttribute(CrouchConfig.CrouchingAttribute) == true
 end
 
-local function findConstruction(part: BasePart): ConstructionConfig.Construction?
-	local id = part:GetAttribute(ConstructionConfig.IdAttribute)
-
-	return if id then ConstructionConfig.Catalog[id :: string] else nil
-end
-
 local function isOnGridLine(part: BasePart): boolean
-	local construction = findConstruction(part)
+	local construction = ConstructionModule.find(part)
 
 	return construction ~= nil and construction.IsOnGridLine == true
 end
@@ -120,7 +117,7 @@ end
 -- A espessura de uma construção passa um pouco da borda das células: vale onde ela foi
 -- construída, e não o volume da peça. As da linha da grade não ocupam célula
 local function occupiesCell(part: BasePart, cell: Vector3): boolean
-	local construction = findConstruction(part)
+	local construction = ConstructionModule.find(part)
 	if not construction then
 		return true
 	end
@@ -155,6 +152,7 @@ function BlockSpaceModule.isOccupied(
 		if
 			BlockSpaceModule.isCharacterPart(part)
 			or isSolid(part)
+			or ConstructionModule.isPassable(part)
 			or DeployableBoxModule.find(part)
 		then
 			return true
@@ -178,10 +176,11 @@ local function hasGroundBelow(cell: Vector3): boolean
 	return false
 end
 
+-- O que não colide não serve de apoio
 local function hasBlock(cell: Vector3, tag: string?): boolean
 	local center = CFrame.new(BlockGridModule.toPosition(cell))
 	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
-		if part:HasTag(tag or BlockConfig.Tag) then
+		if part:HasTag(tag or BlockConfig.Tag) and not ConstructionModule.isPassable(part) then
 			return true
 		end
 	end
@@ -234,18 +233,42 @@ function BlockSpaceModule.isBuried(cell: Vector3, neighbor: Vector3): boolean
 	return hasDirtBlock(cell) and hasDirtBlock(neighbor)
 end
 
--- Algo no plano de uma peça sobre a linha: personagem, outra peça de linha ou cenário. Blocos e
--- rampas podem encostar nela. A folga nas bordas deixa as paredes formarem cantos
-function BlockSpaceModule.isLineOccupied(cframe: CFrame, size: Vector3): boolean
-	local probe = Vector3.new(size.X - LINE_MARGIN, size.Y - LINE_MARGIN, LINE_PROBE_DEPTH)
+-- Personagem ou caixa solta em qualquer ponto do volume da peça
+local function hasBodyInVolume(cframe: CFrame, volume: Vector3): boolean
+	for _, part in workspace:GetPartBoundsInBox(cframe, volume) do
+		if BlockSpaceModule.isCharacterPart(part) or DeployableBoxModule.find(part) then
+			return true
+		end
+	end
+
+	return false
+end
+
+local function crossesLinePiece(cframe: CFrame, size: Vector3): boolean
+	local probe = Vector3.new(size.X - CORNER_MARGIN, size.Y - LINE_MARGIN, LINE_PROBE_DEPTH)
 
 	for _, part in workspace:GetPartBoundsInBox(cframe, probe) do
-		if BlockSpaceModule.isCharacterPart(part) or isOnGridLine(part) then
+		if isOnGridLine(part) then
 			return true
 		end
-		if DeployableBoxModule.find(part) then
-			return true
-		end
+	end
+
+	return false
+end
+
+-- Algo no lugar de uma peça sobre a linha: personagem, caixa, outra peça de linha ou cenário.
+-- Blocos e rampas podem encostar nela. As folgas nas bordas deixam as peças formarem cantos
+function BlockSpaceModule.isLineOccupied(cframe: CFrame, size: Vector3, thickness: number): boolean
+	local width, height = size.X - LINE_MARGIN, size.Y - LINE_MARGIN
+	if hasBodyInVolume(cframe, Vector3.new(width, height, thickness)) then
+		return true
+	end
+	if crossesLinePiece(cframe, size) then
+		return true
+	end
+
+	local plane = Vector3.new(width, height, LINE_PROBE_DEPTH)
+	for _, part in workspace:GetPartBoundsInBox(cframe, plane) do
 		if isSolid(part) and not part:HasTag(BlockConfig.Tag) then
 			return true
 		end

@@ -6,6 +6,7 @@
 local BlockPlacementConfig = require(script.Parent.BlockPlacementConfig)
 local GadgetConfig = require(script.Parent.GadgetConfig)
 local ShovelConfig = require(script.Parent.ShovelConfig)
+local ThrowableConfig = require(script.Parent.ThrowableConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
 
 export type Arm = {
@@ -58,6 +59,12 @@ local BOX: Pose = table.freeze({
 	SprintPitch = SPRINT_PITCH,
 })
 
+local GRENADE: Pose = table.freeze({
+	RightArm = HAMMER.RightArm,
+	GripOffset = Vector3.new(0, 0.25, -0.2),
+	SprintPitch = SPRINT_PITCH,
+})
+
 local POSES: { [string]: Pose } = {
 	[WeaponConfig.Weapons.Rifle.Id] = WEAPON,
 	[WeaponConfig.Weapons.AK47.Id] = WEAPON,
@@ -66,6 +73,8 @@ local POSES: { [string]: Pose } = {
 	[BlockPlacementConfig.ToolName] = HAMMER,
 	[GadgetConfig.Gadgets.MedKit.Id] = BOX,
 	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX,
+	[ThrowableConfig.Throwables.Grenade.Id] = GRENADE,
+	[ThrowableConfig.Throwables.Smoke.Id] = GRENADE,
 }
 
 return table.freeze({

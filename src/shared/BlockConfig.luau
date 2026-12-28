@@ -7,6 +7,7 @@ export type BrokenBlock = {
 	color: Color3,
 	material: Enum.Material,
 	isDug: boolean, -- quebrado pela pá
+	isHollow: boolean?, -- sem corpo visível, como o arame: só os pedacinhos aparecem
 }
 
 local BlockConfig = {
@@ -41,6 +42,9 @@ local BlockConfig = {
 			DampingRatio = 1,
 		}),
 		DebrisCount = 6,
+		-- Numa quebra em grupo (explosão), só os primeiros blocos encolhem e soltam pedacinhos
+		MaxShrinkBlocks = 12,
+		MaxDebrisBlocks = 6,
 		DebrisSize = 0.7,
 		DebrisDuration = 0.6,
 		DebrisSpeed = 14, -- horizontal, em studs por segundo

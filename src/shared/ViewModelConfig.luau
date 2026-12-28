@@ -21,6 +21,7 @@ local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 export type PartSpec = HolographicSightModule.PartSpec
@@ -670,6 +671,89 @@ local SHIELD_BOX: Item = {
 	Sprint = MED_KIT.Sprint,
 }
 
+local GRENADE_BODY = Color3.fromRGB(70, 92, 56)
+local GRENADE_METAL = Color3.fromRGB(150, 152, 155)
+
+-- Também é o desenho da granada no ar
+local GRENADE: Item = {
+	ToolName = ThrowableConfig.Throwables.Grenade.Id,
+	RestOffset = Vector3.new(0.75, -0.75, -1.8),
+	Parts = {
+		{
+			Name = "Grip",
+			Size = Vector3.one * 0.7,
+			Offset = CFrame.identity,
+			Color = GRENADE_BODY,
+			Shape = Enum.PartType.Ball,
+		},
+		{
+			Name = "Cap",
+			Size = Vector3.new(0.28, 0.22, 0.28),
+			Offset = CFrame.new(0, 0.42, 0),
+			Color = GRENADE_METAL,
+		},
+		{
+			Name = "Lever",
+			Size = Vector3.new(0.12, 0.5, 0.1),
+			Offset = CFrame.new(0, 0.24, 0.34) * CFrame.Angles(math.rad(-20), 0, 0),
+			Color = GRENADE_METAL,
+		},
+	},
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.3, 0.1),
+			Elbow = Vector3.new(0.3, -1, 1.4),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+	},
+	Sprint = HAMMER_SPRINT,
+}
+
+local SMOKE_BODY = Color3.fromRGB(176, 180, 186)
+local SMOKE_BAND = Color3.fromRGB(60, 62, 68)
+-- O eixo do cilindro é o X: girado, fica em pé
+local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
+
+-- Uma lata cinza, para não ser confundida com a granada. Também é o desenho dela no ar
+local SMOKE: Item = {
+	ToolName = ThrowableConfig.Throwables.Smoke.Id,
+	RestOffset = GRENADE.RestOffset,
+	Parts = {
+		{
+			Name = "Grip",
+			Size = Vector3.new(0.85, 0.5, 0.5),
+			Offset = UPRIGHT,
+			Color = SMOKE_BODY,
+			Shape = Enum.PartType.Cylinder,
+		},
+		{
+			Name = "Band",
+			Size = Vector3.new(0.18, 0.53, 0.53),
+			Offset = CFrame.new(0, 0.12, 0) * UPRIGHT,
+			Color = SMOKE_BAND,
+			Shape = Enum.PartType.Cylinder,
+		},
+		{
+			Name = "Cap",
+			Size = Vector3.new(0.24, 0.18, 0.24),
+			Offset = CFrame.new(0, 0.5, 0),
+			Color = GRENADE_METAL,
+		},
+		{
+			Name = "Lever",
+			Size = Vector3.new(0.12, 0.5, 0.1),
+			Offset = CFrame.new(0, 0.3, 0.3) * CFrame.Angles(math.rad(-12), 0, 0),
+			Color = GRENADE_METAL,
+		},
+	},
+	Arms = GRENADE.Arms,
+	Animations = GRENADE.Animations,
+	Sprint = GRENADE.Sprint,
+}
+
 -- Com indexador, para o controlador poder percorrer os itens
 local ITEMS: { [string]: Item } = {
 	[RIFLE.ToolName] = RIFLE,
@@ -679,6 +763,8 @@ local ITEMS: { [string]: Item } = {
 	[HAMMER.ToolName] = HAMMER,
 	[MED_KIT.ToolName] = MED_KIT,
 	[SHIELD_BOX.ToolName] = SHIELD_BOX,
+	[GRENADE.ToolName] = GRENADE,
+	[SMOKE.ToolName] = SMOKE,
 }
 
 local ViewModelConfig = {

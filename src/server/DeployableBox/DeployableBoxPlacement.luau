@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockSpaceModule = require(ReplicatedStorage.Shared.Modules.BlockSpaceModule)
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
+local SceneryModule = require(script.Parent.Parent.Modules.SceneryModule)
 
 local BOX = DeployableBoxConfig.Size
 -- Folga nos lados: os postes das paredes passam da chapa e não respondem às consultas
@@ -14,29 +15,10 @@ local CLEARED_BOX = BOX
 -- A base da caixa, varrida para baixo
 local SOLE = Vector3.new(BOX.X, 0.1, BOX.Z)
 
--- RespectCanCollide atravessa acessórios, efeitos e outras caixas
-local raycastParams = RaycastParams.new()
-raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-raycastParams.RespectCanCollide = true
-
 local overlapParams = OverlapParams.new()
 overlapParams.RespectCanCollide = true
 
 local DeployableBoxPlacement = {}
-
--- O primeiro cenário ou bloco no caminho: personagens não param nem sustentam a caixa
-local function castScenery(cast: () -> RaycastResult?): RaycastResult?
-	raycastParams.FilterDescendantsInstances = {}
-
-	while true do
-		local result = cast()
-		if not result or not BlockSpaceModule.isCharacterPart(result.Instance) then
-			return result
-		end
-
-		raycastParams:AddToFilter(result.Instance.Parent :: Instance)
-	end
-end
 
 local function flatten(vector: Vector3): Vector3
 	return Vector3.new(vector.X, 0, vector.Z)
@@ -68,21 +50,11 @@ local function overlapsScenery(point: Vector3, forward: Vector3): boolean
 end
 
 local function isFree(origin: Vector3, point: Vector3, forward: Vector3): boolean
-	local wall = castScenery(function()
-		return workspace:Raycast(origin, point - origin, raycastParams)
-	end)
-
-	return not wall and not overlapsScenery(point, forward)
+	return SceneryModule.isVisible(origin, point) and not overlapsScenery(point, forward)
 end
 
 -- Se não há cenário nem bloco entre os dois pontos. Personagens e caixas não tampam
-function DeployableBoxPlacement.isVisible(from: Vector3, to: Vector3): boolean
-	local obstacle = castScenery(function()
-		return workspace:Raycast(from, to - from, raycastParams)
-	end)
-
-	return obstacle == nil
-end
+DeployableBoxPlacement.isVisible = SceneryModule.isVisible
 
 -- Retorna o ponto no ar mais à frente em que a caixa cabe, e o sentido em que foi solta. Colado
 -- numa parede, ela recua até para trás de quem solta
@@ -105,16 +77,7 @@ end
 -- Onde a base da caixa assenta ao descer de point: no ponto mais alto que houver sob ela. nil se
 -- não há nada embaixo
 function DeployableBoxPlacement.findSupport(point: Vector3, forward: Vector3): (Vector3?, BasePart?)
-	local start = CFrame.lookAlong(point + Vector3.yAxis * SOLE.Y / 2, forward)
-	local fall = -Vector3.yAxis * DeployableBoxConfig.MaxFallDistance
-	local result = castScenery(function()
-		return workspace:Blockcast(start, SOLE, fall, raycastParams)
-	end)
-	if not result then
-		return nil, nil
-	end
-
-	return point - Vector3.yAxis * result.Distance, result.Instance :: BasePart
+	return SceneryModule.findSupport(point, forward, SOLE, DeployableBoxConfig.MaxFallDistance)
 end
 
 return table.freeze(DeployableBoxPlacement)

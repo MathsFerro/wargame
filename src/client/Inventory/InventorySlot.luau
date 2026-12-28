@@ -1,5 +1,5 @@
 --!strict
--- Um slot da barra: estados normal, equipado e reservado, com selo, quantidade e nome.
+-- Um slot da barra: estados normal, equipado e sem unidades, com selo, quantidade e nome.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,6 +22,7 @@ type State = {
 	_icon: ItemIcon.ItemIcon?,
 	_toolName: string?,
 	_isEquipped: boolean,
+	_isDimmed: boolean,
 }
 
 local InventorySlot = {}
@@ -43,15 +44,11 @@ function InventorySlot.new(
 	slot: InventoryConfig.Slot,
 	parent: Instance
 ): InventorySlot
-	local isReserved = slot.ReservedName ~= nil
-	local button = Elements.createButton(isReserved, order, parent)
-	if slot.ReservedName then
-		Elements.createReservedLabel(slot.ReservedName, button)
-	end
+	local button = Elements.createButton(order, parent)
 
 	return setmetatable({
 		_button = button,
-		_stroke = Elements.createStroke(isReserved, button),
+		_stroke = Elements.createStroke(button),
 		_badge = Elements.createBadge(slot.KeyLabel, button),
 		_nameLabel = Elements.createNameLabel(button),
 		_countLabel = Elements.createCountLabel(button),
@@ -60,6 +57,7 @@ function InventorySlot.new(
 		_icon = nil :: ItemIcon.ItemIcon?,
 		_toolName = nil :: string?,
 		_isEquipped = false,
+		_isDimmed = false,
 	}, InventorySlot)
 end
 
@@ -97,7 +95,15 @@ function InventorySlot.setItem(self: InventorySlot, toolName: string)
 		else InventoryConfig.DisplayNames[toolName] or toolName
 	local icon = ItemIcon.new(toolName, item, self._button)
 	icon:setEquipped(self._isEquipped)
+	icon:setDimmed(self._isDimmed)
 	self._icon = icon
+end
+
+function InventorySlot.setDimmed(self: InventorySlot, isDimmed: boolean)
+	self._isDimmed = isDimmed
+	if self._icon then
+		self._icon:setDimmed(isDimmed)
+	end
 end
 
 function InventorySlot.setEquipped(self: InventorySlot, isEquipped: boolean)

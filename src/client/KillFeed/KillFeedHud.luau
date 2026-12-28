@@ -6,10 +6,13 @@ local StarterGui = game:GetService("StarterGui")
 
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local KillFeedEntry = require(script.Parent.KillFeedEntry)
+local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 
 local LIST_WIDTH = 300
 local SCREEN_MARGIN = 8
 local ROW_SPACING = UDim.new(0, 4)
+-- Fixo, mesmo com o widget de XP escondido, para as linhas não pularem
+local TOP_OFFSET = SCREEN_MARGIN + ProgressionConfig.Widget.ReservedHeight
 
 type State = {
 	_list: Frame,
@@ -33,7 +36,7 @@ function KillFeedHud.new(playerGui: Instance): KillFeedHud
 
 	local list = Instance.new("Frame")
 	list.AnchorPoint = Vector2.new(1, 0)
-	list.Position = UDim2.new(1, -SCREEN_MARGIN, 0, SCREEN_MARGIN)
+	list.Position = UDim2.new(1, -SCREEN_MARGIN, 0, TOP_OFFSET)
 	list.Size = UDim2.fromOffset(LIST_WIDTH, 0)
 	list.AutomaticSize = Enum.AutomaticSize.Y
 	list.BackgroundTransparency = 1

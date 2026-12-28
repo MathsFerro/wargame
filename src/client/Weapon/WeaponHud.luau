@@ -166,10 +166,9 @@ function WeaponHud.setAlive(self: WeaponHud, isAlive: boolean)
 	self._fireButton.Visible = isAlive
 	self._reloadButton.Visible = isAlive
 	self._aimButton.Visible = isAlive
-	-- A sequência de eliminações não sobra para a vida seguinte
-	if not isAlive then
-		self._eliminationFeedback:reset()
-	end
+	-- A sequência de eliminações não sobra para a vida seguinte. Também ao nascer, porque o arame
+	-- farpado pode eliminar com o dono morto
+	self._eliminationFeedback:reset()
 end
 
 function WeaponHud.showHit(self: WeaponHud, isHeadshot: boolean, isElimination: boolean)

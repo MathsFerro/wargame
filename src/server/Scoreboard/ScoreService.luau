@@ -11,6 +11,10 @@ local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local ATTRIBUTES = ScoreConfig.Attributes
 local POINTS = ScoreConfig.Points
 
+type PointsObserver = (player: Player, points: number) -> ()
+
+local pointsObservers: { PointsObserver } = {}
+
 local ScoreService = {}
 
 local function add(player: Player, attribute: string, amount: number)
@@ -18,15 +22,26 @@ local function add(player: Player, attribute: string, amount: number)
 	player:SetAttribute(attribute, current + amount)
 end
 
+-- Toda fonte de pontos passa por aqui, para os observadores receberem cada uma
+local function awardPoints(player: Player, points: number)
+	add(player, ATTRIBUTES.Score, points)
+	for _, observer in pointsObservers do
+		task.spawn(observer, player, points)
+	end
+end
+
+function ScoreService.getKillPoints(isHeadshot: boolean): number
+	return POINTS.Kill + (if isHeadshot then POINTS.HeadshotBonus else 0)
+end
+
 local function onKill(killer: Player, _victim: Player, isHeadshot: boolean)
-	local bonus = if isHeadshot then POINTS.HeadshotBonus else 0
 	add(killer, ATTRIBUTES.Kills, 1)
-	add(killer, ATTRIBUTES.Score, POINTS.Kill + bonus)
+	awardPoints(killer, ScoreService.getKillPoints(isHeadshot))
 end
 
 local function onAssist(assister: Player, _victim: Player)
 	add(assister, ATTRIBUTES.Assists, 1)
-	add(assister, ATTRIBUTES.Score, POINTS.Assist)
+	awardPoints(assister, POINTS.Assist)
 end
 
 local function onDeath(player: Player)
@@ -37,6 +52,10 @@ local function addPlayer(player: Player)
 	for _, attribute in ATTRIBUTES do
 		add(player, attribute, 0)
 	end
+end
+
+function ScoreService.observePoints(observer: PointsObserver)
+	table.insert(pointsObservers, observer)
 end
 
 function ScoreService.init()

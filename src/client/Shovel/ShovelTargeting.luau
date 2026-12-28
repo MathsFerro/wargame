@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AimRay = require(script.Parent.Parent.Camera.AimRay)
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
+local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
 local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
 local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
@@ -22,7 +23,9 @@ local ShovelTargeting = {}
 local function canSee(head: BasePart, point: Vector3, part: Instance): boolean
 	local toPoint = point - head.Position
 	local direction = toPoint + toPoint.Unit * ShovelConfig.AimRayOvershoot
-	local result = MeleeRayModule.cast(raycastParams, head.Position, direction)
+	-- Como no server, o arame não esconde o corpo de quem está dentro dele
+	local isCharacter = CharacterLookupModule.findHumanoid(part) ~= nil
+	local result = MeleeRayModule.cast(raycastParams, head.Position, direction, isCharacter)
 	if not result then
 		return false
 	end

@@ -35,8 +35,27 @@ export type CounterName =
 local records: { [number]: Record } = {}
 -- Jogadores com uma abertura de sessão em andamento: duas em paralelo soltariam a trava uma da outra
 local openingSessions: { [number]: boolean } = {}
+type SessionObserver = (userId: number) -> ()
+local sessionObservers: { SessionObserver } = {}
 
 local DataService = {}
+
+local function notifySession(userId: number)
+	for _, observer in sessionObservers do
+		task.spawn(observer, userId)
+	end
+end
+
+-- Avisa quando um carregamento termina, com ou sem sessão, e quando a sessão é perdida. Quem
+-- já terminou de carregar é avisado na hora
+function DataService.observeSession(observer: SessionObserver)
+	table.insert(sessionObservers, observer)
+	for userId, record in records do
+		if not record.isLoading then
+			task.spawn(observer, userId)
+		end
+	end
+end
 
 local function copySettings(target: SettingsConfig.Settings, source: SettingsConfig.Settings)
 	for name, value in source do
@@ -72,6 +91,7 @@ local function isReadable(data: any): boolean
 		and typeof(data.Meta) == "table"
 		and typeof(data.Meta.FirstLoginAt) == "number"
 		and DataSchema.isStatsReadable(data.Stats)
+		and DataSchema.isProgressReadable(data.Progress)
 end
 
 -- Soma só os segundos inteiros e guarda a fração, para nenhum intervalo contar duas vezes
@@ -96,6 +116,7 @@ local function attach(userId: number, record: Record, profile: any)
 		if records[userId] == record and not ProfileStore.IsClosing then
 			record.profile = nil
 			warn(`[Data] sessão de {userId} encerrada: nada mais será salvo neste servidor`)
+			notifySession(userId)
 		end
 	end)
 
@@ -106,6 +127,7 @@ local function attach(userId: number, record: Record, profile: any)
 	end
 	data.Meta.LastLoginAt = now
 	DataSchema.mergeStats(data.Stats, record.data.Stats)
+	DataSchema.mergeProgress(data.Progress, record.data.Progress)
 
 	record.data = data
 	record.profile = profile
@@ -115,7 +137,7 @@ local function attach(userId: number, record: Record, profile: any)
 	end)
 end
 
-local function finishLoading(record: Record)
+local function finishLoading(userId: number, record: Record)
 	copySettings(record.data.Settings, record.pendingSettings)
 	table.clear(record.pendingSettings)
 	record.isLoading = false
@@ -124,6 +146,11 @@ local function finishLoading(record: Record)
 		task.spawn(thread)
 	end
 	table.clear(record.loadWaiters)
+
+	-- Quem saiu, ou já voltou com outro registro, não é avisado
+	if records[userId] == record then
+		notifySession(userId)
+	end
 end
 
 local function openSession(userId: number, record: Record)
@@ -133,7 +160,7 @@ local function openSession(userId: number, record: Record)
 	elseif records[userId] == record then
 		warn(`[Data] sem sessão para {userId}: valores padrão, nada será salvo`)
 	end
-	finishLoading(record)
+	finishLoading(userId, record)
 
 	-- Saiu enquanto carregava
 	if record.profile and records[userId] ~= record then
@@ -162,7 +189,7 @@ function DataService.load(userId: number)
 		task.wait()
 	end
 	if records[userId] ~= record then
-		finishLoading(record)
+		finishLoading(userId, record)
 		return
 	end
 
@@ -242,6 +269,24 @@ function DataService.getStats(userId: number): DataSchema.Stats?
 	stats.KillsByWeapon = table.clone(stats.KillsByWeapon)
 
 	return stats
+end
+
+-- Como as estatísticas, a XP ganha durante o carregamento é somada quando o registro chega
+function DataService.addXp(userId: number, amount: number)
+	local record = records[userId]
+	if record then
+		record.data.Progress.Xp += amount
+	end
+end
+
+-- nil sem sessão: carregando, falhou ou foi perdida
+function DataService.getXp(userId: number): number?
+	local record = records[userId]
+	if not record or not record.profile then
+		return nil
+	end
+
+	return record.data.Progress.Xp
 end
 
 -- Salva, libera a sessão e a memória de quem saiu

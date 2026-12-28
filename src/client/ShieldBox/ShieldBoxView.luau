@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
+local NearestPrompt = require(script.Parent.Parent.Input.NearestPrompt)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 local createScaledShieldIcon = require(script.Parent.createScaledShieldIcon)
@@ -80,7 +81,7 @@ function ShieldBoxView.refresh(self: ShieldBoxView)
 
 	local stock = self._model:GetAttribute(ShieldBoxConfig.StockAttribute)
 	self._prompt.ObjectText = (string.gsub(PROMPT.ObjectText, "{stock}", tostring(stock or 0)))
-	self._prompt.Enabled = canUse
+	NearestPrompt.set(self._prompt, canUse)
 	self._billboard.Enabled = isAllied
 end
 
@@ -140,6 +141,7 @@ function ShieldBoxView.Destroy(self: ShieldBoxView)
 		connection:Disconnect()
 	end
 	table.clear(self._connections)
+	NearestPrompt.remove(self._prompt)
 	self._attachment:Destroy()
 	self._billboard:Destroy()
 end

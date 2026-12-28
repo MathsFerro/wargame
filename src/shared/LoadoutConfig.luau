@@ -3,12 +3,18 @@
 -- fontes em comum vêm do SettingsConfig.Menu, para as duas telas terem o mesmo estilo.
 
 local GadgetConfig = require(script.Parent.GadgetConfig)
+local ThrowableConfig = require(script.Parent.ThrowableConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
 
-export type Slot = WeaponConfig.Slot | "Gadget"
+export type Slot = WeaponConfig.Slot | "Gadget" | "Throwable"
 
 -- Id do item escolhido em cada slot
-export type Loadout = { Primary: string, Secondary: string, Gadget: string }
+export type Loadout = {
+	Primary: string,
+	Secondary: string,
+	Gadget: string,
+	Throwable: string,
+}
 
 -- Barra de um atributo do WeaponConfig: vazia em Empty e cheia em Full. Com Empty maior que Full,
 -- o valor menor é o melhor
@@ -37,6 +43,7 @@ local LoadoutConfig = {
 		Primary = WeaponConfig.DefaultWeapons.Primary,
 		Secondary = WeaponConfig.DefaultWeapons.Secondary,
 		Gadget = GadgetConfig.DefaultGadget,
+		Throwable = ThrowableConfig.DefaultThrowable,
 	}),
 	-- Abre a tela no PC; com o jogador vivo, também a fecha
 	ToggleKey = Enum.KeyCode.T,

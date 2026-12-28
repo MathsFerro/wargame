@@ -1,8 +1,8 @@
 --!strict
 -- Geometria das construções na grade: para onde ficam viradas e que células ocupam.
 
-local BlockGridModule = require(script.Parent.BlockGridModule)
 local BlockConfig = require(script.Parent.Parent.BlockConfig)
+local BlockGridModule = require(script.Parent.BlockGridModule)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 
 -- O índice é o que o client envia como direção
@@ -14,6 +14,19 @@ local FACINGS = table.freeze({
 })
 
 local ConstructionModule = {}
+
+-- A entrada do catálogo de uma peça construída; nil para o que não é construção
+function ConstructionModule.find(part: Instance): ConstructionConfig.Construction?
+	local id = part:GetAttribute(ConstructionConfig.IdAttribute)
+
+	return if id then ConstructionConfig.Catalog[id :: string] else nil
+end
+
+function ConstructionModule.isPassable(part: Instance): boolean
+	local construction = ConstructionModule.find(part)
+
+	return construction ~= nil and construction.IsPassable == true
+end
 
 function ConstructionModule.isFacing(value: number): boolean
 	return FACINGS[value] ~= nil

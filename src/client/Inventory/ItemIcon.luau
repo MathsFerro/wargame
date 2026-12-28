@@ -97,6 +97,12 @@ function ItemIcon.setEquipped(self: ItemIcon, isEquipped: boolean)
 	frameCamera(self, if isEquipped then config.EquippedRoll else 0)
 end
 
+function ItemIcon.setDimmed(self: ItemIcon, isDimmed: boolean)
+	self._viewport.ImageTransparency = if isDimmed
+		then InventoryConfig.DimmedIconTransparency
+		else 0
+end
+
 function ItemIcon.Destroy(self: ItemIcon)
 	self._viewport:Destroy()
 end

@@ -6,13 +6,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local BoxSounds = require(script.Parent.Parent.DeployableBox.BoxSounds)
 local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local HealVignette = require(script.Parent.HealVignette)
 local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
 local MedKitServiceClient = require(script.Parent.MedKitServiceClient)
 local MedKitView = require(script.Parent.MedKitView)
 local PlusSigns = require(script.Parent.PlusSigns)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 
 local PLUS = MedKitConfig.Plus
 
@@ -86,7 +86,7 @@ end
 
 MedKitServiceClient.onHealed(function()
 	vignette:flash()
-	BoxSounds.playPersonal(MedKitConfig.HealSoundName)
+	StudioSounds.playPersonal(MedKitConfig.HealSoundName)
 end)
 
 RunService.Heartbeat:Connect(onStep)

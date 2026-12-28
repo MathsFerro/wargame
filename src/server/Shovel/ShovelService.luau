@@ -123,7 +123,8 @@ local function canReachCharacter(
 	end
 
 	raycastParams.FilterDescendantsInstances = { attacker }
-	local result = MeleeRayModule.cast(raycastParams, head.Position, toPart)
+	-- O arame em volta do alvo não pode fazer o golpe no corpo ser recusado
+	local result = MeleeRayModule.cast(raycastParams, head.Position, toPart, true)
 
 	return result ~= nil and result.Instance:IsDescendantOf(target)
 end

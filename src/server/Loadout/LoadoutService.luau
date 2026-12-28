@@ -1,11 +1,12 @@
 --!strict
--- Armas e gadget escolhidos por cada jogador, guardados apenas durante a sessão.
+-- Armas, gadget e arremessável escolhidos por cada jogador, guardados apenas durante a sessão.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
+local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 export type Response = { Success: boolean, Message: string }
@@ -38,6 +39,15 @@ function LoadoutService.choose(player: Player, loadout: LoadoutConfig.Loadout): 
 		return { Success = false, Message = "Gadget is locked" }
 	end
 
+	local throwable = ThrowableConfig.Throwables[loadout.Throwable]
+	if not throwable then
+		return { Success = false, Message = "Invalid loadout" }
+	end
+
+	if not throwable.IsUnlocked then
+		return { Success = false, Message = "Throwable is locked" }
+	end
+
 	choices[player] = table.freeze(table.clone(loadout))
 
 	return { Success = true, Message = "Loadout saved" }
@@ -54,6 +64,12 @@ function LoadoutService.getGadgetId(player: Player): string
 	local loadout = choices[player] or LoadoutConfig.DefaultLoadout
 
 	return loadout.Gadget
+end
+
+function LoadoutService.getThrowableId(player: Player): string
+	local loadout = choices[player] or LoadoutConfig.DefaultLoadout
+
+	return loadout.Throwable
 end
 
 return table.freeze(LoadoutService)

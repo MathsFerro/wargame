@@ -6,12 +6,13 @@ local SettingsConfig = require(script.Parent.SettingsConfig)
 
 local menu = SettingsConfig.Menu
 
-export type StatKey = "score" | "kills" | "assists" | "deaths"
+export type StatKey = "level" | "score" | "kills" | "assists" | "deaths"
 
 export type StatColumn = { Key: StatKey, Title: string, Width: number }
 
 -- Da esquerda para a direita, depois do nome, que fica com a largura que sobrar
 local STAT_COLUMNS: { StatColumn } = {
+	table.freeze({ Key = "level" :: StatKey, Title = "LVL", Width = 28 }),
 	table.freeze({ Key = "score" :: StatKey, Title = "SCORE", Width = 48 }),
 	table.freeze({ Key = "kills" :: StatKey, Title = "KILLS", Width = 38 }),
 	table.freeze({ Key = "assists" :: StatKey, Title = "ASSISTS", Width = 50 }),
@@ -24,9 +25,10 @@ return table.freeze({
 
 	StatColumns = table.freeze(STAT_COLUMNS),
 	NameTitle = "PLAYER",
+	MissingValueText = "-", -- número que o server não publicou, como o nível sem dados
 
 	-- Com 15 linhas por coluna, a janela cabe sem rolagem abaixo da barra do topo em 667x375
-	Width = 640,
+	Width = 656,
 	RowHeight = 17,
 	TitleHeight = 22,
 	HeadingHeight = 16,

@@ -130,7 +130,7 @@ local function findLineProblem(request: Request): string?
 			or BlockSpaceModule.isSupported(neighbor)
 	end
 
-	if BlockSpaceModule.isLineOccupied(cframe, size) then
+	if BlockSpaceModule.isLineOccupied(cframe, size, construction.Thickness :: number) then
 		return "Space is occupied"
 	end
 

@@ -27,12 +27,8 @@ local function createText(textSize: number, parent: Instance): TextLabel
 	return label
 end
 
--- Mesmo o reservado é um botão, para o toque nele não chegar ao item na mão
-function InventorySlotElements.createButton(
-	isReserved: boolean,
-	order: number,
-	parent: Instance
-): TextButton
+-- É um botão mesmo vazio, para o toque nele não chegar ao item na mão
+function InventorySlotElements.createButton(order: number, parent: Instance): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = `Slot{order}`
 	button.LayoutOrder = order
@@ -40,23 +36,19 @@ function InventorySlotElements.createButton(
 	button.Text = ""
 	button.AutoButtonColor = false
 	button.BackgroundColor3 = InventoryConfig.BackgroundColor
-	button.BackgroundTransparency = if isReserved
-		then InventoryConfig.ReservedBackgroundTransparency
-		else InventoryConfig.BackgroundTransparency
+	button.BackgroundTransparency = InventoryConfig.BackgroundTransparency
 	button.Parent = parent
 	addCorner(button, InventoryConfig.CornerRadius)
 
 	return button
 end
 
-function InventorySlotElements.createStroke(isReserved: boolean, parent: Instance): UIStroke
+function InventorySlotElements.createStroke(parent: Instance): UIStroke
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Color = InventoryConfig.BorderColor
 	stroke.Thickness = InventoryConfig.BorderThickness
-	stroke.Transparency = if isReserved
-		then InventoryConfig.ReservedBorderTransparency
-		else InventoryConfig.BorderTransparency
+	stroke.Transparency = InventoryConfig.BorderTransparency
 	stroke.Parent = parent
 
 	return stroke
@@ -98,14 +90,6 @@ function InventorySlotElements.createCountLabel(parent: Instance): TextLabel
 	label.TextXAlignment = Enum.TextXAlignment.Right
 
 	return label
-end
-
-function InventorySlotElements.createReservedLabel(text: string, parent: Instance)
-	local label = createText(InventoryConfig.ReservedTextSize, parent)
-	label.Size = UDim2.fromScale(1, 1)
-	label.Text = text
-	label.TextTransparency = InventoryConfig.ReservedTextTransparency
-	label.TextStrokeTransparency = 1
 end
 
 return table.freeze(InventorySlotElements)

@@ -12,7 +12,7 @@ local CombatFeedbackServiceClient = {}
 function CombatFeedbackServiceClient.onDamageTaken(callback: (
 	attacker: Player?,
 	damage: number,
-	attackerPosition: Vector3
+	attackerPosition: Vector3?
 ) -> ())
 	damageTaken.OnClientEvent:Connect(callback)
 end

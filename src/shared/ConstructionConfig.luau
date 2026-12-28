@@ -2,7 +2,7 @@
 -- Catálogo do martelo: o que dá para construir, quanto custa e quanta vida tem. Uma construção
 -- nova entra aqui, com o modelo dela no ConstructionModelModule.
 
-export type Id = "Block" | "Wall" | "Ramp"
+export type Id = "Block" | "Wall" | "Ramp" | "Sandbags" | "BarbedWire"
 
 -- Como uma peça igual se encaixa na que já existe: sempre acima dela
 export type Stack = {
@@ -24,6 +24,10 @@ export type Construction = {
 	-- Fica sobre a linha da grade, na borda da célula mirada do lado de quem constrói, e não
 	-- ocupa célula
 	IsOnGridLine: boolean?,
+	-- Profundidade da peça sobre a linha, em studs
+	Thickness: number?,
+	-- Não colide: o tiro atravessa, a célula dela fica ocupada e ela não serve de apoio
+	IsPassable: boolean?,
 }
 
 local function define(construction: Construction): Construction
@@ -47,6 +51,7 @@ local CATALOG: { [string]: Construction } = {
 		RepeatsOnHold = false,
 		Stack = table.freeze({ Advance = 0, KeepsFacing = true }),
 		IsOnGridLine = true,
+		Thickness = 0.3,
 	}),
 	Ramp = define({
 		Id = "Ramp",
@@ -58,15 +63,37 @@ local CATALOG: { [string]: Construction } = {
 		Stack = table.freeze({ Advance = 2, KeepsFacing = false }),
 		IgnoresBuilder = true,
 	}),
+	Sandbags = define({
+		Id = "Sandbags",
+		DisplayName = "Sandbags",
+		Cost = 4,
+		Footprint = Vector3.new(2, 1, 1),
+		MaxHealth = 1200,
+		RepeatsOnHold = false,
+		Stack = table.freeze({ Advance = 0, KeepsFacing = true }),
+		IsOnGridLine = true,
+		Thickness = 1.5,
+	}),
+	BarbedWire = define({
+		Id = "BarbedWire",
+		DisplayName = "Barbed Wire",
+		Cost = 3,
+		Footprint = Vector3.new(2, 1, 1),
+		MaxHealth = 225, -- só a pá tira: o tiro atravessa
+		RepeatsOnHold = false,
+		IsPassable = true,
+	}),
 }
 
 local ConstructionConfig = {
 	Catalog = table.freeze(CATALOG),
-	Order = table.freeze({ "Block", "Wall", "Ramp" } :: { Id }), -- no menu
+	-- No menu
+	Order = table.freeze({ "Block", "Wall", "Ramp", "Sandbags", "BarbedWire" } :: { Id }),
 
 	Tag = "Construction", -- além da tag de bloco destrutível
 	MaxHealthAttribute = "MaxHealth",
 	OwnerAttribute = "OwnerUserId",
+	TeamAttribute = "BuilderTeam", -- o time do dono quando construiu
 	CostAttribute = "Cost",
 	-- De onde a peça foi construída, para a próxima se encaixar
 	IdAttribute = "ConstructionId",

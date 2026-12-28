@@ -42,7 +42,10 @@ local function paint(part: BasePart, isAffordable: boolean)
 end
 
 local function makeGhostly(part: BasePart)
-	part.Transparency = BlockPlacementConfig.Ghost.Transparency
+	-- O volume invisível do arame continua invisível: só os anéis aparecem
+	if part.Transparency < 1 then
+		part.Transparency = BlockPlacementConfig.Ghost.Transparency
+	end
 	part.Material = Enum.Material.SmoothPlastic
 	part.CanCollide = false
 	part.CanTouch = false

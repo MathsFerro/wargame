@@ -365,6 +365,10 @@ WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 	syncReloadState(weapon)
 end)
 WeaponServiceClient.onHitConfirmed(function(hit)
+	if hit.IsSilent then
+		return
+	end
+
 	hud:showHit(hit.IsHeadshot, hit.IsElimination)
 	WeaponSounds.playHit(lastShotAt, hit)
 end)
