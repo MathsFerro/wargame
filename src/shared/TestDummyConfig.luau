@@ -1,9 +1,9 @@
 --!strict
 -- Fantoches para testar o dano das armas. Não fazem parte do jogo publicado.
 
--- Centro do HumanoidRootPart, de frente para o spawn do mapa de testes
+-- Centro do HumanoidRootPart, de frente para a base azul
 local function faceSpawn(position: Vector3): CFrame
-	return CFrame.lookAt(position, Vector3.new(1, position.Y, 16))
+	return CFrame.lookAt(position, Vector3.new(0, position.Y, -360))
 end
 
 local TestDummyConfig = {
@@ -21,7 +21,7 @@ local TestDummyConfig = {
 			Name = "BlueDummy",
 			Title = "Blue Dummy",
 			Team = "Blue",
-			CFrame = faceSpawn(Vector3.new(-4, 3, 26)),
+			CFrame = faceSpawn(Vector3.new(-4, 3, -310)),
 			MaxHealth = 100,
 			CanDie = true,
 		}),
@@ -29,7 +29,7 @@ local TestDummyConfig = {
 			Name = "RedDummy",
 			Title = "Red Dummy",
 			Team = "Red",
-			CFrame = faceSpawn(Vector3.new(6, 3, 26)),
+			CFrame = faceSpawn(Vector3.new(6, 3, -310)),
 			MaxHealth = 100,
 			CanDie = true,
 		}),
@@ -38,7 +38,7 @@ local TestDummyConfig = {
 	Immortal = table.freeze({
 		Name = "TestDummy",
 		Title = "Test Dummy",
-		CFrame = faceSpawn(Vector3.new(16, 3, 30)),
+		CFrame = faceSpawn(Vector3.new(16, 3, -306)),
 		-- Alta o bastante para nenhuma sequência de tiros zerar
 		MaxHealth = 1_000_000,
 		CanDie = false,
@@ -46,14 +46,14 @@ local TestDummyConfig = {
 	Mortal = table.freeze({
 		Name = "TargetDummy",
 		Title = "Target Dummy",
-		CFrame = faceSpawn(Vector3.new(-14, 3, 30)),
+		CFrame = faceSpawn(Vector3.new(-14, 3, -306)),
 		MaxHealth = 100,
 		CanDie = true,
 	}),
-	-- Fileira de cópias do mortal, lado a lado e centrada no spawn, todas viradas para ele
+	-- Fileira de cópias do mortal, lado a lado e centrada na frente da base azul, todas viradas para ela
 	Row = table.freeze({
 		Count = 10,
-		Center = Vector3.new(1, 3, 42),
+		Center = Vector3.new(0, 3, -290),
 		Spacing = 4, -- studs entre os centros de dois vizinhos
 	}),
 }

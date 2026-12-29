@@ -9,6 +9,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local UserInputService = game:GetService("UserInputService")
 
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsState = require(script.Parent.SettingsState)
 
@@ -29,7 +30,8 @@ local function getFactor(): number
 		return 1
 	end
 
-	local name = if AimDownSightsState.isAiming() then AIM_SETTING else NORMAL_SETTING
+	local isZoomed = AimDownSightsState.isAiming() or BinocularsState.isZoomed()
+	local name = if isZoomed then AIM_SETTING else NORMAL_SETTING
 
 	return (SettingsState.get(name) :: number) / 100
 end

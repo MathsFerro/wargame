@@ -1,7 +1,8 @@
 --!strict
--- O visual próprio do prompt de pegar: o símbolo de trocar sobre a miniatura da arma, a tecla e o
--- quanto já se segurou. O toque é tratado aqui, porque o prompt não usa o visual do Roblox. Com
--- mouse e teclado vale só a tecla: nada da GUI captura o clique, que continua atirando.
+-- O visual próprio do prompt de pegar: o símbolo de trocar sobre a miniatura da arma, a tecla, o
+-- quanto já se segurou e o nome da arma embaixo. O toque é tratado aqui, porque o prompt não usa o
+-- visual do Roblox. Com mouse e teclado vale só a tecla: nada da GUI captura o clique, que continua
+-- atirando.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -10,6 +11,7 @@ local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local PROMPT = DroppedWeaponConfig.Prompt
 
@@ -113,6 +115,25 @@ local function createSwapSymbol(parent: Instance)
 	stroke.Parent = symbol
 end
 
+local function createName(parent: Instance, text: string)
+	local label = Instance.new("TextLabel")
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.new(0.5, 0, 1, PROMPT.NameGap)
+	label.Size = UDim2.fromOffset(PROMPT.NameWidth, PROMPT.NameHeight)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBold
+	label.Text = text
+	label.TextColor3 = PROMPT.TextColor
+	label.TextSize = PROMPT.NameTextSize
+	label.Parent = parent
+
+	-- Contorno escuro, para se ler sobre qualquer chão
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = PROMPT.BackgroundColor
+	stroke.Thickness = PROMPT.NameStrokeThickness
+	stroke.Parent = label
+end
+
 -- Só encerra o aperto do dedo, para não cancelar o de quem segura a tecla
 local function releasePress(gui: Gui)
 	if gui.isPressed and gui.prompt then
@@ -151,6 +172,8 @@ local function build(weaponId: string, playerGui: Instance): Gui
 	billboard.Size = UDim2.fromOffset(PROMPT.Size, PROMPT.Size)
 	billboard.AlwaysOnTop = true
 	billboard.ResetOnSpawn = false
+	billboard.ClipsDescendants = false -- o nome fica fora do quadrado do prompt
+	createName(billboard, WeaponConfig.Weapons[weaponId].DisplayName)
 
 	local panel = createPanel(billboard)
 	local fill = createFill(panel)

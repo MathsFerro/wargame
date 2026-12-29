@@ -1,7 +1,13 @@
 --!strict
 -- Some com o corpo de quem morre, jogador ou boneco de teste.
 
+local PhysicsService = game:GetService("PhysicsService")
+
 local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
+
+-- CanCollide não basta: no client, o Humanoid morto volta a ligá-lo nos membros, e o corpo
+-- invisível barraria quem passa por cima, como para pegar a arma. O grupo ele não mexe
+local CORPSE_GROUP = "Corpse"
 
 local BodyService = {}
 
@@ -18,6 +24,7 @@ local function hide(instance: Instance)
 	end
 
 	instance.Transparency = 1
+	instance.CollisionGroup = CORPSE_GROUP
 	instance.CanCollide = false
 	instance.CanQuery = false
 	instance.CanTouch = false
@@ -48,6 +55,9 @@ local function watchDeath(instance: Instance)
 end
 
 function BodyService.init()
+	PhysicsService:RegisterCollisionGroup(CORPSE_GROUP)
+	PhysicsService:CollisionGroupSetCollidable(CORPSE_GROUP, "Default", false)
+	PhysicsService:CollisionGroupSetCollidable(CORPSE_GROUP, CORPSE_GROUP, false)
 	workspace.DescendantAdded:Connect(watchDeath)
 	for _, descendant in workspace:GetDescendants() do
 		watchDeath(descendant)

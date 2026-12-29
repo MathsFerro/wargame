@@ -63,12 +63,10 @@ function WeaponServiceClient.onHitConfirmed(callback: (hit: Hit) -> ())
 	hitConfirmed.OnClientEvent:Connect(callback)
 end
 
-function WeaponServiceClient.onEliminationConfirmed(
-	callback: (
-		victimName: string,
-		isHeadshot: boolean
-	) -> ()
-)
+function WeaponServiceClient.onEliminationConfirmed(callback: (
+	victimName: string,
+	isHeadshot: boolean
+) -> ())
 	eliminationConfirmed.OnClientEvent:Connect(callback)
 end
 

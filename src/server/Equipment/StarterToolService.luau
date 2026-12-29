@@ -9,7 +9,6 @@ local BlockToolFactory = require(script.Parent.Parent.BlockPlacement.BlockToolFa
 local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
 local LoadoutService = require(script.Parent.Parent.Loadout.LoadoutService)
 local ShovelFactory = require(script.Parent.Parent.Shovel.ShovelFactory)
-local ShovelService = require(script.Parent.Parent.Shovel.ShovelService)
 local ThrowableService = require(script.Parent.Parent.Throwable.ThrowableService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponToolFactory = require(script.Parent.Parent.Weapon.WeaponToolFactory)
@@ -29,13 +28,11 @@ local function createTools(player: Player): { Tool }
 	for _, weaponId in LoadoutService.getWeaponIds(player) do
 		table.insert(tools, weaponTemplates[weaponId]:Clone())
 	end
-	local shovel = ShovelFactory.create()
-	-- A ativação replica para o server mesmo quando o golpe não acerta nada
-	shovel.Activated:Connect(function()
-		ShovelService.swing(player)
-	end)
-	table.insert(tools, shovel)
-	table.insert(tools, GadgetService.createTool(player, LoadoutService.getGadgetId(player)))
+	table.insert(tools, ShovelFactory.create())
+	local gadgetId = LoadoutService.getGadgetId(player)
+	if gadgetId then
+		table.insert(tools, GadgetService.createTool(player, gadgetId))
+	end
 	table.insert(tools, ThrowableService.createTool(player, LoadoutService.getThrowableId(player)))
 	table.insert(tools, BlockToolFactory.create())
 

@@ -45,7 +45,7 @@ Dar progressão permanente ao jogador: os pontos da partida viram XP salva, a XP
 **Sugestões aceitas na aprovação do plano**
 - Todos começam no nível 1.
 - A barra mostra a XP dentro do nível atual, com separador de milhar (`1,234 / 2,000 XP`).
-- O widget fica 4 s na tela, e um novo ganho reinicia o tempo.
+- O widget fica 7 s na tela, e um novo ganho reinicia o tempo. A prévia transparente mostra o ganho antes de a barra avançar; na subida de nível, a barra enche até o fim antes de o nível mudar.
 - `Level Up!` com o número do nível ocupa o lugar do texto de XP por 2 s.
 - O widget aparece também com o jogador morto ou na tela de loadout, se houver ganho (granada ou arame farpado).
 - O brilho continua no gráfico `Low`.
@@ -82,7 +82,7 @@ Usar o servidor local com 2 jogadores e o acesso à API de DataStore habilitado.
 
 | # | Cenário | Passos no Studio | Resultado esperado |
 | --- | --- | --- | --- |
-| 1 | Caminho principal | Eliminar no corpo, eliminar na cabeça e dar uma assistência | +50, +75 e +20 XP; o widget aparece e some após 4 s; novo ganho reinicia o tempo |
+| 1 | Caminho principal | Eliminar no corpo, eliminar na cabeça e dar uma assistência | +50, +75 e +20 XP; o widget aparece e some após 7 s; a prévia transparente aparece antes e a barra avança suavemente até ela; novo ganho reinicia o tempo |
 | 2 | Boneco de teste | Eliminar um boneco no corpo e outro na cabeça | +50 e +75 XP, widget; Scoreboard e estatísticas não mudam |
 | 3 | Subida de nível | Cruzar o limite do nível | Nível correto, sobra de XP correta, `Level Up!` por 2 s, brilho e som só para quem subiu |
 | 4 | Persistência | Sair e voltar, e reiniciar o servidor | XP e nível mantidos |

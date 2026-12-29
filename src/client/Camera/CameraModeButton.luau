@@ -48,6 +48,7 @@ function CameraModeButton.new(playerGui: Instance): CameraModeButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CameraModeControls"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
 

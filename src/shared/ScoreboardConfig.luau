@@ -1,10 +1,5 @@
 --!strict
--- Tecla, medidas, textos e cores do Scoreboard. Medidas em pixels. A paleta é a do menu de
--- Settings, para as telas terem o mesmo estilo.
-
-local SettingsConfig = require(script.Parent.SettingsConfig)
-
-local menu = SettingsConfig.Menu
+-- Tecla, medidas e textos do Scoreboard. Medidas em pixels. As cores vêm do UiConfig.
 
 export type StatKey = "level" | "score" | "kills" | "assists" | "deaths"
 
@@ -27,21 +22,19 @@ return table.freeze({
 	NameTitle = "PLAYER",
 	MissingValueText = "-", -- número que o server não publicou, como o nível sem dados
 
-	-- Com 15 linhas por coluna, a janela cabe sem rolagem abaixo da barra do topo em 667x375
+	-- Com 15 linhas por coluna, a janela cabe sem rolagem em 667x375
 	Width = 656,
 	RowHeight = 17,
-	TitleHeight = 22,
-	HeadingHeight = 16,
-	Padding = 4,
+	TitleHeight = 24,
+	HeadingHeight = 17,
+	Padding = 5,
 	Margin = 4, -- folga mínima até as bordas da área segura
 	MaxScale = 1.5, -- em telas grandes a janela cresce até este fator
 
 	TextSize = 14,
-	HeadingTextSize = 12,
+	HeadingTextSize = 13,
 	TitleTextSize = 18,
 	NameInset = 4,
 
-	RowTransparency = 0.5,
-	LocalRowColor = menu.SelectedBorderColor,
-	LocalRowTransparency = 0.6,
+	LocalBarWidth = 3, -- marca da linha do próprio jogador
 })

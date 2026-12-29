@@ -12,14 +12,15 @@ type State = {
 	_isDestroyed: boolean,
 }
 
+-- Medidas do losango. Sem elas, valem as dos aliados
+export type Style = typeof(TeamConfig.AllyMarker)
+
 local AllyMarker = {}
 AllyMarker.__index = AllyMarker
 
 export type AllyMarker = typeof(setmetatable({} :: State, AllyMarker))
 
-local function createDiamond(parent: Instance, color: Color3)
-	local config = TeamConfig.AllyMarker
-
+local function createDiamond(parent: Instance, color: Color3, config: Style)
 	local diamond = Instance.new("Frame")
 	diamond.AnchorPoint = Vector2.one / 2
 	diamond.Position = UDim2.fromScale(0.5, 0.5)
@@ -35,9 +36,7 @@ local function createDiamond(parent: Instance, color: Color3)
 	stroke.Parent = diamond
 end
 
-local function createBillboard(color: Color3, parent: Instance): BillboardGui
-	local config = TeamConfig.AllyMarker
-
+local function createBillboard(color: Color3, parent: Instance, config: Style): BillboardGui
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "AllyMarker"
 	-- Só Offset: o ícone não cresce nem encolhe com a distância
@@ -48,7 +47,7 @@ local function createBillboard(color: Color3, parent: Instance): BillboardGui
 	billboard.MaxDistance = config.MaxDistance
 	billboard.AlwaysOnTop = true
 	billboard.LightInfluence = 0
-	createDiamond(billboard, color)
+	createDiamond(billboard, color, config)
 	billboard.Parent = parent
 
 	return billboard
@@ -68,9 +67,14 @@ local function attach(self: AllyMarker, character: Model)
 	end)
 end
 
-function AllyMarker.new(character: Model, color: Color3, parent: Instance): AllyMarker
+function AllyMarker.new(
+	character: Model,
+	color: Color3,
+	parent: Instance,
+	style: Style?
+): AllyMarker
 	local self = setmetatable({
-		_billboard = createBillboard(color, parent),
+		_billboard = createBillboard(color, parent, style or TeamConfig.AllyMarker),
 		_diedConnection = nil :: RBXScriptConnection?,
 		_isDestroyed = false,
 	}, AllyMarker)

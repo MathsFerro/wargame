@@ -1,6 +1,6 @@
 # 002 - Barricada de sacos de areia e Arame farpado
 
-- **Status:** Test Pending (code)
+- **Status:** Done
 - **Criada em:** 2026-12-28
 - **Release:** 1.0.0
 
@@ -52,7 +52,7 @@ Dar ao jogador duas construções novas no martelo: uma cobertura baixa, para se
 - Fica na linha da grade, como a parede, e não ocupa célula. Segue as mesmas regras de apoio e ocupação da parede.
 - Empilha: mirando uma barricada com a barricada escolhida, a nova vai em cima (duas dão 6 studs).
 - 1200 de vida: 80 tiros ou 16 golpes de pá (era 300; aumentada em 2026-12-28 a pedido do usuário). Os dois times a danificam.
-- Visual: saquinhos em quatro fiadas desencontradas, como na imagem de referência do usuário: 14 cópias da malha `ReplicatedStorage.Models.Sandbag` (`assets/models/Sandbag.obj`), um enchimento escuro atrás deles e o miolo, quase invisível, que colide e leva o tiro. Sem a malha no Studio, os sacos aparecem como elipsoides.
+- Visual: saquinhos em quatro fiadas desencontradas, como na imagem de referência do usuário: 14 cópias da malha `ReplicatedStorage.Models.Sandbag` (`assets/models/Sandbag.obj`), sobrepostos o bastante para não haver fresta, sem enchimento atrás, e o miolo, quase invisível, que colide e leva o tiro. Sem a malha no Studio, os sacos aparecem como elipsoides.
 
 **Arame farpado (`Barbed Wire`): peça**
 
@@ -180,7 +180,7 @@ Dar ao jogador duas construções novas no martelo: uma cobertura baixa, para se
 - [x] `selene src` sem avisos novos
 - [x] `rojo build` sem erros
 - [x] Code review do `code-reviewer` aprovado
-- [ ] Testes no Studio confirmados pelo usuário
+- [x] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 

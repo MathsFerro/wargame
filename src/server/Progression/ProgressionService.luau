@@ -29,11 +29,15 @@ local function onPoints(player: Player, points: number)
 	publish(player)
 end
 
--- Boneco não pontua no placar, então a XP dele não vem por observePoints
-local function onDummyKill(killer: Player, isHeadshot: boolean)
+-- Boneco não pontua no placar, então a XP das ações contra ele não vem por observePoints
+function ProgressionService.rewardDummy(player: Player, points: number)
 	if ProgressionConfig.DoDummiesGiveXp then
-		onPoints(killer, ScoreService.getKillPoints(isHeadshot))
+		onPoints(player, points)
 	end
+end
+
+local function onDummyKill(killer: Player, isHeadshot: boolean)
+	ProgressionService.rewardDummy(killer, ScoreService.getKillPoints(isHeadshot))
 end
 
 local function onSessionChanged(userId: number)

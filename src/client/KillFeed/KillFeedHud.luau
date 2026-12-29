@@ -32,6 +32,7 @@ function KillFeedHud.new(playerGui: Instance): KillFeedHud
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "KillFeed"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.DisplayOrder = KillFeedConfig.DisplayOrder
 
 	local list = Instance.new("Frame")

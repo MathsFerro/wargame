@@ -54,6 +54,20 @@ local function addPlayer(player: Player)
 	end
 end
 
+-- Pontos de uma ação que não é kill nem assistência, como marcar um inimigo ou capturar
+function ScoreService.reward(player: Player, points: number)
+	awardPoints(player, points)
+end
+
+-- Zera o placar para uma partida nova. A XP já ganha não muda
+function ScoreService.reset()
+	for _, player in Players:GetPlayers() do
+		for _, attribute in ATTRIBUTES do
+			player:SetAttribute(attribute, 0)
+		end
+	end
+end
+
 function ScoreService.observePoints(observer: PointsObserver)
 	table.insert(pointsObservers, observer)
 end

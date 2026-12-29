@@ -1,5 +1,6 @@
 --!strict
--- Pedacinhos e som de terra a cada golpe aceito em uma pilha, de qualquer jogador.
+-- Pedacinhos e som de terra a cada golpe aceito em uma pilha ou Caixa de Terra, de qualquer
+-- jogador.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

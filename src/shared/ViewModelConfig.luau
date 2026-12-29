@@ -671,6 +671,93 @@ local SHIELD_BOX: Item = {
 	Sprint = MED_KIT.Sprint,
 }
 
+local DIRT_BOX: Item = {
+	ToolName = GadgetConfig.Gadgets.DirtBox.Id,
+	RestOffset = MED_KIT.RestOffset,
+	Parts = buildBoxParts("DirtBox", CFrame.identity),
+	Arms = MED_KIT.Arms,
+	Animations = MED_KIT.Animations,
+	Sprint = MED_KIT.Sprint,
+}
+
+local BINOCULARS_BODY = Color3.fromRGB(48, 56, 46)
+local BINOCULARS_TRIM = Color3.fromRGB(28, 28, 32)
+local BINOCULARS_LENS = Color3.fromRGB(96, 170, 214)
+-- O eixo do cilindro é o X: girado, aponta para a frente
+local FORWARD = CFrame.Angles(0, math.rad(90), 0)
+local TUBE_SPACING = 0.27 -- do meio do binóculo até o eixo de cada tubo
+
+-- Um tubo, a lente na frente e a ocular atrás. side é -1 no esquerdo e 1 no direito
+local function buildBinocularsTube(name: string, side: number): { PartSpec }
+	local x = side * TUBE_SPACING
+
+	return {
+		{
+			Name = `{name}Tube`,
+			Size = Vector3.new(0.9, 0.46, 0.46),
+			Offset = CFrame.new(x, 0, -0.1) * FORWARD,
+			Color = BINOCULARS_BODY,
+			Shape = Enum.PartType.Cylinder,
+		},
+		{
+			Name = `{name}Lens`,
+			Size = Vector3.new(0.06, 0.34, 0.34),
+			Offset = CFrame.new(x, 0, -0.56) * FORWARD,
+			Color = BINOCULARS_LENS,
+			Shape = Enum.PartType.Cylinder,
+		},
+		{
+			Name = `{name}Eyepiece`,
+			Size = Vector3.new(0.24, 0.3, 0.3),
+			Offset = CFrame.new(x, 0, 0.46) * FORWARD,
+			Color = BINOCULARS_TRIM,
+			Shape = Enum.PartType.Cylinder,
+		},
+	}
+end
+
+local function buildBinocularsParts(): { PartSpec }
+	local parts: { PartSpec } = {
+		-- A ponte entre os tubos é a peça que a mão segura
+		{
+			Name = "Grip",
+			Size = Vector3.new(0.2, 0.18, 0.4),
+			Offset = CFrame.identity,
+			Color = BINOCULARS_TRIM,
+		},
+	}
+	for _, spec in buildBinocularsTube("Left", -1) do
+		table.insert(parts, spec)
+	end
+	for _, spec in buildBinocularsTube("Right", 1) do
+		table.insert(parts, spec)
+	end
+
+	return parts
+end
+
+local BINOCULARS: Item = {
+	ToolName = GadgetConfig.Gadgets.Binoculars.Id,
+	RestOffset = Vector3.new(0.35, -0.65, -1.7),
+	Parts = buildBinocularsParts(),
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.45, -0.15, 0.1),
+			Elbow = Vector3.new(0.8, -0.8, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.45, -0.15, 0.1),
+			Elbow = Vector3.new(-1, -0.8, 1.3),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+	},
+	Sprint = HAMMER_SPRINT,
+}
+
 local GRENADE_BODY = Color3.fromRGB(70, 92, 56)
 local GRENADE_METAL = Color3.fromRGB(150, 152, 155)
 
@@ -761,8 +848,10 @@ local ITEMS: { [string]: Item } = {
 	[PISTOL.ToolName] = PISTOL,
 	Shovel = SHOVEL,
 	[HAMMER.ToolName] = HAMMER,
+	[BINOCULARS.ToolName] = BINOCULARS,
 	[MED_KIT.ToolName] = MED_KIT,
 	[SHIELD_BOX.ToolName] = SHIELD_BOX,
+	[DIRT_BOX.ToolName] = DIRT_BOX,
 	[GRENADE.ToolName] = GRENADE,
 	[SMOKE.ToolName] = SMOKE,
 }

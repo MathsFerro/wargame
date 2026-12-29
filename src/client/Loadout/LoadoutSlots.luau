@@ -11,6 +11,7 @@ local LoadoutElements = require(script.Parent.LoadoutElements)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -25,10 +26,12 @@ local SECTIONS: { Section } = {
 	{ title = "THROWABLES", slot = "Throwable" :: LoadoutConfig.Slot },
 }
 local BAR_WIDTH = 5
-local ICON_SIZE = 38 -- cabe na altura da seção no celular
+local ICON_SIZE = 44 -- cabe na altura da seção no celular
 local TEXT_INSET = 10
-local TITLE_SIZE = 12
-local NAME_SIZE = 16
+local TEXT_HEIGHT = 20 -- de cada uma das duas linhas, juntas no meio da seção
+local TITLE_SIZE = 13
+local NAME_SIZE = 17
+local EMPTY_TEXT = "NONE"
 
 type Entry = {
 	frame: GuiObject,
@@ -50,12 +53,13 @@ LoadoutSlots.__index = LoadoutSlots
 
 export type LoadoutSlots = typeof(setmetatable({} :: State, LoadoutSlots))
 
--- Título na metade de cima e nome do item na de baixo, à direita da miniatura
+-- Título logo acima do meio e nome do item logo abaixo, à direita da miniatura
 local function createText(text: string, textSize: number, isTitle: boolean, parent: Instance)
 	local left = TEXT_INSET + ICON_SIZE + BAR_WIDTH
 	local label = SettingsElements.createLabel(text, textSize, parent)
-	label.Position = UDim2.new(0, left, if isTitle then 0.08 else 0.48, 0)
-	label.Size = UDim2.new(1, -left - 2, 0.44, 0)
+	label.AnchorPoint = Vector2.new(0, if isTitle then 1 else 0)
+	label.Position = UDim2.new(0, left, 0.5, 0)
+	label.Size = UDim2.new(1, -left - 2, 0, TEXT_HEIGHT)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 
 	return label
@@ -66,15 +70,15 @@ local function createContent(title: string, frame: GuiObject): Entry
 	bar.Size = UDim2.new(0, BAR_WIDTH, 1, 0)
 	bar.Visible = false
 
-	local iconHolder = Instance.new("Frame")
+	-- Fundo claro atrás da miniatura, para os itens escuros aparecerem
+	local iconHolder = SettingsElements.createFrame(config.PreviewColor, 0, frame)
+	SettingsElements.addCorner(iconHolder)
 	iconHolder.AnchorPoint = Vector2.new(0, 0.5)
 	iconHolder.Position = UDim2.new(0, TEXT_INSET, 0.5, 0)
 	iconHolder.Size = UDim2.fromOffset(ICON_SIZE, ICON_SIZE)
-	iconHolder.BackgroundTransparency = 1
-	iconHolder.Parent = frame
 
 	local titleLabel = createText(title, TITLE_SIZE, true, frame)
-	titleLabel.TextColor3 = menu.MutedTextColor
+	titleLabel.TextColor3 = ui.MutedTextColor
 
 	return {
 		frame = frame,
@@ -101,8 +105,19 @@ local function setItem(entry: Entry, itemId: string, displayName: string)
 		entry.icon:Destroy()
 	end
 	entry.itemId = itemId
+	entry.iconHolder.BackgroundTransparency = 0
 	entry.icon = ItemIcon.new(itemId, ViewModelConfig.Items[itemId], entry.iconHolder)
 	entry.nameLabel.Text = string.upper(displayName)
+end
+
+local function clearItem(entry: Entry)
+	if entry.icon then
+		entry.icon:Destroy()
+		entry.icon = nil
+	end
+	entry.itemId = nil
+	entry.iconHolder.BackgroundTransparency = 1
+	entry.nameLabel.Text = EMPTY_TEXT
 end
 
 function LoadoutSlots.new(
@@ -120,7 +135,7 @@ function LoadoutSlots.new(
 		local slot = section.slot
 		local button = LoadoutElements.createCardButton(slot, parent)
 		place(button, order)
-		SettingsElements.addBorder(menu.BorderColor, button)
+		SettingsElements.addBorder(ui.BorderColor, button)
 		entries[slot] = createContent(section.title, button)
 		table.insert(
 			connections,
@@ -137,7 +152,11 @@ function LoadoutSlots.setEquipped(self: LoadoutSlots, loadout: LoadoutConfig.Loa
 	for _, section in SECTIONS do
 		local slot = section.slot
 		local item = LoadoutCatalog.Items[(loadout :: any)[slot]]
-		setItem(self._entries[slot], item.Id, item.DisplayName)
+		if item then
+			setItem(self._entries[slot], item.Id, item.DisplayName)
+		else
+			clearItem(self._entries[slot])
+		end
 	end
 end
 
@@ -145,7 +164,7 @@ function LoadoutSlots.setSelected(self: LoadoutSlots, selected: LoadoutConfig.Sl
 	for slot, entry in self._entries do
 		local isSelected = slot == selected
 		entry.bar.Visible = isSelected
-		entry.frame.BackgroundColor3 = if isSelected then menu.SelectedCardColor else menu.CardColor
+		entry.frame.BackgroundColor3 = if isSelected then ui.SelectedCardColor else ui.CardColor
 	end
 end
 

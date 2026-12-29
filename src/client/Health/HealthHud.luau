@@ -112,6 +112,7 @@ function HealthHud.new(playerGui: Instance): HealthHud
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Health"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	-- O primeiro personagem demora a nascer
 	screen.Enabled = false
 	screen.Parent = playerGui

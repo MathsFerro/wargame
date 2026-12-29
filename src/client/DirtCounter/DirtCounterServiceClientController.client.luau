@@ -9,8 +9,8 @@ local BlockPlacementServiceClient =
 	require(script.Parent.Parent.BlockPlacement.BlockPlacementServiceClient)
 local DirtCounterConfig = require(ReplicatedStorage.Shared.DirtCounterConfig)
 local DirtCounterHud = require(script.Parent.DirtCounterHud)
-local HealthHudLayout = require(script.Parent.Parent.Health.HealthHudLayout)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
+local HealthHudLayout = require(script.Parent.Parent.Health.HealthHudLayout)
 local HudVisibility = require(script.Parent.Parent.Hud.HudVisibility)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 

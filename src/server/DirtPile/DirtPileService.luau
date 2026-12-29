@@ -18,17 +18,21 @@ function DirtPileService.canDig(player: Player, pile: Model): boolean
 	return DirtPileModule.isTeamPile(player, pile)
 end
 
--- Avisa cada golpe aceito, mesmo com o estoque cheio
+-- Avisa cada golpe aceito que tira terra (da pilha ou da Caixa de Terra), mesmo com o
+-- estoque cheio
 function DirtPileService.observeDug(observer: DugObserver)
 	table.insert(dugObservers, observer)
 end
 
-function DirtPileService.dig(player: Player, point: Vector3)
-	BlockInventoryService.add(player, DirtPileConfig.DirtPerHit)
-
+function DirtPileService.reportDug(point: Vector3)
 	for _, observer in dugObservers do
 		observer(point)
 	end
+end
+
+function DirtPileService.dig(player: Player, point: Vector3)
+	BlockInventoryService.add(player, DirtPileConfig.DirtPerHit)
+	DirtPileService.reportDug(point)
 end
 
 return table.freeze(DirtPileService)

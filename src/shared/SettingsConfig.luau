@@ -106,6 +106,8 @@ return table.freeze({
 	Menu = table.freeze({
 		ToggleKey = Enum.KeyCode.Y,
 		DisplayOrder = 15, -- acima da tela de loadout (10) e abaixo do killfeed (20)
+		-- Os botões do topo ficam acima das janelas, que passam por baixo deles
+		ButtonDisplayOrder = 26, -- acima do Scoreboard (25)
 		-- Cabe em um celular de 667x375; pode cobrir a barra de itens, bloqueada com o menu aberto
 		MaxSize = Vector2.new(480, 268),
 		Margin = 4, -- folga mínima até as bordas da área segura
@@ -119,13 +121,13 @@ return table.freeze({
 		-- Pixels que o dedo anda na barra antes de o gesto valer como arraste ou rolagem
 		DragThreshold = 8,
 		SidebarWidth = 140,
-		Padding = 8,
+		Padding = 10,
 		-- Menor lado de um alvo de toque: botão do topo, fechar, Reset, − e +
 		ButtonSize = 44,
 		ResetButtonWidth = 128,
 		CategoryHeight = 44,
 		CategoryTextSize = 20,
-		TitleTextSize = 24,
+		TitleTextSize = 22,
 		-- Símbolos dos botões − e +
 		StepTextSize = 34,
 		-- Rótulo e valor de cada ajuste
@@ -136,22 +138,13 @@ return table.freeze({
 		CornerRadius = 2,
 		BorderThickness = 2,
 
-		-- Estilo da referência docs/refs/ui/Loadout
-		HeaderColor = Color3.fromRGB(20, 22, 27),
-		HeaderTransparency = 0.15,
-		BodyColor = Color3.new(0, 0, 0),
-		BodyTransparency = 0.4,
+		-- As cores das janelas estão no UiConfig. Estas também valem para o HUD
 		CardColor = Color3.fromRGB(42, 45, 52),
-		SelectedCardColor = Color3.fromRGB(62, 66, 75),
-		CardTransparency = 0.1,
 		BorderColor = Color3.fromRGB(10, 11, 14),
-		SelectedBorderColor = Color3.fromRGB(190, 194, 202),
 		TextColor = Color3.fromRGB(240, 240, 240),
-		MutedTextColor = Color3.fromRGB(160, 164, 172),
 		DisabledTextTransparency = 0.5,
 		AccentColor = Color3.fromRGB(255, 198, 36),
 		CloseColor = Color3.fromRGB(255, 118, 26),
-		TrackColor = Color3.fromRGB(78, 82, 92),
 		Font = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiBold),
 		TitleFont = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold),
 	}),

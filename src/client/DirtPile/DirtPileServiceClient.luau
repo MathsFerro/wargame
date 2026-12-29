@@ -1,5 +1,5 @@
 --!strict
--- Avisos do server sobre os golpes aceitos nas pilhas de terra.
+-- Avisos do server sobre os golpes aceitos que tiram terra, de pilhas e de Caixas de Terra.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

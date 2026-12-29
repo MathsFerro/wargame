@@ -1,0 +1,43 @@
+--!strict
+-- Nível que cada item do loadout exige, pelo Id do catálogo, e o Game Pass que o libera antes.
+-- Item sem entrada é livre.
+
+local REQUIRED_LEVELS: { [string]: number } = {
+	Binoculars = 2,
+	AK47 = 3,
+	MedKit = 5,
+	Smoke = 5,
+	ShieldBox = 8,
+}
+
+-- Id do Game Pass no Creator Hub. 0 enquanto não existir: nada é consultado no Roblox e o botão
+-- de compra não aparece. O preço não fica aqui: é o do Roblox
+local PASS_IDS: { [string]: number } = {
+	AK47 = 0,
+	MedKit = 0,
+	Smoke = 0,
+	ShieldBox = 0,
+	Binoculars = 0,
+}
+
+local UnlockConfig = {
+	BaseLevel = 1, -- o de quem não tem dados carregados
+	RequiredLevels = table.freeze(REQUIRED_LEVELS),
+	LockedMessage = "Item is locked", -- resposta do server a um pedido com item bloqueado
+
+	NoPassId = 0,
+	PassIds = table.freeze(PASS_IDS),
+	-- Atributo do Player com que o server avisa o client da posse (seguido do Id do item)
+	OwnedAttributePrefix = "OwnsPass_",
+
+	Server = table.freeze({
+		-- Consultas na entrada enquanto a chamada ao Roblox falhar
+		JoinCheckAttempts = 5,
+		JoinCheckDelay = 5, -- segundos entre elas
+		-- Esperas, em segundos, entre as consultas depois de uma compra, caso a posse demore a
+		-- aparecer ou a chamada falhe. A primeira também separa as consultas de janelas canceladas
+		PurchaseCheckDelays = table.freeze({ 2, 4, 8, 16, 30, 60 }),
+	}),
+}
+
+return table.freeze(UnlockConfig)

@@ -19,9 +19,7 @@ export type Throwable = {
 	Id: string, -- também é o nome da Tool e a arma no killfeed e nas estatísticas
 	DisplayName: string,
 	Description: string, -- texto ao jogador, na tela de loadout
-	MenuOrder: number, -- posição na tela de loadout
-	Price: number, -- em moedas; só aparece no cartão do item bloqueado
-	IsUnlocked: boolean,
+	MenuOrder: number, -- desempate na tela de loadout entre itens do mesmo nível
 	Count: number, -- unidades por nascimento
 	FuseDuration: number, -- do arremesso até explodir ou abrir
 	-- O que acontece ao fim do FuseDuration. Os valores da nuvem ficam no SmokeConfig
@@ -43,17 +41,15 @@ local GRENADE: Throwable = table.freeze({
 	DisplayName = "Grenade",
 	Description = "Throw it behind cover. It explodes after a moment.",
 	MenuOrder = 1,
-	Price = 0, -- a definir
-	IsUnlocked = true,
 	Count = 2,
-	FuseDuration = 2.5,
+	FuseDuration = 1.5,
 	FuseEffect = "Explosion" :: "Explosion",
 	Explosion = table.freeze({
-		Radius = 14,
-		FullDamageRadius = 4,
+		Radius = 16.1,
+		FullDamageRadius = 4.6,
 		MaxDamage = 100,
 		MinDamage = 30,
-		BlockRadius = 6,
+		BlockRadius = 6.9,
 		ConstructionDamage = 150,
 		ConstructionDamageById = table.freeze({
 			Sandbags = 600, -- 2 granadas derrubam a barricada
@@ -66,10 +62,8 @@ local SMOKE: Throwable = table.freeze({
 	DisplayName = "Smoke",
 	Description = "Throw it to block the view. It does no damage.",
 	MenuOrder = 2,
-	Price = 0, -- a definir
-	IsUnlocked = true,
 	Count = 2,
-	FuseDuration = 2.5,
+	FuseDuration = 1.5,
 	FuseEffect = "Smoke" :: "Smoke",
 })
 
@@ -134,22 +128,22 @@ local ThrowableConfig = {
 		Flash = table.freeze({
 			Color = Color3.fromRGB(255, 190, 70),
 			Count = 5,
-			Size = 9,
+			Size = 10.35,
 			Duration = 0.25,
 		}),
 		Smoke = table.freeze({
 			Color = Color3.fromRGB(110, 105, 100),
 			Count = 7,
-			Size = 4,
-			Spread = 4,
-			Rise = 5,
+			Size = 4.6,
+			Spread = 4.6,
+			Rise = 5.75,
 			Duration = 0.9,
 		}),
 		Debris = table.freeze({
 			Color = Color3.fromRGB(70, 60, 50),
 			Count = 8,
-			Size = 0.6,
-			Speed = 26,
+			Size = 0.69,
+			Speed = 29.9,
 			Gravity = 80,
 			Duration = 0.6,
 		}),

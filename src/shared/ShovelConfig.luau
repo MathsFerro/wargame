@@ -2,7 +2,7 @@
 -- Valores da pá. O server é quem aplica; o client só usa para mirar e limitar os envios.
 local ShovelConfig = {
 	ToolName = "Shovel",
-	SwingInterval = 0.25,
+	SwingInterval = 0.3,
 	Range = 12,
 	Damage = 20, -- em inimigo, sem bônus na cabeça
 	DrawDuration = 0.25, -- tempo de saque: após a pá aparecer, ainda não golpeia
@@ -11,7 +11,7 @@ local ShovelConfig = {
 	SwingIntervalTolerance = 0.05, -- adiantamento aceito em um golpe, em segundos
 	RangeTolerance = 1, -- atraso de rede na posição do personagem
 	CharacterRangeTolerance = 3, -- o alvo se move, e a distância é até o centro da peça
-	HitPointTolerance = 0.5,-- o bloco muda de tamanho no client durante a reação
+	HitPointTolerance = 0.5, -- o bloco muda de tamanho no client durante a reação
 	AimRayOvershoot = 0.5, -- quanto o raio de visão passa do ponto atingido
 	DrawTolerance = 0.05, -- adiantamento aceito no fim do saque, em segundos
 
@@ -21,6 +21,9 @@ local ShovelConfig = {
 		OutlineTransparency = 0,
 		FillTransparency = 1, -- só o contorno
 		DepthMode = Enum.HighlightDepthMode.Occluded,
+		BlockLineThickness = 0.04, -- arestas do bloco mirado, em studs
+		-- Folga da peça invisível que marca a célula mirada em uma faixa do monte
+		CellMarkerMargin = 0.04,
 	}),
 
 	-- Aparência provisória, com posições relativas ao cabo

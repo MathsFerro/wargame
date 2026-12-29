@@ -21,6 +21,12 @@ function BlockGridModule.toCell(position: Vector3): Vector3
 	)
 end
 
+-- A célula atingida por um raio, meio bloco para dentro da face: serve para um bloco e para uma
+-- faixa do monte, que ocupa várias
+function BlockGridModule.toStruckCell(point: Vector3, normal: Vector3): Vector3
+	return BlockGridModule.toCell(point - normal * (SIZE / 2))
+end
+
 function BlockGridModule.isCell(value: Vector3): boolean
 	return value.X % 1 == 0 and value.Y % 1 == 0 and value.Z % 1 == 0
 end

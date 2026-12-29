@@ -6,7 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockSpaceModule = require(ReplicatedStorage.Shared.Modules.BlockSpaceModule)
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
-local SceneryModule = require(script.Parent.Parent.Modules.SceneryModule)
+local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
+local SlopeModule = require(ReplicatedStorage.Shared.Modules.SlopeModule)
 
 local BOX = DeployableBoxConfig.Size
 -- Folga nos lados: os postes das paredes passam da chapa e não respondem às consultas
@@ -41,7 +42,10 @@ local function overlapsScenery(point: Vector3, forward: Vector3): boolean
 	local center = CFrame.lookAlong(point + Vector3.yAxis * BOX.Y / 2, forward)
 
 	for _, part in workspace:GetPartBoundsInBox(center, CLEARED_BOX, overlapParams) do
-		if not BlockSpaceModule.isCharacterPart(part) then
+		if
+			not BlockSpaceModule.isCharacterPart(part)
+			and SlopeModule.touches(part, center, CLEARED_BOX)
+		then
 			return true
 		end
 	end

@@ -71,7 +71,11 @@ function MovementTracker.update(self: MovementTracker, deltaTime: number): Motio
 		-- A vertical tem o dobro da frequência: um sobe e desce por passo
 		bob = Vector2.new(math.sin(self._phase), math.sin(self._phase * 2)) * intensity,
 		-- O que o jogador pede, e não a velocidade: vale também encostado em uma parede
-		strafe = math.clamp(self._humanoid.MoveDirection:Dot(self._rootPart.CFrame.RightVector), -1, 1),
+		strafe = math.clamp(
+			self._humanoid.MoveDirection:Dot(self._rootPart.CFrame.RightVector),
+			-1,
+			1
+		),
 		hasJumped = self._hasJumped,
 		hasLanded = self._hasLanded,
 	}

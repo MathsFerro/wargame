@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
@@ -49,9 +50,9 @@ function SettingsElements.addBorder(color: Color3, parent: GuiObject): UIStroke
 end
 
 function SettingsElements.createCard(color: Color3, parent: Instance): Frame
-	local card = SettingsElements.createFrame(color, menu.CardTransparency, parent)
+	local card = SettingsElements.createFrame(color, 0, parent)
 	SettingsElements.addCorner(card)
-	SettingsElements.addBorder(menu.BorderColor, card)
+	SettingsElements.addBorder(ui.BorderColor, card)
 
 	return card
 end
@@ -59,7 +60,7 @@ end
 -- Botão de toque do menu, com o texto no centro
 function SettingsElements.createButton(text: string, parent: Instance): TextButton
 	local button = Instance.new("TextButton")
-	button.BackgroundColor3 = menu.SelectedCardColor
+	button.BackgroundColor3 = ui.SelectedCardColor
 	button.BorderSizePixel = 0
 	button.FontFace = menu.TitleFont
 	button.Text = text
@@ -68,7 +69,7 @@ function SettingsElements.createButton(text: string, parent: Instance): TextButt
 	button.Selectable = false
 	button.Parent = parent
 	SettingsElements.addCorner(button)
-	SettingsElements.addBorder(menu.BorderColor, button)
+	SettingsElements.addBorder(ui.BorderColor, button)
 
 	return button
 end
@@ -84,14 +85,13 @@ function SettingsElements.createTopbarButton(
 	button.AnchorPoint = Vector2.new(0, 0.5)
 	button.Position = UDim2.new(0, TOPBAR_GAP + slot * (menu.ButtonSize + TOPBAR_GAP), 0.5, 0)
 	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
-	button.BackgroundColor3 = menu.HeaderColor
-	button.BackgroundTransparency = menu.HeaderTransparency
+	button.BackgroundColor3 = ui.HeaderColor
 	button.BorderSizePixel = 0
 	button.Selectable = false
 	button.Text = ""
 	button.Parent = parent
 	SettingsElements.addCorner(button)
-	SettingsElements.addBorder(menu.BorderColor, button)
+	SettingsElements.addBorder(ui.BorderColor, button)
 
 	return button
 end

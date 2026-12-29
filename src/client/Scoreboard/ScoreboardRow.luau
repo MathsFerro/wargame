@@ -8,11 +8,13 @@ local ScoreboardConfig = require(ReplicatedStorage.Shared.ScoreboardConfig)
 local ScoreboardRoster = require(script.Parent.ScoreboardRoster)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
 type State = {
 	_frame: Frame,
+	_bar: Frame,
 	_nameLabel: TextLabel,
 	_statLabels: { [ScoreboardConfig.StatKey]: TextLabel },
 }
@@ -58,13 +60,18 @@ local function createNameLabel(frame: Frame, textSize: number): TextLabel
 end
 
 local function create(parent: Instance, top: number, height: number, textSize: number)
-	local frame = SettingsElements.createFrame(menu.CardColor, 1, parent)
+	local frame = SettingsElements.createFrame(ui.CardColor, 1, parent)
 	frame.Position = UDim2.fromOffset(0, top)
 	-- 1 px de respiro entre as linhas
 	frame.Size = UDim2.new(1, 0, 0, height - 1)
 
+	local bar = SettingsElements.createFrame(menu.AccentColor, 0, frame)
+	bar.Size = UDim2.new(0, ScoreboardConfig.LocalBarWidth, 1, 0)
+	bar.Visible = false
+
 	return setmetatable({
 		_frame = frame,
+		_bar = bar,
 		_nameLabel = createNameLabel(frame, textSize),
 		_statLabels = createStatLabels(frame, textSize),
 	}, ScoreboardRow)
@@ -74,12 +81,12 @@ function ScoreboardRow.createHeading(parent: Instance, top: number): ScoreboardR
 	local height = ScoreboardConfig.HeadingHeight
 	local row = create(parent, top, height, ScoreboardConfig.HeadingTextSize)
 	row._nameLabel.Text = ScoreboardConfig.NameTitle
-	row._nameLabel.TextColor3 = menu.MutedTextColor
+	row._nameLabel.TextColor3 = ui.MutedTextColor
 
 	for _, column in ScoreboardConfig.StatColumns do
 		local label = row._statLabels[column.Key]
 		label.Text = column.Title
-		label.TextColor3 = menu.MutedTextColor
+		label.TextColor3 = ui.MutedTextColor
 	end
 
 	return row
@@ -96,12 +103,9 @@ function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 		return
 	end
 
-	self._frame.BackgroundColor3 = if entry.isLocal
-		then ScoreboardConfig.LocalRowColor
-		else menu.CardColor
-	self._frame.BackgroundTransparency = if entry.isLocal
-		then ScoreboardConfig.LocalRowTransparency
-		else ScoreboardConfig.RowTransparency
+	self._frame.BackgroundColor3 = if entry.isLocal then ui.SelectedCardColor else ui.CardColor
+	self._frame.BackgroundTransparency = 0
+	self._bar.Visible = entry.isLocal
 	self._nameLabel.Text = entry.name
 
 	for _, column in ScoreboardConfig.StatColumns do

@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local rowLabel = SettingsElements.RowLabel
@@ -33,8 +34,8 @@ export type SettingsChoice = typeof(setmetatable({} :: State, SettingsChoice))
 local function render(self: SettingsChoice)
 	for option, button in self._buttons do
 		local isSelected = option == self._value
-		button.BackgroundColor3 = if isSelected then menu.AccentColor else menu.SelectedCardColor
-		button.TextColor3 = if isSelected then menu.HeaderColor else menu.TextColor
+		button.BackgroundColor3 = if isSelected then menu.AccentColor else ui.SelectedCardColor
+		button.TextColor3 = if isSelected then ui.DarkTextColor else menu.TextColor
 	end
 end
 
@@ -48,7 +49,7 @@ local function createButton(option: string, parent: Instance): TextButton
 	button.Selectable = false
 	button.Parent = parent
 	SettingsElements.addCorner(button)
-	SettingsElements.addBorder(menu.BorderColor, button)
+	SettingsElements.addBorder(ui.BorderColor, button)
 
 	return button
 end
@@ -90,7 +91,7 @@ local function createButtons(self: SettingsChoice, options: { string })
 end
 
 function SettingsChoice.new(parent: Instance, options: Options): SettingsChoice
-	local row = SettingsElements.createCard(menu.CardColor, parent)
+	local row = SettingsElements.createCard(ui.CardColor, parent)
 	row.Name = options.text.Label
 	row.LayoutOrder = options.order
 	row.Size = UDim2.new(1, 0, 0, menu.RowHeight)

@@ -6,14 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LoadoutCard = require(script.Parent.LoadoutCard)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
-local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 
-local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
 local COLUMN_COUNT = 2
-local TRAIL_SIZE = 14
+local TRAIL_SIZE = 16
 local SCROLL_BAR_THICKNESS = 4
 
 type State = {
@@ -40,10 +38,10 @@ local function createList(parent: Instance): ScrollingFrame
 
 	local layout = Instance.new("UIGridLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.CellPadding = UDim2.fromOffset(config.Gap, config.Gap)
+	layout.CellPadding = UDim2.fromOffset(config.CardGap, config.CardGap)
 	layout.CellSize = UDim2.new(
 		1 / COLUMN_COUNT,
-		-config.Gap * (COLUMN_COUNT - 1) / COLUMN_COUNT,
+		-config.CardGap * (COLUMN_COUNT - 1) / COLUMN_COUNT,
 		0,
 		config.CardHeight
 	)
@@ -51,10 +49,10 @@ local function createList(parent: Instance): ScrollingFrame
 
 	-- Sem a folga, a lista corta a borda dos cartões
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, menu.BorderThickness)
-	padding.PaddingBottom = UDim.new(0, menu.BorderThickness)
-	padding.PaddingLeft = UDim.new(0, menu.BorderThickness)
-	padding.PaddingRight = UDim.new(0, SCROLL_BAR_THICKNESS + menu.BorderThickness)
+	padding.PaddingTop = UDim.new(0, config.ViewedBorderThickness)
+	padding.PaddingBottom = UDim.new(0, config.ViewedBorderThickness)
+	padding.PaddingLeft = UDim.new(0, config.ViewedBorderThickness)
+	padding.PaddingRight = UDim.new(0, SCROLL_BAR_THICKNESS + config.ViewedBorderThickness)
 	padding.Parent = list
 
 	return list
@@ -68,9 +66,6 @@ function LoadoutItemList.new(parent: Instance, onViewed: (itemId: string) -> ())
 	local cards: { [string]: LoadoutCard.LoadoutCard } = {}
 	for itemId, item in LoadoutCatalog.Items do
 		local card = LoadoutCard.new(item, list)
-		if item.IsLocked then
-			card:setLocked(item.Price)
-		end
 		card:onPressed(function()
 			onViewed(itemId)
 		end)
@@ -84,7 +79,8 @@ function LoadoutItemList.show(
 	self: LoadoutItemList,
 	slot: LoadoutConfig.Slot,
 	viewedId: string,
-	equippedId: string
+	equippedId: string,
+	isLocked: (itemId: string) -> boolean
 )
 	self._trail.Text = string.upper(slot)
 
@@ -92,6 +88,7 @@ function LoadoutItemList.show(
 		card:setVisible(LoadoutCatalog.Items[itemId].Slot == slot)
 		card:setViewed(itemId == viewedId)
 		card:setEquipped(itemId == equippedId)
+		card:setLocked(isLocked(itemId))
 	end
 end
 

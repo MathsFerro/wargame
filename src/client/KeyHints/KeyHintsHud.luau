@@ -58,6 +58,7 @@ function KeyHintsHud.new(playerGui: Instance): KeyHintsHud
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "KeyHints"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
 	local list = createList(screen)
 	local labels = {}

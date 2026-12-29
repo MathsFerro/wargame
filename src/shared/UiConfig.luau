@@ -1,0 +1,17 @@
+--!strict
+-- Cores das janelas do padrão de UI (docs/refs/ui-guide.md). Texto branco, amarelo de destaque e
+-- fontes ficam no SettingsConfig.Menu, que o HUD também usa.
+
+return table.freeze({
+	BackdropColor = Color3.fromRGB(38, 44, 60), -- fundo de tela cheia
+	BackdropTransparency = 0.35,
+	HeaderColor = Color3.fromRGB(72, 80, 102),
+	BodyColor = Color3.fromRGB(46, 52, 68),
+	BodyTransparency = 0,
+	CardColor = Color3.fromRGB(84, 93, 118),
+	SelectedCardColor = Color3.fromRGB(112, 123, 153),
+	BorderColor = Color3.fromRGB(24, 28, 40),
+	MutedTextColor = Color3.fromRGB(218, 223, 236),
+	TrackColor = Color3.fromRGB(28, 32, 44),
+	DarkTextColor = Color3.fromRGB(20, 14, 8), -- sobre o amarelo de destaque
+})

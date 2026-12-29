@@ -1,10 +1,13 @@
 --!strict
--- Entrada da pá no client: todo toque golpeia, e só o que está no centro da tela é enviado.
+-- Entrada da pá no client: tocar golpeia e segurar repete. Só o que está no centro da tela é enviado.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
 local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
 local DirtPileReaction = require(script.Parent.Parent.DirtPile.DirtPileReaction)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
@@ -21,7 +24,24 @@ local targetHighlight = ShovelTargetHighlight.new()
 local nextSwingTime = 0
 local drawEndTime = 0
 local characterConnections: { RBXScriptConnection } = {}
-local toolConnections: { [Instance]: RBXScriptConnection } = {}
+local toolConnections: { [Instance]: { RBXScriptConnection } } = {}
+local holdConnection: RBXScriptConnection? = nil
+
+-- Balança a pilha ou a Caixa de Terra do próprio time
+local function playDigReaction(part: BasePart)
+	local pile = DirtPileModule.findPile(part)
+	if pile then
+		if DirtPileModule.isTeamPile(player, pile) then
+			DirtPileReaction.play(pile, DirtPileModule.findBase)
+		end
+		return
+	end
+
+	local box = DirtBoxModule.findTeamBox(player, part)
+	if box then
+		DirtPileReaction.play(box, DirtBoxModule.findBase)
+	end
+end
 
 local function swing(character: Model)
 	local now = os.clock()
@@ -30,6 +50,7 @@ local function swing(character: Model)
 	end
 
 	nextSwingTime = now + ShovelConfig.SwingInterval
+	ShovelServiceClient.swing()
 	ViewModelHands.swing()
 	WeaponSounds.playSwing(character)
 	SprintState.interrupt()
@@ -42,10 +63,23 @@ local function swing(character: Model)
 	ShovelServiceClient.hit(part, point)
 
 	-- Na hora, sem esperar o server
-	local pile = DirtPileModule.findPile(part)
-	if pile and DirtPileModule.isTeamPile(player, pile) then
-		DirtPileReaction.play(pile)
+	playDigReaction(part)
+end
+
+local function stopDigging()
+	if holdConnection then
+		holdConnection:Disconnect()
+		holdConnection = nil
 	end
+end
+
+-- Segurando, o golpe se repete na cadência da pá
+local function startDigging(character: Model)
+	stopDigging()
+	swing(character)
+	holdConnection = RunService.Heartbeat:Connect(function()
+		swing(character)
+	end)
 end
 
 local function watchTool(character: Model, child: Instance)
@@ -59,18 +93,24 @@ local function watchTool(character: Model, child: Instance)
 	local tool = child :: Tool
 	tool.Enabled = not ActionLock.isLocked()
 	targetHighlight:start(character)
-	toolConnections[child] = child.Activated:Connect(function()
-		swing(character)
-	end)
+	toolConnections[child] = {
+		tool.Activated:Connect(function()
+			startDigging(character)
+		end),
+		tool.Deactivated:Connect(stopDigging),
+	}
 end
 
 local function unwatchTool(child: Instance)
-	local connection = toolConnections[child]
-	if not connection then
+	local connections = toolConnections[child]
+	if not connections then
 		return
 	end
 
-	connection:Disconnect()
+	stopDigging()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
 	toolConnections[child] = nil
 	targetHighlight:stop()
 end
@@ -89,6 +129,22 @@ end
 local function watchCharacter(character: Model)
 	stopWatchingCharacter()
 
+	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+	-- Pode ter morrido ou renascido durante a espera
+	if player.Character ~= character or humanoid.Health <= 0 then
+		return
+	end
+
+	table.insert(
+		characterConnections,
+		humanoid.Died:Connect(function()
+			-- Sem isso, o clique segurado na morte continua cavando
+			for tool in toolConnections do
+				unwatchTool(tool)
+			end
+		end)
+	)
+
 	table.insert(
 		characterConnections,
 		character.ChildAdded:Connect(function(child)
@@ -102,6 +158,9 @@ local function watchCharacter(character: Model)
 	end
 end
 
+-- Fora da janela, o soltar do clique não chega
+UserInputService.WindowFocusReleased:Connect(stopDigging)
+ActionLock.onLocked(stopDigging)
 ActionLock.onChanged(function(isLocked)
 	for tool in toolConnections do
 		(tool :: Tool).Enabled = not isLocked

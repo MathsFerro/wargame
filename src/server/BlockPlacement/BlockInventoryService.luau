@@ -84,6 +84,13 @@ function BlockInventoryService.observeCount(observer: CountObserver)
 	end
 end
 
+-- Se não cabe mais terra. Quem não tem estoque conta como cheio
+function BlockInventoryService.isFull(player: Player): boolean
+	local state = states[player]
+
+	return state == nil or state.count >= getLimit(player)
+end
+
 -- O que passar do limite é perdido
 function BlockInventoryService.add(player: Player, amount: number)
 	local state = states[player]

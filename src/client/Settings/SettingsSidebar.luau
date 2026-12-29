@@ -5,10 +5,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
-local CARD_GAP = 4
+local CARD_GAP = 6
 local TEXT_INSET = 12
 local BAR_WIDTH = 5
 local SCROLL_BAR_THICKNESS = 4
@@ -18,7 +19,7 @@ type Tab = { card: Frame, bar: Frame }
 local SettingsSidebar = {}
 
 local function createCard(category: SettingsConfig.Category, parent: Instance): Frame
-	local card = SettingsElements.createCard(menu.CardColor, parent)
+	local card = SettingsElements.createCard(ui.CardColor, parent)
 	card.Name = category.Id
 	card.Size = UDim2.new(1, 0, 0, menu.CategoryHeight)
 
@@ -94,9 +95,7 @@ function SettingsSidebar.create(parent: Instance, onSelected: (category: string)
 	local function selectCategory(category: string)
 		for name, tab in tabs do
 			local isSelected = name == category
-			tab.card.BackgroundColor3 = if isSelected
-				then menu.SelectedCardColor
-				else menu.CardColor
+			tab.card.BackgroundColor3 = if isSelected then ui.SelectedCardColor else ui.CardColor
 			tab.bar.Visible = isSelected
 		end
 		onSelected(category)

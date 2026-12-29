@@ -4,8 +4,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local CoinReward = require(script.Parent.CoinReward)
+local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local ExpiryBar = require(script.Parent.ExpiryBar)
 local KillImpact = require(script.Parent.KillImpact)
 local RewardList = require(script.Parent.RewardList)

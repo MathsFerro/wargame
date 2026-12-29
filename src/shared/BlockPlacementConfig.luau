@@ -10,7 +10,7 @@ local BlockPlacementConfig = {
 	Range = 20, -- da cabeça até o ponto mirado
 	PlaceInterval = 0.25,
 	DrawDuration = 0.25, -- tempo de saque: após o bloco aparecer, ainda não coloca
-	MaxHeight = 500,-- topo mais alto de um bloco, a partir de Y = 0
+	MaxHeight = 189, -- abaixo do teto do mapa (200), para não se passar por cima; topo mais alto de um bloco, a partir de Y = 0
 	SpawnMargin = 12, -- livre em volta de cada SpawnLocation, em qualquer altura
 	MaxPlacedBlocks = 600, -- colocados e ainda existentes no servidor
 	-- Atributo do workspace, escrito pelo server, para o client esconder o fantasma no teto
@@ -33,6 +33,10 @@ local BlockPlacementConfig = {
 	-- Sonda sob quem constrói. Mais estreita que o tronco, para uma parede encostada não contar
 	GroundProbeSize = Vector3.new(1.8, 0.2, 0.8),
 	GroundProbeDepth = 0.5, -- quanto abaixo da sola ainda conta como apoiado
+
+	-- Peças do grid de quadrados (ConstructionConfig.IsTileAligned)
+	NeighborReach = 0.5, -- quanto além da peça se procura a construção vizinha que a apoia
+	TileSampleStep = 1.5, -- distância entre os pontos da mira em que se procura um quadrado livre
 
 	-- Fumacinha no bloco recém-colocado
 	Smoke = table.freeze({

@@ -112,6 +112,13 @@ local function removePlayer(player: Player)
 	end
 end
 
+-- Tira do ar tudo o que foi arremessado, sem explodir nem abrir
+function ThrowableService.cancelFlights()
+	for flightId in airborne do
+		finish(flightId, nil)
+	end
+end
+
 function ThrowableService.init()
 	for throwableId in ThrowableConfig.Throwables do
 		templates[throwableId] = WeaponToolFactory.create(throwableId)

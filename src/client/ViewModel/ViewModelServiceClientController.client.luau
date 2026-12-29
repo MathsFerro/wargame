@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
@@ -137,7 +138,8 @@ local function update(deltaTime: number)
 
 	ViewModelHands.update(deltaTime, {
 		motion = life.tracker:update(deltaTime),
-		isVisible = not CameraMode.isThirdPerson(),
+		-- Olhando pelo binóculo, ele sai da tela
+		isVisible = not CameraMode.isThirdPerson() and not BinocularsState.isZoomed(),
 		isAiming = AimDownSightsState.isAiming(),
 		isSprinting = SprintState.isSprinting(),
 		isCrouching = CrouchState.isCrouching(),

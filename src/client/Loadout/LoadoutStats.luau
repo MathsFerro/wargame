@@ -7,6 +7,7 @@ local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -14,8 +15,8 @@ local config = LoadoutConfig.Screen
 local LABEL_WIDTH = 92
 local VALUE_WIDTH = 64
 local BAR_GAP = 8
-local BAR_HEIGHT = 4
-local TEXT_SIZE = 13
+local BAR_HEIGHT = 6
+local TEXT_SIZE = 14
 local MISSING_VALUE = "-"
 
 type Row = { value: TextLabel, fill: Frame }
@@ -37,9 +38,9 @@ local function createRow(stat: LoadoutConfig.Stat, order: number, parent: Instan
 
 	local label = SettingsElements.createLabel(stat.Label, TEXT_SIZE, row)
 	label.Size = UDim2.new(0, LABEL_WIDTH, 1, 0)
-	label.TextColor3 = menu.MutedTextColor
+	label.TextColor3 = ui.MutedTextColor
 
-	local track = SettingsElements.createFrame(menu.TrackColor, 0, row)
+	local track = SettingsElements.createFrame(ui.TrackColor, 0, row)
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.Position = UDim2.new(0, LABEL_WIDTH, 0.5, 0)
 	track.Size = UDim2.new(1, -(LABEL_WIDTH + VALUE_WIDTH + BAR_GAP), 0, BAR_HEIGHT)

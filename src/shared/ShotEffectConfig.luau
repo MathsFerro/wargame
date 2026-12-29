@@ -37,6 +37,7 @@ local IMPACT_STYLES: { [string]: ImpactStyle } = {
 }
 
 local DIRT_MATERIALS: { [Enum.Material]: boolean } = {
+	[Enum.Material.Grass] = true,
 	[Enum.Material.Ground] = true,
 	[Enum.Material.Mud] = true,
 	[Enum.Material.Sand] = true,

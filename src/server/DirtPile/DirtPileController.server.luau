@@ -1,5 +1,5 @@
 --!strict
--- Avisa a todos cada golpe aceito em uma pilha, para os pedacinhos e o som.
+-- Avisa a todos cada golpe aceito em uma pilha ou Caixa de Terra, para os pedacinhos e o som.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

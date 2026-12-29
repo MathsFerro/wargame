@@ -25,8 +25,7 @@ export type RewardList = typeof(setmetatable({} :: State, RewardList))
 local function createContainer(parent: Instance): Frame
 	local container = Instance.new("Frame")
 	container.Name = "RewardList"
-	container.Position =
-		UDim2.new(0.5, COINS.Offset.X, 0.5, COINS.Offset.Y + CONFIG.GapBelowTotal)
+	container.Position = UDim2.new(0.5, COINS.Offset.X, 0.5, COINS.Offset.Y + CONFIG.GapBelowTotal)
 	container.AutomaticSize = Enum.AutomaticSize.XY
 	container.BackgroundTransparency = 1
 	container.Parent = parent

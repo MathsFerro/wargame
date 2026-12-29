@@ -1,6 +1,6 @@
 --!strict
 -- Cartão de um item: miniatura, nome, marca de equipada, destaque do cartão visto e o estado
--- bloqueado com preço.
+-- bloqueado, escurecido e com uma faixa do nível exigido.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,28 +11,34 @@ local LoadoutElements = require(script.Parent.LoadoutElements)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
-local ICON_SIZE = 80
+local ICON_SIZE = 86
 local NAME_HEIGHT = 24
-local NAME_SIZE = 16
+local NAME_SIZE = 18
 local TEXT_INSET = 8
 local MARK_TEXT = "EQUIPPED"
-local MARK_SIZE = Vector2.new(60, 16)
-local MARK_TEXT_SIZE = 11
-local LOCK_BODY_SIZE = Vector2.new(22, 17)
-local LOCK_SHACKLE_SIZE = 14
-local LOCK_SHACKLE_THICKNESS = 3
-local PRICE_SIZE = Vector2.new(64, 20)
-local PRICE_TEXT_SIZE = 14
+local MARK_SIZE = Vector2.new(74, 19)
+local MARK_TEXT_SIZE = 13
+local BAND_HEIGHT = 32
+local BAND_GAP = 4 -- até o nome, para a faixa não cobrir o item
+local BAND_TEXT_SIZE = 20
+local LOCK_BODY_SIZE = Vector2.new(14, 11)
+local LOCK_SHACKLE_SIZE = 9
+local LOCK_SHACKLE_THICKNESS = 2
+local LOCK_CENTER_X = 13 -- da borda esquerda da faixa ao meio do cadeado
+local LEVEL_TEXT = "LEVEL {level}"
 
 type State = {
 	_button: TextButton,
 	_stroke: UIStroke,
 	_mark: TextLabel,
 	_icon: ItemIcon.ItemIcon,
+	_requiredLevel: number,
+	_lockParts: { GuiObject }?, -- criadas no primeiro bloqueio
 	_connections: { RBXScriptConnection },
 }
 
@@ -75,34 +81,70 @@ local function createEquippedMark(parent: Instance): TextLabel
 end
 
 -- Cadeado desenhado por código, para não depender de imagem
-local function createLock(parent: Instance)
-	local body = SettingsElements.createFrame(menu.AccentColor, 0, parent)
+local function createLock(band: Frame)
+	local body = SettingsElements.createFrame(menu.TextColor, 0, band)
 	body.AnchorPoint = Vector2.new(0.5, 0)
-	body.Position = UDim2.new(0.5, 0, 0.5, -NAME_HEIGHT / 3)
+	body.Position = UDim2.new(0, LOCK_CENTER_X, 0.5, -1)
 	body.Size = UDim2.fromOffset(LOCK_BODY_SIZE.X, LOCK_BODY_SIZE.Y)
-	body.ZIndex = 4
+	body.ZIndex = 2
 	SettingsElements.addCorner(body)
 
 	-- Só o contorno redondo aparece; a metade de baixo fica atrás do corpo
-	local shackle = SettingsElements.createFrame(menu.AccentColor, 1, parent)
+	local shackle = SettingsElements.createFrame(menu.TextColor, 1, band)
 	shackle.AnchorPoint = Vector2.one / 2
 	shackle.Position = body.Position
 	shackle.Size = UDim2.fromOffset(LOCK_SHACKLE_SIZE, LOCK_SHACKLE_SIZE)
-	shackle.ZIndex = 3
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = shackle
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = menu.AccentColor
+	stroke.Color = menu.TextColor
 	stroke.Thickness = LOCK_SHACKLE_THICKNESS
 	stroke.Parent = shackle
 end
 
+-- Escurece a miniatura, sem cobrir o nome
+local function createShade(parent: Instance): Frame
+	local shade = SettingsElements.createFrame(
+		config.LockedShadeColor,
+		config.LockedShadeTransparency,
+		parent
+	)
+	shade.Name = "Shade"
+	shade.Size = UDim2.new(1, 0, 1, -NAME_HEIGHT)
+	shade.ZIndex = 3
+	SettingsElements.addCorner(shade)
+
+	return shade
+end
+
+-- Atravessa o cartão, acima do nome, com o cadeado e o nível exigido
+local function createLevelBand(level: number, parent: Instance): Frame
+	local band = SettingsElements.createFrame(config.LockedColor, 0, parent)
+	band.Name = "LevelBand"
+	band.AnchorPoint = Vector2.new(0, 1)
+	band.Position = UDim2.new(0, 0, 1, -(NAME_HEIGHT + BAND_GAP))
+	band.Size = UDim2.new(1, 0, 0, BAND_HEIGHT)
+	band.ZIndex = 4
+	SettingsElements.addBorder(ui.BorderColor, band)
+	createLock(band)
+
+	local text = string.gsub(LEVEL_TEXT, "{level}", tostring(level))
+	local label = SettingsElements.createLabel(text, BAND_TEXT_SIZE, band)
+	label.FontFace = menu.TitleFont
+	label.Position = UDim2.fromOffset(LOCK_CENTER_X * 2, 0)
+	label.Size = UDim2.new(1, -LOCK_CENTER_X * 2, 1, 0)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextStrokeTransparency = 0.5
+
+	return band
+end
+
 function LoadoutCard.new(item: LoadoutCatalog.Item, parent: Instance): LoadoutCard
 	local button = LoadoutElements.createCardButton(item.Id, parent)
-	button.LayoutOrder = item.MenuOrder
-	local stroke = SettingsElements.addBorder(menu.BorderColor, button)
+	button.LayoutOrder = item.SortOrder
+	local stroke = SettingsElements.addBorder(ui.BorderColor, button)
 	createName(string.upper(item.DisplayName), button)
 	local viewModelItem = ViewModelConfig.Items[item.Id]
 
@@ -111,6 +153,8 @@ function LoadoutCard.new(item: LoadoutCatalog.Item, parent: Instance): LoadoutCa
 		_stroke = stroke,
 		_mark = createEquippedMark(button),
 		_icon = ItemIcon.new(item.Id, viewModelItem, createIconHolder(button)),
+		_requiredLevel = item.RequiredLevel,
+		_lockParts = nil :: { GuiObject }?,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutCard)
 end
@@ -129,24 +173,32 @@ function LoadoutCard.setVisible(self: LoadoutCard, isVisible: boolean)
 end
 
 function LoadoutCard.setViewed(self: LoadoutCard, isViewed: boolean)
-	self._stroke.Color = if isViewed then menu.AccentColor else menu.BorderColor
-	self._button.BackgroundColor3 = if isViewed then menu.SelectedCardColor else menu.CardColor
+	self._stroke.Color = if isViewed then menu.AccentColor else ui.BorderColor
+	self._stroke.Thickness = if isViewed then config.ViewedBorderThickness else menu.BorderThickness
+	self._button.BackgroundColor3 = if isViewed then ui.SelectedCardColor else ui.CardColor
 end
 
 function LoadoutCard.setEquipped(self: LoadoutCard, isEquipped: boolean)
 	self._mark.Visible = isEquipped
 end
 
--- Cadeado e preço. Ainda não há compra
-function LoadoutCard.setLocked(self: LoadoutCard, price: number)
-	createLock(self._button)
+-- Miniatura escurecida e faixa do nível exigido
+function LoadoutCard.setLocked(self: LoadoutCard, isLocked: boolean)
+	local parts = self._lockParts
+	if not parts then
+		if not isLocked then
+			return
+		end
+		self._lockParts = {
+			createShade(self._button),
+			createLevelBand(self._requiredLevel, self._button),
+		}
+		return
+	end
 
-	local tag = LoadoutElements.createCoinAmount(price, PRICE_TEXT_SIZE, self._button)
-	tag.Name = "Price"
-	tag.AnchorPoint = Vector2.new(1, 0)
-	tag.Position = UDim2.new(1, -TEXT_INSET / 2, 0, TEXT_INSET / 2)
-	tag.Size = UDim2.fromOffset(PRICE_SIZE.X, PRICE_SIZE.Y)
-	tag.ZIndex = 3
+	for _, part in parts do
+		part.Visible = isLocked
+	end
 end
 
 function LoadoutCard.Destroy(self: LoadoutCard)

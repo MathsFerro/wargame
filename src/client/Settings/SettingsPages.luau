@@ -10,7 +10,7 @@ local menu = SettingsConfig.Menu
 
 local TRAIL_HEIGHT = 18
 local TRAIL_SIZE = 16
-local ROW_GAP = 4
+local ROW_GAP = 8
 -- Grossa o bastante para a criança ver que a lista rola
 local SCROLL_BAR_THICKNESS = 8
 

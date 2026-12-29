@@ -1,5 +1,6 @@
 --!strict
 -- Entrada da câmera de morte no client: começa na morte e termina no novo personagem.
+-- Também vira a câmera para a direção do spawn em todo nascimento, inclusive o primeiro.
 
 local Players = game:GetService("Players")
 
@@ -38,7 +39,8 @@ local function endDeathCam()
 	end
 end
 
--- A câmera de morte deixa a rotação dela; a 1ª pessoa parte da rotação atual da câmera
+-- A 1ª pessoa parte da rotação atual da câmera, que no nascimento é a padrão ou a deixada pela
+-- câmera de morte, e não a do spawn
 local function faceCharacterDirection(camera: Camera, rootPart: BasePart)
 	camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, rootPart.CFrame.LookVector)
 end
@@ -48,7 +50,6 @@ local function onCharacterAdded(character: Model)
 		diedConnection:Disconnect()
 		diedConnection = nil
 	end
-	local isRespawnAfterDeath = deathCam ~= nil
 	endDeathCam()
 
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -60,9 +61,7 @@ local function onCharacterAdded(character: Model)
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.CameraSubject = humanoid
-		if isRespawnAfterDeath then
-			faceCharacterDirection(camera, rootPart)
-		end
+		faceCharacterDirection(camera, rootPart)
 	end
 
 	diedConnection = humanoid.Died:Connect(startDeathCam)

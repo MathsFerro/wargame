@@ -30,6 +30,9 @@
         "ShovelHit": {
           "$className": "RemoteEvent"
         },
+        "ShovelSwing": {
+          "$className": "RemoteEvent"
+        },
         "KillFeedEntry": {
           "$className": "RemoteEvent"
         },
@@ -124,6 +127,21 @@
           "$className": "RemoteEvent"
         },
         "PickUpWeapon": {
+          "$className": "RemoteEvent"
+        },
+        "SetBinocularsHeld": {
+          "$className": "RemoteEvent"
+        },
+        "BinocularsAim": {
+          "$className": "UnreliableRemoteEvent"
+        },
+        "BinocularsMarkCompleted": {
+          "$className": "RemoteEvent"
+        },
+        "EnemyMarked": {
+          "$className": "RemoteEvent"
+        },
+        "SetFlagHeld": {
           "$className": "RemoteEvent"
         }
       },

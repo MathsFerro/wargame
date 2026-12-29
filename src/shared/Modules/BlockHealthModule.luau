@@ -19,7 +19,8 @@ end
 
 -- Sem o atributo, o bloco nunca levou dano
 function BlockHealthModule.getHealth(block: BasePart): number
-	return (block:GetAttribute(BlockConfig.HealthAttribute) :: number?) or BlockHealthModule.getMaxHealth(block)
+	return (block:GetAttribute(BlockConfig.HealthAttribute) :: number?)
+		or BlockHealthModule.getMaxHealth(block)
 end
 
 function BlockHealthModule.canBeDamaged(block: BasePart): boolean

@@ -9,6 +9,7 @@ local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConf
 local BlockPlacementModule = require(ReplicatedStorage.Shared.Modules.BlockPlacementModule)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
+local TileTargeting = require(script.Parent.TileTargeting)
 
 -- RespectCanCollide atravessa acessórios, como o raio da regra de colocação
 local raycastParams = RaycastParams.new()
@@ -19,25 +20,10 @@ local FEET_REACH = 6 -- do HumanoidRootPart para baixo
 
 local BlockTargeting = {}
 
-export type Target = {
-	cell: Vector3,
-	point: Vector3,
-	facing: number,
-}
+export type Target = TileTargeting.Target
 
--- O que está no centro da tela ao alcance. Olhando para o vazio, vale a construção em que se
--- está pisando, para continuar subindo sem precisar mirar nela
-local function findAim(camera: Camera, character: Model, head: BasePart): RaycastResult?
-	local start, direction = AimRay.fromScreenCenter(camera, head)
-	-- O raio sai ao lado da cabeça, mas o alcance é contado dela
-	local length = (start - head.Position).Magnitude + BlockPlacementConfig.Range
-
-	raycastParams.FilterDescendantsInstances = { character }
-	local result = workspace:Raycast(start, direction * length, raycastParams)
-	if result then
-		return result
-	end
-
+-- A construção em que se está pisando, para continuar subindo sem precisar mirar nela
+local function findFooting(character: Model): RaycastResult?
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
 		return nil
@@ -45,6 +31,25 @@ local function findAim(camera: Camera, character: Model, head: BasePart): Raycas
 	local below = workspace:Raycast(root.Position, -Vector3.yAxis * FEET_REACH, raycastParams)
 
 	return if below and below.Instance:HasTag(ConstructionConfig.Tag) then below else nil
+end
+
+local function isValid(
+	character: Model,
+	head: BasePart,
+	construction: ConstructionConfig.Construction,
+	target: Target
+): boolean
+	local problem = BlockPlacementModule.findProblem({
+		character = character,
+		head = head,
+		cell = target.cell,
+		construction = construction,
+		facing = target.facing,
+		point = target.point,
+		maxDistance = BlockPlacementConfig.Range,
+	})
+
+	return problem == nil
 end
 
 -- As âncoras possíveis, a preferida primeiro. No encaixe há uma só. Fora dele, qualquer coluna
@@ -84,25 +89,39 @@ function BlockTargeting.find(
 		return nil
 	end
 
-	local result = findAim(camera, character, head)
+	local start, direction = AimRay.fromScreenCenter(camera, head)
+	-- O raio sai ao lado da cabeça, mas o alcance é contado dela
+	local length = (start - head.Position).Magnitude + BlockPlacementConfig.Range
+	raycastParams.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(start, direction * length, raycastParams)
+
+	local look = ConstructionModule.toFacing(camera.CFrame.LookVector)
+	if construction.IsTileAligned then
+		return TileTargeting.find({
+			head = head,
+			construction = construction,
+			facing = look,
+			start = start,
+			direction = direction,
+			length = if hit then hit.Distance else length,
+			hit = hit,
+			stackHit = hit or findFooting(character),
+			isValid = function(target: Target): boolean
+				return isValid(character, head, construction, target)
+			end,
+		})
+	end
+
+	local result = hit or findFooting(character)
 	if not result then
 		return nil
 	end
 
-	local look = ConstructionModule.toFacing(camera.CFrame.LookVector)
 	local anchors, facing = findAnchors(construction, look, result)
 	for _, cell in anchors do
-		local problem = BlockPlacementModule.findProblem({
-			character = character,
-			head = head,
-			cell = cell,
-			construction = construction,
-			facing = facing,
-			point = result.Position,
-			maxDistance = BlockPlacementConfig.Range,
-		})
-		if not problem then
-			return { cell = cell, point = result.Position, facing = facing }
+		local target = { cell = cell, point = result.Position, facing = facing }
+		if isValid(character, head, construction, target) then
+			return target
 		end
 	end
 

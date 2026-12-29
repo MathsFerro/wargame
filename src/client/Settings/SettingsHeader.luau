@@ -1,34 +1,26 @@
 --!strict
--- Barra do topo do menu: a aba "SETTINGS" e os botões de resetar e de fechar.
+-- Barra do topo do menu: o título "SETTINGS" e os botões de resetar e de fechar.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
 local TITLE = "SETTINGS"
-local TAB_SIZE = Vector2.new(140, 44)
+local TITLE_WIDTH = 140
 -- Afasta o Reset do fechar, para o dedo não acertar o errado
 local BUTTON_GAP = 20
-local CLOSE_TEXT_COLOR = Color3.fromRGB(20, 14, 8)
 
 local SettingsHeader = {}
 
--- Como a aba selecionada da referência
-local function createTab(parent: Instance)
-	local tab = SettingsElements.createFrame(menu.SelectedCardColor, menu.CardTransparency, parent)
-	tab.AnchorPoint = Vector2.new(0, 0.5)
-	tab.Position = UDim2.new(0, menu.Padding, 0.5, 0)
-	tab.Size = UDim2.fromOffset(TAB_SIZE.X, TAB_SIZE.Y)
-	SettingsElements.addCorner(tab)
-	SettingsElements.addBorder(menu.SelectedBorderColor, tab)
-
-	local title = SettingsElements.createLabel(TITLE, menu.TitleTextSize, tab)
+local function createTitle(parent: Instance)
+	local title = SettingsElements.createLabel(TITLE, menu.TitleTextSize, parent)
 	title.FontFace = menu.TitleFont
-	title.Size = UDim2.fromScale(1, 1)
-	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.Position = UDim2.fromOffset(menu.Padding * 2, 0)
+	title.Size = UDim2.new(0, TITLE_WIDTH, 1, 0)
 end
 
 local function createCloseButton(parent: Instance): TextButton
@@ -41,7 +33,7 @@ local function createCloseButton(parent: Instance): TextButton
 	button.BorderSizePixel = 0
 	button.FontFace = menu.TitleFont
 	button.Text = "X"
-	button.TextColor3 = CLOSE_TEXT_COLOR
+	button.TextColor3 = ui.DarkTextColor
 	button.TextSize = menu.TitleTextSize
 	button.Selectable = false
 	-- Solta o cursor preso pela 1ª pessoa enquanto o menu está visível
@@ -65,9 +57,9 @@ end
 
 -- Devolve o header, o botão de fechar e o de resetar. A altura é de quem posiciona a janela
 function SettingsHeader.create(parent: Instance): (Frame, TextButton, TextButton)
-	local header = SettingsElements.createFrame(menu.HeaderColor, menu.HeaderTransparency, parent)
+	local header = SettingsElements.createFrame(ui.HeaderColor, 0, parent)
 	header.Name = "Header"
-	createTab(header)
+	createTitle(header)
 
 	return header, createCloseButton(header), createResetButton(header)
 end

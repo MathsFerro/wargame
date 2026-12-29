@@ -1,5 +1,5 @@
 --!strict
--- Regra da pá: valida cada golpe, em um bloco, na pilha de terra ou em um inimigo.
+-- Regra da pá: valida cada golpe, em um bloco, na pilha de terra, em uma caixa ou em um inimigo.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,8 +17,11 @@ local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableB
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local DirtBoxService = require(script.Parent.Parent.DirtBox.DirtBoxService)
+local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoundService)
 local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
 local DirtPileService = require(script.Parent.Parent.DirtPile.DirtPileService)
+local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
@@ -88,19 +91,24 @@ end
 
 -- A primeira peça no caminho até o ponto. O raio passa por ele sem desviar, para não cair no
 -- vizinho perto da divisa
-local function castToPoint(character: Model, from: Vector3, point: Vector3): BasePart?
+local function castToPoint(character: Model, from: Vector3, point: Vector3): RaycastResult?
 	raycastParams.FilterDescendantsInstances = { character }
 	local toPoint = point - from
 	-- O ponto fica na superfície, e o raio precisa passar dele para atingi-la
 	local direction = toPoint + toPoint.Unit * ShovelConfig.AimRayOvershoot
-	local result = MeleeRayModule.cast(raycastParams, from, direction)
+
+	return MeleeRayModule.cast(raycastParams, from, direction)
+end
+
+local function findSeenPart(character: Model, from: Vector3, point: Vector3): BasePart?
+	local result = castToPoint(character, from, point)
 
 	return if result then result.Instance else nil
 end
 
 -- Só vale se o raio chegar ao próprio bloco: nada na frente e nenhum golpe no ar
 local function canSee(character: Model, from: Vector3, point: Vector3, block: BasePart): boolean
-	return castToPoint(character, from, point) == block
+	return findSeenPart(character, from, point) == block
 end
 
 local function isPointInReach(head: BasePart, part: BasePart, point: Vector3): boolean
@@ -154,6 +162,27 @@ local function acceptSwingHit(player: Player)
 	end
 end
 
+-- O golpe já validado e contado na cadência
+local function strikeBlock(player: Player, block: BasePart): Response
+	-- A pá quebra o bloco de terra em um golpe; a construção perde um tanto por golpe
+	local isConstruction = BlockHealthModule.isConstruction(block)
+	local damage = if isConstruction then ConstructionConfig.ShovelDamage else BlockConfig.MaxHealth
+	local response = DestructibleBlockService.applyDamage(block, damage, true, player)
+	-- Só terra repõe o estoque; a construção devolve pelo ConstructionService
+	if isConstruction then
+		return response
+	end
+
+	if response.Success then
+		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
+	end
+	if response.HasBroken then
+		StatsService.reportBlockDestroyed(player)
+	end
+
+	return response
+end
+
 local function hitBlock(
 	player: Player,
 	character: Model,
@@ -174,23 +203,32 @@ local function hitBlock(
 
 	acceptSwingHit(player)
 
-	-- A pá quebra o bloco de terra em um golpe; a construção perde um tanto por golpe
-	local isConstruction = BlockHealthModule.isConstruction(block)
-	local damage = if isConstruction then ConstructionConfig.ShovelDamage else BlockConfig.MaxHealth
-	local response = DestructibleBlockService.applyDamage(block, damage, true, player)
-	-- Só terra repõe o estoque; a construção devolve pelo ConstructionService
-	if isConstruction then
-		return response
+	return strikeBlock(player, block)
+end
+
+-- Terra do monte: vale o que o raio do server encontra no ponto. A faixa mirada pode já ter sido
+-- recortada por outro jogador, e então a peça enviada nem chega
+local function hitMound(player: Player, character: Model, head: BasePart, point: Vector3): Response
+	local isInRange = (point - head.Position).Magnitude
+		<= ShovelConfig.Range + ShovelConfig.RangeTolerance
+	local result = if isInRange then castToPoint(character, head.Position, point) else nil
+	if not result or (result.Position - point).Magnitude > ShovelConfig.HitPointTolerance then
+		return { Success = false, Message = "Block out of reach" }
 	end
 
-	if response.Success then
-		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
-	end
-	if response.HasBroken then
-		StatsService.reportBlockDestroyed(player)
+	local part = result.Instance
+	if DirtStripModule.isStrip(part) then
+		acceptSwingHit(player)
+		local block = DirtMoundService.carveStruck(part, result.Position, result.Normal)
+
+		return strikeBlock(player, block)
 	end
 
-	return response
+	if BlockHealthModule.isConstruction(part) then
+		return { Success = false, Message = "Nothing to hit" }
+	end
+
+	return hitBlock(player, character, head, part, point)
 end
 
 -- A pilha não tem vida: o golpe só repõe o estoque
@@ -200,7 +238,7 @@ local function hitDirtPile(swing: DirtPileSwing): Response
 	end
 
 	local seen = if isPointInReach(swing.head, swing.part, swing.point)
-		then castToPoint(swing.character, swing.head.Position, swing.point)
+		then findSeenPart(swing.character, swing.head.Position, swing.point)
 		else nil
 	-- As peças se sobrepõem na vista: vale qualquer uma da mesma pilha
 	if not seen or DirtPileModule.findPile(seen) ~= swing.pile then
@@ -213,19 +251,26 @@ local function hitDirtPile(swing: DirtPileSwing): Response
 	return { Success = true, Message = "Dirt collected" }
 end
 
+-- Inimigo danifica a caixa; o time dono só golpeia a Caixa de Terra, para pegar terra
 local function hitBox(swing: BoxSwing): Response
-	if not DeployableBoxService.canDamage(swing.box, swing.player) then
+	local isEnemyBox = DeployableBoxService.canDamage(swing.box, swing.player)
+	if not isEnemyBox and not DirtBoxService.canDig(swing.player, swing.box) then
 		return { Success = false, Message = "That's your team's box" }
 	end
 
 	local seen = if isPointInReach(swing.head, swing.part, swing.point)
-		then castToPoint(swing.character, swing.head.Position, swing.point)
+		then findSeenPart(swing.character, swing.head.Position, swing.point)
 		else nil
 	if not seen or DeployableBoxModule.find(seen) ~= swing.box then
 		return { Success = false, Message = "Box out of reach" }
 	end
 
 	acceptSwingHit(swing.player)
+	if not isEnemyBox then
+		DirtBoxService.dig(swing.player, swing.box, swing.point)
+		return { Success = true, Message = "Dirt collected" }
+	end
+
 	-- Como golpear um inimigo, encerra a proteção ao nascer
 	CharacterDamageModule.endSpawnProtection(swing.character)
 	DeployableBoxService.damage(swing.box, swing.player)
@@ -308,8 +353,9 @@ function ShovelService.swing(player: Player)
 	end
 end
 
--- part e point já chegam com tipo e valores validados pelo controller
-function ShovelService.hit(player: Player, part: BasePart, point: Vector3): Response
+-- part e point já chegam com tipo e valores validados pelo controller. part é nil se a peça mirada
+-- já não existe no server
+function ShovelService.hit(player: Player, part: BasePart?, point: Vector3): Response
 	local character, head = findDigger(player)
 	if not character or not head then
 		return { Success = false, Message = "You can't dig right now" }
@@ -322,6 +368,10 @@ function ShovelService.hit(player: Player, part: BasePart, point: Vector3): Resp
 	local now = os.clock()
 	if now < (nextSwingTimes[player] or now) - ShovelConfig.SwingIntervalTolerance then
 		return { Success = false, Message = "Swinging too fast" }
+	end
+
+	if not part or DirtStripModule.isStrip(part) then
+		return hitMound(player, character, head, point)
 	end
 
 	if CharacterDamageModule.findHumanoid(part) then

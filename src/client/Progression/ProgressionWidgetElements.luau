@@ -54,8 +54,8 @@ function ProgressionWidgetElements.createXpText(parent: Instance): TextLabel
 	return label
 end
 
--- A barra termina sob o centro do losango. Devolve o preenchimento
-function ProgressionWidgetElements.createBar(parent: Instance): Frame
+-- A barra termina sob o centro do losango. Devolve o preenchimento e a prévia do ganho
+function ProgressionWidgetElements.createBar(parent: Instance): (Frame, Frame)
 	local left = config.TextWidth + config.Spacing
 	local track = createFrame(config.TrackColor, parent)
 	track.AnchorPoint = Vector2.new(0, 0.5)
@@ -63,7 +63,15 @@ function ProgressionWidgetElements.createBar(parent: Instance): Frame
 	track.Size = UDim2.fromOffset(config.Width - left - config.Height / 2, config.BarHeight)
 	addOutline(config.OutlineColor, track)
 
-	return createFrame(config.FillColor, track)
+	-- A prévia é criada antes, para o preenchimento ficar por cima
+	local preview = createFrame(config.FillColor, track)
+	preview.BackgroundTransparency = config.Bar.PreviewTransparency
+	preview.Size = UDim2.fromScale(0, 1)
+
+	local fill = createFrame(config.FillColor, track)
+	fill.Size = UDim2.fromScale(0, 1)
+
+	return fill, preview
 end
 
 -- Um quadrado girado em 45 graus, com a diagonal na altura do widget. O número fica fora dele,

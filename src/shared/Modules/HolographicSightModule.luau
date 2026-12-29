@@ -48,11 +48,21 @@ local function addBase(parts: { PartSpec }, mount: Mount)
 	local color = mount.BodyColor
 	table.insert(
 		parts,
-		createSpec("OpticRail", Vector3.new(0.18, 0.05, 0.5), origin * CFrame.new(0, 0.025, 0), color)
+		createSpec(
+			"OpticRail",
+			Vector3.new(0.18, 0.05, 0.5),
+			origin * CFrame.new(0, 0.025, 0),
+			color
+		)
 	)
 	table.insert(
 		parts,
-		createSpec("OpticMount", Vector3.new(0.2, 0.08, 0.34), origin * CFrame.new(0, 0.09, 0), color)
+		createSpec(
+			"OpticMount",
+			Vector3.new(0.2, 0.08, 0.34),
+			origin * CFrame.new(0, 0.09, 0),
+			color
+		)
 	)
 	table.insert(
 		parts,
@@ -131,9 +141,7 @@ local function addReticle(parts: { PartSpec }, center: CFrame)
 	local length = 2 * RETICLE_RADIUS * math.tan(step / 2)
 	local size = Vector3.new(length, RETICLE_THICKNESS, RETICLE_THICKNESS)
 	for index = 1, RETICLE_SEGMENTS do
-		local offset = center
-			* CFrame.Angles(0, 0, index * step)
-			* CFrame.new(0, RETICLE_RADIUS, 0)
+		local offset = center * CFrame.Angles(0, 0, index * step) * CFrame.new(0, RETICLE_RADIUS, 0)
 		table.insert(parts, createReticlePart("Reticle" .. index, size, offset))
 	end
 end

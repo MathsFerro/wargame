@@ -91,6 +91,21 @@ function ConstructionModule.getSideOffsets(
 	return offsets
 end
 
+-- A âncora do quadrado em que a célula está: a fileira mais próxima de quem constrói, no lado
+-- em que a largura começa. A altura é a da própria célula
+function ConstructionModule.getTileAnchor(cell: Vector3, facing: number): Vector3
+	local tile = ConstructionConfig.TileCells
+	local forward, right = getAxes(facing)
+	local growth = forward + right -- para que lado a peça cresce em cada eixo
+	local function align(value: number, direction: number): number
+		local first = math.floor(value / tile) * tile
+
+		return if direction < 0 then first + tile - 1 else first
+	end
+
+	return Vector3.new(align(cell.X, growth.X), cell.Y, align(cell.Z, growth.Z))
+end
+
 -- anchor fica na fileira de baixo, a mais próxima de quem constrói, no meio da largura (ou logo
 -- à esquerda dele, se a largura for par)
 function ConstructionModule.getCells(

@@ -31,7 +31,9 @@ local function use(gadgetId: string)
 end
 
 local function watchTool(child: Instance)
-	if not child:IsA("Tool") or not GadgetConfig.Gadgets[child.Name] or toolConnections[child] then
+	local gadget = GadgetConfig.Gadgets[child.Name]
+	-- Sem recarga não há uso por toque (no toque, o Activated dispara em qualquer lugar da tela)
+	if not child:IsA("Tool") or not gadget or not gadget.Cooldown or toolConnections[child] then
 		return
 	end
 

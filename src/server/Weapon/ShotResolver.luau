@@ -10,6 +10,8 @@ local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableB
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoundService)
+local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -92,6 +94,10 @@ function ShotResolver.resolve(shot: Shot): Result
 	local displacement = shot.direction * shot.weapon.Range
 	local trace = ShotRayModule.trace(shot.shooterCharacter, shot.origin, displacement)
 	local part = trace.Part
+	-- Na faixa do monte, o dano vai para o bloco atingido, recortado agora
+	if part and DirtStripModule.isStrip(part) then
+		part = DirtMoundService.carveStruck(part, trace.EndPoint, trace.Normal)
+	end
 	local hit = if part then applyDamage(shot, part, trace.EndPoint) else nil
 
 	return {

@@ -1,6 +1,6 @@
 --!strict
--- Liga, entre os prompts ao alcance que dividem a mesma tecla, só o mais próximo do personagem.
--- Sozinho, o Roblox escolhe pela direção da câmera.
+-- Liga, entre os prompts ao alcance que dividem a mesma tecla, só o de maior prioridade e, no
+-- empate, o mais próximo do personagem. Sozinho, o Roblox escolhe pela direção da câmera.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,8 @@ local player = Players.LocalPlayer
 
 -- true para quem o dono quer ligado
 local wanted: { [ProximityPrompt]: boolean } = {}
+-- Só de quem pediu uma diferente de zero
+local priorities: { [ProximityPrompt]: number } = {}
 -- Reaproveitadas a cada escolha, para não criar tabelas
 local inRange: { [ProximityPrompt]: true } = {}
 local nearest: { [Enum.KeyCode]: ProximityPrompt } = {}
@@ -19,6 +21,20 @@ local nearestDistance: { [Enum.KeyCode]: number } = {}
 local elapsed = 0
 
 local NearestPrompt = {}
+
+local function beats(prompt: ProximityPrompt, distance: number, key: Enum.KeyCode): boolean
+	local best = nearest[key]
+	if not best then
+		return true
+	end
+
+	local priority, bestPriority = priorities[prompt] or 0, priorities[best] or 0
+	if priority ~= bestPriority then
+		return priority > bestPriority
+	end
+
+	return distance < nearestDistance[key]
+end
 
 -- nil fora do alcance ou sem personagem
 local function measure(prompt: ProximityPrompt, root: Instance?): number?
@@ -56,7 +72,7 @@ local function update()
 
 		inRange[prompt] = true
 		local key = prompt.KeyboardKeyCode
-		if isWanted and distance < (nearestDistance[key] or math.huge) then
+		if isWanted and beats(prompt, distance, key) then
 			nearest[key] = prompt
 			nearestDistance[key] = distance
 		end
@@ -68,13 +84,15 @@ local function update()
 	end
 end
 
-function NearestPrompt.set(prompt: ProximityPrompt, isWanted: boolean)
+function NearestPrompt.set(prompt: ProximityPrompt, isWanted: boolean, priority: number?)
 	wanted[prompt] = isWanted
+	priorities[prompt] = priority
 	update()
 end
 
 function NearestPrompt.remove(prompt: ProximityPrompt)
 	wanted[prompt] = nil
+	priorities[prompt] = nil
 end
 
 RunService.Heartbeat:Connect(function(deltaTime)

@@ -1,11 +1,13 @@
 --!strict
--- Atribui o time de cada jogador e controla o nascimento, o respawn e a troca.
+-- Atribui o time de cada jogador e controla o nascimento, o respawn, a troca e o intervalo entre
+-- as partidas.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local FriendQuery = require(script.Parent.FriendQuery)
+local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local TeamAssigner = require(script.Parent.TeamAssigner)
@@ -24,11 +26,16 @@ type PlayerState = {
 	-- "Deploy" feito antes de o time ser definido
 	isDeployRequested: boolean,
 	diedAt: number?,
+	-- O personagem cuja morte ainda não passou pelo "onDeath". "diedAt" não serve: zera antes de o
+	-- corpo morto ser trocado
+	unreportedCharacter: Model?,
 	isSwitchDeath: boolean, -- a morte pela troca de time não entra nas estatísticas
 }
 
 local states: { [Player]: PlayerState } = {}
 local teams: { Team } = {}
+-- Entre uma partida e outra ninguém nasce nem troca de time
+local isIntermission = false
 
 local TeamService = {}
 
@@ -44,6 +51,36 @@ local function cancelRespawn(state: PlayerState)
 		task.cancel(state.respawnThread)
 		state.respawnThread = nil
 	end
+end
+
+-- Uma morte no mesmo frame do fim da partida pode não ter avisado ainda, e a kill já foi contada
+local function reportPendingDeath(player: Player, state: PlayerState, character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local isUnreported = character == state.unreportedCharacter and not state.isSwitchDeath
+	if isUnreported and humanoid and humanoid.Health <= 0 then
+		StatsService.reportDeath(player)
+	end
+end
+
+-- Tira o personagem do jogo sem contar morte nem deixar arma no chão
+local function collectCharacter(player: Player, state: PlayerState)
+	local character = player.Character
+	if character then
+		reportPendingDeath(player, state, character)
+	end
+
+	disconnectLife(state)
+	state.diedAt = nil
+	state.unreportedCharacter = nil
+	if not character then
+		return
+	end
+
+	StarterToolService.takePrimary(player, character)
+	-- O capacete volta ao pool antes de o corpo sumir
+	HelmetService.recover(character)
+	player.Character = nil
+	character:Destroy()
 end
 
 local scheduleRespawn: (player: Player, state: PlayerState) -> ()
@@ -70,11 +107,17 @@ local function spawnCharacter(player: Player, state: PlayerState)
 		return
 	end
 
+	-- A partida acabou enquanto o personagem era criado
+	if isIntermission then
+		collectCharacter(player, state)
+		return
+	end
+
 	StarterToolService.deliver(player)
 end
 
 function scheduleRespawn(player: Player, state: PlayerState)
-	if state.respawnThread or state.isAwaitingDeploy then
+	if state.respawnThread or state.isAwaitingDeploy or isIntermission then
 		return
 	end
 
@@ -92,6 +135,7 @@ local function onDeath(player: Player, state: PlayerState)
 	end
 
 	state.diedAt = os.clock()
+	state.unreportedCharacter = nil
 	if not state.isSwitchDeath then
 		StatsService.reportDeath(player)
 	end
@@ -103,6 +147,7 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 	cancelRespawn(state)
 	state.isAwaitingDeploy = false
 	state.diedAt = nil
+	state.unreportedCharacter = character
 	state.isSwitchDeath = false
 	-- Com StreamingEnabled, a câmera de morte precisa de um eliminador distante no client
 	character.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
@@ -166,7 +211,8 @@ local function joinTeam(player: Player, state: PlayerState)
 	end
 
 	player.Team = teams[index]
-	if state.isDeployRequested then
+	-- No intervalo, o pedido fica guardado para o começo da partida seguinte
+	if state.isDeployRequested and not isIntermission then
 		spawnCharacter(player, state)
 	end
 end
@@ -238,10 +284,46 @@ function TeamService.init()
 	end
 end
 
--- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy"
+local function drawTeams()
+	local members: { Player } = {}
+	for player in states do
+		if table.find(teams, player.Team) then
+			table.insert(members, player)
+		end
+	end
+
+	for player, index in TeamAssigner.drawTeams(members, FriendQuery.getFriends) do
+		player.Team = teams[index]
+	end
+end
+
+-- Recolhe todos os personagens e segura nascimentos e trocas até o "startRound"
+function TeamService.endRound()
+	isIntermission = true
+	for player, state in states do
+		cancelRespawn(state)
+		collectCharacter(player, state)
+	end
+end
+
+-- Sorteia os times e renasce quem estava jogando ou morto. Quem escolhe o loadout segue na tela
+function TeamService.startRound()
+	isIntermission = false
+	drawTeams()
+
+	for player, state in states do
+		local isReturning = not state.isAwaitingDeploy or state.isDeployRequested
+		if isReturning and not state.isSpawning and table.find(teams, player.Team) then
+			task.spawn(spawnCharacter, player, state)
+		end
+	end
+end
+
+-- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy". No intervalo, vale
+-- para quem está na tela de loadout, morto ou não
 function TeamService.holdRespawn(player: Player)
 	local state = states[player]
-	if not state or not state.diedAt or state.isSpawning then
+	if not state or state.isSpawning or not (state.diedAt or isIntermission) then
 		return
 	end
 
@@ -251,6 +333,10 @@ end
 
 -- Diz se um "Deploy" seria aceito agora, sem criar o personagem
 function TeamService.checkDeploy(player: Player): Response
+	if isIntermission then
+		return { Success = false, Message = "Wait for the next match" }
+	end
+
 	local state = states[player]
 	if not state or not state.isAwaitingDeploy or state.isDeployRequested or state.isSpawning then
 		return { Success = false, Message = "You can't deploy right now" }
@@ -283,7 +369,7 @@ end
 function TeamService.switchTeam(player: Player): Response
 	local state = states[player]
 	local currentIndex = table.find(teams, player.Team)
-	if not state or not currentIndex or state.isSpawning then
+	if isIntermission or not state or not currentIndex or state.isSpawning then
 		return { Success = false, Message = "You can't switch teams right now" }
 	end
 

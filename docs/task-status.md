@@ -31,12 +31,34 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+- [001 - Binóculo](tasks/binoculo/001-binoculo.md) · Release 1.0.0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
 
 
 ## Dev Done
+
+- [004 - Morro central com túnel](tasks/mapa/004-morro-central-com-tunel.md) · Release 1.0.0
+
+- [005 - Mapa de trincheiras](tasks/mapa/005-mapa-de-trincheiras.md) · Release 1.0.0
+
+- [002 - Monte central escavável](tasks/mapa/002-monte-central-escavavel.md) · Release 1.0.0
 
 
 
@@ -46,7 +68,11 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
-- [002 - Barricada de sacos de areia e Arame farpado](tasks/martelo-de-construcao/002-barricada-e-arame-farpado.md) · Release 1.0.0
+
+
+
+
+
 - [001 - Pilha de terra na base](tasks/pilha-de-terra-na-base/001-pilha-de-terra-na-base.md) · Release 1.0.0
 - [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
 - [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0
@@ -67,7 +93,31 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 ## Test Pending (studio)
+
+- [003 - Reinício do mapa](tasks/captura-a-bandeira/003-reinicio-do-mapa.md) · Release 1.0.0
+- [002 - Partida e resultado](tasks/captura-a-bandeira/002-partida-e-resultado.md) · Release 1.0.0
+- [001 - Bandeira e capturas](tasks/captura-a-bandeira/001-bandeira-e-capturas.md) · Release 1.0.0
+
+- [001 - Mapa plano com barreiras, bases e decoração](tasks/mapa/001-mapa-plano-com-barreiras-bases-e-decoracao.md) · Release 1.0.0
+
+- [001 - Caixa de Terra](tasks/caixa-de-terra/001-caixa-de-terra.md) · Release 1.0.0
+
+- [002 - Liberação de itens com Robux](tasks/desbloqueio-de-itens/002-liberacao-com-robux.md) · Release 1.0.0
+
+- [001 - Desbloqueio de itens por nível](tasks/desbloqueio-de-itens/001-desbloqueio-por-nivel.md) · Release 1.0.0
 
 - [001 - Granada de fumaça](tasks/granada-de-fumaca/001-granada-de-fumaca.md) · Release 1.0.0
 
@@ -92,6 +142,9 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [003 - Segurar para cavar](tasks/destruicao-de-blocos/003-segurar-para-cavar.md) · Release 1.0.0
+- [003 - Túneis abertos no monte](tasks/mapa/003-tuneis-no-monte.md) · Release 1.0.0
+- [002 - Barricada de sacos de areia e Arame farpado](tasks/martelo-de-construcao/002-barricada-e-arame-farpado.md) · Release 1.0.0
 - [001 - Armas dropadas na morte](tasks/armas-dropadas-na-morte/001-armas-dropadas-na-morte.md) · Release 1.0.0
 - [001 - Capacete por time](tasks/capacetes/001-capacete-por-time.md) · Release 1.0.0
 - [001 - Caixa de Shields](tasks/caixa-de-shields/001-caixa-de-shields.md) · Release 1.0.0

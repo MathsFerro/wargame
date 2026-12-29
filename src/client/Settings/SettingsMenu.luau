@@ -12,6 +12,7 @@ local SettingsPages = require(script.Parent.SettingsPages)
 local SettingsSidebar = require(script.Parent.SettingsSidebar)
 local SettingsSlider = require(script.Parent.SettingsSlider)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
@@ -75,7 +76,7 @@ local function place(area: Frame, panel: GuiObject, header: Frame, body: Frame, 
 end
 
 local function createBody(parent: Instance): Frame
-	local body = SettingsElements.createFrame(menu.BodyColor, menu.BodyTransparency, parent)
+	local body = SettingsElements.createFrame(ui.BodyColor, ui.BodyTransparency, parent)
 	body.Name = "Body"
 
 	return body
@@ -87,12 +88,14 @@ function SettingsMenu.new(playerGui: Instance): SettingsMenu
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = menu.DisplayOrder
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	screen.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
 
 	local area = createArea(screen)
 	local panel = createPanel(area)
+	SettingsElements.addCorner(panel)
+	SettingsElements.addBorder(ui.BorderColor, panel)
 	local body = createBody(panel)
 	local pages = SettingsPages.new(body)
 	SettingsSidebar.create(body, function(category)

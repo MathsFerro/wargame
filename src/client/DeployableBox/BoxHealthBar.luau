@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
+local DirtBoxConfig = require(ReplicatedStorage.Shared.DirtBoxConfig)
 
 local BAR = DeployableBoxConfig.HealthBar
 
@@ -34,7 +35,10 @@ local function createBillboard(model: Model, parent: Instance): BillboardGui
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "BoxHealth"
 	billboard.Size = BAR.Size
-	billboard.MaxDistance = BAR.MaxDistance
+	-- A Caixa de Terra some mais perto que as outras
+	billboard.MaxDistance = if model:HasTag(DirtBoxConfig.Tag)
+		then DirtBoxConfig.BillboardMaxDistance
+		else BAR.MaxDistance
 	billboard.StudsOffsetWorldSpace = Vector3.yAxis * BAR.Height
 	billboard.Adornee = model:FindFirstChild("Body") :: BasePart?
 	billboard.Parent = parent
@@ -58,9 +62,11 @@ function BoxHealthBar.new(model: Model, parent: Instance): BoxHealthBar
 		_connection = nil :: RBXScriptConnection?,
 	}, BoxHealthBar)
 
-	self._connection = model.AttributeChanged:Connect(function()
-		self:refresh()
-	end)
+	self._connection = model
+		:GetAttributeChangedSignal(DeployableBoxConfig.HealthAttribute)
+		:Connect(function()
+			self:refresh()
+		end)
 	self:refresh()
 
 	return self

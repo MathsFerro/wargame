@@ -1,60 +1,44 @@
 --!strict
--- As peças de uma nuvem, iguais em todos os aparelhos e em qualquer gráfico, reaproveitadas por
--- pool. O formato vem do SmokeShapeModule.
+-- Os gomos de uma nuvem, iguais em todos os aparelhos e em qualquer gráfico, reaproveitados por
+-- pool. O formato vem do SmokeShapeModule; o desenho de cada gomo, do SmokePuff.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
 local SmokeConfig = require(ReplicatedStorage.Shared.SmokeConfig)
+local SmokePuff = require(script.Parent.SmokePuff)
 local SmokeShapeModule = require(ReplicatedStorage.Shared.Modules.SmokeShapeModule)
 local SmokeVolumeModule = require(ReplicatedStorage.Shared.Modules.SmokeVolumeModule)
 
 local SHAPE = SmokeConfig.Shape
+local SPRITE = SmokeConfig.Sprite
 -- O miolo e os gomos, seguidos dos fiapos, na ordem do SmokeShapeModule
 local OPAQUE_COUNT = 1 + SHAPE.Lumps.Count
-local PART_COUNT = OPAQUE_COUNT + SHAPE.Wisps.Count
+local PUFF_COUNT = OPAQUE_COUNT + SHAPE.Wisps.Count
 -- Nuvens por quadro no aquecimento do pool: cada uma tem várias peças
 local WARM_UP_BATCH = 1
 
-type Pieces = { model: Model, parts: { BasePart } }
+type Pieces = { model: Model, puffs: { SmokePuff.SmokePuff } }
 
 type State = {
 	_object: Instance,
 	_pieces: Pieces,
-	-- O último valor gravado em cada peça
-	_radii: { number },
-	_transparencies: { number },
 }
 
 local folder = Instance.new("Folder")
 folder.Name = "SmokeClouds"
 folder.Parent = Workspace
 
-local function createBall(parent: Instance): Part
-	local part = Instance.new("Part")
-	part.Shape = Enum.PartType.Ball
-	-- Sem Neon nem vidro, que mudam com o nível gráfico
-	part.Material = Enum.Material.SmoothPlastic
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.CastShadow = false
-	part.Parent = parent
-
-	return part
-end
-
 local pool: ObjectPoolModule.ObjectPool<Pieces> = ObjectPoolModule.new({
 	Create = function(): Pieces
 		local model = Instance.new("Model")
-		local parts: { BasePart } = {}
-		for _ = 1, PART_COUNT do
-			table.insert(parts, createBall(model))
+		local puffs = {}
+		for index = 1, PUFF_COUNT do
+			table.insert(puffs, SmokePuff.new(model, index, index <= OPAQUE_COUNT))
 		end
 
-		return { model = model, parts = parts }
+		return { model = model, puffs = puffs }
 	end,
 	OnAcquire = function(pieces: Pieces)
 		pieces.model.Parent = folder
@@ -71,16 +55,29 @@ SmokeCloudView.__index = SmokeCloudView
 
 export type SmokeCloudView = typeof(setmetatable({} :: State, SmokeCloudView))
 
--- A do time do arremesso, que não muda enquanto a nuvem existe. Os gomos alternam os tons, o
--- miolo leva o do meio e os fiapos, o mais claro
-local function paint(pieces: Pieces, teamName: string)
-	local tones = SmokeConfig.Colors[teamName] or SmokeConfig.DefaultColors
-	for index, part in pieces.parts do
-		local tone = if index == 1
-			then tones[2]
-			elseif index <= OPAQUE_COUNT then tones[index % #tones + 1]
-			else tones[#tones]
-		part.Color = tone
+-- Os gomos e os fiapos, na ordem das peças
+local function getPuffBalls(cloud: SmokeShapeModule.Cloud, now: number): { SmokeShapeModule.Ball }
+	local balls = SmokeShapeModule.getBalls(cloud, now)
+	for _, wisp in SmokeShapeModule.getWisps(cloud, now) do
+		table.insert(balls, wisp)
+	end
+
+	return balls
+end
+
+-- Na cor do time do arremesso, mais escuro embaixo e mais claro no alto, como a luz numa nuvem.
+-- A altura de cada gomo é a da nuvem já aberta, porque ao nascer todos estão no centro
+local function paint(pieces: Pieces, cloud: SmokeShapeModule.Cloud)
+	local tones = SmokeConfig.Colors[cloud.teamName] or SmokeConfig.DefaultColors
+	local openedAt = cloud.endsAt - SmokeConfig.Duration + SmokeConfig.GrowDuration
+	local balls = getPuffBalls(cloud, openedAt)
+	for index, puff in pieces.puffs do
+		local height = (balls[index].center.Y - cloud.center.Y) / SmokeConfig.Radius
+		local alpha = math.clamp((height - SPRITE.ShadeBottom) / SPRITE.ShadeHeight, 0, 1)
+		local color = if alpha < 0.5
+			then tones[1]:Lerp(tones[2], alpha * 2)
+			else tones[2]:Lerp(tones[3], alpha * 2 - 1)
+		puff:paint(color)
 	end
 end
 
@@ -89,53 +86,37 @@ function SmokeCloudView.new(object: Instance): SmokeCloudView
 	local self = setmetatable({
 		_object = object,
 		_pieces = pool:Acquire(),
-		_radii = {} :: { number },
-		_transparencies = {} :: { number },
 	}, SmokeCloudView)
 	local cloud = SmokeVolumeModule.read(object)
 	if cloud then
-		paint(self._pieces, cloud.teamName)
+		paint(self._pieces, cloud)
 	end
 	self:update(Workspace:GetServerTimeNow())
 
 	return self
 end
 
--- Só grava o que mudou: parada, a nuvem não muda de tamanho nem de transparência
-local function apply(self: SmokeCloudView, index: number, radius: number, transparency: number)
-	local part = self._pieces.parts[index]
-	if self._radii[index] ~= radius then
-		self._radii[index] = radius
-		part.Size = Vector3.one * radius * 2
-	end
-	if self._transparencies[index] ~= transparency then
-		self._transparencies[index] = transparency
-		part.Transparency = transparency
-	end
-end
-
 function SmokeCloudView.update(self: SmokeCloudView, now: number)
 	local cloud = SmokeVolumeModule.read(self._object)
-	if not cloud then
+	local camera = Workspace.CurrentCamera
+	if not cloud or not camera then
 		return
 	end
 
-	local balls = SmokeShapeModule.getBalls(cloud, now)
-	for _, wisp in SmokeShapeModule.getWisps(cloud, now) do
-		table.insert(balls, wisp)
-	end
-
 	local fading = SmokeShapeModule.getDissipation(cloud, now)
-	local wispTransparency = SHAPE.WispTransparency + (1 - SHAPE.WispTransparency) * fading
-	local frames = table.create(PART_COUNT)
-	for index, ball in balls do
-		-- O Size tem um mínimo: sem raio, a peça precisa sumir
-		local visible = if index > OPAQUE_COUNT then wispTransparency else 0
-		apply(self, index, ball.radius, if ball.radius > 0 then visible else 1)
-		frames[index] = CFrame.new(ball.center)
+	local start = SPRITE.FadeStart
+	local transparency = math.clamp((fading - start) / (1 - start), 0, 1)
+	local angle = (now - cloud.endsAt) * SPRITE.TurnSpeed
+	local cameraPosition = camera.CFrame.Position
+	local moves: SmokePuff.Moves = { parts = {}, frames = {} }
+	for index, ball in getPuffBalls(cloud, now) do
+		local puff = self._pieces.puffs[index]
+		puff:update(ball.center, ball.radius, transparency, cameraPosition, moves)
+		-- Vizinhos giram em sentidos opostos
+		puff:turn(index, if index % 2 == 0 then -angle else angle)
 	end
 
-	Workspace:BulkMoveTo(self._pieces.parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	Workspace:BulkMoveTo(moves.parts, moves.frames, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
 function SmokeCloudView.Destroy(self: SmokeCloudView)

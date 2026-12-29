@@ -41,10 +41,10 @@ local function getRemaining(userId: number, gadgetId: string): number
 	return if endTime then math.max(0, endTime - os.clock()) else 0
 end
 
-local function notifyCooldown(player: Player, gadget: GadgetConfig.Gadget)
+local function notifyCooldown(player: Player, gadgetId: string, duration: number)
 	if cooldownObserver then
-		local remaining = getRemaining(player.UserId, gadget.Id)
-		cooldownObserver(player, gadget.Id, remaining, gadget.Cooldown)
+		local remaining = getRemaining(player.UserId, gadgetId)
+		cooldownObserver(player, gadgetId, remaining, duration)
 	end
 end
 
@@ -75,16 +75,16 @@ local function showWhenReady(userId: number, gadgetId: string)
 	end
 end
 
-local function startCooldown(player: Player, gadget: GadgetConfig.Gadget)
+local function startCooldown(player: Player, gadgetId: string, duration: number)
 	local userId = player.UserId
 	local ends = cooldownEnds[userId] or {}
 	cooldownEnds[userId] = ends
-	ends[gadget.Id] = os.clock() + gadget.Cooldown
+	ends[gadgetId] = os.clock() + duration
 
-	setToolVisible(player, gadget.Id, false)
-	notifyCooldown(player, gadget)
+	setToolVisible(player, gadgetId, false)
+	notifyCooldown(player, gadgetId, duration)
 
-	task.delay(gadget.Cooldown, showWhenReady, userId, gadget.Id)
+	task.delay(duration, showWhenReady, userId, gadgetId)
 end
 
 -- Só as recargas ainda em andamento precisam ser guardadas de quem saiu
@@ -113,20 +113,13 @@ end
 
 -- Gadget sem comportamento ou sem visual para o servidor aqui, e não no meio de um nascimento
 function GadgetService.init()
-	local defaultGadget = GadgetConfig.Gadgets[GadgetConfig.DefaultGadget]
-	assert(defaultGadget, `gadget padrão "{GadgetConfig.DefaultGadget}" não está no catálogo`)
-	-- Só avisa: bloquear o padrão de propósito é como se testa a recusa do server
-	if not defaultGadget.IsUnlocked then
-		warn(
-			`[Gadget] o gadget padrão "{defaultGadget.Id}" está bloqueado, e o "Deploy" é recusado`
-		)
-	end
-
-	for gadgetId in GadgetConfig.Gadgets do
-		local module = script.Parent.Behaviors:FindFirstChild(gadgetId)
-		assert(module and module:IsA("ModuleScript"), `gadget "{gadgetId}" sem comportamento`)
-		behaviors[gadgetId] = (require :: any)(module)
+	for gadgetId, gadget in GadgetConfig.Gadgets do
 		templates[gadgetId] = GadgetToolFactory.create(gadgetId)
+		if gadget.Cooldown then
+			local module = script.Parent.Behaviors:FindFirstChild(gadgetId)
+			assert(module and module:IsA("ModuleScript"), `gadget "{gadgetId}" sem comportamento`)
+			behaviors[gadgetId] = (require :: any)(module)
+		end
 	end
 
 	Players.PlayerRemoving:Connect(pruneCooldowns)
@@ -136,7 +129,10 @@ end
 function GadgetService.createTool(player: Player, gadgetId: string): Tool
 	local tool = templates[gadgetId]:Clone()
 	GadgetToolFactory.setVisible(tool, getRemaining(player.UserId, gadgetId) <= 0)
-	notifyCooldown(player, GadgetConfig.Gadgets[gadgetId])
+	local duration = GadgetConfig.Gadgets[gadgetId].Cooldown
+	if duration then
+		notifyCooldown(player, gadgetId, duration)
+	end
 
 	return tool
 end
@@ -150,12 +146,29 @@ function GadgetService.observeUse(observer: UseObserver)
 	table.insert(useObservers, observer)
 end
 
+-- Zera as recargas de todos, inclusive de quem saiu, e avisa quem está no servidor
+function GadgetService.resetCooldowns()
+	local previousEnds = table.clone(cooldownEnds)
+	table.clear(cooldownEnds)
+
+	for userId, ends in previousEnds do
+		local player = Players:GetPlayerByUserId(userId)
+		if not player then
+			continue
+		end
+		for gadgetId in ends do
+			-- Sem tempo restante, a duração não é usada
+			notifyCooldown(player, gadgetId, 0)
+		end
+	end
+end
+
 -- direction já chega com tipo e valor validados pelo controller.
 -- Nada aqui pode pausar a thread: a recarga é conferida e iniciada de uma vez
 function GadgetService.use(player: Player, direction: Vector3): Response
 	local character, head = CharacterModule.findAlive(player)
 	local gadget = if character then findHeldGadget(character) else nil
-	if not character or not head or not gadget then
+	if not character or not head or not gadget or not gadget.Cooldown then
 		return reject("You can't use a gadget right now")
 	end
 
@@ -167,7 +180,7 @@ function GadgetService.use(player: Player, direction: Vector3): Response
 		return reject("Still recharging")
 	end
 
-	startCooldown(player, gadget)
+	startCooldown(player, gadget.Id, gadget.Cooldown)
 	behaviors[gadget.Id].use({
 		player = player,
 		character = character,

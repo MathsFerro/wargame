@@ -33,7 +33,7 @@ Dar ao jogador uma forma de atingir inimigos atrás de cobertura e de atacar est
 Valores iniciais, em config.
 
 **Arremesso**
-- Arco com quique, explode 2,5 s após o arremesso, alcance de cerca de 60 studs.
+- Arco com quique, explode 1,5 s após o arremesso, alcance de cerca de 60 studs.
 - Linha pontilhada sempre que a granada está na mão, até o primeiro impacto. Toque ou clique arremessa.
 - 2 unidades por nascimento, repostas só ao renascer.
 - Saque de 0,25 s e 1 s entre arremessos.
@@ -41,15 +41,15 @@ Valores iniciais, em config.
 - A granada quica em cenário, blocos, construções e caixas, e atravessa personagens e arame farpado.
 
 **Dano em personagens** (vida 100, escudo até 50)
-- 100 até 4 studs do centro, caindo em linha reta até 30 aos 14 studs (raio da explosão).
+- 100 até 4,6 studs do centro, caindo em linha reta até 30 aos 16,1 studs (raio da explosão).
 - Cobertura que tape o corpo todo (bloco, construção ou cenário) anula o dano. Caixas, personagens e arame não protegem.
 - Fere o próprio dono com dano total. Aliados não sofrem dano.
 - O escudo absorve primeiro. A proteção ao nascer barra o dano, e arremessar cancela a própria.
 - Morrer pela própria granada conta só a morte, sem kill nem linha no killfeed.
 
 **Mundo**
-- Blocos de terra a até 6 studs quebram, sem dar terra.
-- Construções dos dois times levam 150 no raio inteiro (14 studs), mesmo atrás de cobertura: 3 granadas para a parede e 2 para a rampa. A barricada (1200 de vida) tem dano próprio de explosão, 600, e cai com 2. Destruir a própria devolve 50% do custo.
+- Blocos de terra a até 6,9 studs quebram, sem dar terra.
+- Construções dos dois times levam 150 no raio inteiro (16,1 studs), mesmo atrás de cobertura: 3 granadas para a parede e 2 para a rampa. A barricada (1200 de vida) tem dano próprio de explosão, 600, e cai com 2. Destruir a própria devolve 50% do custo.
 - Caixas médica e de Shields inimigas, sem cobertura, são destruídas na hora. Arame farpado inimigo no raio também. As caixas e o arame do próprio time ficam intactos.
 - A pilha de terra é indestrutível.
 
@@ -92,7 +92,7 @@ Testar no Studio com 2 ou mais jogadores e os bonecos de teste.
 
 | # | Cenário | Passos no Studio | Resultado esperado |
 | --- | --- | --- | --- |
-| 1 | Caminho principal | Escolher a granada, dar `Deploy`, sacar pelo slot 5 e arremessar | Linha visível, granada segue o arco, explode em 2,5 s e o slot mostra 1 |
+| 1 | Caminho principal | Escolher a granada, dar `Deploy`, sacar pelo slot 5 e arremessar | Linha visível, granada segue o arco, explode em 1,5 s e o slot mostra 1 |
 | 2 | Queda do dano | Explodir no centro, no meio e na borda, com e sem escudo | Dano de 100 a 30 conforme a distância, com o escudo absorvendo primeiro |
 | 3 | Cobertura | Ficar atrás de parede, bloco e barricada, em pé e agachado | Corpo todo tapado não toma dano |
 | 4 | Dono e aliados | Explodir perto de si e de um aliado | Dono toma dano total, aliado não toma; morte própria sem kill nem killfeed |
@@ -108,7 +108,7 @@ Testar no Studio com 2 ou mais jogadores e os bonecos de teste.
 
 - [ ] A granada é escolhida no loadout e aparece no slot 5 com 2 unidades, repostas só ao renascer.
 - [ ] A linha vai até o primeiro impacto e a granada a segue.
-- [ ] Explode em 2,5 s, na mesma posição e com o mesmo efeito para todos.
+- [ ] Explode em 1,5 s, na mesma posição e com o mesmo efeito para todos.
 - [ ] Dano, cobertura, blocos, construções, caixas e arame seguem os valores das regras.
 - [ ] Aliados nunca sofrem dano, e o dono sofre dano total.
 - [ ] Kill, assistência, pontos, killfeed e câmera de morte funcionam.

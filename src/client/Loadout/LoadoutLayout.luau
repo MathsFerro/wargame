@@ -2,24 +2,19 @@
 -- Estrutura da tela de loadout: fundo em tela cheia, janela central com o topo e três colunas, o
 -- aviso solto acima dela e o rodapé do "Deploy" abaixo.
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
-local LoadoutElements = require(script.Parent.LoadoutElements)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
 local TITLE = "LOADOUT"
-local TITLE_SIZE = 20
+local TITLE_SIZE = 22
 local TITLE_WIDTH = 120
-local BALANCE_SIZE = Vector2.new(72, 28)
-local BALANCE_TEXT_SIZE = 18
--- Ainda não há moedas no jogo
-local BALANCE = 0
 local WARNING_TEXT = "⚠ Your loadout will update when you respawn"
 -- Igual acima e abaixo, para a janela ficar no centro da tela
 local SIDE_BAND = config.DeployHeight + config.DeployGap
@@ -56,8 +51,8 @@ local function createBackdrop(parent: Instance): TextButton
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
 	backdrop.Size = UDim2.fromScale(1, 1)
-	backdrop.BackgroundColor3 = config.BackdropColor
-	backdrop.BackgroundTransparency = config.BackdropTransparency
+	backdrop.BackgroundColor3 = ui.BackdropColor
+	backdrop.BackgroundTransparency = ui.BackdropTransparency
 	backdrop.BorderSizePixel = 0
 	backdrop.AutoButtonColor = false
 	backdrop.Selectable = false
@@ -77,7 +72,7 @@ local function scaleFor(space: Vector2): number
 	return math.min(growth, minimum.X, minimum.Y)
 end
 
--- Centralizada, mas nunca por baixo dos botões do Roblox
+-- Centralizada na tela inteira, inclusive sobre a faixa da barra do Roblox
 local function fitPanel(panel: Frame, scale: UIScale, available: Vector2)
 	if available.X <= 0 or available.Y <= 0 then
 		return
@@ -85,11 +80,8 @@ local function fitPanel(panel: Frame, scale: UIScale, available: Vector2)
 
 	local space = available * config.ScreenFraction
 	local factor = scaleFor(space)
-	-- O aviso pode ficar na faixa da barra do Roblox, cujo meio é livre; a janela não
-	local windowLimit = GuiService.TopbarInset.Height - SIDE_BAND * factor
-	local top = math.max((available.Y - space.Y) / 2, windowLimit)
 	scale.Scale = factor
-	panel.Position = UDim2.new(0.5, 0, 0, top)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.fromOffset(space.X / factor, space.Y / factor)
 end
 
@@ -98,7 +90,7 @@ local function createPanel(backdrop: GuiObject, connections: { RBXScriptConnecti
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.BackgroundTransparency = 1
-	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Parent = backdrop
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
@@ -107,24 +99,25 @@ local function createPanel(backdrop: GuiObject, connections: { RBXScriptConnecti
 		fitPanel(panel, scale, backdrop.AbsoluteSize)
 	end
 	table.insert(connections, backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit))
-	table.insert(connections, GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit))
 	fit()
 
 	return panel
 end
 
 local function createWindow(panel: Instance): Frame
-	local window = SettingsElements.createFrame(menu.BodyColor, menu.BodyTransparency, panel)
+	local window = SettingsElements.createFrame(ui.BodyColor, ui.BodyTransparency, panel)
 	window.Name = "Window"
 	window.Position = UDim2.fromOffset(0, SIDE_BAND)
 	window.Size = UDim2.new(1, 0, 1, -SIDE_BAND * 2)
+	SettingsElements.addCorner(window)
+	SettingsElements.addBorder(ui.BorderColor, window)
 
 	return window
 end
 
--- O saldo fica junto do título: o canto direito é do killfeed
+-- O canto direito fica livre para o killfeed
 local function createHeader(window: Instance)
-	local header = SettingsElements.createFrame(menu.HeaderColor, menu.HeaderTransparency, window)
+	local header = SettingsElements.createFrame(ui.HeaderColor, 0, window)
 	header.Name = "Header"
 	header.Size = UDim2.new(1, 0, 0, config.HeaderHeight)
 
@@ -132,12 +125,6 @@ local function createHeader(window: Instance)
 	title.FontFace = menu.TitleFont
 	title.Position = UDim2.fromOffset(config.Padding * 2, 0)
 	title.Size = UDim2.new(0, TITLE_WIDTH, 1, 0)
-
-	local balance = LoadoutElements.createCoinAmount(BALANCE, BALANCE_TEXT_SIZE, header)
-	balance.Name = "Balance"
-	balance.AnchorPoint = Vector2.new(0, 0.5)
-	balance.Position = UDim2.new(0, config.Padding * 2 + TITLE_WIDTH, 0.5, 0)
-	balance.Size = UDim2.fromOffset(BALANCE_SIZE.X, BALANCE_SIZE.Y)
 end
 
 local function createFooter(panel: Instance): Frame

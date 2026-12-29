@@ -1,5 +1,5 @@
 --!strict
--- Um slot da barra: estados normal, equipado e sem unidades, com selo, quantidade e nome.
+-- Um slot da barra: estados normal, equipado, sem unidades e vazio, com selo, quantidade e nome.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -71,6 +71,17 @@ function InventorySlot.getToolName(self: InventorySlot): string?
 	return self._toolName
 end
 
+local function setEmptyLook(self: InventorySlot, isEmpty: boolean)
+	self._button.BackgroundTransparency = if isEmpty
+		then InventoryConfig.EmptyBackgroundTransparency
+		else InventoryConfig.BackgroundTransparency
+	if not self._isEquipped then
+		self._stroke.Transparency = if isEmpty
+			then InventoryConfig.EmptyBorderTransparency
+			else InventoryConfig.BorderTransparency
+	end
+end
+
 -- O ícone só é refeito quando o item do slot muda
 function InventorySlot.setItem(self: InventorySlot, toolName: string)
 	if toolName == self._toolName then
@@ -83,6 +94,7 @@ function InventorySlot.setItem(self: InventorySlot, toolName: string)
 	end
 
 	self._toolName = toolName
+	setEmptyLook(self, false)
 	local item = ViewModelConfig.Items[toolName]
 	if not item then
 		self._nameLabel.Text = ""
@@ -97,6 +109,22 @@ function InventorySlot.setItem(self: InventorySlot, toolName: string)
 	icon:setEquipped(self._isEquipped)
 	icon:setDimmed(self._isDimmed)
 	self._icon = icon
+end
+
+-- Deixa o slot apagado, sem ícone, nome, número nem anel
+function InventorySlot.clearItem(self: InventorySlot)
+	if self._icon then
+		self._icon:Destroy()
+		self._icon = nil
+	end
+
+	self:setEquipped(false)
+	self._toolName = nil
+	self._isDimmed = false
+	self._nameLabel.Text = ""
+	self._countLabel.Text = ""
+	self._ring:stop()
+	setEmptyLook(self, true)
 end
 
 function InventorySlot.setDimmed(self: InventorySlot, isDimmed: boolean)

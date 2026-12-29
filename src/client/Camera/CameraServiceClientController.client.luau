@@ -7,11 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 local CameraFraming = require(script.Parent.CameraFraming)
 local CameraMode = require(script.Parent.CameraMode)
 local CameraModeButton = require(script.Parent.CameraModeButton)
-local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 
 local FRAMING_STEP_NAME = "CameraFraming"
 local RENDER_STEP_NAME = "CameraMode"

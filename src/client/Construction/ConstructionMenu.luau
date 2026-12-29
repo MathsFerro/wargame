@@ -52,6 +52,7 @@ function ConstructionMenu.new(
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "ConstructionMenu"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
 

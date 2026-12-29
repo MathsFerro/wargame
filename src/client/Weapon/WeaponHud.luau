@@ -2,21 +2,21 @@
 -- UI provisória da arma: botões, marcador de acerto, pente, barra de recarga e efeitos de
 -- eliminação. A mira fica no Crosshair.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local AmmoBar = require(script.Parent.AmmoBar)
 local EliminationFeedback = require(script.Parent.Elimination.EliminationFeedback)
 local HitMarker = require(script.Parent.HitMarker)
+local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ReloadBar = require(script.Parent.ReloadBar)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
-
-local TEXT_COLOR = Color3.new(1, 1, 1)
-local BUTTON_COLOR = Color3.new(0, 0, 0)
-local BUTTON_TRANSPARENCY = 0.5
+local createRoundButton = require(script.Parent.Parent.Input.createRoundButton)
 
 -- Distâncias do canto inferior direito no tablet: abaixo do botão de pulo do Roblox, deixando o
 -- canto superior direito livre para o killfeed. No celular, o TouchButtonLayout os rearranja
-local FIRE_BUTTON_SIZE = 80
-local FIRE_BUTTON_POSITION = UDim2.new(1, -110, 1, -8)
+local FIRE_BUTTON_SIZE = InventoryConfig.TouchButtons.FireSize
+local FIRE_BUTTON_POSITION = InventoryConfig.TouchButtons.FirePosition
 local RELOAD_BUTTON_SIZE = 60
 local RELOAD_BUTTON_POSITION = UDim2.new(1, -206, 1, -8)
 local AIM_BUTTON_SIZE = 60
@@ -46,35 +46,10 @@ local function createScreen(name: string, parent: Instance): ScreenGui
 	local screen = Instance.new("ScreenGui")
 	screen.Name = name
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Parent = parent
 
 	return screen
-end
-
-local function createButton(
-	text: string,
-	size: number,
-	position: UDim2,
-	parent: Instance
-): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = text
-	button.AnchorPoint = Vector2.one
-	button.Position = position
-	button.Size = UDim2.fromOffset(size, size)
-	button.BackgroundColor3 = BUTTON_COLOR
-	button.BackgroundTransparency = BUTTON_TRANSPARENCY
-	button.Font = Enum.Font.GothamBold
-	button.Text = text
-	button.TextColor3 = TEXT_COLOR
-	button.TextSize = 16
-	button.Parent = parent
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = button
-
-	return button
 end
 
 -- Agrupa os botões de toque para escondê-los sem afetar o resto da tela
@@ -102,10 +77,11 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 		touchButtons.Visible = isTouch
 	end)
 
-	local fireButton = createButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, touchButtons)
+	local fireButton =
+		createRoundButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, touchButtons)
 	local reloadButton =
-		createButton("Reload", RELOAD_BUTTON_SIZE, RELOAD_BUTTON_POSITION, touchButtons)
-	local aimButton = createButton("Aim", AIM_BUTTON_SIZE, AIM_BUTTON_POSITION, touchButtons)
+		createRoundButton("Reload", RELOAD_BUTTON_SIZE, RELOAD_BUTTON_POSITION, touchButtons)
+	local aimButton = createRoundButton("Aim", AIM_BUTTON_SIZE, AIM_BUTTON_POSITION, touchButtons)
 
 	return setmetatable({
 		_screens = { aimScreen, controls },

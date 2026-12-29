@@ -62,7 +62,9 @@ local function draw(line: Line, screenSize: Vector2, intensity: number)
 	local progress = line.age / line.lifetime
 	local radius = line.startRadius + settings.Travel * progress
 	-- Em elipse, para os riscos acompanharem o formato da tela deitada
-	local offset = Vector2.new(math.cos(line.angle), math.sin(line.angle)) * (screenSize / 2) * radius
+	local offset = Vector2.new(math.cos(line.angle), math.sin(line.angle))
+		* (screenSize / 2)
+		* radius
 	local position = screenSize / 2 + offset
 	-- Aparece e some ao longo da vida
 	local opacity = (1 - settings.MinTransparency) * math.sin(progress * math.pi) * intensity

@@ -48,4 +48,34 @@ function TeamAssigner.chooseTeam(counts: PerTeam, friendCounts: PerTeam): number
 	return if hasRoom(counts, index) then index else nil
 end
 
+-- Sorteia os times de novo: um jogador por vez, em ordem aleatória, pela mesma regra da entrada.
+-- Quem não couber em nenhum fica fora da resposta
+function TeamAssigner.drawTeams(
+	players: { Player },
+	getFriends: (player: Player) -> { Player }
+): { [Player]: number }
+	local order = table.clone(players)
+	random:Shuffle(order)
+
+	local indexes: { [Player]: number } = {}
+	local counts = { 0, 0 }
+	for _, player in order do
+		local friendCounts = { 0, 0 }
+		for _, friend in getFriends(player) do
+			local friendIndex = indexes[friend]
+			if friendIndex then
+				friendCounts[friendIndex] += 1
+			end
+		end
+
+		local index = TeamAssigner.chooseTeam(counts, friendCounts)
+		if index then
+			indexes[player] = index
+			counts[index] += 1
+		end
+	end
+
+	return indexes
+end
+
 return table.freeze(TeamAssigner)

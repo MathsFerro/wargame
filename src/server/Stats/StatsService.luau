@@ -1,5 +1,6 @@
 --!strict
--- Regra das estatísticas: kills, mortes, assistências, headshots, sequência e blocos.
+-- Regra das estatísticas: kills, mortes, assistências, headshots, sequência, blocos, bandeiras e
+-- resultados de partida.
 -- Como vítima, só jogadores contam: bonecos de teste são ignorados.
 
 local Players = game:GetService("Players")
@@ -136,6 +137,14 @@ end
 
 function StatsService.reportBlockDestroyed(player: Player)
 	DataService.addStat(player.UserId, "BlocksDestroyed")
+end
+
+function StatsService.reportFlagCaptured(player: Player)
+	DataService.addStat(player.UserId, "FlagsCaptured")
+end
+
+function StatsService.reportMatchResult(player: Player, result: "Wins" | "Losses" | "Draws")
+	DataService.addStat(player.UserId, result)
 end
 
 local function reportBlockPlaced(player: Player)

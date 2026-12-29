@@ -49,4 +49,10 @@ function SmokeCloudService.open(teamName: string, position: Vector3)
 	task.delay(SmokeConfig.Duration, remove, cloud)
 end
 
+function SmokeCloudService.clear()
+	while clouds[1] do
+		remove(clouds[1])
+	end
+end
+
 return table.freeze(SmokeCloudService)

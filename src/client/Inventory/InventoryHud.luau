@@ -42,6 +42,7 @@ function InventoryHud.new(playerGui: Instance, onSlotPressed: (index: number) ->
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Inventory"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	-- Os ZIndex dos slots valem entre irmãos: o que está dentro do anel fica acima da camada escura
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	-- O primeiro personagem demora a nascer
@@ -68,6 +69,10 @@ end
 
 function InventoryHud.setItem(self: InventoryHud, index: number, toolName: string)
 	self._slots[index]:setItem(toolName)
+end
+
+function InventoryHud.clearItem(self: InventoryHud, index: number)
+	self._slots[index]:clearItem()
 end
 
 function InventoryHud.setEquipped(self: InventoryHud, toolName: string?)

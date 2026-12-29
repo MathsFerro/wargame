@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local rowLabel = SettingsElements.RowLabel
@@ -75,7 +76,7 @@ local function createHitArea(parent: Instance): TextButton
 end
 
 local function createTrack(parent: Instance): Frame
-	local track = SettingsElements.createFrame(menu.TrackColor, 0, parent)
+	local track = SettingsElements.createFrame(ui.TrackColor, 0, parent)
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.Position = UDim2.fromScale(0, 0.5)
 	track.Size = UDim2.new(1, 0, 0, menu.TrackHeight)
@@ -89,13 +90,13 @@ local function createKnob(parent: Instance): Frame
 	knob.Size = UDim2.fromOffset(menu.KnobSize.X, menu.KnobSize.Y)
 	knob.ZIndex = 2
 	SettingsElements.addCorner(knob)
-	SettingsElements.addBorder(menu.BorderColor, knob)
+	SettingsElements.addBorder(ui.BorderColor, knob)
 
 	return knob
 end
 
 function SettingsSliderRow.create(parent: Instance, text: SettingsConfig.Text): View
-	local row = SettingsElements.createCard(menu.CardColor, parent)
+	local row = SettingsElements.createCard(ui.CardColor, parent)
 	row.Name = text.Label
 	row.Size = UDim2.new(1, 0, 0, menu.RowHeight)
 

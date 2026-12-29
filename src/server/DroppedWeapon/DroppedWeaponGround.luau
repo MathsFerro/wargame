@@ -7,7 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
-local SceneryModule = require(script.Parent.Parent.Modules.SceneryModule)
+local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
 
 export type Drop = {
 	read part: BasePart,
@@ -118,8 +118,8 @@ function rest(drop: Drop, position: Vector3, support: BasePart, fromHeight: numb
 end
 
 -- Larga uma arma a partir de point, virada para um lado sorteado. Sem apoio embaixo, ela não
--- chega a existir. fromHeight é de onde a queda é desenhada
-function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3, fromHeight: number)
+-- chega a existir
+function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3)
 	local forward = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0).LookVector
 	local position, support = findSupport(point, forward)
 	if not position or not support then
@@ -144,7 +144,8 @@ function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3,
 		DroppedWeaponConfig.ExpiresAtAttribute,
 		Workspace:GetServerTimeNow() + DroppedWeaponConfig.Lifetime
 	)
-	rest(drop, position, support, fromHeight)
+	-- A queda é desenhada de perto do apoio, e não de onde o dono estava, para a arma surgir logo
+	rest(drop, position, support, position.Y + DroppedWeaponConfig.Fall.StartHeight)
 	part.Parent = folder
 
 	-- A comparação ignora o prazo de uma arma que já saiu do chão
@@ -162,6 +163,12 @@ end
 -- nil se o objeto não é uma arma no chão
 function DroppedWeaponGround.find(part: Instance): Drop?
 	return drops[part]
+end
+
+function DroppedWeaponGround.clear()
+	while oldestFirst[1] do
+		remove(oldestFirst[1].part)
+	end
 end
 
 function DroppedWeaponGround.init()

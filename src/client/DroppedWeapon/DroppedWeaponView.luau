@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DroppedWeaponAnchors = require(script.Parent.DroppedWeaponAnchors)
 local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig)
 local DroppedWeaponFall = require(script.Parent.DroppedWeaponFall)
 local DroppedWeaponModels = require(script.Parent.DroppedWeaponModels)
@@ -19,7 +20,7 @@ type State = {
 	_part: BasePart,
 	_weaponId: string,
 	_model: Model,
-	_attachment: Attachment,
+	_anchor: DroppedWeaponAnchors.Anchor,
 	_prompt: ProximityPrompt,
 	_connections: { RBXScriptConnection },
 }
@@ -28,21 +29,6 @@ local DroppedWeaponView = {}
 DroppedWeaponView.__index = DroppedWeaponView
 
 export type DroppedWeaponView = typeof(setmetatable({} :: State, DroppedWeaponView))
-
--- Nasce desligado: quem o liga é o setUsable
-local function createPrompt(): ProximityPrompt
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = PROMPT.Name
-	prompt.Style = Enum.ProximityPromptStyle.Custom
-	prompt.KeyboardKeyCode = PROMPT.KeyCode
-	prompt.HoldDuration = PROMPT.HoldDuration
-	prompt.MaxActivationDistance = PROMPT.MaxDistance
-	-- O boneco que renasce em cima da arma tamparia o prompt. Quem confere a visão é o server
-	prompt.RequiresLineOfSight = false
-	prompt.Enabled = false
-
-	return prompt
-end
 
 local function hideGui(self: DroppedWeaponView)
 	DroppedWeaponPromptGui.hide(self._prompt, self._weaponId)
@@ -76,18 +62,14 @@ function DroppedWeaponView.new(
 	weaponId: string,
 	onTriggered: (part: BasePart) -> ()
 ): DroppedWeaponView
-	local attachment = Instance.new("Attachment")
-	attachment.Position = Vector3.yAxis * PROMPT.Height
-	local prompt = createPrompt()
-	prompt.Parent = attachment
-	attachment.Parent = part
+	local anchor = DroppedWeaponAnchors.acquire()
 
 	local self = setmetatable({
 		_part = part,
 		_weaponId = weaponId,
 		_model = DroppedWeaponModels.acquire(weaponId),
-		_attachment = attachment,
-		_prompt = prompt,
+		_anchor = anchor,
+		_prompt = anchor.prompt,
 		_connections = {} :: { RBXScriptConnection },
 	}, DroppedWeaponView)
 	connectPrompt(self, onTriggered)
@@ -99,6 +81,7 @@ end
 -- Anima a queda se ela é recente; uma arma parada há tempo já aparece deitada
 function DroppedWeaponView.place(self: DroppedWeaponView)
 	local part = self._part
+	self._anchor.attachment.WorldPosition = part.Position + Vector3.yAxis * PROMPT.Height
 	local startedAt = part:GetAttribute(DroppedWeaponConfig.FallStartedAtAttribute)
 	local fromHeight = part:GetAttribute(DroppedWeaponConfig.FallHeightAttribute)
 	local isFresh = type(startedAt) == "number"
@@ -136,7 +119,7 @@ function DroppedWeaponView.Destroy(self: DroppedWeaponView)
 	table.clear(self._connections)
 	hideGui(self)
 	NearestPrompt.remove(self._prompt)
-	self._attachment:Destroy()
+	DroppedWeaponAnchors.release(self._anchor)
 	DroppedWeaponFall.stop(self._model)
 	DroppedWeaponModels.release(self._weaponId, self._model)
 end

@@ -10,7 +10,11 @@ local LoadoutDeployButton = require(script.Parent.LoadoutDeployButton)
 local LoadoutDetails = require(script.Parent.LoadoutDetails)
 local LoadoutItemList = require(script.Parent.LoadoutItemList)
 local LoadoutLayout = require(script.Parent.LoadoutLayout)
+local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
 local LoadoutSlots = require(script.Parent.LoadoutSlots)
+local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
+local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = LoadoutConfig.Screen
 
@@ -23,6 +27,7 @@ type State = {
 	_equipped: LoadoutConfig.Loadout,
 	_slot: LoadoutConfig.Slot,
 	_viewedId: string,
+	_level: number, -- só para a tela; quem decide o bloqueio é o server
 	_darkenTween: Tween,
 }
 
@@ -33,17 +38,30 @@ export type LoadoutScreen = typeof(setmetatable({} :: State, LoadoutScreen))
 
 local function render(self: LoadoutScreen)
 	local equippedId = self._equipped[self._slot]
+	local function isLocked(itemId: string): boolean
+		return not UnlockModule.isUnlocked(itemId, self._level)
+			and not LoadoutPassServiceClient.isOwned(itemId)
+	end
+	local isViewedLocked = isLocked(self._viewedId)
 
 	self._slots:setEquipped(self._equipped)
 	self._slots:setSelected(self._slot)
-	self._items:show(self._slot, self._viewedId, equippedId)
-	self._details:show(LoadoutCatalog.Items[self._viewedId], self._viewedId == equippedId)
+	self._items:show(self._slot, self._viewedId, equippedId, isLocked)
+	self._details:show(
+		LoadoutCatalog.Items[self._viewedId],
+		self._viewedId == equippedId,
+		isViewedLocked,
+		if isViewedLocked then LoadoutPassServiceClient.getPrice(self._viewedId) else nil
+	)
 end
 
--- Um slot sempre abre mostrando o item equipado nele
+-- Um slot abre mostrando o item equipado nele ou, sem nenhum, o primeiro da seção
 local function selectSlot(self: LoadoutScreen, slot: LoadoutConfig.Slot)
+	local equippedId = self._equipped[slot]
 	self._slot = slot
-	self._viewedId = self._equipped[slot]
+	self._viewedId = if LoadoutCatalog.Items[equippedId]
+		then equippedId
+		else LoadoutCatalog.findFirstId(slot)
 	render(self)
 end
 
@@ -74,6 +92,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		_equipped = table.clone(LoadoutConfig.DefaultLoadout),
 		_slot = "Primary" :: LoadoutConfig.Slot,
 		_viewedId = LoadoutConfig.DefaultLoadout.Primary,
+		_level = UnlockConfig.BaseLevel,
 		_darkenTween = TweenService:Create(
 			layout.backdrop,
 			TweenInfo.new(config.DarkenDuration),
@@ -94,7 +113,7 @@ function LoadoutScreen.open(self: LoadoutScreen, selection: LoadoutConfig.Loadou
 	self._deployButton:setMessage("")
 	selectSlot(self, "Primary")
 	self._darkenTween:Cancel()
-	self._layout.backdrop.BackgroundTransparency = config.BackdropTransparency
+	self._layout.backdrop.BackgroundTransparency = ui.BackdropTransparency
 	self._layout.screen.Enabled = true
 end
 
@@ -104,6 +123,31 @@ end
 
 function LoadoutScreen.isOpen(self: LoadoutScreen): boolean
 	return self._layout.screen.Enabled
+end
+
+-- Destrava os cartões na hora, inclusive com a tela aberta. Não equipa nada
+function LoadoutScreen.setLevel(self: LoadoutScreen, level: number)
+	self._level = level
+	render(self)
+end
+
+-- Redesenha depois de chegar a posse ou o preço de um item
+function LoadoutScreen.refresh(self: LoadoutScreen)
+	render(self)
+end
+
+-- Marca um item no slot dele, sem mudar o que está sendo visto
+function LoadoutScreen.equip(self: LoadoutScreen, itemId: string)
+	local slot = LoadoutCatalog.Items[itemId].Slot
+	local equipped = self._equipped :: any
+	equipped[slot] = itemId
+	render(self)
+end
+
+function LoadoutScreen.onBuyPressed(self: LoadoutScreen, callback: (itemId: string) -> ())
+	self._details:onBuyPressed(function()
+		callback(self._viewedId)
+	end)
 end
 
 -- Os itens equipados, não o que está só sendo visto

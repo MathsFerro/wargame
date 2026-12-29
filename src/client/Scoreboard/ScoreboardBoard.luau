@@ -10,6 +10,7 @@ local ScoreboardRow = require(script.Parent.ScoreboardRow)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = ScoreboardConfig
@@ -17,7 +18,7 @@ local config = ScoreboardConfig
 local ROWS_TOP = config.TitleHeight + config.HeadingHeight
 local HEIGHT = ROWS_TOP + TeamConfig.MaxPlayersPerTeam * config.RowHeight + config.Padding * 2
 
-type Column = { title: TextLabel, rows: { ScoreboardRow.ScoreboardRow } }
+type Column = { band: Frame, title: TextLabel, rows: { ScoreboardRow.ScoreboardRow } }
 
 type State = {
 	_screen: ScreenGui,
@@ -37,8 +38,8 @@ local function createScreen(parent: Instance): ScreenGui
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = config.DisplayOrder
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	-- Abaixo da barra do topo, para o botão do quadro continuar acessível
-	screen.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	-- Os botões da barra do topo ficam numa camada acima, para continuarem acessíveis
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = parent
 
@@ -61,13 +62,13 @@ local function createTouchBlocker(parent: Instance): TextButton
 end
 
 local function createWindow(area: Frame): (Frame, UIScale)
-	local window = SettingsElements.createFrame(menu.BodyColor, menu.BodyTransparency, area)
+	local window = SettingsElements.createFrame(ui.BodyColor, ui.BodyTransparency, area)
 	window.Name = "Window"
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Size = UDim2.fromOffset(config.Width, HEIGHT)
 	SettingsElements.addCorner(window)
-	SettingsElements.addBorder(menu.BorderColor, window)
+	SettingsElements.addBorder(ui.BorderColor, window)
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = window
@@ -75,16 +76,19 @@ local function createWindow(area: Frame): (Frame, UIScale)
 	return window, scale
 end
 
-local function createTitle(parent: Instance): TextLabel
-	local band = SettingsElements.createFrame(menu.HeaderColor, menu.HeaderTransparency, parent)
-	band.Size = UDim2.new(1, 0, 0, config.TitleHeight - 1)
+-- A faixa recebe a cor do time, com o nome em branco por cima
+local function createTitle(parent: Instance): (Frame, TextLabel)
+	local band = SettingsElements.createFrame(ui.HeaderColor, 0, parent)
+	band.Size = UDim2.new(1, 0, 0, config.TitleHeight - 2)
+	SettingsElements.addCorner(band)
 
 	local title = SettingsElements.createLabel("", config.TitleTextSize, band)
 	title.FontFace = menu.TitleFont
 	title.Size = UDim2.fromScale(1, 1)
 	title.TextXAlignment = Enum.TextXAlignment.Center
+	title.TextStrokeTransparency = 0.5
 
-	return title
+	return band, title
 end
 
 -- index 1 é a coluna da esquerda
@@ -95,7 +99,7 @@ local function createColumn(window: Frame, index: number): Column
 	column.Size = UDim2.new(0.5, -config.Padding * 2, 1, -config.Padding * 2)
 	column.Parent = window
 
-	local title = createTitle(column)
+	local band, title = createTitle(column)
 	ScoreboardRow.createHeading(column, config.TitleHeight)
 
 	local rows = {}
@@ -103,7 +107,7 @@ local function createColumn(window: Frame, index: number): Column
 		rows[row] = ScoreboardRow.new(column, ROWS_TOP + (row - 1) * config.RowHeight)
 	end
 
-	return { title = title, rows = rows }
+	return { band = band, title = title, rows = rows }
 end
 
 local function fit(area: Frame, scale: UIScale)
@@ -148,7 +152,7 @@ function ScoreboardBoard.render(self: ScoreboardBoard, teams: { ScoreboardRoster
 	for index, column in self._columns do
 		local team = teams[index]
 		column.title.Text = team.title
-		column.title.TextColor3 = team.color
+		column.band.BackgroundColor3 = team.color
 
 		for row, element in column.rows do
 			element:show(team.entries[row])

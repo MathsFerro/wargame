@@ -52,6 +52,13 @@ local HAMMER: Pose = table.freeze({
 	SprintPitch = SPRINT_PITCH,
 })
 
+local BINOCULARS: Pose = table.freeze({
+	RightArm = TWO_HANDED_RIGHT,
+	LeftArm = TWO_HANDED_LEFT,
+	GripOffset = Vector3.new(-0.35, 0.2, 0),
+	SprintPitch = SPRINT_PITCH,
+})
+
 local BOX: Pose = table.freeze({
 	RightArm = HAMMER.RightArm,
 	-- Apoiada em cima do braço, sem entrar nele
@@ -71,8 +78,10 @@ local POSES: { [string]: Pose } = {
 	[WeaponConfig.Weapons.Pistol.Id] = WEAPON,
 	[ShovelConfig.ToolName] = SHOVEL,
 	[BlockPlacementConfig.ToolName] = HAMMER,
+	[GadgetConfig.Gadgets.Binoculars.Id] = BINOCULARS,
 	[GadgetConfig.Gadgets.MedKit.Id] = BOX,
 	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX,
+	[GadgetConfig.Gadgets.DirtBox.Id] = BOX,
 	[ThrowableConfig.Throwables.Grenade.Id] = GRENADE,
 	[ThrowableConfig.Throwables.Smoke.Id] = GRENADE,
 }

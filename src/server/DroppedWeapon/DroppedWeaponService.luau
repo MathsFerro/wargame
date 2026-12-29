@@ -5,10 +5,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
-local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig)
 local DroppedWeaponGround = require(script.Parent.DroppedWeaponGround)
-local SceneryModule = require(script.Parent.Parent.Modules.SceneryModule)
+local ReachModule = require(script.Parent.Parent.Modules.ReachModule)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponService = require(script.Parent.Parent.Weapon.WeaponService)
@@ -31,10 +30,6 @@ local function findRoot(character: Model): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
-local function dropAt(root: BasePart, weaponId: string, ammo: number)
-	DroppedWeaponGround.add(weaponId, ammo, root.Position, root.Position.Y)
-end
-
 -- Died e a remoção do corpo avisam a mesma morte: takePrimary só responde à primeira
 local function onDeath(player: Player, character: Model)
 	-- O corpo de quem está saindo do servidor também é removido
@@ -50,7 +45,7 @@ local function onDeath(player: Player, character: Model)
 
 	local ammo = WeaponService.getAmmo(player, weaponId)
 	if ammo then
-		dropAt(root, weaponId, ammo)
+		DroppedWeaponGround.add(weaponId, ammo, root.Position)
 	end
 end
 
@@ -110,26 +105,6 @@ local function removePlayer(player: Player)
 	end
 end
 
-local function canReach(character: Model, head: BasePart, position: Vector3): boolean
-	local root = findRoot(character)
-	if not root then
-		return false
-	end
-
-	-- Deitado, a cabeça entra em blocos e paredes, e o raio que nasce dentro da peça a ignora
-	if
-		CrouchPoseModule.isProne(character)
-		and not SceneryModule.isVisible(root.Position, head.Position)
-	then
-		return false
-	end
-
-	local promptPosition = position + Vector3.yAxis * DroppedWeaponConfig.Prompt.Height
-
-	return (root.Position - promptPosition).Magnitude <= MAX_DISTANCE
-		and SceneryModule.isVisible(head.Position, promptPosition)
-end
-
 local function reject(message: string): Response
 	return { Success = false, Message = message }
 end
@@ -149,7 +124,8 @@ function DroppedWeaponService.pickUp(player: Player, part: BasePart): Response
 		return reject("You can't pick up a weapon right now")
 	end
 
-	if not canReach(character, head, found.position) then
+	local promptPosition = found.position + Vector3.yAxis * DroppedWeaponConfig.Prompt.Height
+	if not ReachModule.canReach(character, head, promptPosition, MAX_DISTANCE) then
 		return reject("Weapon out of reach")
 	end
 
@@ -159,8 +135,7 @@ function DroppedWeaponService.pickUp(player: Player, part: BasePart): Response
 	StarterToolService.swapPrimary(player, drop.weaponId)
 
 	local lifted = drop.position + Vector3.yAxis * DroppedWeaponConfig.ResettleLift
-	local handHeight = drop.position.Y + DroppedWeaponConfig.Fall.StartHeight
-	DroppedWeaponGround.add(oldWeaponId, oldAmmo, lifted, handHeight)
+	DroppedWeaponGround.add(oldWeaponId, oldAmmo, lifted)
 	-- Só agora, para a arma largada não reusar o objeto que outro jogador ainda pode pedir
 	DroppedWeaponGround.recycle(drop)
 
@@ -175,7 +150,12 @@ function DroppedWeaponService.dropRandom(body: Model)
 	end
 
 	local weaponId = primaryIds[random:NextInteger(1, #primaryIds)]
-	dropAt(root, weaponId, random:NextInteger(0, WeaponConfig.Weapons[weaponId].MagazineSize))
+	local ammo = random:NextInteger(0, WeaponConfig.Weapons[weaponId].MagazineSize)
+	DroppedWeaponGround.add(weaponId, ammo, root.Position)
+end
+
+function DroppedWeaponService.clear()
+	DroppedWeaponGround.clear()
 end
 
 function DroppedWeaponService.init()

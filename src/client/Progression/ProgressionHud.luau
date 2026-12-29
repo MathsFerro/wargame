@@ -1,11 +1,13 @@
 --!strict
 -- Widget de XP e nível no canto superior direito: aparece a cada ganho e some sozinho. Na
--- subida de nível, o aviso ocupa o lugar do texto de XP e o widget brilha. Não captura toques.
+-- subida de nível, a barra enche até o fim e só então o nível muda, o widget brilha e avisa quem
+-- o criou. Não captura toques.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
+local ProgressionBar = require(script.Parent.ProgressionBar)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ProgressionWidgetElements = require(script.Parent.ProgressionWidgetElements)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
@@ -15,12 +17,14 @@ local config = ProgressionConfig.Widget
 type State = {
 	_screen: ScreenGui,
 	_xpText: TextLabel,
-	_fill: Frame,
+	_bar: ProgressionBar.ProgressionBar,
 	_levelText: TextLabel,
 	_glow: SpringModule.Spring<number>,
-	_progressText: string,
+	_progress: LevelModule.Progress?, -- o ganho mais recente
+	_shownLevel: number, -- o do losango, que só muda quando a barra enche
+	_isFillingLevel: boolean,
+	_onLevelUp: (previousLevel: number, level: number) -> (),
 	_hideThread: thread?,
-	_levelUpThread: thread?,
 }
 
 local ProgressionHud = {}
@@ -63,10 +67,14 @@ local function createGlowSpring(parent: Instance): SpringModule.Spring<number>
 	return glow
 end
 
-function ProgressionHud.new(playerGui: Instance): ProgressionHud
+function ProgressionHud.new(
+	playerGui: Instance,
+	onLevelUp: (previousLevel: number, level: number) -> ()
+): ProgressionHud
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Progression"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	-- A camada do killfeed: acima da tela de loadout e abaixo do Scoreboard
 	screen.DisplayOrder = KillFeedConfig.DisplayOrder
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -76,19 +84,21 @@ function ProgressionHud.new(playerGui: Instance): ProgressionHud
 	-- A ordem de criação é a de desenho: brilho atrás, barra e o losango por cima dela
 	local glow = createGlowSpring(container)
 	local xpText = ProgressionWidgetElements.createXpText(container)
-	local fill = ProgressionWidgetElements.createBar(container)
+	local fill, preview = ProgressionWidgetElements.createBar(container)
 	local levelText = ProgressionWidgetElements.createLevelDiamond(container)
 	screen.Parent = playerGui
 
 	return setmetatable({
 		_screen = screen,
 		_xpText = xpText,
-		_fill = fill,
+		_bar = ProgressionBar.new(fill, preview),
 		_levelText = levelText,
 		_glow = glow,
-		_progressText = "",
+		_progress = nil :: LevelModule.Progress?,
+		_shownLevel = 1,
+		_isFillingLevel = false,
+		_onLevelUp = onLevelUp,
 		_hideThread = nil :: thread?,
-		_levelUpThread = nil :: thread?,
 	}, ProgressionHud)
 end
 
@@ -99,58 +109,84 @@ local function cancelHide(self: ProgressionHud)
 	end
 end
 
-local function cancelLevelUp(self: ProgressionHud)
-	if self._levelUpThread then
-		task.cancel(self._levelUpThread)
-		self._levelUpThread = nil
-	end
-end
-
-local function announceLevelUp(self: ProgressionHud, level: number)
-	cancelLevelUp(self)
-	self._xpText.Text = (string.gsub(ProgressionConfig.LevelUp.Text, "{level}", tostring(level)))
-	self._glow:SetPosition(1)
-	self._glow:SetTarget(0)
-	self._levelUpThread = task.delay(ProgressionConfig.LevelUp.Duration, function()
-		self._levelUpThread = nil
-		self._xpText.Text = self._progressText
-	end)
-end
-
--- Um novo ganho reinicia o tempo na tela
-function ProgressionHud.show(
-	self: ProgressionHud,
-	progress: LevelModule.Progress,
-	isLevelUp: boolean
-)
-	local text = string.gsub(config.XpText, "{current}", formatNumber(progress.xpInLevel))
-	self._progressText = (string.gsub(text, "{needed}", formatNumber(progress.xpToNext)))
-	self._levelText.Text = tostring(progress.level)
-	self._fill.Size = UDim2.fromScale(progress.xpInLevel / progress.xpToNext, 1)
-
-	if isLevelUp then
-		announceLevelUp(self, progress.level)
-	elseif not self._levelUpThread then
-		self._xpText.Text = self._progressText
-	end
-
+local function scheduleHide(self: ProgressionHud, duration: number)
 	cancelHide(self)
-	self._screen.Enabled = true
-	self._hideThread = task.delay(config.Duration, function()
+	self._hideThread = task.delay(duration, function()
 		self._hideThread = nil
 		self._screen.Enabled = false
 	end)
 end
 
+local function getFraction(progress: LevelModule.Progress): number
+	return progress.xpInLevel / progress.xpToNext
+end
+
+local function showProgress(self: ProgressionHud, progress: LevelModule.Progress)
+	local text = string.gsub(config.XpText, "{current}", formatNumber(progress.xpInLevel))
+	self._xpText.Text = (string.gsub(text, "{needed}", formatNumber(progress.xpToNext)))
+	self._shownLevel = progress.level
+	self._levelText.Text = tostring(progress.level)
+end
+
+-- A barra cheia esvazia e segue até o que sobrou no nível novo
+local function completeLevelUp(self: ProgressionHud)
+	local progress = self._progress
+	if not progress then
+		return
+	end
+
+	self._isFillingLevel = false
+	local previousLevel = self._shownLevel
+	showProgress(self, progress)
+	self._glow:SetPosition(1)
+	self._glow:SetTarget(0)
+	-- A subida acontece depois de a barra encher: o tempo na tela conta de novo daqui
+	scheduleHide(self, config.Duration)
+	self._bar:setPosition(0)
+	self._bar:animateTo(getFraction(progress))
+	self._onLevelUp(previousLevel, progress.level)
+end
+
+-- Um novo ganho reinicia o tempo na tela
+function ProgressionHud.show(
+	self: ProgressionHud,
+	previous: LevelModule.Progress,
+	progress: LevelModule.Progress
+)
+	-- Fora da tela, a barra parte de onde a XP estava antes do ganho
+	if not self._screen.Enabled then
+		self._isFillingLevel = false
+		showProgress(self, previous)
+		self._bar:setPosition(getFraction(previous))
+	end
+	self._progress = progress
+
+	-- Enchendo para subir de nível, o ganho novo entra quando a barra chegar ao fim
+	if not self._isFillingLevel then
+		if progress.level > self._shownLevel then
+			self._isFillingLevel = true
+			self._bar:animateToFull(function()
+				completeLevelUp(self)
+			end)
+		else
+			showProgress(self, progress)
+			self._bar:animateTo(getFraction(progress))
+		end
+	end
+
+	self._screen.Enabled = true
+	scheduleHide(self, config.Duration)
+end
+
 function ProgressionHud.hide(self: ProgressionHud)
 	cancelHide(self)
-	cancelLevelUp(self)
+	self._bar:stop()
 	self._screen.Enabled = false
 end
 
 function ProgressionHud.Destroy(self: ProgressionHud)
 	cancelHide(self)
-	cancelLevelUp(self)
+	self._bar:Destroy()
 	self._glow:Destroy()
 	self._screen:Destroy()
 end

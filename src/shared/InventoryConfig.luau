@@ -12,6 +12,7 @@ export type Slot = {
 	Key: Enum.KeyCode,
 	KeyLabel: string, -- texto do selo no canto do slot
 	ToolNames: { string }, -- Tools que podem ocupar o slot
+	IsOptional: boolean?, -- há nascimento sem item nele
 }
 
 -- Enquadramento de uma miniatura. Ângulos em radianos
@@ -61,7 +62,7 @@ local SLOTS: { Slot } = {
 	{ Key = Enum.KeyCode.One, KeyLabel = "1", ToolNames = findWeaponIds("Primary") },
 	{ Key = Enum.KeyCode.Two, KeyLabel = "2", ToolNames = findWeaponIds("Secondary") },
 	{ Key = Enum.KeyCode.Three, KeyLabel = "3", ToolNames = { ShovelConfig.ToolName } },
-	{ Key = Enum.KeyCode.Four, KeyLabel = "4", ToolNames = findGadgetIds() },
+	{ Key = Enum.KeyCode.Four, KeyLabel = "4", ToolNames = findGadgetIds(), IsOptional = true },
 	{ Key = Enum.KeyCode.Five, KeyLabel = "5", ToolNames = findThrowableIds() },
 	{ Key = Enum.KeyCode.B, KeyLabel = "B", ToolNames = { BlockPlacementConfig.ToolName } },
 }
@@ -87,7 +88,15 @@ local THROWABLE_FRAMING: Framing = table.freeze({
 	Zoom = 0.7,
 })
 
+local BINOCULARS_FRAMING: Framing = table.freeze({
+	Yaw = math.rad(-40),
+	Pitch = math.rad(-30),
+	Roll = 0,
+	Zoom = 0.85,
+})
+
 local FRAMINGS: { [string]: Framing } = {
+	[GadgetConfig.Gadgets.Binoculars.Id] = BINOCULARS_FRAMING,
 	-- Vista mais de cima, para a lâmina não aparecer só de perfil
 	[ShovelConfig.ToolName] = {
 		Yaw = math.rad(-90),
@@ -104,6 +113,7 @@ local FRAMINGS: { [string]: Framing } = {
 	-- De trás e de cima, para o "+" aparecer
 	[GadgetConfig.Gadgets.MedKit.Id] = BOX_FRAMING,
 	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX_FRAMING,
+	[GadgetConfig.Gadgets.DirtBox.Id] = BOX_FRAMING,
 	[ThrowableConfig.Throwables.Grenade.Id] = THROWABLE_FRAMING,
 	[ThrowableConfig.Throwables.Smoke.Id] = THROWABLE_FRAMING,
 }
@@ -158,6 +168,9 @@ local InventoryConfig = {
 	CountPadding = Vector2.new(4, 3), -- do canto inferior direito do slot
 	-- Item sem unidades
 	DimmedIconTransparency = 0.7,
+	-- Slot sem item
+	EmptyBackgroundTransparency = 0.7,
+	EmptyBorderTransparency = 0.9,
 
 	Icon = table.freeze({
 		FieldOfView = 20,
@@ -187,11 +200,15 @@ local InventoryConfig = {
 	-- munição nem o pulo. O limite do menor lado da tela é o mesmo do botão de pulo do Roblox
 	TouchButtons = table.freeze({
 		PhoneMaxAxis = 500,
+		-- "Fire" da arma e do Binóculo no tablet, a partir do canto inferior direito
+		FireSize = 80,
+		FirePosition = UDim2.new(1, -110, 1, -8),
 		-- Pelo nome do botão, a partir do canto inferior direito
 		PhonePositions = table.freeze({
 			Fire = UDim2.new(1, -97, 1, -80),
 			Reload = UDim2.new(1, -22, 1, -98),
 			Aim = UDim2.new(1, -22, 1, -166),
+			Zoom = UDim2.new(1, -22, 1, -166), -- o do Binóculo, no lugar do "Aim"
 			Sprint = UDim2.new(1, -100, 1, -166),
 			Crouch = UDim2.new(1, -185, 1, -122),
 			View = UDim2.new(1, -185, 1, -190),

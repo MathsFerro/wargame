@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
-export type Source = "Aim" | "Sprint"
+export type Source = "Aim" | "Binoculars" | "Sprint"
 
 local offsets: { [Source]: number } = {}
 

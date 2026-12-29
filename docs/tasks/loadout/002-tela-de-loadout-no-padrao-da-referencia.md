@@ -80,6 +80,18 @@ O jogador vê o equipamento, compara os atributos das armas e escolhe antes de e
 - Enquanto o `Deploy` está em andamento (`Deploying...`), o `Equip` não reage (decidido em 2026-12-26).
 - Com a tela aberta, o cursor fica livre e nenhuma ação de jogo é disparada. O menu de Settings abre por cima dela.
 
+## Revisão visual (2026-12-29)
+
+Pedido do usuário: tela mais clara e legível, com mais espaço entre os itens, `Equip` mais chamativo e uma faixa nos itens bloqueados por nível. Aprovada pelo usuário e adotada como padrão das próximas UIs ([ui-guide.md](../../refs/ui-guide.md)).
+
+Substitui estas decisões acima:
+
+- A janela ocupa 90% da largura da tela, não 80%.
+- As cores são próprias, mais claras, e não as do menu de Settings; fontes e formas continuam as mesmas.
+- O bloqueio é uma faixa vermelha com `LEVEL N` sobre o card escurecido, não cadeado e preço.
+
+As regras atuais da tela estão no [GDD](../../game-design.md). Conferido no Studio em tela grande e em 667x375; falta o code review desta revisão e ver o `Equip` ao lado do `BUY`.
+
 ## Plano de execução
 
 1. Pôr em config a ordem das armas, os atributos exibidos com seus rótulos, os limites das barras e as medidas e cores próprias da tela (`src/shared/LoadoutConfig.luau`, `src/shared/WeaponConfig.luau`). O nome exibido continua sendo o `DisplayName`.

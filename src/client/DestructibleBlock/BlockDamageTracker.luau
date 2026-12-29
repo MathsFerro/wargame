@@ -98,6 +98,14 @@ local function onHealthChanged(block: BasePart, watch: Watch)
 	end
 end
 
+-- Um tiro em uma faixa do monte: o bloco recortado já chega danificado, sem mudança de vida
+local function isFreshlyCarved(block: BasePart): boolean
+	local carvedAt = block:GetAttribute(BlockConfig.Mound.CarvedAtAttribute) :: number?
+
+	return carvedAt ~= nil
+		and workspace:GetServerTimeNow() - carvedAt < BlockConfig.Mound.CarveReactionWindow
+end
+
 -- O quique de um tiro próprio, sem esperar o server. O vermelho espera a vida replicada
 function BlockDamageTracker.predictHit(block: BasePart, damage: number)
 	local watch = watches[block]
@@ -135,7 +143,10 @@ function BlockDamageTracker.watch(block: Instance)
 
 	-- Quem entra depois também vê o dano que o bloco já sofreu
 	if watch.health < BlockHealthModule.getMaxHealth(block) then
-		showDamage(block, watch)
+		local reaction = showDamage(block, watch)
+		if isFreshlyCarved(block) then
+			reaction:play()
+		end
 	end
 end
 

@@ -97,6 +97,13 @@ function BlockPlacementService.observeBuild(observer: BuildObserver)
 	table.insert(buildObservers, observer)
 end
 
+-- Blocos, construções e arames. O contador do teto desce pelo Destroying de cada um
+function BlockPlacementService.removeAll()
+	for _, block in placedFolder:GetChildren() do
+		block:Destroy()
+	end
+end
+
 -- Os argumentos já chegam com tipo e valores validados pelo controller.
 -- Nada aqui pode pausar a thread: o teto e o estoque são conferidos e gastos de uma vez
 function BlockPlacementService.place(

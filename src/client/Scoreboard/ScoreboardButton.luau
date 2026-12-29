@@ -42,7 +42,7 @@ function ScoreboardButton.new(playerGui: Instance): ScoreboardButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "ScoreboardButton"
 	screen.ResetOnSpawn = false
-	screen.DisplayOrder = menu.DisplayOrder
+	screen.DisplayOrder = menu.ButtonDisplayOrder
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	screen.Enabled = false

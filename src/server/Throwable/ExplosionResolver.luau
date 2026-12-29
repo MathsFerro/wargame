@@ -18,6 +18,8 @@ local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableB
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
+local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoundService)
+local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
@@ -142,7 +144,20 @@ local function damageBlock(blast: Blast, block: BasePart, amount: number)
 	end
 end
 
+-- A faixa do monte não leva dano: os blocos dela ao alcance são recortados e quebrados
+local function breakStripBlocks(blast: Blast, strip: BasePart)
+	local radius = blast.explosion.BlockRadius
+	for _, block in DirtMoundService.carveSphere(strip, blast.position, radius) do
+		damageBlock(blast, block, BlockConfig.MaxHealth)
+	end
+end
+
 local function damageStructure(blast: Blast, part: BasePart)
+	if DirtStripModule.isStrip(part) then
+		breakStripBlocks(blast, part)
+		return
+	end
+
 	if not DestructibleBlockService.canBeDamaged(part) then
 		return
 	end

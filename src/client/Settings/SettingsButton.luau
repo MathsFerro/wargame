@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local KeyboardInput = require(script.Parent.Parent.Input.KeyboardInput)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
@@ -53,7 +54,7 @@ local function drawGear(parent: Instance)
 	end
 
 	round(createShape(Vector2.one * DISC_SIZE, menu.TextColor, parent))
-	local hole = createShape(Vector2.one * HOLE_SIZE, menu.HeaderColor, parent)
+	local hole = createShape(Vector2.one * HOLE_SIZE, ui.HeaderColor, parent)
 	hole.ZIndex = 2
 	round(hole)
 end
@@ -79,7 +80,7 @@ function SettingsButton.new(playerGui: Instance): SettingsButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "SettingsButton"
 	screen.ResetOnSpawn = false
-	screen.DisplayOrder = menu.DisplayOrder
+	screen.DisplayOrder = menu.ButtonDisplayOrder
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	-- A faixa livre da barra do topo, ao lado dos botões do Roblox
 	screen.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets

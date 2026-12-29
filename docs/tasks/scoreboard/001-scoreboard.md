@@ -60,6 +60,10 @@ O jogador ver, durante a partida, quem está em cada time e quanto cada um pontu
 - Os valores de pontos têm uma única fonte (`ScoreConfig`), da qual a tela de eliminação também passa a ler. Quando houver economia, moedas e pontos se separam.
 - Textos em inglês.
 
+## Revisão visual (2026-12-29)
+
+Pedido do usuário: aplicar aqui o padrão de UI aprovado na tela de loadout ([ui-guide.md](../../refs/ui-guide.md)). Cores mais claras, corpo opaco, faixa na cor do time nos títulos das colunas e linha do próprio jogador com barra amarela. Regras de funcionamento não mudam; o visual atual está no [GDD](../../game-design.md). Conferido no Studio em 667x375; falta o code review desta revisão.
+
 ## Plano de execução
 
 Não há Remote novo: o server grava atributos no `Player`, que replicam para todos, e o client só lê e ordena. Como o client não envia nada, não há pedido a validar, e alterar um atributo no client não afeta o server nem os outros jogadores.

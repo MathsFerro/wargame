@@ -1,18 +1,24 @@
 --!strict
 -- Entrada da progressão no client: acompanha a XP publicada pelo server para mostrar o widget
--- nos ganhos, tocar o som na subida de nível e pôr o nível no chat.
+-- nos ganhos, avisar e tocar o som na subida de nível e pôr o nível no chat.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ChatLevelPrefix = require(script.Parent.ChatLevelPrefix)
 local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
+local LevelUpNotification = require(script.Parent.LevelUpNotification)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ProgressionHud = require(script.Parent.ProgressionHud)
 local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 
 local player = Players.LocalPlayer
-local hud = ProgressionHud.new(player:WaitForChild("PlayerGui"))
+local playerGui = player:WaitForChild("PlayerGui")
+local levelUpNotification = LevelUpNotification.new(playerGui)
+local hud = ProgressionHud.new(playerGui, function(previousLevel: number, level: number)
+	levelUpNotification:show(previousLevel, level)
+	StudioSounds.playPersonal(ProgressionConfig.LevelUp.SoundName)
+end)
 
 local function readXp(): number?
 	return player:GetAttribute(ProgressionConfig.Attributes.Xp) :: number?
@@ -26,6 +32,7 @@ local function onXpChanged()
 	previousXp = xp
 	if not xp then
 		hud:hide()
+		levelUpNotification:hide()
 		return
 	end
 
@@ -34,12 +41,7 @@ local function onXpChanged()
 		return
 	end
 
-	local progress = LevelModule.fromXp(xp)
-	local isLevelUp = progress.level > LevelModule.fromXp(previous).level
-	hud:show(progress, isLevelUp)
-	if isLevelUp then
-		StudioSounds.playPersonal(ProgressionConfig.LevelUp.SoundName)
-	end
+	hud:show(LevelModule.fromXp(previous), LevelModule.fromXp(xp))
 end
 
 player:GetAttributeChangedSignal(ProgressionConfig.Attributes.Xp):Connect(onXpChanged)

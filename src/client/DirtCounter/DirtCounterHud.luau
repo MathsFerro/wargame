@@ -5,10 +5,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DirtCounterConfig = require(ReplicatedStorage.Shared.DirtCounterConfig)
-local DirtPileConfig = require(ReplicatedStorage.Shared.DirtPileConfig)
 local HudRow = require(script.Parent.Parent.Hud.HudRow)
 local HudRowConfig = require(ReplicatedStorage.Shared.HudRowConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local createDirtCubeIcon = require(script.Parent.createDirtCubeIcon)
 
 local CONFIG = DirtCounterConfig
 
@@ -39,28 +39,10 @@ local function createContainer(parent: Instance): Frame
 end
 
 local function createIcon(parent: Instance)
-	local settings = CONFIG.Icon
-	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "Icon"
+	local viewport = createDirtCubeIcon()
 	viewport.AnchorPoint = Vector2.new(0, 0.5)
 	viewport.Position = UDim2.fromScale(0, 0.5)
 	viewport.Size = UDim2.fromOffset(HudRowConfig.IconSize, HudRowConfig.IconSize)
-	viewport.BackgroundTransparency = 1
-	viewport.Ambient = settings.Ambient
-	viewport.LightColor = settings.LightColor
-	viewport.LightDirection = settings.LightDirection
-
-	local cube = Instance.new("Part")
-	cube.Size = Vector3.one
-	cube.Color = DirtPileConfig.Color
-	cube.Material = DirtPileConfig.Material
-	cube.Parent = viewport
-
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = settings.FieldOfView
-	camera.CFrame = CFrame.lookAt(settings.CameraDirection * settings.CameraDistance, Vector3.zero)
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
 	viewport.Parent = parent
 end
 
@@ -118,6 +100,7 @@ function DirtCounterHud.new(playerGui: Instance): DirtCounterHud
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "DirtCounter"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	-- O primeiro personagem demora a nascer
 	screen.Enabled = false
 	screen.Parent = playerGui

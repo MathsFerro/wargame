@@ -32,16 +32,13 @@ local CLEAT_COUNT = 6
 
 local BURLAP = Color3.fromRGB(197, 165, 116)
 local BURLAP_DARK = Color3.fromRGB(180, 148, 101) -- alternado, para separar um saco do outro
-local BURLAP_SHADOW = Color3.fromRGB(122, 99, 66)
 -- O miolo, que colide e leva o tiro, fica quase invisível. Com 1 de transparência, o tiro não
 -- mostraria o impacto
 local SANDBAG_CORE_TRANSPARENCY = 0.99
 local SANDBAG_DEPTH = ConstructionConfig.Catalog.Sandbags.Thickness :: number
 local SANDBAG_CORE_DEPTH = 1
--- Enchimento escuro atrás dos sacos, menor que eles: fecha as frestas sem passar das bordas
-local SANDBAG_FILL_MARGIN = Vector2.new(1, 0.7) -- quanto é menor, na largura e na altura
-local SANDBAG_FILL_DEPTH = 0.7
-local SACK_PUFF = Vector2.new(1.06, 1.3) -- sobra sobre a largura e a altura, para se apertarem
+-- Sobra sobre a largura e a altura: os sacos afinam nas pontas, e com menos que isso há fresta
+local SACK_PUFF = Vector2.new(1.3, 1.65)
 local SACK_TILT = math.rad(5) -- alternado, para a pilha não parecer alinhada à régua
 local SACK_SHIFT = 0.06 -- alternado para a frente e para trás, pelo mesmo motivo
 -- Largura de cada saco em studs, de baixo para cima, com as emendas desencontradas
@@ -163,9 +160,9 @@ local function findSackTemplate(): MeshPart?
 	local models = ReplicatedStorage:FindFirstChild("Models")
 	local template = models and models:FindFirstChild("Sandbag")
 
-	-- O importador costuma embrulhar a malha em um Model
-	if template and template:IsA("Model") then
-		template = template:FindFirstChildWhichIsA("MeshPart")
+	-- O importador embrulha a malha em um Model, às vezes dentro de uma pasta
+	if template and not template:IsA("MeshPart") then
+		template = template:FindFirstChildWhichIsA("MeshPart", true)
 	end
 
 	return if template and template:IsA("MeshPart") then template else nil
@@ -195,14 +192,6 @@ local function buildSandbags(footprint: Vector3, cframe: CFrame): BasePart
 	main.Transparency = SANDBAG_CORE_TRANSPARENCY
 	main.CFrame = cframe
 
-	local fillSize = Vector3.new(
-		width - SANDBAG_FILL_MARGIN.X,
-		height - SANDBAG_FILL_MARGIN.Y,
-		SANDBAG_FILL_DEPTH
-	)
-	local fill = addDetail(main, fillSize, CFrame.identity, BURLAP_SHADOW, Enum.Material.Fabric)
-	fill.CastShadow = true -- o miolo transparente não faz sombra
-
 	local template = findSackTemplate()
 	local rowHeight = height / #SACK_ROWS
 	for row, sackWidths in SACK_ROWS do
@@ -215,7 +204,9 @@ local function buildSandbags(footprint: Vector3, cframe: CFrame): BasePart
 			local offset = CFrame.new(left + sackWidth / 2, y, side * SACK_SHIFT)
 				* CFrame.Angles(0, side * SACK_TILT, 0)
 			local color = if side > 0 then BURLAP_DARK else BURLAP
-			addPiece(main, createSack(template), size, offset, color, Enum.Material.Fabric)
+			local sack = createSack(template)
+			addPiece(main, sack, size, offset, color, Enum.Material.Fabric)
+			sack.CastShadow = true -- o miolo transparente não faz sombra
 			left += sackWidth
 		end
 	end

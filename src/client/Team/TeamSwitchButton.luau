@@ -11,7 +11,7 @@ local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule
 local LABEL = "Switch Team"
 local MESSAGE_DURATION = 2
 local BUTTON_SIZE = UDim2.fromOffset(140, 40)
-local BUTTON_POSITION = UDim2.fromOffset(8, 8)
+local BUTTON_POSITION = UDim2.fromOffset(8, 66) -- abaixo dos botões do Roblox
 local BUTTON_COLOR = Color3.new(0, 0, 0)
 local BUTTON_TRANSPARENCY = 0.5
 local TEXT_COLOR = Color3.new(1, 1, 1)
@@ -92,6 +92,7 @@ function TeamSwitchButton.new(playerGui: Instance): TeamSwitchButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "TeamSwitch"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Parent = playerGui
 
 	local self = setmetatable({

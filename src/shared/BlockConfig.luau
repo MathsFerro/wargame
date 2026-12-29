@@ -64,12 +64,18 @@ local BlockConfig = {
 		MaxDistance = 60, -- daqui em diante, silêncio
 	}),
 
-	-- Monte de blocos de terra apoiado no chão
+	-- Terra do mapa (monte central e trincheiras), pré-montada no Workspace do place em faixas que
+	-- são recortadas em blocos onde são atingidas. Color e Material valem para todo bloco de terra
 	Mound = table.freeze({
-		BaseCenter = Vector3.zero, -- centro da face de baixo
-		-- Largura, altura e profundidade, em blocos. Largura e profundidade pares mantêm o monte
-		-- alinhado à grade
-		BlockCount = Vector3.new(8, 4, 6),
+		ModelName = "DirtMound",
+		StripTag = "DirtMoundStrip", -- a faixa não tem a tag dos blocos: não tem vida
+		-- Volume onde pode haver faixas: largura, altura e comprimento, em blocos. Centrado na
+		-- origem, apoiado no chão, do tamanho da área jogável
+		BlockCount = Vector3.new(100, 16, 266),
+		SlopeTag = "HillSlope", -- as encostas lisas, que são WedgeParts
+		-- Quando o bloco foi recortado, para o client dar o quique que o dano já aplicado não dá
+		CarvedAtAttribute = "CarvedAt",
+		CarveReactionWindow = 1, -- em segundos desde o recorte
 		Color = Color3.fromRGB(134, 94, 62),
 		Material = Enum.Material.Ground,
 	}),

@@ -52,6 +52,7 @@ function ToggleButton.new(playerGui: Instance, options: Options): ToggleButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = options.screenName
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	-- O primeiro personagem demora a nascer
 	screen.Enabled = false
 	screen.Parent = playerGui

@@ -10,7 +10,7 @@ export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,
 	Slot: Slot,
-	MenuOrder: number, -- posição entre as armas do mesmo slot na tela de loadout
+	MenuOrder: number, -- desempate na tela de loadout entre armas do mesmo nível
 	SoundName: string?, -- pasta dos sons em ReplicatedStorage.Sounds; sem ela, não há som
 	BodyDamage: number,
 	HeadDamage: number,

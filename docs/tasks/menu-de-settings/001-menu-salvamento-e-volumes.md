@@ -95,6 +95,10 @@ O jogador abre um menu simples em qualquer momento, ajusta o volume da música e
 
 As seções `Economy`, `Inventory` e `Purchases` entram no mesmo registro com a Loja de armas e as Skins.
 
+## Revisão visual (2026-12-29)
+
+Pedido do usuário: aplicar aqui o padrão de UI aprovado na tela de loadout ([ui-guide.md](../../refs/ui-guide.md)). Cores mais claras e opacas, borda na janela, título no header no lugar da aba e mais espaço entre os cartões. Regras de funcionamento não mudam; o visual atual está no [GDD](../../game-design.md). Conferido no Studio em 667x375; falta o code review desta revisão.
+
 ## Plano de execução
 
 1. Criar `src/shared/SettingsConfig.luau` com os campos, padrões, faixas, a tecla, as cores, as transparências, o intervalo de salvamento e o rate limit.

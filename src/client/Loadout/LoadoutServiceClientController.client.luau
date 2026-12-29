@@ -1,6 +1,6 @@
 --!strict
 -- Entrada do loadout no client: tela na entrada, "Edit Loadout" na morte, tecla no PC e contagem
--- do respawn.
+-- do respawn. No intervalo entre as partidas, o personagem some sem morte.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,11 +11,15 @@ local Cursor = require(script.Parent.Parent.Input.Cursor)
 local DeathCamState = require(script.Parent.Parent.DeathCam.DeathCamState)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutEditButton = require(script.Parent.LoadoutEditButton)
+local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
 local LoadoutScreen = require(script.Parent.LoadoutScreen)
 local LoadoutScreenState = require(script.Parent.LoadoutScreenState)
 local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
+local MatchState = require(script.Parent.Parent.Match.MatchState)
+local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 
 local COUNTDOWN_STEP = 0.1
 
@@ -134,8 +138,8 @@ local function closeMenus()
 end
 
 local function onDeath()
-	-- Died e a saída do corpo do mapa avisam a mesma morte
-	if deathTime then
+	-- Died e a saída do corpo do mapa avisam a mesma morte. No intervalo não há morte
+	if deathTime or MatchState.isIntermission() then
 		return
 	end
 
@@ -157,6 +161,35 @@ local function disconnectLife()
 		connection:Disconnect()
 	end
 	table.clear(lifeConnections)
+end
+
+-- O server recolhe os personagens: quem está escolhendo o loadout continua na tela
+local function onIntermission()
+	local isDead = deathTime ~= nil
+	disconnectLife()
+	stopCountdown()
+	deathTime = nil
+	editButton:setVisible(false)
+	if not screen:isOpen() then
+		setMenuCursor(false)
+		return
+	end
+
+	-- Morto na tela, a câmera de morte não pode seguir atrás dela
+	if isDead then
+		screen:darken()
+		DeathCamState.stopFollowing()
+	end
+
+	-- Com um "Deploy" já aceito, o jogador estava entrando e nasce na próxima partida
+	if spawnTimeoutThread then
+		return
+	end
+
+	-- Sem este aviso, o server renasceria quem abriu a tela em vida
+	LoadoutServiceClient.editLoadout()
+	screen:setMessage("")
+	screen:setCountdown(0)
 end
 
 local function onCharacterAdded(character: Model)
@@ -272,6 +305,34 @@ local function onToggleKey()
 		editAfterDeath()
 	end
 end
+
+-- Sem o atributo (carregando ou sem sessão), só os itens livres
+local function updateLevel()
+	local level = player:GetAttribute(ProgressionConfig.Attributes.Level) :: number?
+	screen:setLevel(level or UnlockConfig.BaseLevel)
+end
+
+player:GetAttributeChangedSignal(ProgressionConfig.Attributes.Level):Connect(updateLevel)
+updateLevel()
+
+-- O item comprado já fica marcado; vale no "Deploy" ou no "Confirm", como qualquer escolha
+LoadoutPassServiceClient.observeOwnership(function(itemId, wasRequested)
+	if wasRequested then
+		screen:equip(itemId)
+	else
+		screen:refresh()
+	end
+end)
+LoadoutPassServiceClient.onPriceLoaded(function()
+	screen:refresh()
+end)
+screen:onBuyPressed(LoadoutPassServiceClient.promptPurchase)
+
+MatchState.onChanged(function()
+	if MatchState.isIntermission() then
+		onIntermission()
+	end
+end)
 
 editButton:onPressed(editAfterDeath)
 screen:onDeployPressed(function()

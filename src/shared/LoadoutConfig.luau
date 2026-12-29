@@ -1,12 +1,15 @@
 --!strict
--- Pedidos, tempos, atributos exibidos e medidas da tela de loadout. Medidas em pixels. Cores e
--- fontes em comum vêm do SettingsConfig.Menu, para as duas telas terem o mesmo estilo.
+-- Pedidos, tempos, atributos exibidos, medidas e cores da tela de loadout. Medidas em pixels.
+-- Fontes, destaque amarelo e cantos vêm do SettingsConfig.Menu; os fundos comuns às janelas vêm do UiConfig.
 
 local GadgetConfig = require(script.Parent.GadgetConfig)
 local ThrowableConfig = require(script.Parent.ThrowableConfig)
 local WeaponConfig = require(script.Parent.WeaponConfig)
 
 export type Slot = WeaponConfig.Slot | "Gadget" | "Throwable"
+
+-- Gadget de quem não leva nenhum
+local NO_GADGET = ""
 
 -- Id do item escolhido em cada slot
 export type Loadout = {
@@ -38,11 +41,12 @@ for _, stat in STATS do
 end
 
 local LoadoutConfig = {
+	NoGadget = NO_GADGET,
 	-- Já marcado na primeira abertura da tela
 	DefaultLoadout = table.freeze({
 		Primary = WeaponConfig.DefaultWeapons.Primary,
 		Secondary = WeaponConfig.DefaultWeapons.Secondary,
-		Gadget = GadgetConfig.DefaultGadget,
+		Gadget = GadgetConfig.Gadgets.DirtBox.Id,
 		Throwable = ThrowableConfig.DefaultThrowable,
 	}),
 	-- Abre a tela no PC; com o jogador vivo, também a fecha
@@ -62,35 +66,45 @@ local LoadoutConfig = {
 		DisplayOrder = 10,
 		-- Fração da tela do conjunto aviso, janela e "Deploy". Abaixo de MinSize, o conteúdo é reduzido;
 		-- acima de ReferenceSize, ampliado.
-		ScreenFraction = Vector2.new(0.8, 0.9),
+		ScreenFraction = Vector2.new(0.9, 0.98),
 		MinSize = Vector2.new(600, 354),
 		ReferenceSize = Vector2.new(900, 494),
 		HeaderHeight = 32,
-		Padding = 8,
-		Gap = 4,
-		SlotColumnWidth = 150,
-		SlotGap = 3,
-		DetailColumnWidth = 210,
-		TrailHeight = 18,
-		CardHeight = 104,
+		Padding = 10, -- entre as colunas e até as bordas da janela
+		Gap = 6, -- acima e abaixo das colunas
+		CardGap = 8,
+		SlotColumnWidth = 144,
+		SlotGap = 6,
+		DetailColumnWidth = 212,
+		TrailHeight = 22,
+		CardHeight = 160,
 		DeployHeight = 44,
 		DeployWidth = 360,
-		DeployGap = 10, -- entre a janela e o que fica solto acima e abaixo dela
+		DeployGap = 8, -- entre a janela e o que fica solto acima e abaixo dela
 		NameHeight = 24,
-		StatRowHeight = 18,
-		EquipHeight = 38,
+		StatRowHeight = 17,
+		EquipHeight = 44,
+		ViewedBorderThickness = 3,
 
-		BackdropColor = Color3.fromRGB(15, 15, 20),
-		BackdropTransparency = 0.2,
+		-- Volta do contorno e do tamanho do "Equip" disponível, para chamar o toque
+		EquipPulseScale = 1.04,
+		EquipPulseDuration = 0.6,
+
 		-- Morto e com o respawn liberado, o fundo esconde o jogo
 		DarkBackdropTransparency = 0,
 		DarkenDuration = 0.4,
+		-- Atrás das miniaturas do painel, claro para as armas escuras aparecerem
+		PreviewColor = Color3.fromRGB(128, 139, 168),
 		WarningColor = Color3.fromRGB(255, 215, 0),
 		WarningTextSize = 24,
 		DeployColor = Color3.fromRGB(46, 184, 76),
-		DisabledButtonColor = Color3.fromRGB(80, 80, 85),
-		EquippedMarkColor = Color3.fromRGB(46, 150, 70),
-		DarkTextColor = Color3.fromRGB(20, 14, 8), -- sobre o amarelo de destaque
+		DisabledButtonColor = Color3.fromRGB(98, 103, 116),
+		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
+		EquipColor = Color3.fromRGB(255, 204, 0),
+		EquipBorderColor = Color3.new(1, 1, 1),
+		LockedColor = Color3.fromRGB(216, 58, 48), -- faixa do nível exigido
+		LockedShadeColor = Color3.fromRGB(20, 22, 30),
+		LockedShadeTransparency = 0.65,
 	}),
 }
 

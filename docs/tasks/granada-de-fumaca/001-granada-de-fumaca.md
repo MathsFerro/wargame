@@ -36,7 +36,7 @@ Dar ao jogador um arremessável sem dano que corta a visão, para avançar ou fu
 **Confirmadas pelo usuário**
 
 - A fumaça espera a Granada ser validada e commitada, e reaproveita a estrutura dela.
-- Arremesso igual ao da Granada: mesmo arco, linha pontilhada até o primeiro impacto, abre 2,5 s após o arremesso.
+- Arremesso igual ao da Granada: mesmo arco, linha pontilhada até o primeiro impacto, abre 1,5 s após o arremesso.
 - Com a câmera dentro da nuvem, a tela fica quase toda coberta na cor do time, só com o HUD por cima. Somem tudo do mundo, inclusive o losango dos aliados e o highlight do eliminador.
 - Com a câmera fora, olhando através da nuvem:
 
@@ -63,7 +63,7 @@ Dar ao jogador um arremessável sem dano que corta a visão, para avançar ou fu
 
 - Não causa dano. Balas, pá e jogadores atravessam a nuvem.
 - Visual de `Part`s opacas, sem partículas, para a cobertura ser igual no `Low` e em qualquer nível gráfico do aparelho.
-- Duração de 12 s, raio de 9 studs e teto de 12 nuvens no servidor (sai a mais antiga), em config.
+- Duração de 20 s, raio de 10,8 studs e teto de 12 nuvens no servidor (sai a mais antiga), em config.
 - Liberada, mas não marcada: a Granada continua sendo o padrão do loadout.
 - Depois de aberta, a nuvem continua se o dono morrer, trocar de time ou sair, e mantém a cor do time do arremesso.
 
@@ -100,7 +100,7 @@ Não há Remote novo de pedido: o arremesso usa `ThrowItem` e suas validações.
 
 | # | Cenário | Passos no Studio | Resultado esperado |
 | --- | --- | --- | --- |
-| 1 | Caminho principal | Equipar a Smoke, `Deploy`, sacar no slot 5 e arremessar (toque e clique) | Linha visível, quica, abre em 2,5 s na cor do time, sem explosão, e some após 12 s; contador 2 para 1; volta ao item anterior |
+| 1 | Caminho principal | Equipar a Smoke, `Deploy`, sacar no slot 5 e arremessar (toque e clique) | Linha visível, quica, abre em 1,5 s na cor do time, sem explosão, e some após 20 s; contador 2 para 1; volta ao item anterior |
 | 2 | Loadout | Abrir `Throwables` em uma sessão nova | Granada marcada por padrão; Smoke liberada e equipável |
 | 3 | Sem unidades | Usar as 2, rolar o scroll, tocar no slot 5 e na tecla `5`; renascer | Slot com `0`, scroll pula, aviso aparece; renascer devolve 2 |
 | 4 | Dentro da nuvem | Entrar, sair e ficar na borda; morrer dentro dela | Tela coberta, HUD visível, sem piscar nem frestas |
@@ -117,7 +117,7 @@ Não há Remote novo de pedido: o arremesso usa `ThrowItem` e suas validações.
 
 - [ ] A Smoke é escolhida no loadout e aparece no slot 5 com 2 unidades; a Granada segue como padrão.
 - [ ] Arremesso, linha, unidades e avisos se comportam como os da Granada.
-- [ ] Abre em 2,5 s, sem explosão, no ponto decidido pelo server, para todos.
+- [ ] Abre em 1,5 s, sem explosão, no ponto decidido pelo server, para todos.
 - [ ] A nuvem tem a cor do time e a mesma cobertura em `Low`, `High` e no celular.
 - [ ] De dentro não se enxerga o mundo, e o HUD continua legível.
 - [ ] Através dela, os elementos se comportam como na tabela de "Regras e decisões".
@@ -151,6 +151,7 @@ Não há Remote novo de pedido: o arremesso usa `ThrowItem` e suas validações.
 ## Pendências e observações
 
 - Validação no Studio (ainda não aprovada): o usuário pediu que a nuvem tenha aspecto de fumaça, e não de bolas lisas.
+- Visual refeito em 2026-12-29, seguindo a imagem de referência enviada pelo usuário: texturas de fumaça (`smoke_main`, do próprio Roblox) em `BillboardGui` sobre as bolas opacas, agora com 80% do raio (`SmokePuff.luau`). Falta validar no Studio: visual, cobertura, contorno dos aliados e ícones atrás da nuvem e desempenho no celular com várias nuvens.
 - **Bloqueio:** não iniciar antes de a granada/001 estar em Done e commitada; outra sessão está trabalhando nela.
 - **Reconferir o código** antes de implementar: nomes e pontos a generalizar podem mudar com as correções da Granada.
 - O preço da Smoke fica a definir, com o sistema de moedas.

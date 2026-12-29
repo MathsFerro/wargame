@@ -76,6 +76,13 @@ function DeployableBoxService.destroy(owner: Player)
 	end
 end
 
+-- Retira todas, sem avisar ninguém
+function DeployableBoxService.removeAll()
+	for owner in boxes do
+		DeployableBoxService.remove(owner)
+	end
+end
+
 -- Assenta a caixa no que há abaixo do ponto. Quando o apoio é destruído, cai de novo
 local function settle(owner: Player, box: Box, point: Vector3)
 	stopWatchingSupport(box)

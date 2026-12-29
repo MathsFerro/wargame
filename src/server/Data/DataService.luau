@@ -31,6 +31,10 @@ export type CounterName =
 	| "Headshots"
 	| "BlocksPlaced"
 	| "BlocksDestroyed"
+	| "Wins"
+	| "Losses"
+	| "Draws"
+	| "FlagsCaptured"
 
 local records: { [number]: Record } = {}
 -- Jogadores com uma abertura de sessão em andamento: duas em paralelo soltariam a trava uma da outra

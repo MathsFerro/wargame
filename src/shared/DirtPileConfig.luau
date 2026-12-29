@@ -10,14 +10,14 @@ export type Piece = {
 }
 
 local PIECES: { Piece } = {
-	table.freeze({ Size = Vector3.new(6, 1.2, 6), Offset = CFrame.new(0, 0.6, 0) }),
+	table.freeze({ Size = Vector3.new(7.5, 1.5, 7.5), Offset = CFrame.new(0, 0.75, 0) }),
 	table.freeze({
-		Size = Vector3.new(4.4, 1, 4.4),
-		Offset = CFrame.new(0, 1.7, 0) * CFrame.Angles(0, math.rad(20), 0),
+		Size = Vector3.new(5.5, 1.25, 5.5),
+		Offset = CFrame.new(0, 2.125, 0) * CFrame.Angles(0, math.rad(20), 0),
 	}),
 	table.freeze({
-		Size = Vector3.new(2.6, 0.8, 2.6),
-		Offset = CFrame.new(0, 2.6, 0) * CFrame.Angles(0, math.rad(45), 0),
+		Size = Vector3.new(3.25, 1, 3.25),
+		Offset = CFrame.new(0, 3.25, 0) * CFrame.Angles(0, math.rad(45), 0),
 	}),
 }
 
@@ -41,7 +41,7 @@ local DirtPileConfig = {
 	Icon = table.freeze({
 		Size = 96,
 		IconScale = 0.75, -- da miniatura em relação ao espaço dela
-		Height = 3.5, -- da base da pilha até a borda de baixo do texto
+		Height = 4.25, -- da base da pilha até a borda de baixo do texto
 		MaxDistance = 100, -- da câmera; mais longe que isso o ícone some
 		Width = 160,
 		Text = "Dig Here",
@@ -53,7 +53,7 @@ local DirtPileConfig = {
 	}),
 
 	-- Volume em volta do ponto golpeado em que os pedacinhos nascem
-	DebrisSourceSize = Vector3.new(1.5, 1.5, 1.5),
+	DebrisSourceSize = Vector3.new(1.875, 1.875, 1.875),
 	DebrisMaxDistance = 100, -- da câmera; mais longe que isso não nascem
 
 	-- A mola vai de 0 (pilha original) a 1 (encolhida). Só o client de quem bate a usa

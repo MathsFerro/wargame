@@ -1,5 +1,7 @@
 --!strict
--- O que há no mundo em volta de uma célula da grade: ocupação, apoio e spawns.
+-- O que há no mundo em volta de uma célula da grade: ocupação, apoio, spawns e bandeiras.
+
+local CollectionService = game:GetService("CollectionService")
 
 local BlockConfig = require(script.Parent.Parent.BlockConfig)
 local BlockGridModule = require(script.Parent.BlockGridModule)
@@ -8,6 +10,9 @@ local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
+local DirtStripModule = require(script.Parent.DirtStripModule)
+local FlagConfig = require(script.Parent.Parent.FlagConfig)
+local SlopeModule = require(script.Parent.SlopeModule)
 
 local SIZE = BlockConfig.BlockSize
 local INSET_SIZE = SIZE - BlockPlacementConfig.OccupancyInset * 2
@@ -18,6 +23,11 @@ local CORNER_MARGIN = 1.6
 local LINE_PROBE_DEPTH = 0.05
 -- Sonda pequena no centro da célula vizinha: basta para achar o bloco que está nela
 local NEIGHBOR_PROBE_SIZE = Vector3.one
+-- Encostar na borda da área de uma bandeira não é entrar nela
+local FLAG_AREA_MARGIN = 0.1
+-- Ponto de uma célula que a encosta precisa cobrir para ocupá-la: um pouco acima do centro, para o
+-- bloco poder encaixar na rampa meio enterrado
+local SLOPE_EMBED = Vector3.yAxis
 -- Embaixo não entra: o apoio de baixo vale para qualquer chão, não só para blocos
 local SIDE_AND_TOP = {
 	Vector3.xAxis,
@@ -131,6 +141,10 @@ local function occupiesCell(part: BasePart, cell: Vector3): boolean
 	return table.find(ConstructionModule.getCells(construction, anchor, facing), cell) ~= nil
 end
 
+local function coversCell(part: BasePart, center: Vector3): boolean
+	return SlopeModule.touches(part, CFrame.new(center + SLOPE_EMBED), Vector3.zero)
+end
+
 -- Os membros do R6 e as caixas soltas não colidem, mas também ocupam o lugar.
 -- tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar abaixo do topo
 function BlockSpaceModule.isOccupied(
@@ -146,7 +160,7 @@ function BlockSpaceModule.isOccupied(
 		if isBuilderIgnored and part:IsDescendantOf(builder) or isProneArm(part) then
 			continue
 		end
-		if not occupiesCell(part, cell) then
+		if not occupiesCell(part, cell) or not coversCell(part, center.Position) then
 			continue
 		end
 		if
@@ -168,7 +182,11 @@ local function hasGroundBelow(cell: Vector3): boolean
 	local size = Vector3.new(INSET_SIZE, depth, INSET_SIZE)
 
 	for _, part in workspace:GetPartBoundsInBox(CFrame.new(center), size) do
-		if isSolid(part) and not BlockSpaceModule.isCharacterPart(part) then
+		if
+			isSolid(part)
+			and not BlockSpaceModule.isCharacterPart(part)
+			and SlopeModule.touches(part, CFrame.new(center), size)
+		then
 			return true
 		end
 	end
@@ -176,11 +194,22 @@ local function hasGroundBelow(cell: Vector3): boolean
 	return false
 end
 
--- O que não colide não serve de apoio
+local function isDirt(part: BasePart): boolean
+	if DirtStripModule.isStrip(part) then
+		return true
+	end
+
+	return part:HasTag(BlockConfig.Tag) and not part:HasTag(ConstructionConfig.Tag)
+end
+
+-- Sem tag, vale qualquer bloco, inclusive uma faixa do monte. O que não colide não serve de apoio
 local function hasBlock(cell: Vector3, tag: string?): boolean
 	local center = CFrame.new(BlockGridModule.toPosition(cell))
 	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
-		if part:HasTag(tag or BlockConfig.Tag) and not ConstructionModule.isPassable(part) then
+		local matches = if tag
+			then part:HasTag(tag)
+			else part:HasTag(BlockConfig.Tag) or DirtStripModule.isStrip(part)
+		if matches and not ConstructionModule.isPassable(part) then
 			return true
 		end
 	end
@@ -220,7 +249,7 @@ end
 local function hasDirtBlock(cell: Vector3): boolean
 	local center = CFrame.new(BlockGridModule.toPosition(cell))
 	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
-		if part:HasTag(BlockConfig.Tag) and not part:HasTag(ConstructionConfig.Tag) then
+		if isDirt(part) then
 			return true
 		end
 	end
@@ -268,8 +297,11 @@ function BlockSpaceModule.isLineOccupied(cframe: CFrame, size: Vector3, thicknes
 	end
 
 	local plane = Vector3.new(width, height, LINE_PROBE_DEPTH)
+	-- Numa encosta vale a célula de baixo da peça, como em isOccupied
+	local bottomCell = cframe * Vector3.new(0, (SIZE - size.Y) / 2, 0)
 	for _, part in workspace:GetPartBoundsInBox(cframe, plane) do
-		if isSolid(part) and not part:HasTag(BlockConfig.Tag) then
+		local isBlock = part:HasTag(BlockConfig.Tag) or DirtStripModule.isStrip(part)
+		if isSolid(part) and not isBlock and coversCell(part, bottomCell) then
 			return true
 		end
 	end
@@ -284,7 +316,38 @@ function BlockSpaceModule.isLineSupported(cframe: CFrame, size: Vector3): boolea
 	local probe = Vector3.new(size.X - LINE_MARGIN, depth, LINE_PROBE_DEPTH)
 
 	for _, part in workspace:GetPartBoundsInBox(center, probe) do
-		if isSolid(part) and not BlockSpaceModule.isCharacterPart(part) then
+		if
+			isSolid(part)
+			and not BlockSpaceModule.isCharacterPart(part)
+			and SlopeModule.touches(part, center, probe)
+		then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Alguma construção em que se possa apoiar dentro do volume. O arame não sustenta nada
+function BlockSpaceModule.touchesConstruction(cframe: CFrame, volume: Vector3): boolean
+	for _, part in workspace:GetPartBoundsInBox(cframe, volume) do
+		if part:HasTag(ConstructionConfig.Tag) and not ConstructionModule.isPassable(part) then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Se uma área horizontal, centrada em center e com metade das medidas em halfSize, passa sobre a
+-- bandeira de uma base. Vale em qualquer altura
+function BlockSpaceModule.isOverFlag(center: Vector3, halfSize: Vector3): boolean
+	local reach = FlagConfig.ProtectedHalfSize - FLAG_AREA_MARGIN
+
+	for _, flag in CollectionService:GetTagged(FlagConfig.Tag) do
+		local home = flag:GetAttribute(FlagConfig.HomeAttribute) :: Vector3
+		local offset = (center - home):Abs()
+		if offset.X < reach + halfSize.X and offset.Z < reach + halfSize.Z then
 			return true
 		end
 	end

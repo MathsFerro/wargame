@@ -5,6 +5,7 @@ local BlockHealthModule = require(script.Parent.BlockHealthModule)
 local CharacterLookupModule = require(script.Parent.CharacterLookupModule)
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
+local DirtStripModule = require(script.Parent.DirtStripModule)
 local ShotEffectConfig = require(script.Parent.Parent.ShotEffectConfig)
 
 -- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
@@ -41,7 +42,9 @@ local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
 		return "None"
 	end
 
-	if BlockHealthModule.canBeDamaged(part) and not BlockHealthModule.isConstruction(part) then
+	local isDirtBlock = BlockHealthModule.canBeDamaged(part)
+		and not BlockHealthModule.isConstruction(part)
+	if isDirtBlock or DirtStripModule.isStrip(part) then
 		return "Dirt"
 	end
 

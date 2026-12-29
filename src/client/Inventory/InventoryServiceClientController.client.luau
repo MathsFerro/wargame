@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
+local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
@@ -156,10 +157,12 @@ local function selectSlot(index: number)
 	life.humanoid:EquipTool(tool)
 end
 
--- Quem usa a caixa com o martelo na mão sai dela com a arma primária
+-- Quem usa a caixa ou a bandeira com o martelo na mão sai dele com a arma primária
 local function onPromptTriggered(prompt: ProximityPrompt)
 	local life = currentLife
-	if not life or prompt.Name ~= ShieldBoxConfig.Prompt.Name then
+	local isWithdrawing = prompt.Name == ShieldBoxConfig.Prompt.Name
+		or prompt.Name == FlagConfig.Prompt.Name
+	if not life or not isWithdrawing then
 		return
 	end
 
@@ -301,6 +304,13 @@ local function startLife(character: Model)
 		connections = { humanoid.Died:Connect(endLife) },
 	}
 	currentLife = life
+
+	-- Sem isto, um nascimento sem o item continuaria mostrando o do anterior
+	for index, slot in InventoryConfig.Slots do
+		if slot.IsOptional then
+			hud:clearItem(index)
+		end
+	end
 
 	watchTools(life)
 	refresh()

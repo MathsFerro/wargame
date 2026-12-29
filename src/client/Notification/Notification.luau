@@ -37,6 +37,7 @@ function Notification.new(playerGui: Instance): Notification
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Notification"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
 

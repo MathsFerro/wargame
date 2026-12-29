@@ -4,6 +4,7 @@
 - Folder By Feature: cada feature tem sua própria pasta.
 - Exceção: Constantes e Enums ficam em `Shared/` e seguem Folder By Type.
 - Valores de balanceamento (dano, tempos, limites, preços exibidos) ficam em configs em `src/shared/`, nunca soltos na lógica.
+- Exceção: preços em Robux não ficam em config. São definidos no Creator Hub e lidos do Roblox em execução (`GetProductInfoAsync`, no client).
 - `src/shared` é mapeada inteira: subpastas novas não precisam de ajuste no `default.project.json`.
 
 ## Convenções
@@ -31,10 +32,12 @@ Por exemplo:
 - Por causa desse arquivo, o Rojo transforma `src/server` no Script `ServerScriptService.Server`, e as pastas das features são filhas dele: `require(script.<feature>.<feature>Service)`.
 
 ## UI
+- Toda `ScreenGui` define `ScreenInsets`: `DeviceSafeInsets` por padrão (usa a faixa da barra do Roblox e respeita o notch), `None` em efeitos de tela cheia e `TopbarSafeInsets` em botões da barra do topo. Nunca deixe o padrão do Roblox.
 - As referências para criar e desenvolver as UIs ficam em `docs/refs/ui/`. Toda UI deve seguir o padrão dessa pasta.
-- O guia `docs/refs/ui-guide.md` resume essas referências de forma simples e pronta para implementar: padrões, tipagens, formatos e o que mais for importante para manter o padrão. Ele só é criado quando o usuário solicitar.
-- Ao desenvolver uma UI nova, leia o guia como base, sem reler as imagens a cada vez.
-- Se o guia ainda não existir, avise o usuário antes de criar a UI.
+- O padrão visual (cores, fontes, espaçamentos, componentes e estados) está em [docs/refs/ui-guide.md](refs/ui-guide.md). Leia o guia antes de criar ou redesenhar uma UI, sem reler as imagens a cada vez, e siga a tela de loadout como implementação de referência.
+- Um padrão visual novo ou alterado, aprovado pelo usuário, entra no guia na mesma mudança.
+- Cores e medidas ficam em config em `src/shared/`, nunca soltas na UI. O que for usado por mais de uma tela vai para uma config comum, sem cópia de valores.
+- Toda UI nova é conferida no Studio em 667x375 e em tela grande.
 
 ## Sistema de tiro
 - O tiro é feito via Raycast.
@@ -129,3 +132,4 @@ return { Success = false, Message = "Not enough coins" }
 ## Itens premium (Robux)
 - A verificação de itens comprados com Robux é feita em `src/server/Player/PlayerPremiumItemsService.luau`.
 - Toda compra deve ser verificada no server por esse service.
+- A posse de Game Pass não é salva no DataStore. Os atributos que o service publica no `Player` servem só para o client exibir.

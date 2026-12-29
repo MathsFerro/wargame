@@ -7,6 +7,8 @@ local ScoreConfig = {
 		Kill = 50,
 		HeadshotBonus = 25, -- somado ao da kill
 		Assist = 20,
+		FlagCapture = 100,
+		FlagReturn = 25, -- só a devolução feita por um jogador
 	}),
 	Attributes = table.freeze({
 		Score = "MatchScore",

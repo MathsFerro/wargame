@@ -21,14 +21,15 @@ local DroppedWeaponConfig = {
 	MaxFallDistance = 500, -- sem apoio até aqui, a arma caiu do mapa
 
 	ClientPoolSize = 6, -- modelos pré-aquecidos de cada arma primária
+	ClientPromptPoolSize = 12, -- prompts pré-aquecidos
 	-- Peças que o modelo no chão dispensa, pelo começo do nome: o anel da red dot do rifle e o
 	-- que flutuaria sem ele
 	OmittedPartPrefixes = table.freeze({ "SightRing", "RedDot", "SightTopKnob", "SightSideKnob" }),
 
 	-- Queda, só visual
 	Fall = table.freeze({
-		Duration = 0.25,
-		StartHeight = 2.5, -- altura da mão, para quem troca de arma
+		Duration = 0.12,
+		StartHeight = 1, -- acima do apoio, de onde sai a arma largada
 		MaxAge = 0.8, -- mais velha que isto, já aparece parada; cobre o atraso da rede
 	}),
 
@@ -64,6 +65,12 @@ local DroppedWeaponConfig = {
 		SwapTextSize = 34,
 		SwapStrokeThickness = 2,
 		TextColor = Color3.fromRGB(255, 255, 255),
+		-- Nome da arma, abaixo do prompt e mais largo que ele
+		NameGap = 2,
+		NameWidth = 120,
+		NameHeight = 18,
+		NameTextSize = 14,
+		NameStrokeThickness = 2,
 	}),
 
 	Server = table.freeze({

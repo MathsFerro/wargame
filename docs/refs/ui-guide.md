@@ -1,0 +1,143 @@
+# Guia de UI
+
+Padrão visual das UIs do jogo. Use como base ao criar ou redesenhar uma tela, sem reler as imagens de `docs/refs/ui/` a cada vez. A implementação de referência é a tela de loadout (`src/client/Loadout/`), aprovada em 2026-12-29. O menu de Settings e o Scoreboard também o seguem.
+
+## Princípios
+
+- **Celular primeiro:** tudo cabe em 667x375, com alvos de toque de pelo menos 44 px.
+- **Claro e legível:** fundos em azul-acinzentado, não em preto. Texto branco sobre fundo escuro ou médio.
+- **Para crianças:** textos curtos em inglês e em caixa alta, estados reconhecíveis pela cor e pelo símbolo, não só pelo texto.
+- **Uma ação em destaque por painel:** só o que o jogador deve tocar chama atenção; o resto fica calmo.
+- **Formas retas:** blocos com canto quase reto (2 px) e borda escura de 2 px.
+- **Sem imagens para o que dá para desenhar:** cadeado, barras, faixas e marcas são feitos por código.
+
+## Tipografia
+
+Fontes em `SettingsConfig.Menu`: `TitleFont` (Oswald Bold) e `Font` (Oswald SemiBold). Tamanhos em pixels, na medida de referência da tela.
+
+| Uso | Fonte | Tamanho |
+| --- | --- | --- |
+| Botão principal da tela | `TitleFont` | 28 |
+| Ação em destaque do painel | `TitleFont` | 26 |
+| Título da janela, nome do item no painel | `TitleFont` | 22 |
+| Faixa de bloqueio | `TitleFont` | 20 |
+| Nome no card | `Font` | 18 |
+| Nome do item em uma lista | `Font` | 17 |
+| Título de seção do conteúdo | `Font` | 16 |
+| Descrição | `Font` | 15 |
+| Atributos | `Font` | 14 |
+| Rótulo secundário e selo | `Font` | 13 |
+
+Nada menor que 13. Texto sobre fundo claro ou sobre miniatura leva `TextStrokeTransparency` de 0,4 a 0,5.
+
+## Cores
+
+As cores comuns às janelas ficam em `src/shared/UiConfig.luau`. O texto branco, o amarelo de destaque e as fontes vêm de `SettingsConfig.Menu`, que o HUD também usa. As cores de uso de uma só tela ficam na config dela (as da tabela abaixo que não estão no `UiConfig` estão em `LoadoutConfig.Screen`, e `CloseColor` em `SettingsConfig.Menu`).
+
+| Papel | Chave | RGB | Transparência |
+| --- | --- | --- | --- |
+| Fundo de tela cheia | `BackdropColor` | 38, 44, 60 | 0,35 |
+| Corpo da janela | `BodyColor` | 46, 52, 68 | 0 |
+| Cabeçalho | `HeaderColor` | 72, 80, 102 | 0 |
+| Card e botão neutro | `CardColor` | 84, 93, 118 | 0 |
+| Card selecionado | `SelectedCardColor` | 112, 123, 153 | 0 |
+| Fundo de miniatura | `PreviewColor` | 128, 139, 168 | 0 |
+| Borda | `BorderColor` | 24, 28, 40 | 0 |
+| Trilho de barra | `TrackColor` | 28, 32, 44 | 0 |
+| Texto principal | `Menu.TextColor` | 240, 240, 240 | 0 |
+| Texto secundário | `MutedTextColor` | 218, 223, 236 | 0 |
+| Destaque de seleção | `Menu.AccentColor` | 255, 198, 36 | 0 |
+| Ação em destaque | `EquipColor` | 255, 204, 0 | 0 |
+| Texto sobre amarelo | `DarkTextColor` | 20, 14, 8 | 0 |
+| Confirmar e comprar | `DeployColor` | 46, 184, 76 | 0 |
+| Marca de ativo | `EquippedMarkColor` | 46, 170, 74 | 0 |
+| Bloqueado | `LockedColor` | 216, 58, 48 | 0 |
+| Desativado | `DisabledButtonColor` | 98, 103, 116 | 0 |
+| Fechar janela | `CloseColor` | 255, 118, 26 | 0 |
+
+**Reuso:** uma cor que passe a ser usada por uma segunda tela vai para o `UiConfig`. Não copie valores.
+
+## Espaçamentos e medidas
+
+| Medida | Valor |
+| --- | --- |
+| Padding entre colunas e até a borda da janela | 10 |
+| Vão acima e abaixo das colunas | 6 |
+| Vão entre cards | 8 |
+| Vão entre itens de lista vertical | 6 |
+| Altura do cabeçalho | 32 |
+| Altura do botão principal e da ação em destaque | 44 |
+
+## Estrutura de uma janela
+
+De trás para a frente:
+
+1. Fundo de tela cheia.
+2. Janela centralizada, com 90% da largura da tela e borda escura.
+3. Cabeçalho com o título à esquerda. O canto direito fica livre para o killfeed.
+4. Colunas. No loadout: seções à esquerda, cards no centro e detalhes à direita.
+5. Botão principal (verde, largo) abaixo da janela, solto dela.
+
+A tela é montada em uma medida mínima de 600x354 e referência de 900x494, ajustada por `UIScale` (ver `LoadoutLayout.luau`). `ScreenInsets` segue o [architecture.md](../architecture.md#ui).
+
+## Componentes
+
+### Botão de ação em destaque
+
+A ação que o jogador deve tocar no painel (ex.: `EQUIP`).
+
+| Estado | Fundo | Texto | Contorno | Animação |
+| --- | --- | --- | --- | --- |
+| Disponível | amarelo | escuro | branco, 3 px | pulsa até 1,04 em 0,6 s, ida e volta |
+| Já ativo | `CardColor` | branco, com `✔` | verde, 2 px | nenhuma |
+| Bloqueado | cinza | branco, diz o que falta | vermelho, 2 px | nenhuma |
+| Em andamento | cinza | branco | escuro, 2 px | nenhuma |
+
+O botão que pulsa é ancorado no centro, para crescer sem sair do lugar, e o tween é cancelado fora do estado disponível e no `Destroy`.
+
+### Card de item
+
+- Miniatura no centro, nome embaixo à esquerda.
+- **Visto:** fundo `SelectedCardColor` e contorno amarelo de 3 px.
+- **Ativo:** selo verde no canto superior esquerdo (ex.: `EQUIPPED`).
+- **Bloqueado:** miniatura escurecida (`LockedShadeColor`, transparência 0,65) e faixa vermelha de 32 px em toda a largura, logo acima do nome, com cadeado e o requisito (ex.: `LEVEL 8`). A faixa não cobre o item nem o nome.
+
+A lista que corta o conteúdo (`ScrollingFrame`) precisa de `UIPadding` da espessura do maior contorno.
+
+### Item de lista lateral
+
+- Miniatura sobre `PreviewColor` à esquerda; rótulo e nome juntos no meio da altura, à direita dela.
+- **Selecionado:** fundo `SelectedCardColor` e barra amarela de 5 px na borda esquerda.
+- **Vazio:** `NONE`, sem o fundo da miniatura.
+
+### Barra de atributo
+
+Rótulo à esquerda, barra de 6 px no meio e valor à direita. Mais cheia é sempre melhor.
+
+### Janela sem tela cheia
+
+Como o menu de Settings e o Scoreboard: borda e canto na própria janela, cabeçalho com o título à esquerda e, se houver, botões à direita. No Scoreboard, o título de cada coluna é uma faixa na cor do time, com o nome em branco.
+
+### Linha de tabela
+
+`CardColor` opaco, com 1 px entre as linhas. A linha do próprio jogador usa `SelectedCardColor` e uma barra amarela de 3 px à esquerda. Texto mínimo de 13.
+
+### Escolha entre opções
+
+A marcada fica amarela com texto escuro; as outras, em `SelectedCardColor` com texto branco.
+
+## Referências por elemento
+
+Para os elementos fora da janela, o formato vem das imagens; as cores e fontes acima valem para o que for criado ou redesenhado. Regras de jogo e medidas já decididas estão no [GDD](../game-design.md), que prevalece.
+
+| Elemento | Imagem | Formato |
+| --- | --- | --- |
+| Janela e loadout | `ui/Loadout/LoadoutRef1.png` | Colunas de seções, cards e detalhes; amarelo na seleção; cadeado no bloqueado. |
+| Barra de itens | `ui/Inventario/InventoryRef1.png` e `InventoryRef2.png` | Slots quadrados com miniatura, número no canto, equipado com contorno branco e nome junto. |
+| Recarga de item | `ui/Inventario/InventoryRef3_ItemCooldown.png` | Anel sobre o item escurecido, com os segundos no centro. |
+| Killfeed | `ui/KillFeed/KillFeedUIRef1.png` | Faixa escura: nome, ícone da arma, nome, nas cores dos times. |
+| XP e nível | `ui/Level/LevelUIRef1.png` | Texto de XP, barra amarela e losango com o nível. |
+| Placar | `ui/Placar/PlacarRef1.png` | Kills de cada time nas pontas, barras indo ao centro e cronômetro no meio. |
+| Barra de progresso | `ui/Progressbar/ProgressbarRef1.png` | Barra arredondada, contorno escuro grosso e brilho claro no topo do preenchimento. |
+
+As barras de vida e escudo seguem a `Progressbar`, arredondadas: a regra de canto quase reto vale para janelas, cards e botões.

@@ -77,7 +77,8 @@ local function advanceCrawl(self: CrouchPose, deltaTime: number)
 	local velocity = self._rootPart.AssemblyLinearVelocity
 	local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
 
-	self._phase = (self._phase + speed * deltaTime * CrouchConfig.CrawlRadiansPerStud) % (2 * math.pi)
+	self._phase = (self._phase + speed * deltaTime * CrouchConfig.CrawlRadiansPerStud)
+		% (2 * math.pi)
 	self._intensity = math.clamp(speed / CrouchConfig.WalkSpeed, 0, 1)
 end
 

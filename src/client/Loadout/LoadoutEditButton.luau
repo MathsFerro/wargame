@@ -24,6 +24,7 @@ function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LoadoutEdit"
 	screen.ResetOnSpawn = false
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
 

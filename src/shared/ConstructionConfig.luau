@@ -24,6 +24,9 @@ export type Construction = {
 	-- Fica sobre a linha da grade, na borda da célula mirada do lado de quem constrói, e não
 	-- ocupa célula
 	IsOnGridLine: boolean?,
+	-- Só cabe nos quadrados de TileCells células da grade, como no Fortnite, e se apoia também na
+	-- construção ao lado
+	IsTileAligned: boolean?,
 	-- Profundidade da peça sobre a linha, em studs
 	Thickness: number?,
 	-- Não colide: o tiro atravessa, a célula dela fica ocupada e ela não serve de apoio
@@ -44,6 +47,7 @@ local CATALOG: { [string]: Construction } = {
 	}),
 	Wall = define({
 		Id = "Wall",
+		IsTileAligned = true,
 		DisplayName = "Metal Wall",
 		Cost = 8,
 		Footprint = Vector3.new(2, 2, 1),
@@ -55,6 +59,7 @@ local CATALOG: { [string]: Construction } = {
 	}),
 	Ramp = define({
 		Id = "Ramp",
+		IsTileAligned = true,
 		DisplayName = "Wood Ramp",
 		Cost = 6,
 		Footprint = Vector3.new(2, 2, 2),
@@ -65,6 +70,7 @@ local CATALOG: { [string]: Construction } = {
 	}),
 	Sandbags = define({
 		Id = "Sandbags",
+		IsTileAligned = true,
 		DisplayName = "Sandbags",
 		Cost = 4,
 		Footprint = Vector3.new(2, 1, 1),
@@ -89,6 +95,8 @@ local ConstructionConfig = {
 	Catalog = table.freeze(CATALOG),
 	-- No menu
 	Order = table.freeze({ "Block", "Wall", "Ramp", "Sandbags", "BarbedWire" } :: { Id }),
+
+	TileCells = 2, -- lado de um quadrado das peças IsTileAligned, em células
 
 	Tag = "Construction", -- além da tag de bloco destrutível
 	MaxHealthAttribute = "MaxHealth",
