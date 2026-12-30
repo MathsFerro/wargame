@@ -1,21 +1,19 @@
 --!strict
--- Balanço da pilha de terra e da Caixa de Terra a cada golpe, só na tela de quem bate.
+-- Balanço da Caixa de Terra a cada golpe, só na tela de quem bate.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local DirtPileConfig = require(ReplicatedStorage.Shared.DirtPileConfig)
+local DirtBoxConfig = require(ReplicatedStorage.Shared.DirtBoxConfig)
+local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
-local settings = DirtPileConfig.HitSpring
+local settings = DirtBoxConfig.HitSpring
 
 type Piece = {
 	part: BasePart,
 	size: Vector3,
-	offset: CFrame, -- em relação à base da pilha
+	offset: CFrame, -- em relação à base da caixa
 }
-
--- De onde o modelo encolhe; nil se ele não dá para ser animado
-export type FindBase = (model: Model) -> CFrame?
 
 local activeSprings: { [Model]: SpringModule.Spring<number> } = {}
 
@@ -34,7 +32,7 @@ local function capturePieces(model: Model, base: CFrame): { Piece }
 	return pieces
 end
 
--- Encolhe em direção à base, para a pilha não sair do chão
+-- Encolhe em direção à base, para a caixa não sair do chão
 local function applyScale(pieces: { Piece }, base: CFrame, scale: number)
 	for _, piece in pieces do
 		piece.part.Size = piece.size * scale
@@ -42,8 +40,8 @@ local function applyScale(pieces: { Piece }, base: CFrame, scale: number)
 	end
 end
 
-local function createSpring(model: Model, findBase: FindBase): SpringModule.Spring<number>?
-	local base = findBase(model)
+local function createSpring(model: Model): SpringModule.Spring<number>?
+	local base = DirtBoxModule.findBase(model)
 	if not base then
 		return nil
 	end
@@ -62,7 +60,7 @@ local function createSpring(model: Model, findBase: FindBase): SpringModule.Spri
 		-- A caixa pode cair ou sair do mapa no meio do balanço: a posição passa a ser a do
 		-- server, e só o tamanho precisa voltar. Só a posição é comparada: a rotação lida das
 		-- peças varia por arredondamento a cada escrita
-		local current = findBase(model)
+		local current = DirtBoxModule.findBase(model)
 		if not current or current.Position ~= base.Position then
 			for _, piece in pieces do
 				piece.part.Size = piece.size
@@ -83,13 +81,13 @@ local function createSpring(model: Model, findBase: FindBase): SpringModule.Spri
 	return spring
 end
 
-local DirtPileReaction = {}
+local DirtBoxReaction = {}
 
-function DirtPileReaction.play(model: Model, findBase: FindBase)
-	local spring = activeSprings[model] or createSpring(model, findBase)
+function DirtBoxReaction.play(model: Model)
+	local spring = activeSprings[model] or createSpring(model)
 	if spring then
 		spring:Impulse(settings.Impulse)
 	end
 end
 
-return table.freeze(DirtPileReaction)
+return table.freeze(DirtBoxReaction)

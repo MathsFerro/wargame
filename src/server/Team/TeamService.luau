@@ -110,6 +110,7 @@ local function spawnCharacter(player: Player, state: PlayerState)
 	-- A partida acabou enquanto o personagem era criado
 	if isIntermission then
 		collectCharacter(player, state)
+		state.isAwaitingDeploy = true
 		return
 	end
 
@@ -303,27 +304,22 @@ function TeamService.endRound()
 	for player, state in states do
 		cancelRespawn(state)
 		collectCharacter(player, state)
+		-- Na partida seguinte, todos nascem só com um novo "Deploy"
+		state.isAwaitingDeploy = true
+		state.isDeployRequested = false
 	end
 end
 
--- Sorteia os times e renasce quem estava jogando ou morto. Quem escolhe o loadout segue na tela
+-- Sorteia os times. Ninguém nasce sozinho: cada um espera na tela de loadout
 function TeamService.startRound()
 	isIntermission = false
 	drawTeams()
-
-	for player, state in states do
-		local isReturning = not state.isAwaitingDeploy or state.isDeployRequested
-		if isReturning and not state.isSpawning and table.find(teams, player.Team) then
-			task.spawn(spawnCharacter, player, state)
-		end
-	end
 end
 
--- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy". No intervalo, vale
--- para quem está na tela de loadout, morto ou não
+-- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy"
 function TeamService.holdRespawn(player: Player)
 	local state = states[player]
-	if not state or state.isSpawning or not (state.diedAt or isIntermission) then
+	if not state or state.isSpawning or not state.diedAt then
 		return
 	end
 

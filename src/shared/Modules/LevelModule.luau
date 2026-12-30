@@ -1,6 +1,7 @@
 --!strict
--- Nível a partir da XP total, pela curva do ProgressionConfig.
+-- Nível a partir da XP total, pela curva do ProgressionConfig, e o texto da XP dentro dele.
 
+local NumberFormatModule = require(script.Parent.NumberFormatModule)
 local ProgressionConfig = require(script.Parent.Parent.ProgressionConfig)
 
 local curve = ProgressionConfig.Curve
@@ -39,6 +40,14 @@ function LevelModule.fromXp(totalXp: number): Progress
 		xpInLevel = totalXp - totalXpToReach(level),
 		xpToNext = curve.FirstLevel + curve.IncreasePerLevel * (level - 1),
 	}
+end
+
+-- Ex.: "1,234 / 2,000 XP"
+function LevelModule.formatXp(xpInLevel: number, xpToNext: number): string
+	local text = ProgressionConfig.Widget.XpText
+	text = string.gsub(text, "{current}", NumberFormatModule.withThousands(xpInLevel))
+
+	return (string.gsub(text, "{needed}", NumberFormatModule.withThousands(xpToNext)))
 end
 
 return table.freeze(LevelModule)

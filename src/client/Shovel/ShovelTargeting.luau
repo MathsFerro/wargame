@@ -1,6 +1,6 @@
 --!strict
--- Mira da pá: o que um golpe atingiria agora. O golpe vale para bloco, pilha e corpo; o
--- contorno, só para bloco, para a pilha e para a Caixa de Terra do próprio time.
+-- Mira da pá: o que um golpe atingiria agora. O golpe vale para bloco, caixa e corpo; o
+-- contorno, só para bloco e para a Caixa de Terra do próprio time.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,7 +12,6 @@ local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthMo
 local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
 local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
 local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
-local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
 local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
@@ -39,12 +38,10 @@ local function canSee(head: BasePart, point: Vector3, part: Instance): boolean
 			and (result.Position - point).Magnitude <= ShovelConfig.HitPointTolerance
 	end
 
-	-- Na pilha e nas caixas, vale qualquer peça delas, como no server
-	local pile = DirtPileModule.findPile(part)
+	-- Nas caixas, vale qualquer peça delas, como no server
 	local box = DeployableBoxModule.find(part)
 
 	return result.Instance == part
-		or (pile ~= nil and DirtPileModule.findPile(result.Instance) == pile)
 		or (box ~= nil and DeployableBoxModule.find(result.Instance) == box)
 end
 
@@ -79,7 +76,7 @@ function ShovelTargeting.findTarget(character: Model): (BasePart?, Vector3?, Vec
 	return part, result.Position, result.Normal
 end
 
--- O que ganha contorno: o bloco, ou a pilha ou a Caixa de Terra inteira do próprio time. Em uma
+-- O que ganha contorno: o bloco, ou a Caixa de Terra inteira do próprio time. Em uma
 -- faixa do monte não há peça por bloco: retorna o centro da célula mirada
 function ShovelTargeting.findHighlightTarget(character: Model): (Instance?, Vector3?)
 	local part, point, normal = ShovelTargeting.findTarget(character)
@@ -89,11 +86,6 @@ function ShovelTargeting.findHighlightTarget(character: Model): (Instance?, Vect
 
 	if DirtStripModule.isStrip(part) then
 		return nil, BlockGridModule.toPosition(BlockGridModule.toStruckCell(point, normal))
-	end
-
-	local pile = DirtPileModule.findPile(part)
-	if pile then
-		return if DirtPileModule.isTeamPile(Players.LocalPlayer, pile) then pile else nil
 	end
 
 	local box = DirtBoxModule.findTeamBox(Players.LocalPlayer, part)

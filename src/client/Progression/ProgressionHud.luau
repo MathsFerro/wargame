@@ -32,17 +32,6 @@ ProgressionHud.__index = ProgressionHud
 
 export type ProgressionHud = typeof(setmetatable({} :: State, ProgressionHud))
 
--- 13037 vira "13,037"
-local function formatNumber(value: number): string
-	local text = tostring(value)
-	local replaced: number
-	repeat
-		text, replaced = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
-	until replaced == 0
-
-	return text
-end
-
 local function createContainer(screen: ScreenGui): Frame
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(1, 0)
@@ -122,8 +111,7 @@ local function getFraction(progress: LevelModule.Progress): number
 end
 
 local function showProgress(self: ProgressionHud, progress: LevelModule.Progress)
-	local text = string.gsub(config.XpText, "{current}", formatNumber(progress.xpInLevel))
-	self._xpText.Text = (string.gsub(text, "{needed}", formatNumber(progress.xpToNext)))
+	self._xpText.Text = LevelModule.formatXp(progress.xpInLevel, progress.xpToNext)
 	self._shownLevel = progress.level
 	self._levelText.Text = tostring(progress.level)
 end

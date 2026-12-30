@@ -1,5 +1,5 @@
 --!strict
--- Regra da pá: valida cada golpe, em um bloco, na pilha de terra, em uma caixa ou em um inimigo.
+-- Regra da pá: valida cada golpe, em um bloco, em uma caixa ou em um inimigo.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,8 +19,6 @@ local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local DirtBoxService = require(script.Parent.Parent.DirtBox.DirtBoxService)
 local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoundService)
-local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
-local DirtPileService = require(script.Parent.Parent.DirtPile.DirtPileService)
 local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
@@ -35,15 +33,6 @@ export type Response = {
 }
 export type SwingObserver = (player: Player) -> ()
 export type SwingHitObserver = (player: Player) -> ()
-
-type DirtPileSwing = {
-	player: Player,
-	character: Model,
-	head: BasePart,
-	part: BasePart,
-	point: Vector3,
-	pile: Model,
-}
 
 type BoxSwing = {
 	player: Player,
@@ -231,26 +220,6 @@ local function hitMound(player: Player, character: Model, head: BasePart, point:
 	return hitBlock(player, character, head, part, point)
 end
 
--- A pilha não tem vida: o golpe só repõe o estoque
-local function hitDirtPile(swing: DirtPileSwing): Response
-	if not DirtPileService.canDig(swing.player, swing.pile) then
-		return { Success = false, Message = "That's the enemy dirt pile" }
-	end
-
-	local seen = if isPointInReach(swing.head, swing.part, swing.point)
-		then findSeenPart(swing.character, swing.head.Position, swing.point)
-		else nil
-	-- As peças se sobrepõem na vista: vale qualquer uma da mesma pilha
-	if not seen or DirtPileModule.findPile(seen) ~= swing.pile then
-		return { Success = false, Message = "Dirt pile out of reach" }
-	end
-
-	acceptSwingHit(swing.player)
-	DirtPileService.dig(swing.player, swing.point)
-
-	return { Success = true, Message = "Dirt collected" }
-end
-
 -- Inimigo danifica a caixa; o time dono só golpeia a Caixa de Terra, para pegar terra
 local function hitBox(swing: BoxSwing): Response
 	local isEnemyBox = DeployableBoxService.canDamage(swing.box, swing.player)
@@ -387,18 +356,6 @@ function ShovelService.hit(player: Player, part: BasePart?, point: Vector3): Res
 			part = part,
 			point = point,
 			box = box,
-		})
-	end
-
-	local pile = DirtPileModule.findPile(part)
-	if pile then
-		return hitDirtPile({
-			player = player,
-			character = character,
-			head = head,
-			part = part,
-			point = point,
-			pile = pile,
 		})
 	end
 

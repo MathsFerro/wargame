@@ -45,7 +45,7 @@ Dar começo, fim e recompensa à partida, e começar a próxima sem ninguém pre
 - O resultado fica 10 s na tela (valor inicial).
 - Os personagens são recolhidos, sem contar morte nem deixar arma no chão.
 - `Deploy`, `Switch Team` e a bandeira ficam bloqueados.
-- Depois, quem estava jogando ou morto renasce sozinho na base, com o mesmo loadout.
+- Depois, a tela de loadout abre para todos, e cada um nasce ao tocar em `Deploy` (mudança pedida em 2026-12-29).
 - Quem está na tela de loadout continua nela.
 
 **Times** (confirmado)
@@ -88,7 +88,7 @@ Para testar, reduzir na config a duração e o limite de capturas, e restaurar o
 | --- | --- | --- | --- |
 | 1 | Fim por capturas | Fazer a quinta captura | Resultado na hora; outra partida começa sozinha |
 | 2 | Fim por tempo e empate | Deixar o tempo acabar com placar diferente e igual | Vitória e derrota corretas; empate |
-| 3 | Virada | Encerrar com um jogador vivo, um morto e um na tela de loadout | Vivo e morto renascem; o outro continua na tela; sem morte somada nem arma no chão |
+| 3 | Virada | Encerrar com um jogador vivo, um morto e um na tela de loadout | A tela de loadout abre para vivo e morto, e o outro continua nela; ninguém nasce sem `Deploy`; sem morte somada nem arma no chão |
 | 4 | Times | Várias viradas com amigos e com número ímpar | Sorteio novo, amigos juntos quando cabe, no máximo 2 de vantagem |
 | 5 | Entrada e saída | Entrar e sair durante o resultado | Sem erro; quem entra recebe time e espera o fim |
 | 6 | Recompensas | Capturar, devolver e encerrar; sair e voltar | +100 e +25 no Scoreboard e na XP; estatísticas salvas uma vez |

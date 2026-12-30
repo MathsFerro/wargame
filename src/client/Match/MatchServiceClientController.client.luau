@@ -1,5 +1,5 @@
 --!strict
--- Entrada da partida no client: a tela de resultado durante o intervalo.
+-- Entrada da partida no client: a tela de resultado, com a votação, durante o intervalo.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local Teams = game:GetService("Teams")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
+local MapVotePanel = require(script.Parent.Parent.Map.MapVotePanel)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local MatchResultScreen = require(script.Parent.MatchResultScreen)
 local MatchState = require(script.Parent.MatchState)
@@ -15,6 +16,7 @@ local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local player = Players.LocalPlayer
 local screen = MatchResultScreen.new(player:WaitForChild("PlayerGui"))
+MapVotePanel.new(screen:getFooter())
 
 local function readCaptures(): { [string]: number }
 	local captures: { [string]: number } = {}

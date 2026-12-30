@@ -202,6 +202,13 @@ function DataService.load(userId: number)
 	openingSessions[userId] = nil
 end
 
+local function waitForLoad(record: Record)
+	if record.isLoading then
+		table.insert(record.loadWaiters, coroutine.running())
+		coroutine.yield()
+	end
+end
+
 -- Pausa a thread enquanto carrega. nil se o jogador não está em memória
 function DataService.getSettings(userId: number): SettingsConfig.Settings?
 	local record = records[userId]
@@ -209,10 +216,7 @@ function DataService.getSettings(userId: number): SettingsConfig.Settings?
 		return nil
 	end
 
-	if record.isLoading then
-		table.insert(record.loadWaiters, coroutine.running())
-		coroutine.yield()
-	end
+	waitForLoad(record)
 
 	local settings = SettingsModule.getDefaults()
 	SettingsModule.apply(settings, record.data.Settings)
@@ -261,18 +265,35 @@ function DataService.recordKillStreak(userId: number, streak: number)
 	end
 end
 
--- Cópia, sem esperar o carregamento. nil se o jogador não está em memória
-function DataService.getStats(userId: number): DataSchema.Stats?
-	local record = records[userId]
-	if not record then
-		return nil
-	end
-
+-- Cópia com o tempo de jogo da sessão atual já somado
+local function copyStats(record: Record): DataSchema.Stats
 	countPlayTime(record)
 	local stats = table.clone(record.data.Stats)
 	stats.KillsByWeapon = table.clone(stats.KillsByWeapon)
 
 	return stats
+end
+
+-- Cópia, sem esperar o carregamento. nil se o jogador não está em memória
+function DataService.getStats(userId: number): DataSchema.Stats?
+	local record = records[userId]
+
+	return if record then copyStats(record) else nil
+end
+
+-- Pausa a thread enquanto carrega. nil sem sessão: falhou, foi perdida ou o jogador saiu
+function DataService.loadStats(userId: number): DataSchema.Stats?
+	local record = records[userId]
+	if not record then
+		return nil
+	end
+
+	waitForLoad(record)
+	if records[userId] ~= record or not record.profile then
+		return nil
+	end
+
+	return copyStats(record)
 end
 
 -- Como as estatísticas, a XP ganha durante o carregamento é somada quando o registro chega

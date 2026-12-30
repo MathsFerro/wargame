@@ -3,8 +3,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local DirtCounterConfig = require(ReplicatedStorage.Shared.DirtCounterConfig)
-local DirtPileConfig = require(ReplicatedStorage.Shared.DirtPileConfig)
 
 -- Quem chama define o tamanho, a posição e o pai
 local function createDirtCubeIcon(): ViewportFrame
@@ -18,8 +18,8 @@ local function createDirtCubeIcon(): ViewportFrame
 
 	local cube = Instance.new("Part")
 	cube.Size = Vector3.one
-	cube.Color = DirtPileConfig.Color
-	cube.Material = DirtPileConfig.Material
+	cube.Color = BlockConfig.Mound.Color
+	cube.Material = BlockConfig.Mound.Material
 	cube.Parent = viewport
 
 	local camera = Instance.new("Camera")

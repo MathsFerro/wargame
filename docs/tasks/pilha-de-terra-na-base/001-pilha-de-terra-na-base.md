@@ -1,6 +1,6 @@
 # 001 - Pilha de terra na base
 
-- **Status:** Test Pending (code)
+- **Status:** Cancelada (feature removida em 2026-12-29, fora do quadro kanban)
 - **Criada em:** 2026-12-26
 
 ## Descrição

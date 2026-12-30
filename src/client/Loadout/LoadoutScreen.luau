@@ -1,5 +1,5 @@
 --!strict
--- Tela de loadout: guarda os itens equipados e o que está sendo visto, e monta as partes.
+-- Tela de loadout: guarda os itens equipados, o que está sendo visto e a aba, e monta as partes.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -12,6 +12,8 @@ local LoadoutItemList = require(script.Parent.LoadoutItemList)
 local LoadoutLayout = require(script.Parent.LoadoutLayout)
 local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
 local LoadoutSlots = require(script.Parent.LoadoutSlots)
+local LoadoutTabs = require(script.Parent.LoadoutTabs)
+local ProfilePanel = require(script.Parent.Parent.Profile.ProfilePanel)
 local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
@@ -24,6 +26,10 @@ type State = {
 	_items: LoadoutItemList.LoadoutItemList,
 	_details: LoadoutDetails.LoadoutDetails,
 	_deployButton: LoadoutDeployButton.LoadoutDeployButton,
+	_tabs: LoadoutTabs.LoadoutTabs,
+	_profile: ProfilePanel.ProfilePanel,
+	_tab: LoadoutTabs.Tab,
+	_isNextRespawn: boolean, -- aberta em vida: a troca só vale no próximo nascimento
 	_equipped: LoadoutConfig.Loadout,
 	_slot: LoadoutConfig.Slot,
 	_viewedId: string,
@@ -53,6 +59,30 @@ local function render(self: LoadoutScreen)
 		isViewedLocked,
 		if isViewedLocked then LoadoutPassServiceClient.getPrice(self._viewedId) else nil
 	)
+end
+
+-- O aviso de troca no respawn é só da aba do loadout
+local function updateWarning(self: LoadoutScreen)
+	self._layout.warning.Visible = self._isNextRespawn and self._tab == "Loadout"
+end
+
+-- Abrir o Profile pede os dados de novo; sair dele descarta o pedido pendente
+local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
+	local isProfile = tab == "Profile"
+	local layout = self._layout
+	self._tab = tab
+	self._tabs:setSelected(tab)
+	layout.slotColumn.Visible = not isProfile
+	layout.cardColumn.Visible = not isProfile
+	layout.detailColumn.Visible = not isProfile
+	layout.profileColumn.Visible = isProfile
+	updateWarning(self)
+
+	if isProfile then
+		self._profile:load()
+	else
+		self._profile:cancel()
+	end
 end
 
 -- Um slot abre mostrando o item equipado nele ou, sem nenhum, o primeiro da seção
@@ -89,6 +119,16 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		end),
 		_details = LoadoutDetails.new(layout.detailColumn),
 		_deployButton = LoadoutDeployButton.new(layout.footer),
+		_tabs = LoadoutTabs.new(layout.header, function(tab)
+			if tab ~= self._tab then
+				showTab(self, tab)
+			elseif tab == "Profile" then
+				self._profile:retry()
+			end
+		end),
+		_profile = ProfilePanel.new(layout.profileColumn),
+		_tab = "Loadout" :: LoadoutTabs.Tab,
+		_isNextRespawn = false,
 		_equipped = table.clone(LoadoutConfig.DefaultLoadout),
 		_slot = "Primary" :: LoadoutConfig.Slot,
 		_viewedId = LoadoutConfig.DefaultLoadout.Primary,
@@ -112,6 +152,7 @@ function LoadoutScreen.open(self: LoadoutScreen, selection: LoadoutConfig.Loadou
 	self._equipped = table.clone(selection)
 	self._deployButton:setMessage("")
 	selectSlot(self, "Primary")
+	showTab(self, "Loadout")
 	self._darkenTween:Cancel()
 	self._layout.backdrop.BackgroundTransparency = ui.BackdropTransparency
 	self._layout.screen.Enabled = true
@@ -119,6 +160,7 @@ end
 
 function LoadoutScreen.close(self: LoadoutScreen)
 	self._layout.screen.Enabled = false
+	self._profile:cancel()
 end
 
 function LoadoutScreen.isOpen(self: LoadoutScreen): boolean
@@ -157,14 +199,16 @@ end
 
 -- A volta da contagem encerra o pedido em andamento
 function LoadoutScreen.setCountdown(self: LoadoutScreen, remainingSeconds: number)
-	self._layout.warning.Visible = false
+	self._isNextRespawn = false
+	updateWarning(self)
 	self._deployButton:setCountdown(remainingSeconds)
 	self._details:setDeploying(false)
 end
 
 -- Jogador vivo: confirma a troca para o próximo nascimento, com o aviso
 function LoadoutScreen.setNextRespawn(self: LoadoutScreen)
-	self._layout.warning.Visible = true
+	self._isNextRespawn = true
+	updateWarning(self)
 	self._deployButton:setNextRespawn()
 	self._details:setDeploying(false)
 end
@@ -196,6 +240,8 @@ function LoadoutScreen.Destroy(self: LoadoutScreen)
 	self._items:Destroy()
 	self._details:Destroy()
 	self._deployButton:Destroy()
+	self._tabs:Destroy()
+	self._profile:Destroy()
 	self._layout.screen:Destroy()
 end
 

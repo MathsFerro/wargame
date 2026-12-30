@@ -64,7 +64,7 @@ local BlockConfig = {
 		MaxDistance = 60, -- daqui em diante, silêncio
 	}),
 
-	-- Terra do mapa (monte central e trincheiras), pré-montada no Workspace do place em faixas que
+	-- Terra do mapa (monte, trincheiras ou encostas), pré-montada no place em faixas que
 	-- são recortadas em blocos onde são atingidas. Color e Material valem para todo bloco de terra
 	Mound = table.freeze({
 		ModelName = "DirtMound",

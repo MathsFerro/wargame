@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
@@ -17,6 +18,7 @@ export type Outcome = "Victory" | "Defeat" | "Draw"
 
 type State = {
 	_screen: ScreenGui,
+	_footer: Frame,
 	_title: TextLabel,
 	_scores: { [string]: TextLabel },
 	_connection: RBXScriptConnection,
@@ -104,10 +106,12 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 	local window = SettingsElements.createCard(ui.BodyColor, backdrop)
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.Size = UDim2.fromOffset(config.WindowSize.X, config.WindowSize.Y)
+	window.Size = UDim2.fromOffset(config.WindowSize.X, config.WindowSize.Y + MapConfig.Vote.Height)
 
 	local title = createText(config.TitleTextSize, createRow(0, config.TitleHeight, window))
 	local scores = createScores(window)
+
+	local footer = createRow(config.WindowSize.Y, MapConfig.Vote.Height, window)
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = window
@@ -119,10 +123,16 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 
 	return setmetatable({
 		_screen = screen,
+		_footer = footer,
 		_title = title,
 		_scores = scores,
 		_connection = screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale),
 	}, MatchResultScreen)
+end
+
+-- O espaço abaixo do placar, para a votação do próximo mapa
+function MatchResultScreen.getFooter(self: MatchResultScreen): Frame
+	return self._footer
 end
 
 -- O número do próprio time vai entre colchetes

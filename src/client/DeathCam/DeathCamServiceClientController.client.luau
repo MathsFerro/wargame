@@ -3,10 +3,13 @@
 -- Também vira a câmera para a direção do spawn em todo nascimento, inclusive o primeiro.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local DeathCam = require(script.Parent.DeathCam)
 local DeathCamServiceClient = require(script.Parent.DeathCamServiceClient)
 local DeathCamState = require(script.Parent.DeathCamState)
+local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local player = Players.LocalPlayer
 
@@ -39,10 +42,23 @@ local function endDeathCam()
 	end
 end
 
+-- Pelo time, e não pela rotação do corpo: ela pode não ter chegado do server, ou a 1ª pessoa já a
+-- ter trocado pela da câmera
+local function findSpawnDirection(rootPart: BasePart): Vector3
+	local team = player.Team
+	for _, settings in TeamConfig.Teams do
+		if team and team.Name == settings.Name then
+			return settings.SpawnDirection
+		end
+	end
+
+	return rootPart.CFrame.LookVector
+end
+
 -- A 1ª pessoa parte da rotação atual da câmera, que no nascimento é a padrão ou a deixada pela
 -- câmera de morte, e não a do spawn
-local function faceCharacterDirection(camera: Camera, rootPart: BasePart)
-	camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, rootPart.CFrame.LookVector)
+local function faceSpawnDirection(camera: Camera, rootPart: BasePart)
+	camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, findSpawnDirection(rootPart))
 end
 
 local function onCharacterAdded(character: Model)
@@ -61,7 +77,13 @@ local function onCharacterAdded(character: Model)
 	local camera = workspace.CurrentCamera
 	if camera then
 		camera.CameraSubject = humanoid
-		faceCharacterDirection(camera, rootPart)
+		faceSpawnDirection(camera, rootPart)
+		-- De novo no quadro seguinte, caso a câmera padrão ainda estivesse se ajustando
+		RunService.PreRender:Wait()
+		if player.Character ~= character then
+			return
+		end
+		faceSpawnDirection(camera, rootPart)
 	end
 
 	diedConnection = humanoid.Died:Connect(startDeathCam)

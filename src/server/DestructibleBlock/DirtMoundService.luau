@@ -22,7 +22,7 @@ local MOUND_LAST = MOUND_FIRST + MOUND.BlockCount - Vector3.one
 -- Retângulo de células de uma camada, com as pontas incluídas
 type Area = { first: Vector3, last: Vector3 }
 
--- Cópia do monte como veio no place, guardada fora do mundo
+-- Cópia do monte como foi carregado, guardada fora do mundo
 local intactMound: Instance? = nil
 -- Se alguma faixa já foi recortada desde a última cópia
 local isCarved = false
@@ -189,8 +189,12 @@ function DirtMoundService.restore()
 	template:Clone().Parent = Workspace
 end
 
--- Uma faixa fora da grade perde a tag e fica como cenário, sem poder ser cavada
-function DirtMoundService.init()
+-- Adota o monte que está no Workspace, a cada mapa carregado. Uma faixa fora da grade perde a tag
+-- e fica como cenário, sem poder ser cavada
+function DirtMoundService.load()
+	intactMound = nil
+	isCarved = false
+
 	local mound = Workspace:FindFirstChild(MOUND.ModelName)
 	if not mound then
 		warn(`[DirtMound] Workspace.{MOUND.ModelName} não existe: o jogo está sem o monte`)

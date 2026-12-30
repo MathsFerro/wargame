@@ -63,7 +63,7 @@
         "BlockPlaced": {
           "$className": "RemoteEvent"
         },
-        "DirtPileDug": {
+        "DirtBoxDug": {
           "$className": "UnreliableRemoteEvent"
         },
         "WeaponSound": {
@@ -143,6 +143,12 @@
         },
         "SetFlagHeld": {
           "$className": "RemoteEvent"
+        },
+        "VoteMap": {
+          "$className": "RemoteFunction"
+        },
+        "GetProfile": {
+          "$className": "RemoteFunction"
         }
       },
       "Shared": {

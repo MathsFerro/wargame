@@ -3,13 +3,14 @@
 -- Tempos em segundos.
 
 local MatchConfig = {
-	Duration = 45 * 60,
+	Duration = 30, --45 * 60,
 	CaptureLimit = 5, -- capturas que encerram a partida
-	ResultDuration = 10, -- tempo do resultado antes da partida seguinte
+	IntermissionDuration = 15, -- resultado e votação; depois vem o loading (MapConfig)
 
 	StateAttribute = "MatchState",
 	EndsAtAttribute = "MatchEndsAt", -- no relógio do server (GetServerTimeNow)
 	WinnerAttribute = "MatchWinner", -- nome do time; ausente no empate
+	NextStartsAtAttribute = "MatchNextStartsAt", -- fim do intervalo, no mesmo relógio
 
 	States = table.freeze({ Playing = "Playing", Result = "Result" }),
 

@@ -8,11 +8,13 @@ local TeamConfig = {
 			Name = "Blue",
 			Color = BrickColor.new("Bright blue"),
 			HighlightColor = Color3.fromRGB(0, 110, 255),
+			SpawnDirection = Vector3.zAxis, -- a base fica em -Z: nasce olhando para o centro
 		}),
 		table.freeze({
 			Name = "Red",
 			Color = BrickColor.new("Bright red"),
 			HighlightColor = Color3.fromRGB(255, 30, 30),
+			SpawnDirection = -Vector3.zAxis,
 		}),
 	}),
 	MaxPlayersPerTeam = 15,

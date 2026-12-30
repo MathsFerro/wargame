@@ -23,9 +23,10 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
-- [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
 
 ## Dev Doing
+
+
 
 
 
@@ -54,6 +55,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Done
 
+- [006 - Mapa Desfiladeiro, votação de mapa e tela de loading](tasks/mapa/006-mapa-desfiladeiro-e-votacao.md) · Release 1.0.0
 - [004 - Morro central com túnel](tasks/mapa/004-morro-central-com-tunel.md) · Release 1.0.0
 
 - [005 - Mapa de trincheiras](tasks/mapa/005-mapa-de-trincheiras.md) · Release 1.0.0
@@ -73,7 +75,6 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
-- [001 - Pilha de terra na base](tasks/pilha-de-terra-na-base/001-pilha-de-terra-na-base.md) · Release 1.0.0
 - [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
 - [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0
 - [002 - Tela de loadout no padrão da referência](tasks/loadout/002-tela-de-loadout-no-padrao-da-referencia.md) · Release 1.0.0
@@ -105,8 +106,11 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
+
 ## Test Pending (studio)
 
+- [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
 - [003 - Reinício do mapa](tasks/captura-a-bandeira/003-reinicio-do-mapa.md) · Release 1.0.0
 - [002 - Partida e resultado](tasks/captura-a-bandeira/002-partida-e-resultado.md) · Release 1.0.0
 - [001 - Bandeira e capturas](tasks/captura-a-bandeira/001-bandeira-e-capturas.md) · Release 1.0.0

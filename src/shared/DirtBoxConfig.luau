@@ -1,6 +1,6 @@
 --!strict
--- Caixa de Terra: estoque, terra por golpe e visual. A queda e a destruição estão no
--- DeployableBoxConfig; os pedacinhos, o som e o balanço, no DirtPileConfig. Distâncias em studs.
+-- Caixa de Terra: estoque, terra por golpe, visual e reação ao golpe. A queda e a destruição
+-- estão no DeployableBoxConfig. Distâncias em studs.
 
 local DirtBoxConfig = {
 	Tag = "DirtBox",
@@ -8,8 +8,22 @@ local DirtBoxConfig = {
 	ModelName = "DirtBox", -- em Shared.Models
 	StockAttribute = "Stock", -- terra que resta, escrita só pelo server
 
-	Stock = 150,
+	Stock = 200,
 	DirtPerHit = 1,
+
+	-- Volume em volta do ponto golpeado em que os pedacinhos nascem
+	DebrisSourceSize = Vector3.new(1.875, 1.875, 1.875),
+	DebrisMaxDistance = 100, -- da câmera; mais longe que isso não nascem
+
+	-- A mola vai de 0 (caixa original) a 1 (encolhida). Só o client de quem bate a usa
+	HitSpring = table.freeze({
+		Frequency = 4,
+		DampingRatio = 0.4,
+		Impulse = 22,
+		Shrink = 0.2, -- quanto a caixa encolhe com a mola em 1
+		MinScale = 0.82,
+		MaxScale = 1.06,
+	}),
 
 	-- Studs a partir da câmera em que o ícone e a barra de vida da caixa somem
 	BillboardMaxDistance = 50,
@@ -20,7 +34,7 @@ local DirtBoxConfig = {
 		Height = 2.4, -- acima do corpo da caixa
 	}),
 
-	-- Terra que resta ("150/150"), em cima do cubo. Medidas em pixels
+	-- Terra que resta ("200/200"), em cima do cubo. Medidas em pixels
 	StockText = table.freeze({
 		Width = 64,
 		Height = 14,

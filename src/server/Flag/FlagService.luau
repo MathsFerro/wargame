@@ -302,9 +302,7 @@ function FlagService.reset()
 	isLocked = false
 end
 
-function FlagService.init()
-	clearCaptures()
-
+local function createFlags()
 	for teamName, model in FlagFactory.create() do
 		local home = model:GetAttribute(FlagConfig.HomeAttribute) :: Vector3
 		flags[teamName] = {
@@ -318,6 +316,22 @@ function FlagService.init()
 			supportConnections = {},
 		}
 	end
+end
+
+-- Outro mapa carregado: as bandeiras passam para os marcadores dele
+function FlagService.rebuild()
+	for _, flag in flags do
+		releaseCarrier(flag)
+		disconnectSupport(flag)
+		flag.model:Destroy()
+	end
+	table.clear(flags)
+	createFlags()
+end
+
+function FlagService.init()
+	clearCaptures()
+	createFlags()
 
 	Players.PlayerRemoving:Connect(function(player)
 		for _, flag in flags do

@@ -1,6 +1,6 @@
 --!strict
--- Contorno no bloco, na pilha ou na Caixa de Terra que a pá vai atingir. Blocos ganham as
--- arestas de um SelectionBox, que não desenha nada nas faces; a pilha e a caixa, um Highlight.
+-- Contorno no bloco ou na Caixa de Terra que a pá vai atingir. Blocos ganham as arestas de um
+-- SelectionBox, que não desenha nada nas faces; a caixa, um Highlight.
 -- Em uma faixa do monte, o SelectionBox envolve uma peça local invisível na célula mirada.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

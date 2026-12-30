@@ -1,6 +1,7 @@
 --!strict
--- Regra da partida: joga até o tempo ou o limite de capturas, mostra o resultado, limpa o mapa e
--- começa a seguinte. Publica o estado, o fim do tempo e o vencedor em atributos do Workspace.
+-- Regra da partida: joga até o tempo ou o limite de capturas, mostra o resultado, limpa o mapa,
+-- carrega o mapa votado e começa a seguinte. Publica o estado, os tempos e o vencedor em atributos
+-- do Workspace.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +15,9 @@ local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedW
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local FlagService = require(script.Parent.Parent.Flag.FlagService)
 local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
+local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
+local MapService = require(script.Parent.Parent.Map.MapService)
+local MapVoteService = require(script.Parent.Parent.Map.MapVoteService)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
@@ -74,7 +78,30 @@ local function resetMap()
 	GadgetService.resetCooldowns()
 end
 
+-- Trocado o mapa, o que foi montado sobre o anterior é montado de novo
+local function loadMap(mapId: string)
+	if not MapService.load(mapId) then
+		return
+	end
+
+	DirtMoundService.load()
+	FlagService.rebuild()
+end
+
 local startMatch: () -> ()
+
+local function beginLoading()
+	local mapId = MapVoteService.close() or MapService.getCurrent()
+	workspace:SetAttribute(
+		MapConfig.LoadingEndsAtAttribute,
+		workspace:GetServerTimeNow() + MapConfig.LoadingDuration
+	)
+	workspace:SetAttribute(MapConfig.LoadingAttribute, mapId)
+	-- Agendada antes da troca, para um erro nela não prender a partida no loading
+	task.delay(MapConfig.LoadingDuration, startMatch)
+	task.wait(MapConfig.SwapDelay)
+	loadMap(mapId)
+end
 
 local function endMatch()
 	if not isPlaying then
@@ -96,9 +123,14 @@ local function endMatch()
 	FlagService.lock()
 	TeamService.endRound()
 	-- Agendada antes da limpeza, para um erro nela não prender a partida no resultado
-	task.delay(MatchConfig.ResultDuration, startMatch)
+	task.delay(MatchConfig.IntermissionDuration, beginLoading)
 	-- Depois de recolher os personagens, para ninguém agir sobre o mapa já limpo
 	resetMap()
+	workspace:SetAttribute(
+		MatchConfig.NextStartsAtAttribute,
+		workspace:GetServerTimeNow() + MatchConfig.IntermissionDuration
+	)
+	MapVoteService.open(MapService.getAvailable())
 end
 
 local function startClock()
@@ -117,6 +149,7 @@ local function startClock()
 end
 
 function startMatch()
+	workspace:SetAttribute(MapConfig.LoadingAttribute, nil)
 	FlagService.reset()
 	ScoreService.reset()
 	for _, player in Players:GetPlayers() do

@@ -8,8 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
-local DirtPileModule = require(ReplicatedStorage.Shared.Modules.DirtPileModule)
-local DirtPileReaction = require(script.Parent.Parent.DirtPile.DirtPileReaction)
+local DirtBoxReaction = require(script.Parent.Parent.DirtBox.DirtBoxReaction)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
 local ShovelTargetHighlight = require(script.Parent.ShovelTargetHighlight)
@@ -27,19 +26,11 @@ local characterConnections: { RBXScriptConnection } = {}
 local toolConnections: { [Instance]: { RBXScriptConnection } } = {}
 local holdConnection: RBXScriptConnection? = nil
 
--- Balança a pilha ou a Caixa de Terra do próprio time
+-- Balança a Caixa de Terra do próprio time
 local function playDigReaction(part: BasePart)
-	local pile = DirtPileModule.findPile(part)
-	if pile then
-		if DirtPileModule.isTeamPile(player, pile) then
-			DirtPileReaction.play(pile, DirtPileModule.findBase)
-		end
-		return
-	end
-
 	local box = DirtBoxModule.findTeamBox(player, part)
 	if box then
-		DirtPileReaction.play(box, DirtBoxModule.findBase)
+		DirtBoxReaction.play(box)
 	end
 end
 

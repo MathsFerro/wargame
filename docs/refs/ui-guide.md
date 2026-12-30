@@ -126,6 +126,14 @@ Como o menu de Settings e o Scoreboard: borda e canto na própria janela, cabeç
 
 A marcada fica amarela com texto escuro; as outras, em `SelectedCardColor` com texto branco.
 
+### Fundo com foto
+
+Na votação de mapa e no loading (`src/client/Map/MapImage.luau`): a foto preenche o card ou a tela com `ScaleType` Crop, sob um véu `BorderColor` com transparência 0,45, e o texto leva contorno. Sem foto, fica o fundo liso do componente.
+
+### Tela de loading
+
+Tela cheia, com o texto e o nome do item no centro e, abaixo, uma barra em cápsula amarela (`Hud/ProgressBar.luau`, 320x18).
+
 ## Referências por elemento
 
 Para os elementos fora da janela, o formato vem das imagens; as cores e fontes acima valem para o que for criado ou redesenhado. Regras de jogo e medidas já decididas estão no [GDD](../game-design.md), que prevalece.

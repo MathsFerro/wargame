@@ -1,6 +1,6 @@
 --!strict
 -- Entrada do loadout no client: tela na entrada, "Edit Loadout" na morte, tecla no PC e contagem
--- do respawn. No intervalo entre as partidas, o personagem some sem morte.
+-- do respawn. No intervalo entre as partidas, o personagem some sem morte, e a partida seguinte abre a tela.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -163,11 +163,12 @@ local function disconnectLife()
 	table.clear(lifeConnections)
 end
 
--- O server recolhe os personagens: quem está escolhendo o loadout continua na tela
+-- O server recolhe os personagens: quem está na tela de loadout continua nela
 local function onIntermission()
 	local isDead = deathTime ~= nil
 	disconnectLife()
 	stopCountdown()
+	stopWaitingSpawn()
 	deathTime = nil
 	editButton:setVisible(false)
 	if not screen:isOpen() then
@@ -181,15 +182,24 @@ local function onIntermission()
 		DeathCamState.stopFollowing()
 	end
 
-	-- Com um "Deploy" já aceito, o jogador estava entrando e nasce na próxima partida
-	if spawnTimeoutThread then
+	screen:setMessage("")
+	screen:setCountdown(0)
+end
+
+-- Na partida seguinte ninguém nasce sozinho: a tela volta a aparecer para todos
+local function onNewMatch()
+	if player.Character then
 		return
 	end
 
-	-- Sem este aviso, o server renasceria quem abriu a tela em vida
-	LoadoutServiceClient.editLoadout()
+	if not screen:isOpen() then
+		openScreen()
+		return
+	end
+
+	stopWaitingSpawn()
 	screen:setMessage("")
-	screen:setCountdown(0)
+	startCountdown()
 end
 
 local function onCharacterAdded(character: Model)
@@ -331,6 +341,8 @@ screen:onBuyPressed(LoadoutPassServiceClient.promptPurchase)
 MatchState.onChanged(function()
 	if MatchState.isIntermission() then
 		onIntermission()
+	else
+		onNewMatch()
 	end
 end)
 

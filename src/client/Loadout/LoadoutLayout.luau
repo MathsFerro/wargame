@@ -1,6 +1,6 @@
 --!strict
--- Estrutura da tela de loadout: fundo em tela cheia, janela central com o topo e três colunas, o
--- aviso solto acima dela e o rodapé do "Deploy" abaixo.
+-- Estrutura da tela de loadout: fundo em tela cheia, janela central com o topo, as três colunas do
+-- loadout e a área do Profile, o aviso solto acima dela e o rodapé do "Deploy" abaixo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,9 +12,6 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
-local TITLE = "LOADOUT"
-local TITLE_SIZE = 22
-local TITLE_WIDTH = 120
 local WARNING_TEXT = "⚠ Your loadout will update when you respawn"
 -- Igual acima e abaixo, para a janela ficar no centro da tela
 local SIDE_BAND = config.DeployHeight + config.DeployGap
@@ -25,6 +22,8 @@ export type Layout = {
 	slotColumn: Frame,
 	cardColumn: Frame,
 	detailColumn: Frame,
+	header: Frame,
+	profileColumn: Frame, -- ocupa o lugar das três colunas
 	footer: Frame,
 	warning: TextLabel,
 	connections: { RBXScriptConnection },
@@ -115,16 +114,13 @@ local function createWindow(panel: Instance): Frame
 	return window
 end
 
--- O canto direito fica livre para o killfeed
-local function createHeader(window: Instance)
+-- Recebe as abas. O canto direito fica livre para o killfeed
+local function createHeader(window: Instance): Frame
 	local header = SettingsElements.createFrame(ui.HeaderColor, 0, window)
 	header.Name = "Header"
 	header.Size = UDim2.new(1, 0, 0, config.HeaderHeight)
 
-	local title = SettingsElements.createLabel(TITLE, TITLE_SIZE, header)
-	title.FontFace = menu.TitleFont
-	title.Position = UDim2.fromOffset(config.Padding * 2, 0)
-	title.Size = UDim2.new(0, TITLE_WIDTH, 1, 0)
+	return header
 end
 
 local function createFooter(panel: Instance): Frame
@@ -170,7 +166,7 @@ function LoadoutLayout.create(playerGui: Instance): Layout
 	local backdrop = createBackdrop(screen)
 	local panel = createPanel(backdrop, connections)
 	local window = createWindow(panel)
-	createHeader(window)
+	local header = createHeader(window)
 
 	local padding = config.Padding
 	local slotWidth = config.SlotColumnWidth
@@ -179,12 +175,16 @@ function LoadoutLayout.create(playerGui: Instance): Layout
 	local cardsWidth = UDim.new(1, -(cardsLeft + detailWidth + padding * 2))
 	local detailLeft = UDim.new(1, -(detailWidth + padding))
 
+	local profileWidth = UDim.new(1, -padding * 2)
+
 	return {
 		screen = screen,
 		backdrop = backdrop,
 		slotColumn = createColumn("Slots", UDim.new(0, padding), UDim.new(0, slotWidth), window),
 		cardColumn = createColumn("Weapons", UDim.new(0, cardsLeft), cardsWidth, window),
 		detailColumn = createColumn("Details", detailLeft, UDim.new(0, detailWidth), window),
+		header = header,
+		profileColumn = createColumn("Profile", UDim.new(0, padding), profileWidth, window),
 		footer = createFooter(panel),
 		warning = createWarning(panel),
 		connections = connections,

@@ -7,9 +7,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockInventoryService = require(script.Parent.Parent.BlockPlacement.BlockInventoryService)
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DirtBoxConfig = require(ReplicatedStorage.Shared.DirtBoxConfig)
-local DirtPileService = require(script.Parent.Parent.DirtPile.DirtPileService)
+
+export type DugObserver = (point: Vector3) -> ()
+
+local dugObservers: { DugObserver } = {}
 
 local DirtBoxService = {}
+
+local function reportDug(point: Vector3)
+	for _, observer in dugObservers do
+		observer(point)
+	end
+end
+
+-- Avisa cada golpe aceito que tira terra, mesmo com o jogador cheio
+function DirtBoxService.observeDug(observer: DugObserver)
+	table.insert(dugObservers, observer)
+end
 
 -- direction já chega validada. Nada aqui pode pausar a thread
 function DirtBoxService.deploy(owner: Player, character: Model, direction: Vector3)
@@ -39,8 +53,7 @@ function DirtBoxService.dig(player: Player, model: Model, point: Vector3)
 		return
 	end
 
-	-- Os pedacinhos e o som são os mesmos da pilha
-	DirtPileService.reportDug(point)
+	reportDug(point)
 	if BlockInventoryService.isFull(player) then
 		return
 	end
