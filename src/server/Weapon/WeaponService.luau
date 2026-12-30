@@ -24,14 +24,12 @@ export type Response = { Success: boolean, Message: string }
 -- O que o client precisa para desenhar o tiro
 export type Trace = {
 	WeaponId: string,
-	EndPoint: Vector3,
-	Normal: Vector3,
-	Surface: ShotEffectConfig.Surface,
+	Impacts: { ShotEffectConfig.ShotImpact },
 }
 export type FireResponse = {
 	Success: boolean,
 	Message: string,
-	Hit: CombatFeedbackService.Hit?,
+	Hits: { CombatFeedbackService.Hit }?,
 	Trace: Trace?,
 }
 export type AmmoObserver = (
@@ -59,6 +57,8 @@ type PlayerState = {
 local states: { [Player]: PlayerState } = {}
 local ammoObserver: AmmoObserver? = nil
 local reloadObservers: { ReloadObserver } = {}
+local reloadCycleObservers: { ReloadObserver } = {}
+local reloadInterruptObservers: { ReloadObserver } = {}
 local shotObservers: { ShotObserver } = {}
 -- A mira pela arma depende deste service, e por isso é ela que registra a consulta
 local aimQuery: AimQuery? = nil
@@ -138,9 +138,11 @@ end
 
 local function createWeaponState(player: Player, weapon: WeaponConfig.Weapon): WeaponState
 	local wasReloading = false
+	local lastAmmo = 0
 	local magazine = Magazine.new(
 		weapon.MagazineSize,
 		weapon.ReloadDuration,
+		weapon.ReloadsPerShell == true,
 		function(ammo, isReloading)
 			if ammoObserver then
 				ammoObserver(player, weapon.Id, ammo, isReloading)
@@ -150,7 +152,13 @@ local function createWeaponState(player: Player, weapon: WeaponConfig.Weapon): W
 					observer(player, weapon.Id)
 				end
 			end
+			if isReloading and (not wasReloading or ammo > lastAmmo) then
+				for _, observer in reloadCycleObservers do
+					observer(player, weapon.Id)
+				end
+			end
 			wasReloading = isReloading
+			lastAmmo = ammo
 		end
 	)
 
@@ -217,6 +225,16 @@ end
 -- Avisa o começo de cada recarga, pedida ou automática
 function WeaponService.observeReloadStart(observer: ReloadObserver)
 	table.insert(reloadObservers, observer)
+end
+
+-- Avisa o começo da recarga e, na recarga por bala, o de cada bala seguinte
+function WeaponService.observeReloadCycle(observer: ReloadObserver)
+	table.insert(reloadCycleObservers, observer)
+end
+
+-- Avisa o tiro que interrompeu uma recarga, antes da recarga automática que ele possa começar
+function WeaponService.observeReloadInterrupt(observer: ReloadObserver)
+	table.insert(reloadInterruptObservers, observer)
 end
 
 -- Avisa cada tiro aceito
@@ -310,6 +328,12 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 	local isAiming = aimQuery ~= nil and aimQuery(player)
 	local stance = StanceModule.read(character, isAiming)
 	local spreadAngle = takeSpreadAngle(weapon, weaponState, stance)
+	local _, isInterruptingReload = weaponState.magazine:getState()
+	if isInterruptingReload then
+		for _, observer in reloadInterruptObservers do
+			observer(player, weapon.Id)
+		end
+	end
 	weaponState.magazine:consume()
 	CharacterDamageModule.endSpawnProtection(character)
 	for _, observer in shotObservers do
@@ -323,23 +347,19 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 		origin = origin,
 		direction = SpreadModule.deflect(direction, spreadAngle, spreadRandom),
 	})
-	local hit = result.Hit
-	if hit and hit.IsElimination then
-		KillFeedService.reportKill(player, hit.Target, weapon.Id)
-		StatsService.reportKill(player, hit.Target, weapon.Id, hit.IsHeadshot)
-		DeathCamService.reportElimination(player, hit.Target)
+	for _, hit in result.Hits do
+		if hit.IsElimination then
+			KillFeedService.reportKill(player, hit.Target, weapon.Id)
+			StatsService.reportKill(player, hit.Target, weapon.Id, hit.IsHeadshot)
+			DeathCamService.reportElimination(player, hit.Target)
+		end
 	end
 
 	return {
 		Success = true,
 		Message = "Shot fired",
-		Hit = hit,
-		Trace = {
-			WeaponId = weapon.Id,
-			EndPoint = result.EndPoint,
-			Normal = result.Normal,
-			Surface = result.Surface,
-		},
+		Hits = result.Hits,
+		Trace = { WeaponId = weapon.Id, Impacts = result.Impacts },
 	}
 end
 

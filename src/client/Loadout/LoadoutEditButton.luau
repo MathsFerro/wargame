@@ -1,6 +1,10 @@
 --!strict
 -- Botão provisório "Edit Loadout", mostrado durante a morte.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
+
 local BUTTON_TEXT = "Edit Loadout"
 local BUTTON_SIZE = UDim2.fromOffset(200, 50)
 -- Acima da barra de itens do Roblox
@@ -41,7 +45,7 @@ function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
 	button.TextSize = 20
 	-- Solta o cursor preso pela 1ª pessoa
 	button.Modal = true
-	button.Parent = screen
+	button.Parent = ScreenScaleModule.createRoot(screen)
 
 	Instance.new("UICorner").Parent = button
 

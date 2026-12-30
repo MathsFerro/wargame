@@ -26,6 +26,20 @@ local CombatHudConfig = {
 		TrackTransparency = 0.3,
 		ProgressColor = Color3.fromRGB(255, 190, 50),
 	}),
+	-- Tela de luneta: um visor redondo no centro, com o resto da tela coberto
+	Scope = table.freeze({
+		DisplayOrder = -3, -- abaixo do HUD, dos efeitos de tela e da fumaça
+		-- Cinza bem escuro, e não preto, para os botões de toque se destacarem por cima
+		MaskColor = Color3.fromRGB(22, 24, 30),
+		MaskThickness = 3000, -- cobre o resto da tela
+		LensDiameter = 0.92, -- em fração da altura da tela
+		ReticleColor = Color3.new(0, 0, 0),
+		LineThickness = 2, -- em pixels
+		PostThickness = 6, -- as pontas grossas do retículo
+		PostLength = 0.28, -- fração do visor que cada ponta grossa ocupa, a partir da borda
+		DotSize = 4,
+		DotColor = Color3.fromRGB(255, 45, 45),
+	}),
 	EliminationStreak = table.freeze({
 		Window = 4, -- segundos sem eliminar até a sequência sumir
 		ExitDuration = 0.2,
@@ -91,6 +105,9 @@ local CombatHudConfig = {
 		Color = Color3.new(1, 1, 1),
 		OutlineThickness = 1.5,
 		MaxLines = 5, -- passando disso, a mais antiga sai
+		-- XP de apoio das caixas: uma linha por origem, somando só o que é do mesmo tipo
+		SupportText = "+%d %s",
+		SupportNames = table.freeze({ Heal = "Heal", Shield = "Shield" }),
 	}),
 	-- Impacto na tela: anel que se abre da mira e brilho nas bordas
 	KillImpact = table.freeze({

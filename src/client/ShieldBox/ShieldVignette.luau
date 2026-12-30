@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local createScaledShieldIcon = require(script.Parent.createScaledShieldIcon)
@@ -56,7 +57,8 @@ function ShieldVignette.new(playerGui: Instance): ShieldVignette
 	screen.Parent = playerGui
 
 	local edges = createScreenEdges(screen, CONFIG.Color, CONFIG.EdgeSize)
-	local iconHolders, iconParts = createIcons(screen)
+	-- Só os escudos crescem com a tela; as bordas já são proporcionais a ela
+	local iconHolders, iconParts = createIcons(ScreenScaleModule.createRoot(screen))
 
 	local strength = SpringModule.new(0, CONFIG.Spring)
 	strength:Bind(function(value)

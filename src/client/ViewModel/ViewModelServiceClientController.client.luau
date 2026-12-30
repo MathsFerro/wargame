@@ -11,6 +11,7 @@ local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
+local ScopeOverlay = require(script.Parent.Parent.Weapon.ScopeOverlay)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.ViewModelHands)
@@ -29,9 +30,11 @@ type Life = {
 local player = Players.LocalPlayer
 
 local currentLife: Life? = nil
+local scopeOverlay = ScopeOverlay.new(player:WaitForChild("PlayerGui"))
 
 local function endLife()
 	ViewModelHands.clear()
+	scopeOverlay:setVisible(false)
 
 	local life = currentLife
 	if not life then
@@ -144,6 +147,7 @@ local function update(deltaTime: number)
 		isSprinting = SprintState.isSprinting(),
 		isCrouching = CrouchState.isCrouching(),
 	})
+	scopeOverlay:setVisible(ViewModelHands.isScoped())
 end
 
 -- Sem refazer o item, para a troca de câmera não repetir o saque

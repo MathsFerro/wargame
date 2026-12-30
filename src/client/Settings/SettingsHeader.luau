@@ -23,27 +23,6 @@ local function createTitle(parent: Instance)
 	title.Size = UDim2.new(0, TITLE_WIDTH, 1, 0)
 end
 
-local function createCloseButton(parent: Instance): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = "Close"
-	button.AnchorPoint = Vector2.new(1, 0.5)
-	button.Position = UDim2.new(1, -menu.Padding / 2, 0.5, 0)
-	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
-	button.BackgroundColor3 = menu.CloseColor
-	button.BorderSizePixel = 0
-	button.FontFace = menu.TitleFont
-	button.Text = "X"
-	button.TextColor3 = ui.DarkTextColor
-	button.TextSize = menu.TitleTextSize
-	button.Selectable = false
-	-- Solta o cursor preso pela 1ª pessoa enquanto o menu está visível
-	button.Modal = true
-	button.Parent = parent
-	SettingsElements.addCorner(button)
-
-	return button
-end
-
 local function createResetButton(parent: Instance): TextButton
 	local text = SettingsConfig.Texts.Reset
 	local button = SettingsElements.createButton(`{text.Icon} {string.upper(text.Label)}`, parent)
@@ -61,7 +40,7 @@ function SettingsHeader.create(parent: Instance): (Frame, TextButton, TextButton
 	header.Name = "Header"
 	createTitle(header)
 
-	return header, createCloseButton(header), createResetButton(header)
+	return header, SettingsElements.createCloseButton(header), createResetButton(header)
 end
 
 return table.freeze(SettingsHeader)

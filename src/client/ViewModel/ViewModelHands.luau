@@ -45,6 +45,11 @@ function ViewModelHands.recoil()
 	end
 end
 
+-- true com a luneta no lugar da arma
+function ViewModelHands.isScoped(): boolean
+	return current ~= nil and current:isScoped()
+end
+
 -- nil se o item na tela não for o pedido
 function ViewModelHands.getMuzzlePosition(toolName: string): Vector3?
 	if not current or currentToolName ~= toolName then

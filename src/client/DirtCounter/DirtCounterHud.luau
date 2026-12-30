@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DirtCounterConfig = require(ReplicatedStorage.Shared.DirtCounterConfig)
 local HudRow = require(script.Parent.Parent.Hud.HudRow)
 local HudRowConfig = require(ReplicatedStorage.Shared.HudRowConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local createDirtCubeIcon = require(script.Parent.createDirtCubeIcon)
 
@@ -14,6 +15,7 @@ local CONFIG = DirtCounterConfig
 
 type State = {
 	_screen: ScreenGui,
+	_connections: { RBXScriptConnection },
 	_container: Frame,
 	_number: TextLabel,
 	_gain: TextLabel,
@@ -105,12 +107,13 @@ function DirtCounterHud.new(playerGui: Instance): DirtCounterHud
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local container = createContainer(screen)
+	local container = createContainer(ScreenScaleModule.createRoot(screen))
 
 	createIcon(container)
 
 	local self = setmetatable({
 		_screen = screen,
+		_connections = {} :: { RBXScriptConnection },
 		_container = container,
 		_number = createText("Number", container),
 		_gain = createGain(container),
@@ -133,9 +136,11 @@ function DirtCounterHud.getScreenSize(self: DirtCounterHud): Vector2
 	return self._screen.AbsoluteSize
 end
 
--- A conexão acaba junto com a tela, no Destroy
+-- Chama quando muda a área segura ou o fator, que não têm ordem garantida entre si
 function DirtCounterHud.onScreenSizeChanged(self: DirtCounterHud, callback: () -> ())
-	self._screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(callback)
+	local areaChanged = self._screen:GetPropertyChangedSignal("AbsoluteSize")
+	table.insert(self._connections, areaChanged:Connect(callback))
+	table.insert(self._connections, ScreenScaleModule.observe(callback))
 end
 
 function DirtCounterHud.setCount(self: DirtCounterHud, count: number, limit: number)
@@ -166,6 +171,10 @@ function DirtCounterHud.setVisible(self: DirtCounterHud, isVisible: boolean)
 end
 
 function DirtCounterHud.Destroy(self: DirtCounterHud)
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
 	self._pulse:Destroy()
 	self._flash:Destroy()
 	self._rise:Destroy()

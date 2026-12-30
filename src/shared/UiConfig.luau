@@ -13,5 +13,7 @@ return table.freeze({
 	BorderColor = Color3.fromRGB(24, 28, 40),
 	MutedTextColor = Color3.fromRGB(218, 223, 236),
 	TrackColor = Color3.fromRGB(28, 32, 44),
+	PreviewColor = Color3.fromRGB(128, 139, 168), -- atrás de miniaturas e fotos
 	DarkTextColor = Color3.fromRGB(20, 14, 8), -- sobre o amarelo de destaque
+	DisabledButtonColor = Color3.fromRGB(98, 103, 116),
 })

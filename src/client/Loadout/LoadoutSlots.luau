@@ -71,7 +71,7 @@ local function createContent(title: string, frame: GuiObject): Entry
 	bar.Visible = false
 
 	-- Fundo claro atrás da miniatura, para os itens escuros aparecerem
-	local iconHolder = SettingsElements.createFrame(config.PreviewColor, 0, frame)
+	local iconHolder = SettingsElements.createFrame(ui.PreviewColor, 0, frame)
 	SettingsElements.addCorner(iconHolder)
 	iconHolder.AnchorPoint = Vector2.new(0, 0.5)
 	iconHolder.Position = UDim2.new(0, TEXT_INSET, 0.5, 0)

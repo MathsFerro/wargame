@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
@@ -22,7 +23,7 @@ type State = {
 	_screen: ScreenGui,
 	_sides: { [string]: Side },
 	_timer: TextLabel,
-	_connection: RBXScriptConnection,
+	_connections: { RBXScriptConnection },
 }
 
 local FlagHud = {}
@@ -98,7 +99,6 @@ function FlagHud.new(playerGui: Instance): FlagHud
 
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(0.5, 0)
-	container.Position = UDim2.new(0.5, 0, 0, HUD.Top)
 	container.Size = UDim2.fromOffset(WIDTH, HUD.Height)
 	container.BackgroundTransparency = 1
 	container.Parent = screen
@@ -128,17 +128,25 @@ function FlagHud.new(playerGui: Instance): FlagHud
 		Blue = createSide(labelX + HUD.LabelWidth + HUD.Gap, colors.Blue, true, container),
 	}
 
+	-- O maior entre a escala própria e a do HUD. O topo acompanha a do HUD, para o placar
+	-- continuar abaixo do widget de XP
 	local function applyScale()
-		scale.Scale = math.clamp(screen.AbsoluteSize.Y / HUD.ReferenceHeight, 1, HUD.MaxScale)
+		local hudScale = ScreenScaleModule.getScale()
+		local ownScale = math.clamp(screen.AbsoluteSize.Y / HUD.ReferenceHeight, 1, HUD.MaxScale)
+		scale.Scale = math.max(ownScale, hudScale)
+		container.Position = UDim2.new(0.5, 0, 0, HUD.Top * hudScale)
 	end
 	screen.Parent = playerGui
-	applyScale()
+	local connections = {
+		screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale),
+		ScreenScaleModule.observe(applyScale),
+	}
 
 	return setmetatable({
 		_screen = screen,
 		_sides = sides,
 		_timer = timer,
-		_connection = screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale),
+		_connections = connections,
 	}, FlagHud)
 end
 
@@ -157,7 +165,10 @@ function FlagHud.setVisible(self: FlagHud, isVisible: boolean)
 end
 
 function FlagHud.Destroy(self: FlagHud)
-	self._connection:Disconnect()
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
 	self._screen:Destroy()
 end
 

@@ -11,6 +11,7 @@ local ammoChanged = events:WaitForChild("AmmoChanged") :: RemoteEvent
 local hitConfirmed = events:WaitForChild("HitConfirmed") :: RemoteEvent
 local eliminationConfirmed = events:WaitForChild("EliminationConfirmed") :: RemoteEvent
 local assistConfirmed = events:WaitForChild("AssistConfirmed") :: RemoteEvent
+local supportXpGained = events:WaitForChild("SupportXpGained") :: RemoteEvent
 
 type AmmoCallback = (weaponId: string, ammo: number, isReloading: boolean) -> ()
 
@@ -72,6 +73,10 @@ end
 
 function WeaponServiceClient.onAssistConfirmed(callback: (victimName: string) -> ())
 	assistConfirmed.OnClientEvent:Connect(callback)
+end
+
+function WeaponServiceClient.onSupportXpGained(callback: (source: string, xp: number) -> ())
+	supportXpGained.OnClientEvent:Connect(callback)
 end
 
 return table.freeze(WeaponServiceClient)

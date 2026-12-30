@@ -31,43 +31,8 @@ SettingsMenu.__index = SettingsMenu
 
 export type SettingsMenu = typeof(setmetatable({} :: State, SettingsMenu))
 
--- A área onde a janela fica: no toque, sem as faixas dos botões de ação e do analógico
-local function createArea(parent: Instance): Frame
-	local area = Instance.new("Frame")
-	area.Name = "Area"
-	area.BackgroundTransparency = 1
-	area.Parent = parent
-
-	return area
-end
-
--- É um botão para engolir o toque: arrastar sobre o menu não gira a câmera
-local function createPanel(parent: Instance): TextButton
-	local panel = Instance.new("TextButton")
-	panel.Name = "Panel"
-	panel.Size = UDim2.new(1, -menu.Margin * 2, 1, -menu.Margin * 2)
-	panel.BackgroundTransparency = 1
-	panel.AutoButtonColor = false
-	panel.Selectable = false
-	panel.Text = ""
-	panel.Parent = parent
-
-	local constraint = Instance.new("UISizeConstraint")
-	constraint.MaxSize = menu.MaxSize
-	constraint.Parent = panel
-
-	return panel
-end
-
--- No toque a janela sobe, vai para a esquerda e encolhe, longe dos botões de ação e do analógico
 local function place(area: Frame, panel: GuiObject, header: Frame, body: Frame, isTouch: boolean)
-	local reservedWidth = if isTouch then menu.TouchReservedWidth else 0
-	local reservedHeight = if isTouch then menu.TouchReservedHeight else 0
-	area.Size = UDim2.new(1, -reservedWidth, 1, -reservedHeight)
-	panel.AnchorPoint = Vector2.new(0.5, if isTouch then 0 else 0.5)
-	panel.Position = if isTouch
-		then UDim2.new(0.5, 0, 0, menu.Margin)
-		else UDim2.fromScale(0.5, 0.5)
+	SettingsElements.placeWindow(area, panel, isTouch)
 
 	local headerHeight = if isTouch then menu.TouchHeaderHeight else menu.HeaderHeight
 	header.Size = UDim2.new(1, 0, 0, headerHeight)
@@ -92,10 +57,7 @@ function SettingsMenu.new(playerGui: Instance): SettingsMenu
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local area = createArea(screen)
-	local panel = createPanel(area)
-	SettingsElements.addCorner(panel)
-	SettingsElements.addBorder(ui.BorderColor, panel)
+	local area, panel = SettingsElements.createWindow(menu.MaxSize, screen)
 	local body = createBody(panel)
 	local pages = SettingsPages.new(body)
 	SettingsSidebar.create(body, function(category)

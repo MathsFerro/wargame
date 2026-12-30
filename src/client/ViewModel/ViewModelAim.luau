@@ -124,6 +124,13 @@ function ViewModelAim.getTilt(self: ViewModelAim): number
 	return self._tilt:GetPosition() * getProgress(self)
 end
 
+-- Sai na hora em que a mira é desfeita, sem esperar a mola voltar
+function ViewModelAim.isScoped(self: ViewModelAim): boolean
+	return self._aim.HasScope == true
+		and self._target == 1
+		and getProgress(self) >= ViewModelConfig.ScopeThreshold
+end
+
 -- Quanto do recuo e do balanço sobra, para a mira não sair do centro
 function ViewModelAim.getScales(self: ViewModelAim): (number, number)
 	local progress = getProgress(self)

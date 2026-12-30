@@ -12,6 +12,7 @@ local ScoreboardButton = require(script.Parent.ScoreboardButton)
 local ScoreboardConfig = require(ReplicatedStorage.Shared.ScoreboardConfig)
 local ScoreboardRoster = require(script.Parent.ScoreboardRoster)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ShopMenuState = require(script.Parent.Parent.Shop.ShopMenuState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -37,6 +38,9 @@ local function setOpen(value: boolean)
 	end
 
 	isOpen = value
+	if value then
+		ShopMenuState.setOpen(false)
+	end
 	board:setVisible(value)
 	-- Só no toque: no PC o quadro não bloqueia nada
 	ActionLock.set("Scoreboard", value and isTouch)
@@ -79,6 +83,11 @@ end)
 LoadoutScreenState.onChanged(refreshTouchBlock)
 SettingsMenuState.onChanged(function(isSettingsOpen)
 	if isSettingsOpen then
+		setOpen(false)
+	end
+end)
+ShopMenuState.onChanged(function(isShopOpen)
+	if isShopOpen then
 		setOpen(false)
 	end
 end)

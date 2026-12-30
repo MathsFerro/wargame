@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -172,7 +173,9 @@ function KillFeedEntry.dismiss(self: KillFeedEntry)
 		end
 	end)
 
-	local exitDistance = self._row.AbsoluteSize.X + EXIT_EXTRA_DISTANCE
+	-- AbsoluteSize já vem escalado, e o Offset é escalado de novo pelo contêiner
+	local width = self._row.AbsoluteSize.X / ScreenScaleModule.getScale()
+	local exitDistance = width + EXIT_EXTRA_DISTANCE
 	self._spring:SetTarget(RESTING_POSITION + UDim2.fromOffset(exitDistance, 0))
 end
 

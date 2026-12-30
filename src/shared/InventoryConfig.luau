@@ -200,6 +200,9 @@ local InventoryConfig = {
 	-- munição nem o pulo. O limite do menor lado da tela é o mesmo do botão de pulo do Roblox
 	TouchButtons = table.freeze({
 		PhoneMaxAxis = 500,
+		-- Quanto o pulo do Roblox ocupa em tela grande, a partir da borda direita, e a folga até ele
+		JumpReach = 170,
+		JumpGap = 10,
 		-- "Fire" da arma e do Binóculo no tablet, a partir do canto inferior direito
 		FireSize = 80,
 		FirePosition = UDim2.new(1, -110, 1, -8),

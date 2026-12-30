@@ -11,6 +11,10 @@ Padrão visual das UIs do jogo. Use como base ao criar ou redesenhar uma tela, s
 - **Formas retas:** blocos com canto quase reto (2 px) e borda escura de 2 px.
 - **Sem imagens para o que dá para desenhar:** cadeado, barras, faixas e marcas são feitos por código.
 
+## Escala em telas grandes
+
+As medidas do HUD são em pixels e valem até 1280x720. Acima disso, o HUD e os botões de toque crescem pelo fator do `ScreenScaleModule` (ver [architecture.md](../architecture.md#ui)). Não crie escala própria em um elemento novo do HUD. Janelas e telas continuam com o ajuste próprio delas.
+
 ## Tipografia
 
 Fontes em `SettingsConfig.Menu`: `TitleFont` (Oswald Bold) e `Font` (Oswald SemiBold). Tamanhos em pixels, na medida de referência da tela.

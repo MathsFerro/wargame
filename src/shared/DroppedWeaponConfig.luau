@@ -20,7 +20,7 @@ local DroppedWeaponConfig = {
 	ResettleLift = 0.6, -- de que altura ela volta a cair quando perde o apoio
 	MaxFallDistance = 500, -- sem apoio até aqui, a arma caiu do mapa
 
-	ClientPoolSize = 6, -- modelos pré-aquecidos de cada arma primária
+	ClientPoolSize = 4, -- modelos pré-aquecidos de cada arma primária
 	ClientPromptPoolSize = 12, -- prompts pré-aquecidos
 	-- Peças que o modelo no chão dispensa, pelo começo do nome: o anel da red dot do rifle e o
 	-- que flutuaria sem ele

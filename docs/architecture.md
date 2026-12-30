@@ -38,6 +38,7 @@ Por exemplo:
 - Um padrão visual novo ou alterado, aprovado pelo usuário, entra no guia na mesma mudança.
 - Cores e medidas ficam em config em `src/shared/`, nunca soltas na UI. O que for usado por mais de uma tela vai para uma config comum, sem cópia de valores.
 - Toda UI nova é conferida no Studio em 667x375 e em tela grande.
+- **Escala do HUD:** `src/shared/Modules/ScreenScaleModule.luau`. Os elementos de uma tela de HUD são filhos de `createRoot(screen)`, que aplica o `UIScale`; um botão posicionado pelo `TouchButtonLayout` já é escalado por ele. Dentro do contêiner, `AbsoluteSize` vem escalado e precisa ser dividido por `getScale()` antes de virar Offset.
 
 ## Sistema de tiro
 - O tiro é feito via Raycast.

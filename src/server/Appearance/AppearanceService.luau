@@ -1,24 +1,30 @@
 --!strict
--- Ajusta o avatar de quem nasce: os CharacterMesh mudam o formato do corpo R6, e chapéus e
--- cabelos atravessariam o capacete, então saem. Cor de pele, roupas e os demais acessórios ficam.
+-- Veste o uniforme e tira do avatar o que não combina com ele: os CharacterMesh mudam o formato do
+-- corpo R6, e os acessórios, menos os de rosto, atrapalhariam o equipamento. Cor de pele e rosto
+-- ficam.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
+local GearConfig = require(ReplicatedStorage.Shared.GearConfig)
+local UniformConfig = require(ReplicatedStorage.Shared.UniformConfig)
 
 local appearanceConnections: { [Player]: RBXScriptConnection } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
 
 local AppearanceService = {}
 
-local function isAttachedToHead(accessory: Instance): boolean
+local function isFaceAccessory(accessory: Instance): boolean
+	if accessory:IsA("Accessory") and accessory.AccessoryType ~= Enum.AccessoryType.Unknown then
+		return UniformConfig.KeptAccessoryTypes[accessory.AccessoryType] == true
+	end
+
 	local handle = accessory:FindFirstChild("Handle")
 	if not handle then
 		return false
 	end
 
-	for _, attachmentName in HelmetConfig.RemovedAttachmentNames do
+	for _, attachmentName in UniformConfig.KeptAttachmentNames do
 		if handle:FindFirstChild(attachmentName) then
 			return true
 		end
@@ -27,23 +33,53 @@ local function isAttachedToHead(accessory: Instance): boolean
 	return false
 end
 
-local function isHatOrHair(instance: Instance): boolean
-	-- O capacete do jogo também é do tipo Hat
-	if not instance:IsA("Accoutrement") or instance:HasTag(HelmetConfig.Tag) then
+local function isUnwanted(instance: Instance): boolean
+	-- O equipamento e o uniforme do jogo também são acessórios e roupas
+	if instance:HasTag(GearConfig.Tag) then
 		return false
 	end
-
-	if instance:IsA("Accessory") and instance.AccessoryType ~= Enum.AccessoryType.Unknown then
-		return HelmetConfig.RemovedAccessoryTypes[instance.AccessoryType] == true
+	if instance:IsA("Accoutrement") then
+		return not isFaceAccessory(instance)
+	end
+	-- A T-shirt fica por cima da camisa e cobriria o uniforme
+	if instance:IsA("Shirt") or instance:IsA("ShirtGraphic") then
+		return UniformConfig.ShirtTemplateId ~= ""
+	end
+	if instance:IsA("Pants") then
+		return UniformConfig.PantsTemplateId ~= ""
 	end
 
-	return isAttachedToHead(instance)
+	return instance:IsA("CharacterMesh")
 end
 
 -- Adiado porque não se pode tirar do pai uma instância que ainda está entrando nele
 local function removeUnwanted(instance: Instance)
-	if instance:IsA("CharacterMesh") or isHatOrHair(instance) then
+	if isUnwanted(instance) then
 		task.defer(instance.Destroy, instance)
+	end
+end
+
+local function wear(character: Model, clothing: Clothing)
+	clothing:AddTag(GearConfig.Tag)
+	clothing.Parent = character
+end
+
+-- Também para os bonecos de teste
+function AppearanceService.dress(character: Model)
+	-- O modelo pode já vir com roupa, até vazia, e ficaria com duas
+	for _, child in character:GetChildren() do
+		removeUnwanted(child)
+	end
+
+	if UniformConfig.ShirtTemplateId ~= "" then
+		local shirt = Instance.new("Shirt")
+		shirt.ShirtTemplate = UniformConfig.ShirtTemplateId
+		wear(character, shirt)
+	end
+	if UniformConfig.PantsTemplateId ~= "" then
+		local pants = Instance.new("Pants")
+		pants.PantsTemplate = UniformConfig.PantsTemplateId
+		wear(character, pants)
 	end
 end
 
@@ -60,9 +96,7 @@ local function watchCharacter(player: Player, character: Model)
 
 	-- A aparência pode terminar de carregar depois do CharacterAdded
 	appearanceConnections[player] = character.ChildAdded:Connect(removeUnwanted)
-	for _, child in character:GetChildren() do
-		removeUnwanted(child)
-	end
+	AppearanceService.dress(character)
 end
 
 local function addPlayer(player: Player)
@@ -89,7 +123,18 @@ local function removePlayer(player: Player)
 	end
 end
 
+local function warnMissingTemplates()
+	if UniformConfig.ShirtTemplateId == "" then
+		warn("[Appearance] ShirtTemplateId vazio em UniformConfig: a camisa do avatar fica")
+	end
+	if UniformConfig.PantsTemplateId == "" then
+		warn("[Appearance] PantsTemplateId vazio em UniformConfig: a calça do avatar fica")
+	end
+end
+
 function AppearanceService.init()
+	warnMissingTemplates()
+
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)
 

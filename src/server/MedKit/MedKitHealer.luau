@@ -8,6 +8,7 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local HealthService = require(script.Parent.Parent.Health.HealthService)
 local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
 local MedKitService = require(script.Parent.MedKitService)
+local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 
 local HEAL = MedKitConfig.Heal
 
@@ -19,24 +20,29 @@ local healObserver: HealObserver? = nil
 
 local MedKitHealer = {}
 
--- O Humanoid de quem está vivo dentro de uma área do próprio time
-local function findPatient(player: Player): Humanoid?
+-- O Humanoid de quem está vivo dentro de uma área do próprio time, e o dono da caixa
+local function findPatient(player: Player): (Humanoid?, Player?)
 	local character = CharacterModule.findAlive(player)
 	local team = player.Team
 	if not character or not team then
-		return nil
+		return nil, nil
 	end
 
 	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") or not MedKitService.isInArea(team, root.Position) then
-		return nil
+	if not root or not root:IsA("BasePart") then
+		return nil, nil
 	end
 
-	return character:FindFirstChildOfClass("Humanoid")
+	local owner = MedKitService.findAreaOwner(team, root.Position)
+	if not owner then
+		return nil, nil
+	end
+
+	return character:FindFirstChildOfClass("Humanoid"), owner
 end
 
 local function update(player: Player)
-	local humanoid = findPatient(player)
+	local humanoid, owner = findPatient(player)
 	-- A cura da caixa substitui a natural, sem somar
 	HealthService.setRegenerationSuspended(player, humanoid ~= nil)
 	if not humanoid or humanoid.Health >= humanoid.MaxHealth then
@@ -59,6 +65,9 @@ local function update(player: Player)
 	humanoid.Health = math.min(humanoid.MaxHealth, humanoid.Health + HEAL.Amount)
 	if healObserver then
 		healObserver(player)
+	end
+	if owner then
+		ProgressionService.rewardSupport(owner, player, "Heal")
 	end
 end
 

@@ -9,6 +9,7 @@ local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local LevelUpState = require(script.Parent.LevelUpState)
 local LoadoutCatalog = require(script.Parent.Parent.Loadout.LoadoutCatalog)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
@@ -27,6 +28,7 @@ type State = {
 	_cards: { Frame },
 	_icons: { ItemIcon.ItemIcon },
 	_hideThread: thread?,
+	_scaleConnection: RBXScriptConnection,
 }
 
 local LevelUpNotification = {}
@@ -75,9 +77,12 @@ end
 -- Cresce com a tela e fica acima da mira
 local function fitToScreen(screen: ScreenGui, block: Frame, scale: UIScale)
 	local height = screen.AbsoluteSize.Y
-	scale.Scale = math.clamp(height / config.ReferenceHeight, 1, config.MaxScale)
+	local hudScale = ScreenScaleModule.getScale()
+	local ownScale = math.clamp(height / config.ReferenceHeight, 1, config.MaxScale)
+	scale.Scale = math.max(ownScale, hudScale)
 	local top = height * config.BottomScale - BLOCK_HEIGHT * scale.Scale
-	block.Position = UDim2.new(0.5, 0, 0, math.max(config.MinTop, top))
+	-- O widget de XP cresce com o HUD, e o limite do topo acompanha
+	block.Position = UDim2.new(0.5, 0, 0, math.max(config.MinTop * hudScale, top))
 end
 
 function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
@@ -111,7 +116,7 @@ function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
 	end
 	-- A conexão é desfeita junto com a tela, no Destroy
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
+	local scaleConnection = ScreenScaleModule.observe(fit)
 
 	return setmetatable({
 		_screen = screen,
@@ -121,6 +126,7 @@ function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
 		_cards = {} :: { Frame },
 		_icons = {} :: { ItemIcon.ItemIcon },
 		_hideThread = nil :: thread?,
+		_scaleConnection = scaleConnection,
 	}, LevelUpNotification)
 end
 
@@ -197,6 +203,7 @@ end
 
 function LevelUpNotification.Destroy(self: LevelUpNotification)
 	self:hide()
+	self._scaleConnection:Disconnect()
 	self._screen:Destroy()
 end
 

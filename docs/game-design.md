@@ -66,7 +66,7 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 - Não há rebalanceamento quando alguém sai.
 - **Nova partida:** os times são sorteados de novo, um jogador por vez em ordem sorteada, pela mesma regra da entrada (limite de 15, amigos juntos quando cabe e no máximo 2 de vantagem). Amigo que não couber vai para o outro time.
 - **Troca (`Switch Team`):** liberada somente se o outro time tiver pelo menos 2 jogadores a menos. Quem troca vivo morre sem contar kill e renasce na base nova após a espera normal; quem está morto já renasce nela. O botão fica oculto por enquanto; layout e confirmação: A definir.
-- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (só o contorno, sem preenchimento, em cor forte do time), que não atravessa paredes. Sobre a cabeça de cada aliado vivo há um losango na cor forte do time, visto só pelo próprio time, através de paredes e blocos, de tamanho fixo na tela (não cresce nem encolhe com a distância) e que some a mais de 125 studs da câmera (valores em `src/shared/TeamConfig.luau`). Não há nome nem barra de vida acima dos personagens. Além do losango, sobre os personagens só aparecem o número de dano, visto só por quem causou o dano (ver Controles e interface), e o losango de inimigo marcado pelo Binóculo, visto pelo time de quem marcou (ver Gadgets), e o marcador do portador da bandeira (ver Captura a Bandeira). O avatar não é pintado: cor de pele, roupa e acessórios ficam como são, exceto chapéus e cabelos, que saem por causa do capacete (ver Arte e áudio).
+- **Identificação:** cor no chat (com canal de time) e highlight nos aliados (só o contorno, sem preenchimento, em cor forte do time), que não atravessa paredes. Sobre a cabeça de cada aliado vivo há um losango na cor forte do time, visto só pelo próprio time, através de paredes e blocos, de tamanho fixo na tela (não cresce nem encolhe com a distância) e que some a mais de 125 studs da câmera (valores em `src/shared/TeamConfig.luau`). Não há nome nem barra de vida acima dos personagens. Além do losango, sobre os personagens só aparecem o número de dano, visto só por quem causou o dano (ver Controles e interface), e o losango de inimigo marcado pelo Binóculo, visto pelo time de quem marcou (ver Gadgets), e o marcador do portador da bandeira (ver Captura a Bandeira). O avatar não é pintado: a cor de pele e o rosto ficam, e a roupa e os acessórios dão lugar à skin de soldado, com o capacete, a mochila e as faixas na cor do time (ver Arte e áudio).
 
 ## Morte e respawn
 
@@ -155,7 +155,7 @@ A seleção aparece quando o jogador conecta.
 - **Escolha marcada:** já vem marcada; depois, fica marcada a última usada. Vale só para a sessão.
 - **Tela:** no estilo da referência `docs/refs/ui/Loadout/`, no padrão de UI (`docs/refs/ui-guide.md`), pensada primeiro para celular (667x375). O fundo cobre o aparelho inteiro e a janela ocupa 90% da largura e fica no centro da tela. As miniaturas ficam sobre fundo claro (seções e painel da direita), para os itens escuros aparecerem. No topo, as abas `Loadout` e `Profile` (ver Profile), sem saldo de moedas e sem botão de fechar. Na aba `Loadout`, à esquerda, as seções; no centro, um card por item do slot escolhido; à direita, a miniatura parada, o nome, os atributos com barras (no gadget, uma descrição no lugar deles) e o botão `Equip` / `Equipped`. O `Equip` disponível é o destaque do painel: amarelo, com contorno branco e pulsando de leve; `Equipped` fica calmo, com contorno verde. Abaixo da janela, solto dela e sem barra de fundo, o `Deploy`, largo, verde e centralizado, com a mensagem de recusa ao lado.
 - **Profile:** aba em que o jogador vê os próprios dados salvos, só para leitura. A tela sempre abre em `Loadout`. `Deploy` (ou `Confirm`) continua nas duas abas, usando os itens equipados; `T`, a contagem do respawn e o escurecimento do fundo funcionam igual nas duas, e quem morre com a tela aberta fica na aba atual. O aviso amarelo de troca no respawn só aparece na aba `Loadout`. Com mouse e teclado abre como a tela de loadout; no toque, com o jogador vivo, não há como abri-la. Não há perfil de outros jogadores.
-- **Conteúdo do Profile:** no topo, o nível, a barra de XP e o texto `1,234 / 2,000 XP`; abaixo, 12 cartões em 6 colunas por 2 linhas, sem rolagem: `Kills`, `Deaths`, `K/D`, `Headshots`, `Best Streak`, `Assists`, `Best Weapon`, `Wins`, `Flags Captured`, `Blocks Placed`, `Blocks Destroyed` e `Play Time`. Textos, medidas e limite de pedidos em `src/shared/ProfileConfig.luau`.
+- **Conteúdo do Profile:** à esquerda, o cartão do jogador: a foto do próprio avatar, o `DisplayName` (cortado com reticências), `LEVEL N`, a barra de XP e o texto `1,234 / 2,000 XP`. À direita, em três blocos com título: `Combat`, em grade de 3 por 2 (`Kills`, `Deaths`, `K/D`, `Headshots`, `Assists`, `Best Streak`), e, abaixo, lado a lado, as listas `Match` (`Wins`, `Flags Captured`, `Play Time`) e `Build` (`Blocks Placed`, `Blocks Destroyed`, `Best Weapon`). Sem rolagem, na mesma altura das colunas da aba `Loadout`. Textos, medidas e limite de pedidos em `src/shared/ProfileConfig.luau`.
 - **Contagem no Profile:** os valores são os do momento em que a aba foi aberta (reabrir atualiza; com a mensagem de indisponível na tela, tocar de novo em `Profile` repete o pedido) e vêm do server, que só envia os dados de quem pediu. `K/D` tem 2 casas e, sem mortes, é igual ao número de kills. `Best Weapon` é a com mais kills, inclusive pá (`Shovel`), granada e arame farpado; no empate vale a ordem primárias, secundárias, pá, granada e arame; sem kills, `-`. `Play Time` é em horas e minutos (`2h 05m`), ou só minutos abaixo de 1 hora (`12m`). Enquanto carrega, `Loading...`; se o pedido falhar ou não houver sessão de dados, uma mensagem de indisponível, nunca zeros.
 - **Seções (nesta ordem):** `Primary`, `Secondary`, `Gadgets` e `Throwables`. Não há seção de blocos.
 - **Ordem dos itens:** em cada seção, pelo nível que libera o item, do menor para o maior (em `Gadgets`: Caixa de Terra, Binóculo, Caixa médica e Caixa de Shields). Item liberado com Robux continua na posição do nível dele.
@@ -165,19 +165,24 @@ A seleção aparece quando o jogador conecta.
 
 | Item | Libera no nível |
 | --- | --- |
-| Rifle, Pistola, Granada, Caixa de Terra | 1 |
+| MP5, Pistola, Granada, Caixa de Terra | 1 |
 | Binóculo | 2 |
-| AK47 | 3 |
+| M4A1 | 3 |
+| M870 | 4 |
 | Caixa médica, Fumaça | 5 |
+| AK47 | 7 |
 | Caixa de Shields | 8 |
+| M249 | 10 |
+| AWM | 13 |
 
 - **Itens bloqueados na tela:** o card fica escurecido, atravessado por uma faixa vermelha acima do nome, com um cadeado e `LEVEL N` em destaque; tocar nele só mostra os detalhes, com o botão `Reach level N` inativo. Ao subir de nível com a tela aberta, o card destrava na hora, sem equipar nada.
-- **Liberação com Robux:** cada item bloqueado (Binóculo, AK47, Caixa médica, Fumaça e Caixa de Shields) pode ser liberado antes do nível, de forma permanente e em qualquer nível, com um Game Pass próprio. A AK47 é vendida sem mudar de força. Os IDs ficam em `src/shared/UnlockConfig.luau` (0 enquanto o passe não existe). Moedas não liberam itens.
+- **Liberação com Robux:** cada item bloqueado (Binóculo, M4A1, M870, AK47, M249, AWM, Caixa médica, Fumaça e Caixa de Shields) pode ser liberado antes do nível, de forma permanente e em qualquer nível, com um Game Pass próprio. As armas são vendidas sem mudar de força. Os IDs ficam em `src/shared/UnlockConfig.luau` (0 enquanto o passe não existe). Moedas não liberam itens.
 - **Compra na tela:** no painel da direita, ao lado de `Reach level N`, um botão verde `BUY` com o preço em Robux lido do Roblox (o preço não aparece no card). Sem ID, com o passe fora de venda ou se a leitura do preço falhar, o botão não aparece. A janela de compra só abre pelo toque no botão. Comprado, o item destrava e já fica marcado, valendo no `Deploy` ou no `Confirm` como qualquer escolha; se a compra terminar com a tela fechada, ele aparece liberado na próxima abertura. Cancelar não muda nada.
 - **Posse:** consultada no Roblox e conferida só no server, sem ser salva no DataStore. Só o passe comprado conta: teste grátis não libera. Depois de uma compra, o server repete a consulta por cerca de 2 minutos até a posse aparecer. Sem dados carregados, os itens comprados continuam liberados. Uma consulta que falha não libera o item: na entrada, o server repete a consulta algumas vezes com espera (valores em `src/shared/UnlockConfig.luau`), e também consulta de novo em um próximo pedido ou quando a janela de compra fecha. Os passes ficam com o teste grátis desligado.
 - **Validação:** o server confere o nível ou a posse do passe no `Deploy` e no `Confirm`, nos quatro slots, e recusa o pedido inteiro com `Item is locked`, mantendo a escolha anterior. Sem dados carregados (carregando, falha ou sessão perdida), valem só os itens livres e os comprados. A escolha já aceita continua valendo nos renascimentos, e um item já aceito no slot continua valendo em um novo pedido, sem nova checagem de nível.
 - **Escolhas:** uma arma primária, uma arma secundária, um gadget e um arremessável (ver Arremessáveis). A granada vem já marcada. A Caixa de Terra vem já equipada, inclusive sem os dados carregados. Trocar de gadget exige tocar em `Equip`, inclusive ao desbloquear outro. Como não há card para desequipar, não dá para voltar a ficar sem gadget (o server ainda aceita o valor vazio). No celular, a lista rola. O gadget segue a regra das armas: trocado em vida, vale no próximo nascimento, e a escolha vale só para a sessão. O server recusa gadget inexistente ou bloqueado.
-- **Armas primárias (versão inicial):** rifle (marcado por padrão) e AK47.
+- **Armas primárias:** MP5 (marcada por padrão), M4A1, M870, AK47, M249 e AWM. A M4A1 é o rifle: onde este documento diz "rifle", vale a M4A1.
+- **Barras de atributo:** dano de 0 a 100, recarga de 6 a 0 s e pente de 0 a 100. Na M870, o painel mostra o dano somado dos projéteis e o tempo da recarga completa.
 - **Armas secundárias (versão inicial):** pistola.
 - **Ferramentas (versão inicial):** pá, para cavar. O jogador sempre a recebe; ela não aparece na tela de loadout.
 - **Kits e outros itens:** A definir
@@ -186,18 +191,37 @@ A seleção aparece quando o jogador conecta.
 
 - **Armas (valores iniciais):** cada arma tem os próprios valores, editáveis no catálogo (`src/shared/WeaponConfig.luau`).
 
-| Valor             | Rifle        | AK47         | Pistola      |
+| Valor             | M4A1         | AK47         | Pistola      |
 | ----------------- | ------------ | ------------ | ------------ |
 | Slot              | Primária     | Primária     | Secundária   |
-| Dano no corpo     | 9,5625       | 12,375       | 14,0625      |
-| Dano na cabeça    | 19,125       | 24,75        | 28,125       |
+| Dano no corpo     | 11,475       | 14,85        | 13,359375    |
+| Dano na cabeça    | 22,95        | 29,7         | 26,71875     |
 | Dano em bloco     | 15 (5 tiros) | 15 (5 tiros) | 15 (5 tiros) |
 | Tiros por segundo | 7            | 6,5          | 4            |
 | Pente             | 30           | 30           | 12           |
 | Recarga           | 1,8 s         | 1,7 s        | 1,2 s        |
-| Alcance           | 300 studs    | 300 studs    | 300 studs    |
+| Alcance           | 1800 studs   | 1800 studs   | 1800 studs   |
 | Saque             | 0,35 s       | 0,35 s       | 0,25 s       |
 
+| Valor               | MP5    | M249   | M870                 | AWM    |
+| ------------------- | ------ | ------ | -------------------- | ------ |
+| Slot                | Primária | Primária | Primária           | Primária |
+| Dano no corpo       | 8,55   | 10     | 8 x 11 (88)          | 75     |
+| Dano na cabeça      | 17,1   | 20     | 8 x 16,5 (132)       | 150    |
+| Dano em bloco       | 10     | 15     | 8 x 5 (40)           | 40     |
+| Tiros por segundo   | 8,5    | 8      | 0,9                  | 0,6    |
+| Pente               | 30     | 100    | 6                    | 5      |
+| Recarga             | 1,6 s  | 5 s    | 0,5 s por cartucho   | 2,8 s  |
+| Alcance (studs)     | 1800   | 1800   | 100                  | 1800   |
+| Saque               | 0,3 s  | 0,6 s  | 0,4 s                | 0,6 s  |
+| Velocidade mirando  | 12     | 9      | 12                   | 8      |
+| Campo de visão mirando | 55  | 50     | 60                   | 20     |
+
+- **Queda de dano por distância:** só na MP5 (100% até 60 studs, caindo até 50% a partir de 150) e na M870 (100% até 20 studs, caindo até 25% a partir de 60). É linear, vale só para personagens (não para blocos, construções nem caixas) e é calculada no server.
+- **M249:** fica mais lenta só ao mirar.
+- **M870 (escopeta):** cada tiro lança 8 projéteis em padrão fixo, 1 no centro e 7 em anel a 4 graus, resolvidos no server. O número de dano soma os projéteis em cada alvo, há um marcador e um som por tiro, e o tiro conta como 1 golpe na caixa. Conta como headshot quando metade ou mais do dano daquele tiro no alvo foi na cabeça.
+- **Recarga da M870:** cartucho por cartucho. Apertar o gatilho com 1 cartucho ou mais interrompe a recarga e atira; interromper mantém os cartuchos já inseridos. A bomba se move na 1ª pessoa.
+- **AWM (sniper):** um tiro na cabeça elimina, mesmo com o escudo cheio; um no corpo não elimina quem está com a vida cheia. Ao mirar, abre uma tela de luneta com zoom (botão direito ou `Aim`), que continua aberta entre os tiros. Sem a luneta, o tiro também vai no centro. O inimigo não é avisado de que há alguém mirando.
 - **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento. Só no nascimento: a arma pega do chão vem com as balas que tinha.
 - **Duração da recarga:** nas armas com som, o `<Nome>Reload` é acelerado para o fim audível coincidir com o fim da recarga; ao trocar o áudio, ajustar o `ReloadSoundLength`. A pistola ainda não tem som.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
@@ -219,18 +243,19 @@ A seleção aparece quando o jogador conecta.
 - **Precisão ao mirar:** o desvio de andar fica em 15% e o da rajada em 50%; no ar, a mira reduz o desvio do ar pela metade.
 - **Limite:** o desvio total nunca passa de 3 graus.
 - **Recuperação:** começa 0,05 s depois do intervalo entre tiros da arma e vai do máximo da rajada a zero em 0,4 s. Morrer, renascer e trocar de item zeram a rajada.
+- **Desvio da MP5, M249, M870 e AWM:** A definir (o desvio está desligado por enquanto).
 - **Pá e bloco:** não têm desvio.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,3 s e alcance de 12 studs. Segurando o botão ou o dedo, o golpe se repete nessa cadência; soltar, guardar a pá, morrer, abrir um menu ou perder o foco da janela param.
 - **Pá em inimigo:** 20 de dano por golpe, sem bônus na cabeça, no mesmo alcance e cadência, inclusive em bonecos de teste. Sem fogo amigo. Mostra o marcador de acerto, e a eliminação conta como as das armas (killfeed, câmera de morte e caveiras). Golpear um inimigo cancela a proteção ao nascer de quem golpeia; cavar não cancela.
-- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária (rifle ou AK47), 2 pistola, 3 pá, 4 gadget, 5 arremessável (granada ou fumaça) e 6 bloco. Toca-se no slot (ou clica-se, com o cursor livre), usam-se as teclas 1 a 5 (slots 1 a 5) e `B` (martelo, slot 6) ou o scroll do mouse; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas ou pelo scroll. Escolher o item equipado pelo slot ou pela tecla o guarda, e o scroll para baixo avança e para cima volta, dando a volta nas pontas e pulando o gadget em recarga e o arremessável sem unidades; ele não guarda o item. Gadget em recarga não pode ser sacado (ver Gadgets). O jogador nasce com a primária na mão.
+- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária, 2 pistola, 3 pá, 4 gadget, 5 arremessável (granada ou fumaça) e 6 bloco. Toca-se no slot (ou clica-se, com o cursor livre), usam-se as teclas 1 a 5 (slots 1 a 5) e `B` (martelo, slot 6) ou o scroll do mouse; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas ou pelo scroll. Escolher o item equipado pelo slot ou pela tecla o guarda, e o scroll para baixo avança e para cima volta, dando a volta nas pontas e pulando o gadget em recarga e o arremessável sem unidades; ele não guarda o item. Gadget em recarga não pode ser sacado (ver Gadgets). O jogador nasce com a primária na mão.
 - **Barra de itens:** cada item aparece em miniatura 3D, o equipado fica maior e com o nome acima, o slot 6 (martelo) não mostra número (a terra aparece no contador de terra), o slot de cada arma mostra as balas no pente, a arma equipada em recarga mostra um anel e o gadget em recarga mostra o anel mesmo guardado. A barra some antes do primeiro spawn, na tela de loadout e com o jogador morto. No celular, os botões de toque ficam acima dela, em posições próprias que não cobrem a mira.
 - **Sem arma na mão:** com a pá, o bloco, o gadget, a granada ou as mãos vazias, não há tiro nem recarga, e os botões `Fire` e `Reload` ficam escondidos. A exceção é o Binóculo, que tem o próprio `Fire`, no mesmo lugar.
 - **Tempo de saque:** o da tabela nas armas e 0,25 s na pá, no bloco, no gadget e na granada. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava, não se coloca nem se usa o gadget. A recarga não é bloqueada.
 - **Troca durante a recarga:** guardar uma arma cancela a recarga dela e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
-- **Mira pela arma (rifle, AK47 e pistola, só em 1ª pessoa):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela (na pistola, com alça e massa alinhadas; no rifle, que usa uma mira red dot no lugar da alça, e na AK47, que usa a mira holográfica, com o ponto vermelho no centro), os tracinhos da mira somem (o marcador de acerto continua) e o tiro segue para o centro. A precisão melhora (ver Precisão ao mirar); dano, cadência e alcance não mudam.
+- **Mira pela arma (todas as armas, só em 1ª pessoa; a AWM usa a luneta):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela (na pistola, com alça e massa alinhadas; no rifle, que usa uma mira red dot no lugar da alça, e na AK47, que usa a mira holográfica, com o ponto vermelho no centro), os tracinhos da mira somem (o marcador de acerto continua) e o tiro segue para o centro. A precisão melhora (ver Precisão ao mirar); dano, cadência e alcance não mudam.
 - **Mira holográfica (AK47):** no lugar da alça e da massa, a AK47 tem uma mira óptica de janela com retículo vermelho (anel e ponto central); ao mirar, o retículo fica no centro da tela. É fixa, só visual, e não muda precisão, zoom nem dano. Os outros jogadores veem a mira na arma, sem o retículo. Código em `src/shared/Modules/HolographicSightModule.luau`.
-- **Efeitos ao mirar (valores iniciais, editáveis em config):** campo de visão de 50 no rifle e na AK47 e 58 na pistola (normal: 70); o jogador anda a 12 (normal: 16); sensibilidade da câmera a do controle `Aim Speed` do menu de Settings (padrão 70%, ou seja, 30% mais lenta); recuo e balanço atenuados. É possível mirar durante o saque.
+- **Efeitos ao mirar (valores iniciais, editáveis em config):** campo de visão de 50 no rifle e na AK47 e 58 na pistola (normal: 70); o jogador anda a 12 (normal: 16; os valores das demais armas estão na tabela de armas); sensibilidade da câmera a do controle `Aim Speed` do menu de Settings (padrão 70%, ou seja, 30% mais lenta); recuo e balanço atenuados. É possível mirar durante o saque.
 - **Inclinação lateral (valor inicial: 8 graus):** mirando e andando para a direita, a arma inclina para a direita; para a esquerda, para a esquerda. Parado, ou só para a frente e para trás, fica reta. É só visual: a alça e a massa continuam no centro.
 - **O que desfaz a mira:** recarga, troca de item, morte, 3ª pessoa, pedido de corrida e perda de foco da janela. Na recarga, o botão direito ainda segurado volta a mirar no fim dela; o `Aim` fica desligado.
 
@@ -239,7 +264,7 @@ A seleção aparece quando o jogador conecta.
 Valores iniciais, em `src/shared/DroppedWeaponConfig.luau`.
 
 - **Quando cai:** toda morte deixa a arma primária no local, uma vez por vida: tiro, pá, arame farpado, reset, queda e troca de time. Cai a primária carregada naquela vida (a do nascimento ou a pega do chão), mesmo guardada, e não a escolha atual do loadout. Morrer recarregando deixa o pente como estava. Morte antes da entrega dos itens, troca de time já morto e saída do servidor não deixam arma; as que o jogador já tinha no chão continuam até expirar.
-- **Bonecos de teste:** deixam rifle ou AK47, sorteado, com pente sorteado de 0 ao máximo, sem mostrar arma na mão.
+- **Bonecos de teste:** deixam uma das seis primárias, sorteada, com pente sorteado de 0 ao máximo, sem mostrar arma na mão.
 - **No chão:** assenta no local da morte; no ar, cai até o apoio abaixo. Se o apoio for quebrado, cai até o próximo, sem reiniciar o tempo; sem apoio (queda do mapa), some. Não colide, não para tiro nem golpe, não atrapalha a construção nem a queda das caixas e não toma dano. É vista pelos dois times.
 - **Queda:** toda arma largada surge 1 stud acima do apoio e cai em linha reta, já deitada e sem girar, em 0,12 s. Quando o apoio é quebrado, ela cai de onde estava. A queda também aparece no gráfico `Low`. Para deitada, virada para um lado sorteado pelo server, igual para todos, que não muda se cair de novo. A animação é só visual: o prompt, o tempo e a validação valem no ponto de apoio. Quem chega depois vê a arma já parada.
 - **Tempo:** 20 s. Nos últimos 5 s pisca de leve pela transparência, também no gráfico `Low`. No máximo 40 armas no chão; ao passar, a mais antiga some.
@@ -353,7 +378,7 @@ Valores iniciais, em `src/shared/BarbedWireConfig.luau` e `src/shared/Constructi
 - **Terra da caixa:** estoque de 200, da caixa e não do jogador (os aliados dividem; cada caixa nova começa cheia). Cada golpe de pá aceito do dono ou de um aliado dá 1 de terra, até o máximo carregado, e gasta 1 do estoque; no 0, a caixa é destruída, com o `CrackSound`. Com o jogador cheio, os efeitos são os mesmos e a caixa não gasta. O golpe segue o alcance, a cadência, o saque e a interrupção de corrida da pá, não conta nas estatísticas e não cancela a proteção ao nascer. Tiros do dono e dos aliados param na caixa, sem dano e sem terra. O golpe de inimigo causa dano, como nas outras caixas, e não dá terra. O server valida time, alcance, visão, cadência e estoque. O estoque restante aparece sobre a caixa (ex.: `200/200`), junto do cubo, só para o time do dono.
 - **Efeitos da Caixa de Terra:** a caixa balança com mola só na tela de quem bate, na hora; com o golpe aceito, mesmo com o jogador cheio, saem pedacinhos de terra (vistos por todos a até 100 studs da câmera, valor inicial; somem no gráfico `Low`) e toca o som de terra de `ReplicatedStorage.Sounds.Dirt` (ouvido por quem está perto, até 60 studs). A caixa inimiga não ganha contorno, não balança e não dá terra. Com a pá ao alcance, a caixa ganha contorno, só para o time do dono. Um cubo de terra pequeno flutua sobre ela, só para o time do dono, de tamanho fixo na tela, escondido por paredes e blocos. O cubo, o estoque e a barra de vida da Caixa de Terra somem a mais de 50 studs da câmera (a barra, para os dois times).
 - **Gadgets futuros:** outros serão adicionados depois, como uma torreta.
-- **Pontuação (XP) do dono por curar:** A definir, com o sistema de XP
+- **XP de apoio ao dono:** +1 de XP a cada cura que devolve vida a um aliado e +5 de XP a cada escudo que um aliado pega (ver XP e nível)
 - **Se o inimigo pode destruir os próximos gadgets, com que vida e dano:** A definir
 - **Regeneração de vida padrão do Roblox:** desativada (ver Vida)
 
@@ -431,10 +456,11 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 
 ## Controles e interface
 
-- **Barra do Roblox:** todas as telas do jogo usam a tela inteira, inclusive a faixa da barra do topo, e respeitam só o recorte do aparelho (notch). Os botões de Settings e do Scoreboard ficam nessa faixa, acima das janelas.
+- **Barra do Roblox:** todas as telas do jogo usam a tela inteira, inclusive a faixa da barra do topo, e respeitam só o recorte do aparelho (notch). Os botões de Settings, da loja e do Scoreboard ficam nessa faixa, acima das janelas.
+- **Escala da interface:** em telas acima de 1280x720 (valor inicial, em `src/shared/ScreenScaleConfig.luau`), o HUD e os botões de toque crescem com a tela, pelo fator `max(1, min(largura / 1280, altura / 720))`, sem teto; até essa medida, ficam do mesmo tamanho. As medidas em pixels deste documento valem com o fator 1. O placar e o `LEVEL UP!` usam o maior entre a escala própria e esse fator. O analógico e o pulo do Roblox não crescem, e nada os cobre. Com o fator acima de 1, os botões de toque se deslocam juntos para a esquerda do pulo, porque maiores não cabem embaixo dele. Janelas, telas e ícones no mundo não seguem o fator.
 - **Controles no Mobile:** A definir
 - **Botões na tela (`Fire`, `Reload`, `Aim`, `Sprint`, `Crouch`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito, `Shift`, `C` e `V`); a mira continua.
-- **Dicas de teclas:** só com mouse e teclado, no canto inferior direito, uma por linha e alinhadas à direita, de cima para baixo do texto mais curto para o mais longo: `[T] Loadout`, `[Y] Settings`, `[Shift] Sprint` e `[Tab] Scoreboard`, em branco com contorno escuro, sem fundo e sem capturar cliques. Nenhuma aparece na tela de loadout (inclusive antes do primeiro spawn) nem com o Settings aberto; `Sprint` some também com o jogador morto. Quando o agachar for reativado, entra `[C] Crouch` no topo, com as mesmas regras do `Sprint`. Valores em `src/shared/KeyHintsConfig.luau`.
+- **Dicas de teclas:** só com mouse e teclado, no canto inferior direito, uma por linha e alinhadas à direita, de cima para baixo do texto mais curto para o mais longo: `[P] Shop`, `[T] Loadout`, `[Y] Settings`, `[Shift] Sprint` e `[Tab] Scoreboard`, em branco com contorno escuro, sem fundo e sem capturar cliques. Nenhuma aparece na tela de loadout (inclusive antes do primeiro spawn) nem com o Settings ou a loja abertos; `Sprint` some também com o jogador morto. Quando o agachar for reativado, entra `[C] Crouch` logo abaixo de `[P] Shop`, com as mesmas regras do `Sprint`. Valores em `src/shared/KeyHintsConfig.luau`.
 - **Mira com as armas (visual provisório):** quatro tracinhos brancos com contorno escuro, sem ponto central, que se afastam conforme o desvio do tiro cresce e fecham quando ele volta. O vão, do centro até cada tracinho, é de 5 px (valor inicial) mais o raio do desvio na tela, para a abertura ser visível também no celular. Somem ao mirar pela arma e correndo. Cada tiro dá ainda um coice nos tracinhos, que abrem cerca de 6 px na hora e voltam; é só visual e não muda a precisão. **Por enquanto o desvio está desligado** (`Spread.IsEnabled`): os tracinhos têm tamanho fixo, sem coice, e todo tiro vai no centro, o que suspende as regras de precisão deste documento.
 - **Pente na mira:** só aparece quando as balas estão acabando (40% do pente ou menos, valor inicial: 12 no rifle e na AK47, 4 na pistola) e fica fixo enquanto o pente da arma na mão estiver baixo, atirando ou não. Some durante a recarga, quando o pente enche, ao trocar para um item sem pente baixo, correndo e com o jogador morto. É uma barra de progresso vertical, fina e pequena, à direita da mira, afastada dela, que esvazia de cima para baixo. Amarela, e vermelha com um quinto do pente ou menos. Continua ao mirar pela arma e some correndo. Valores em `src/shared/CombatHudConfig.luau`.
 - **Marcador de acerto:** quatro traços diagonais, abertos no centro, com o som do acerto (ver Sons de acerto). Os traços aparecem a 24 px do centro, fecham rápido até 9 px, sem mudar de tamanho durante a animação, e somem em 0,15 s (valores iniciais). É branco no corpo, amarelo-dourado na cabeça e vermelho quando o acerto elimina, inclusive na cabeça. Na cabeça, os traços são maiores e mais grossos, inclusive quando elimina.
@@ -460,8 +486,8 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 - **Pontos (valores iniciais, em `src/shared/ScoreConfig.luau`):** 50 por kill, mais 25 se o tiro final foi na cabeça, e 20 por assistência; capturar a bandeira dá 100 e devolvê-la dá 25 (pegar não dá nada, e o retorno automático não dá pontos). São os mesmos valores mostrados na tela ao eliminar. Marcar um inimigo com o Binóculo dá 15, sem aviso na tela. Kill com a pá conta; bonecos de teste não pontuam, embora a tela de eliminação continue mostrando `+50` neles. A assistência é a das Estatísticas. Cura e outras ações passam a dar pontos no futuro.
 - **Contagem:** feita só pelo server, em memória, separada das estatísticas salvas. Queda do mapa e reset somam death; a troca de time não. Trocar de time mantém os números; quem sai do servidor começa do zero ao voltar. Os números zeram no começo de cada partida.
 - **PC:** aparece enquanto o `Tab` está segurado. Não bloqueia nenhuma ação.
-- **Toque:** um botão no topo, ao lado do de Settings, abre e fecha; só aparece para quem joga por toque. Aberto, bloqueia as mesmas ações do menu de Settings, e o personagem continua andando. Na tela de loadout, o toque também não atravessa o quadro.
-- **Quando abre:** vivo, morto, antes do primeiro spawn e na tela de loadout. Não abre com o chat em uso (`Tab`) nem com o Settings aberto; abrir o Settings ou perder o foco da janela o fecha.
+- **Toque:** um botão no topo, à direita do da loja, abre e fecha; só aparece para quem joga por toque. Aberto, bloqueia as mesmas ações do menu de Settings, e o personagem continua andando. Na tela de loadout, o toque também não atravessa o quadro.
+- **Quando abre:** vivo, morto, antes do primeiro spawn e na tela de loadout. Não abre com o chat em uso (`Tab`) nem com o Settings aberto; abrir o Settings ou a loja, ou perder o foco da janela, o fecha. Abrir o quadro fecha a loja.
 - **Visual:** o padrão de UI (`docs/refs/ui-guide.md`), com o corpo opaco, acima do killfeed. As 15 linhas por coluna cabem em 667x375 sem rolagem. Medidas em `src/shared/ScoreboardConfig.luau`.
 
 ## Menu de Settings
@@ -479,6 +505,18 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 - **Salvamento:** as settings são salvas por jogador e validadas no server. Se o carregamento falhar, valem os padrões e o que está salvo não é sobrescrito.
 - **Sensibilidade:** `Look Speed` (normal) e `Aim Speed` (mira), na categoria `Controls`, de 20% a 300% em passos de 5%, com efeito na hora. Padrões: 100% na normal e 70% na de mira. Os mesmos valores valem no mouse e no toque. Fora da mira vale a normal; mirando pela arma ou com o zoom do Binóculo, só a de mira, sem multiplicar pela normal. O valor do controle é o que vale, igual em todas as armas, sem redução automática pelo campo de visão. Gamepad e setas do teclado ficam fora do ajuste.
 
+## Menu de Shop
+
+Valores em `src/shared/ShopConfig.luau`. Por enquanto a loja não vende nada: a Arma Vector, o Starter Pack e a Ração ainda não existem.
+
+- **Abertura:** botão no topo, logo à direita do de Settings, com um ícone de sacola, ou a tecla `P`, que abre e fecha e não age com o chat em uso. O "P" no botão aparece só para quem joga com mouse e teclado. Fecha também pelo botão de fechar da janela.
+- **Quando abre:** vivo, morto, antes do primeiro spawn e na tela de loadout, por cima dela; a tecla `T` não age enquanto a loja estiver aberta. Morte e respawn não a fecham. No intervalo da partida e na tela de loading ela fecha e não abre.
+- **Um menu por vez:** entre loja, Settings e Scoreboard, abrir um fecha o outro. O Scoreboard continua sem abrir com o Settings aberto.
+- **Enquanto aberta:** bloqueia as mesmas ações do menu de Settings e libera o cursor. O personagem continua andando, pulando e vulnerável. Ao fechar, o cursor volta ao que a situação pede, e a ação interrompida não é retomada.
+- **Conteúdo:** janela `SHOP` no padrão de UI, na estrutura de `docs/refs/ui/Shop/ShopRef1.png`: um destaque verde `RATION`, com `XP x1 → x2`; a linha `Your whole team gets 2x XP for 15 minutes`; e a seção `PASSES`, só com o card `STARTER PACK` / `Vector SMG`. Ícones desenhados por código, sem `ODDS` nem sorteio.
+- **Sem compra:** no lugar dos botões de compra há `COMING SOON`, desativado. Não há preços nem janela de compra.
+- **Tamanho:** cabe em 667x375, com rolagem quando não couber. No toque usa a mesma área do menu de Settings; com mouse e teclado fica centralizada, abaixo dos botões do topo.
+
 ## Progressão e monetização
 
 ### XP e nível
@@ -486,6 +524,7 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 Valores iniciais, em `src/shared/ProgressionConfig.luau`.
 
 - **XP:** os pontos da partida (kill, bônus de headshot, assistência e os que surgirem) viram XP na hora, 1 XP por ponto. Eliminar um boneco de teste dá a mesma XP de uma kill (com o bônus de headshot), sem pontos no Scoreboard nem estatísticas; a assistência em boneco não existe. Marcar um boneco com o Binóculo dá 15 de XP (liga e desliga em `src/shared/ProgressionConfig.luau`). A XP não zera quando a partida reinicia.
+- **XP de apoio:** o dono de uma Caixa médica ganha 1 de XP a cada cura que devolve vida a um aliado, e o de uma Caixa de Shields, 5 de XP a cada escudo que um aliado pega. Curar-se ou pegar escudo na própria caixa não dá nada. Não são pontos do Scoreboard. Com áreas médicas sobrepostas, a XP vai para o dono da caixa mais próxima do curado. Só o dono vê, na mesma lista e no mesmo padrão das recompensas de eliminação, à direita e abaixo da mira: uma linha para `Heal` e outra para `Shield`, cada uma somando só o próprio tipo (`+3 Heal`, `+15 Shield`), sem a palavra XP. O valor entra no mesmo total das eliminações e assistências, que sobe contando, e reinicia o tempo dele; as caveiras continuam contando só pelas eliminações e assistências. As linhas de eliminação, headshot e assistência ficam sempre acima das de `Heal` e `Shield`. A linha some após 4 s sem ganho daquele tipo (valor inicial, o mesmo da sequência). Com o dono morto, não aparece. Valores em `src/shared/ProgressionConfig.luau` e textos em `src/shared/CombatHudConfig.luau`.
 - **Nível:** todos começam no nível 1, com 0 XP, sem cálculo retroativo sobre as estatísticas já salvas. Do 1 para o 2 são 500 XP, e cada nível seguinte pede 250 a mais (3.500 no total até o 5, 13.500 até o 10 e 52.250 até o 20). Não há nível máximo.
 - **Salvamento:** só a XP total é salva, e o nível é derivado dela (mudar a curva muda o nível de quem já joga). A XP ganha enquanto os dados carregam é somada ao registro quando ele chega. Só o server conta e valida, e um registro que falhou ao carregar não é sobrescrito. Sem sessão de dados, não há barra, o `LVL` do Scoreboard mostra `-` e o chat não tem prefixo.
 - **Widget:** aparece só ao ganhar XP, no canto superior direito, acima do killfeed, no estilo de `docs/refs/ui/Level/`: a XP dentro do nível (`1,234 / 2,000 XP`), a barra amarela e um losango com o nível. É grande (420x44, com a barra de 22 px; valores iniciais). Fica 7 s, e um novo ganho reinicia o tempo. A cada ganho, uma prévia transparente da barra mostra na hora, sem animação, até onde ela vai avançar e, 0,6 s depois (valor inicial), a barra amarela avança suavemente até lá. Aparece também com o jogador morto ou na tela de loadout, fica abaixo do Scoreboard e não captura toques. Carregar os dados não o mostra.
@@ -504,9 +543,11 @@ Valores iniciais, em `src/shared/ProgressionConfig.luau`.
 
 - **Estilo visual:** estilo Roblox. Detalhes: A definir
 - **Personagens:** todos no modelo R6, inclusive os bonecos de teste. O corpo do jogador é sempre o R6 padrão: as malhas de corpo do avatar (`CharacterMesh`) são removidas ao nascer.
-- **Capacete:** todos os personagens usam um capacete militar na cor do time (vermelho nos bonecos de teste), só visual: não protege nem muda a área de acerto, e os tiros o atravessam. Chapéus e cabelos do avatar são removidos; óculos, itens de rosto, de costas e os demais ficam. O próprio jogador não o vê em 1ª pessoa.
-- **Braços na 1ª pessoa:** só com a cor de pele do avatar, sem camisa.
-- **Sons das armas:** saque, tiro e recarga, ouvidos por quem está perto. Cada arma tem uma pasta em `ReplicatedStorage.Sounds` com o nome dela (ex.: `M4A1`, usada pelo rifle), com `<Nome>Equip`, `<Nome>Shoot` e `<Nome>Reload`. Guardar a arma ou morrer interrompe o som da recarga. Alcance (valores iniciais, em `src/shared/WeaponSoundConfig.luau`): tiro 250 studs, saque e recarga 40 studs.
+- **Skin de soldado:** todos os personagens, inclusive os bonecos de teste, nascem como soldados. A camisa, a calça e a T-shirt do avatar dão lugar a um `Shirt` e um `Pants` clássicos do jogo: uniforme liso em tom neutro (cáqui ou cinza), com cinto, botas, bolsos e as alças da mochila, e as mãos na cor da pele. As imagens ficam em `assets/images/uniform/` e os IDs em `src/shared/UniformConfig.luau`; sem o ID de uma peça, a roupa correspondente do avatar fica.
+- **Capacete, mochila e faixas:** um capacete militar, uma mochila pequena e uma faixa em cada braço, na cor do time (vermelho nos bonecos de teste sem time). São só visuais: não protegem nem mudam a área de acerto, e os tiros os atravessam. O próprio jogador não os vê no personagem em 1ª pessoa.
+- **Acessórios do avatar:** ficam só os de rosto, incluindo óculos. Os de chapéu, cabelo, pescoço, ombros, frente, costas, cintura e as roupas 3D são removidos.
+- **Braços na 1ª pessoa:** a manga do uniforme cobre o braço até antes da mão, que fica na cor de pele do avatar, com a faixa na cor do time. Sem o ID da camisa, não há manga.
+- **Sons das armas:** saque, tiro e recarga, ouvidos por quem está perto. Cada arma tem uma pasta em `ReplicatedStorage.Sounds` com o nome dela (ex.: `M4A1`, usada pelo rifle; as novas são `MP5`, `M249`, `M870` e `AWM`), com `<Nome>Equip`, `<Nome>Shoot` e `<Nome>Reload`. Na M870, o `Reload` é o som de um cartucho. Guardar a arma ou morrer interrompe o som da recarga. Alcance (valores iniciais, em `src/shared/WeaponSoundConfig.luau`): tiro 250 studs, saque e recarga 40 studs.
 - **Demais áudios:** A definir
 
 ## Ideias futuras

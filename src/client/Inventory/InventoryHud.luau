@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventorySlot = require(script.Parent.InventorySlot)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
 type State = {
 	_screen: ScreenGui,
@@ -49,7 +50,7 @@ function InventoryHud.new(playerGui: Instance, onSlotPressed: (index: number) ->
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local bar = createBar(screen)
+	local bar = createBar(ScreenScaleModule.createRoot(screen))
 	local slots = {}
 	local connections = {}
 	for index, config in InventoryConfig.Slots do

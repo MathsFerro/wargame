@@ -16,7 +16,6 @@ local TOOTH_WIDTH = 5
 local TOOTH_COUNT = 4 -- cada barra cruza o centro e forma dois dentes
 local DISC_SIZE = 18
 local HOLE_SIZE = 8
-local KEY_SIZE = 14
 
 type State = {
 	_screen: ScreenGui,
@@ -59,23 +58,6 @@ local function drawGear(parent: Instance)
 	round(hole)
 end
 
-local function createKeyLabel(parent: Instance): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = "Key"
-	label.AnchorPoint = Vector2.one
-	label.Position = UDim2.new(1, -2, 1, -1)
-	label.Size = UDim2.fromOffset(KEY_SIZE, KEY_SIZE)
-	label.BackgroundTransparency = 1
-	label.FontFace = menu.TitleFont
-	label.Text = menu.ToggleKey.Name
-	label.TextColor3 = menu.AccentColor
-	label.TextSize = KEY_SIZE - 2
-	label.ZIndex = 3
-	label.Parent = parent
-
-	return label
-end
-
 function SettingsButton.new(playerGui: Instance): SettingsButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "SettingsButton"
@@ -88,7 +70,7 @@ function SettingsButton.new(playerGui: Instance): SettingsButton
 
 	local button = SettingsElements.createTopbarButton("Settings", TOPBAR_SLOT, screen)
 	drawGear(button)
-	local keyLabel = createKeyLabel(button)
+	local keyLabel = SettingsElements.createKeyLabel(menu.ToggleKey.Name, button)
 	local keyboardConnection = KeyboardInput.observe(function(isKeyboard)
 		keyLabel.Visible = isKeyboard
 	end)

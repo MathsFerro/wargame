@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -14,7 +15,7 @@ local LINE_THICKNESS = 2
 local LINE_LENGTH = 8
 local DOT_SIZE = 4
 -- Do centro da tela até a ponta de dentro de cada tracinho sem desvio, em pixels. O desvio soma
--- a ele, senão em tela pequena o cone inteiro caberia no vão e nada abriria
+-- a ele, senão em tela pequena o cone inteiro caberia no vão e nada abriria. Cresce com a tela
 local MIN_GAP = 5
 -- Velocidade, em pixels por segundo, do coice de cada tiro: abre uns 6 px na hora e volta. É só
 -- visual e não muda a precisão
@@ -103,7 +104,8 @@ function Crosshair.new(playerGui: Instance): Crosshair
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local linesContainer = createContainer(screen)
+	local root = ScreenScaleModule.createRoot(screen)
+	local linesContainer = createContainer(root)
 	linesContainer.Visible = false
 	local lines: { Line } = {}
 	for _, direction in DIRECTIONS do
@@ -114,7 +116,7 @@ function Crosshair.new(playerGui: Instance): Crosshair
 		_screen = screen,
 		_linesContainer = linesContainer,
 		_lines = lines,
-		_dot = createDot(screen),
+		_dot = createDot(root),
 		_gap = SpringModule.new(MIN_GAP, SPRING),
 	}, Crosshair)
 end
@@ -164,7 +166,9 @@ function Crosshair.update(self: Crosshair, deltaTime: number, input: CrosshairIn
 		return
 	end
 
-	local target = MIN_GAP + getConeRadius(self, angle, input.fieldOfView)
+	-- O cone é medido em pixels da tela; dividido, continua do tamanho real dentro do contêiner
+	local coneRadius = getConeRadius(self, angle, input.fieldOfView)
+	local target = MIN_GAP + coneRadius / ScreenScaleModule.getScale()
 	self._gap:SetTarget(target)
 	if wasShowingLines then
 		self._gap:Step(deltaTime)

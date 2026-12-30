@@ -20,8 +20,8 @@ O jogador ver as próprias estatísticas em uma aba da tela de loadout.
 
 ### Escopo
 - Abas `Loadout` e `Profile` no header da tela de loadout, no lugar do título.
-- Faixa de nível no topo da aba: o nível, a barra de XP e o texto `1,234 / 2,000 XP`.
-- Doze cartões abaixo dela, em grade de 6 colunas por 2 linhas: `Kills`, `Deaths`, `K/D`, `Headshots`, `Best Streak`, `Assists`; `Best Weapon`, `Wins`, `Flags Captured`, `Blocks Placed`, `Blocks Destroyed` e `Play Time`.
+- Coluna à esquerda (cartão do jogador): foto do avatar, nome, nível, barra de XP e o texto `1,234 / 2,000 XP`.
+- À direita, os 12 números agrupados: `Combat` em grade 3x2 (`Kills`, `Deaths`, `K/D`, `Headshots`, `Assists`, `Best Streak`) e, abaixo, duas listas lado a lado: `Match` (`Wins`, `Flags Captured`, `Play Time`) e `Build` (`Blocks Placed`, `Blocks Destroyed`, `Best Weapon`).
 - Pedido dos dados ao server, só para leitura.
 
 ### Fora de escopo
@@ -73,7 +73,7 @@ O jogador ver as próprias estatísticas em uma aba da tela de loadout.
 | --- | --- | --- | --- |
 | 1 | Caminho principal | Jogar, gerar estatísticas, morrer, `Edit Loadout`, abrir `Profile` | Os números batem com as ações feitas |
 | 2 | Antes do spawn, vivo e morto | Alternar as abas nos três estados, no PC (`T`) | Alternância sem travar; `Deploy`/`Confirm` sempre visível |
-| 3 | Celular 667x375 | Emular o aparelho e abrir a aba | Faixa de nível e 12 cartões sem rolagem nem corte, sem cobrir o killfeed |
+| 3 | Celular 667x375 | Emular o aparelho e abrir a aba | Cartão do jogador e 12 números sem rolagem nem corte, sem cobrir o killfeed |
 | 4 | Jogador novo | Entrar com registro vazio | Nível 1, `0 / 500 XP`, zeros, K/D `0.00`, melhor arma `-` |
 | 5 | Sem sessão | Forçar `return nil` no começo de `DataService.loadStats` (sem acesso à API, o ProfileStore simula a sessão) | Mensagem de indisponível; `Deploy` funciona |
 | 6 | Resposta atrasada | Simular demora no server e trocar de aba ou fechar antes da resposta | Sem erro e sem conteúdo na aba errada |
@@ -85,7 +85,7 @@ O jogador ver as próprias estatísticas em uma aba da tela de loadout.
 ## Critérios de aceite
 
 - [ ] As abas `Loadout` e `Profile` aparecem no header e a tela abre em `Loadout`.
-- [ ] A faixa de nível e os 12 cartões cabem sem rolagem em 667x375.
+- [ ] O cartão do jogador e os 12 números cabem sem rolagem em 667x375.
 - [ ] Os números batem com o que o server salvou.
 - [ ] Sem dados, aparece a mensagem de indisponível, não zeros.
 - [ ] O loadout continua funcionando como antes.
@@ -119,4 +119,5 @@ O jogador ver as próprias estatísticas em uma aba da tela de loadout.
 
 - A base visual é o `docs/refs/ui-guide.md`, com a tela de loadout como referência.
 - A task [loadout/002](../loadout/002-tela-de-loadout-no-padrao-da-referencia.md) ainda aguarda teste e usa os mesmos arquivos.
-- Depois de aprovado o visual no Studio, registrar no `ui-guide.md` as abas do header, os cartões e a faixa de nível.
+- Depois de aprovado o visual no Studio, registrar no `ui-guide.md` as abas do header, o cartão do jogador e os blocos com título.
+- 2026-12-29: o usuário não aprovou o layout em faixa e grade 6x2 e escolheu o formato "Cartão do jogador". Code review e QA anteriores valem para o layout antigo.

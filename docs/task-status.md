@@ -32,6 +32,14 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
+
+
+
+
+
+
+
 - [001 - Binóculo](tasks/binoculo/001-binoculo.md) · Release 1.0.0
 
 
@@ -108,8 +116,29 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
+
+
+
+
+
+
+
+
 ## Test Pending (studio)
 
+
+- [001 - Janela da loja](tasks/menu-de-shop/001-janela-da-loja.md) · Release 1.0.0
+
+- [004 - Rifle de precisão AWM](tasks/novas-armas/004-awm.md) · Release 1.0.0
+
+- [003 - Escopeta M870](tasks/novas-armas/003-m870.md) · Release 1.0.0
+
+- [002 - Metralhadora M249](tasks/novas-armas/002-m249.md) · Release 1.0.0
+
+- [001 - MP5 e novos níveis das primárias](tasks/novas-armas/001-mp5-e-novos-niveis.md) · Release 1.0.0
+
+- [001 - Escala base e HUD](tasks/responsividade/001-escala-base-e-hud.md) · Release 1.0.0
 - [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
 - [003 - Reinício do mapa](tasks/captura-a-bandeira/003-reinicio-do-mapa.md) · Release 1.0.0
 - [002 - Partida e resultado](tasks/captura-a-bandeira/002-partida-e-resultado.md) · Release 1.0.0
@@ -146,6 +175,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [001 - Skin de soldado](tasks/skin-de-soldado/001-skin-de-soldado.md) · Release 1.0.0
 - [003 - Segurar para cavar](tasks/destruicao-de-blocos/003-segurar-para-cavar.md) · Release 1.0.0
 - [003 - Túneis abertos no monte](tasks/mapa/003-tuneis-no-monte.md) · Release 1.0.0
 - [002 - Barricada de sacos de areia e Arame farpado](tasks/martelo-de-construcao/002-barricada-e-arame-farpado.md) · Release 1.0.0

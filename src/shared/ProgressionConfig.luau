@@ -6,6 +6,13 @@ local ProgressionConfig = {
 	XpPerPoint = 1, -- XP por ponto da partida
 	DoDummiesGiveXp = true, -- eliminar boneco de teste dá a XP de uma kill, sem pontos no placar
 
+	-- XP do dono de uma caixa quando ela ajuda um aliado, sem pontos no placar. Ajudar a si
+	-- mesmo não dá XP
+	SupportXp = table.freeze({
+		Heal = 1, -- a cada cura que devolve vida a um aliado
+		Shield = 5, -- a cada escudo que um aliado pega
+	}),
+
 	-- XP para passar de um nível ao próximo. Só a XP total é salva: mudar a curva muda o nível
 	-- de quem já joga. Sem nível máximo
 	Curve = table.freeze({

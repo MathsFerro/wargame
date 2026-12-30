@@ -79,4 +79,31 @@ function CombatFeedbackService.reportHit(attacker: Player, hit: Hit)
 	end
 end
 
+local function getPriority(hit: Hit): number
+	if hit.IsElimination then
+		return 4
+	end
+	if hit.HasBrokenShield then
+		return 3
+	end
+	if hit.IsShielded then
+		return 2
+	end
+
+	return if hit.IsHeadshot then 1 else 0
+end
+
+-- Vários alvos no mesmo golpe: um número de dano por alvo, mas um só marcador e som, os do
+-- acerto mais importante
+function CombatFeedbackService.reportHits(attacker: Player, hits: { Hit })
+	table.sort(hits, function(first, second)
+		return getPriority(first) > getPriority(second)
+	end)
+
+	for index, hit in hits do
+		hit.IsSilent = index > 1
+		CombatFeedbackService.reportHit(attacker, hit)
+	end
+end
+
 return table.freeze(CombatFeedbackService)

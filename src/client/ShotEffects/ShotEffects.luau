@@ -18,9 +18,7 @@ export type Shot = {
 	shooter: Player,
 	weaponId: string,
 	origin: Vector3,
-	endPoint: Vector3,
-	normal: Vector3,
-	surface: ShotEffectConfig.Surface,
+	impacts: { ShotEffectConfig.ShotImpact }, -- um por projétil
 }
 
 local localPlayer = Players.LocalPlayer
@@ -58,9 +56,8 @@ local function getTracerColor(shooter: Player): Color3
 	return ShotEffectConfig.Tracer.NeutralColor
 end
 
-local function playTracer(shot: Shot)
-	local muzzle = findMuzzle(shot.shooter, shot.weaponId)
-	local path = shot.endPoint - shot.origin
+local function playTracer(shot: Shot, muzzle: Vector3?, endPoint: Vector3)
+	local path = endPoint - shot.origin
 	-- Alvo mais perto que a boca da arma: o rastro sairia para trás
 	if
 		muzzle
@@ -70,7 +67,7 @@ local function playTracer(shot: Shot)
 		return
 	end
 
-	Tracer.play(muzzle or shot.origin, shot.endPoint, getTracerColor(shot.shooter))
+	Tracer.play(muzzle or shot.origin, endPoint, getTracerColor(shot.shooter))
 end
 
 -- O clarão do próprio tiro é separado porque sai mesmo quando não há previsão do impacto
@@ -84,15 +81,18 @@ function ShotEffects.playShot(shot: Shot)
 	if shot.shooter ~= localPlayer then
 		playFlash(shot.shooter, shot.weaponId, 1)
 	end
-	playTracer(shot)
 
-	local style = ShotEffectConfig.Impact.Styles[shot.surface]
-	if not style then
-		return
+	local muzzle = findMuzzle(shot.shooter, shot.weaponId)
+	for _, impact in shot.impacts do
+		playTracer(shot, muzzle, impact.EndPoint)
+
+		local style = ShotEffectConfig.Impact.Styles[impact.Surface]
+		if style then
+			Impact.play(impact.EndPoint, impact.Normal, style)
+			-- O intervalo mínimo do ImpactSounds deixa soar só um por disparo
+			ImpactSounds.play(impact.EndPoint, style.SoundName)
+		end
 	end
-
-	Impact.play(shot.endPoint, shot.normal, style)
-	ImpactSounds.play(shot.endPoint, style.SoundName)
 end
 
 return table.freeze(ShotEffects)

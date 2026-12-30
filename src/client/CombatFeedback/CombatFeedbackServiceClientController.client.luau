@@ -3,12 +3,14 @@
 -- O marcador e o som do acerto ficam com a arma.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local CombatFeedbackServiceClient = require(script.Parent.CombatFeedbackServiceClient)
 local DamageNumbers = require(script.Parent.DamageNumbers)
 local DamageVignette = require(script.Parent.DamageVignette)
 local DirectionArcs = require(script.Parent.DirectionArcs)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
 local WeaponSounds = require(script.Parent.Parent.WeaponSound.WeaponSounds)
 
@@ -26,7 +28,7 @@ screen.ScreenInsets = Enum.ScreenInsets.None
 screen.Parent = playerGui
 
 local vignette = DamageVignette.new(screen)
-local arcs = DirectionArcs.new(screen)
+local arcs = DirectionArcs.new(ScreenScaleModule.createRoot(screen))
 local numbers = DamageNumbers.new(playerGui)
 
 local function isAlive(): boolean

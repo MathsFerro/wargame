@@ -10,6 +10,7 @@ local ViewModelAim = require(script.Parent.ViewModelAim)
 local ViewModelAnimator = require(script.Parent.ViewModelAnimator)
 local ViewModelBuilder = require(script.Parent.ViewModelBuilder)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local ViewModelPump = require(script.Parent.ViewModelPump)
 local ViewModelSprint = require(script.Parent.ViewModelSprint)
 
 -- O que o item precisa saber do jogador a cada frame
@@ -35,9 +36,11 @@ type State = {
 	_animator: ViewModelAnimator.ViewModelAnimator,
 	_aim: ViewModelAim.ViewModelAim?,
 	_sprint: ViewModelSprint.ViewModelSprint,
+	_pump: ViewModelPump.ViewModelPump?,
 	_random: Random,
 	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
+	_isScoped: boolean,
 }
 
 local ViewModel = {}
@@ -90,9 +93,11 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_animator = ViewModelAnimator.new(item.Animations),
 		_aim = ViewModelAim.new(item),
 		_sprint = ViewModelSprint.new(item.Sprint),
+		_pump = ViewModelPump.new(item, model),
 		_random = Random.new(),
 		_springs = springs,
 		_lastCameraCFrame = nil :: CFrame?,
+		_isScoped = false,
 	}, ViewModel)
 end
 
@@ -107,6 +112,10 @@ function ViewModel.setItemVisible(self: ViewModel, isVisible: boolean)
 end
 
 function ViewModel.recoil(self: ViewModel)
+	if self._pump then
+		self._pump:cycle()
+	end
+
 	local recoil = ViewModelConfig.Recoil
 	local yawImpulse = recoil.YawImpulse * (self._item.RecoilYawScale or 1)
 	self._springs.kick:Impulse(recoil.KickImpulse)
@@ -119,10 +128,16 @@ function ViewModel.recoil(self: ViewModel)
 	)
 end
 
--- nil se o item não for uma arma ou não estiver na tela
+-- A arma está fora da tela, com a luneta no lugar
+function ViewModel.isScoped(self: ViewModel): boolean
+	return self._isScoped
+end
+
+-- nil se o item não for uma arma ou não estiver na tela. Na luneta a arma não é desenhada, mas
+-- o clarão e o rastro continuam saindo da boca dela
 function ViewModel.getMuzzlePosition(self: ViewModel): Vector3?
 	local muzzlePoint = self._item.MuzzlePoint
-	if not muzzlePoint or not self._model.Parent then
+	if not muzzlePoint or not (self._model.Parent or self._isScoped) then
 		return nil
 	end
 
@@ -226,6 +241,8 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 	end
 	self._sprint:update(deltaTime, frame.isSprinting)
 
+	local aim = self._aim
+	self._isScoped = frame.isVisible and aim ~= nil and aim:isScoped()
 	if not frame.isVisible then
 		self._model.Parent = nil
 		return
@@ -233,8 +250,12 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 
 	-- Posicionado antes de voltar à tela, para não aparecer um frame na posição antiga
 	self._model:PivotTo(getItemCFrame(self, camera.CFrame, frame.isCrouching))
-	if self._model.Parent ~= camera then
-		self._model.Parent = camera
+	if self._pump then
+		self._pump:update(deltaTime)
+	end
+	local parent = if self._isScoped then nil else camera
+	if self._model.Parent ~= parent then
+		self._model.Parent = parent
 	end
 end
 

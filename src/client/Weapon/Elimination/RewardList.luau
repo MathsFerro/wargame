@@ -1,5 +1,5 @@
 --!strict
--- Lista do que rendeu o total da sequência, abaixo da barra de tempo. Cada linha some sozinha.
+-- Lista do que rendeu recompensa, abaixo da barra de tempo. Cada linha some sozinha.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -9,10 +9,17 @@ local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local COINS = CombatHudConfig.CoinReward
 local CONFIG = CombatHudConfig.RewardList
 local FADE = TweenInfo.new(CONFIG.FadeDuration, Enum.EasingStyle.Linear)
+-- Somado à ordem das linhas que acumulam, para ficarem sempre abaixo das demais
+local STACK_ORDER_OFFSET = 1000000
+
+-- Linha que soma os ganhos de uma mesma origem enquanto está na tela
+type Stack = { line: TextLabel, amount: number }
 
 type State = {
 	_container: Frame,
 	_lines: { TextLabel },
+	_fades: { [TextLabel]: { thread: thread?, tweens: { Tween } } },
+	_stacks: { [string]: Stack },
 	_lifetime: number,
 	_order: number,
 }
@@ -61,7 +68,29 @@ local function createLine(text: string, parent: Instance): TextLabel
 	return label
 end
 
+local function cancelFade(self: RewardList, line: TextLabel)
+	local fade = self._fades[line]
+	if not fade then
+		return
+	end
+
+	self._fades[line] = nil
+	if fade.thread and coroutine.status(fade.thread) == "suspended" then
+		task.cancel(fade.thread)
+	end
+	for _, tween in fade.tweens do
+		tween:Cancel()
+	end
+end
+
 local function removeLine(self: RewardList, line: TextLabel)
+	cancelFade(self, line)
+	for key, stack in self._stacks do
+		if stack.line == line then
+			self._stacks[key] = nil
+		end
+	end
+
 	local index = table.find(self._lines, line)
 	if not index then
 		return
@@ -72,22 +101,27 @@ local function removeLine(self: RewardList, line: TextLabel)
 end
 
 local function scheduleFade(self: RewardList, line: TextLabel)
-	task.delay(self._lifetime - CONFIG.FadeDuration, function()
-		-- Já saiu pelo limite de linhas ou pelo reset
-		if not line.Parent then
-			return
-		end
+	local fade = { thread = nil :: thread?, tweens = {} :: { Tween } }
+	self._fades[line] = fade
 
+	fade.thread = task.delay(self._lifetime - CONFIG.FadeDuration, function()
 		local stroke = line:FindFirstChildOfClass("UIStroke")
 		if stroke then
-			TweenService:Create(stroke, FADE, { Transparency = 1 }):Play()
+			table.insert(fade.tweens, TweenService:Create(stroke, FADE, { Transparency = 1 }))
 		end
 
-		local fade = TweenService:Create(line, FADE, { TextTransparency = 1 })
-		fade.Completed:Once(function()
-			removeLine(self, line)
+		local textFade = TweenService:Create(line, FADE, { TextTransparency = 1 })
+		textFade.Completed:Once(function(state)
+			-- Cancelado quando um ganho novo renova a linha
+			if state == Enum.PlaybackState.Completed then
+				removeLine(self, line)
+			end
 		end)
-		fade:Play()
+		table.insert(fade.tweens, textFade)
+
+		for _, tween in fade.tweens do
+			tween:Play()
+		end
 	end)
 end
 
@@ -96,28 +130,69 @@ function RewardList.new(parent: Instance, lifetime: number): RewardList
 	return setmetatable({
 		_container = createContainer(parent),
 		_lines = {},
+		_fades = {},
+		_stacks = {},
 		_lifetime = lifetime,
 		_order = 0,
 	}, RewardList)
 end
 
-function RewardList.add(self: RewardList, text: string)
+-- Ao estourar o limite, sai a mais antiga que não acumula, para a soma não se perder
+local function findOldestLine(self: RewardList): TextLabel
+	for _, line in self._lines do
+		if line.LayoutOrder < STACK_ORDER_OFFSET then
+			return line
+		end
+	end
+
+	return self._lines[1]
+end
+
+function RewardList.add(self: RewardList, text: string): TextLabel
 	self._order += 1
 	local line = createLine(text, self._container)
 	line.LayoutOrder = self._order
 	table.insert(self._lines, line)
 
 	if #self._lines > CONFIG.MaxLines then
-		removeLine(self, self._lines[1])
+		removeLine(self, findOldestLine(self))
 	end
 	scheduleFade(self, line)
+
+	return line
+end
+
+-- Soma na linha da mesma origem, se ela ainda está na tela, e renova o tempo dela.
+-- format recebe o total e devolve o texto
+function RewardList.stack(
+	self: RewardList,
+	key: string,
+	amount: number,
+	format: (total: number) -> string
+)
+	local stack = self._stacks[key]
+	if not stack then
+		local line = self:add(format(amount))
+		line.LayoutOrder += STACK_ORDER_OFFSET
+		self._stacks[key] = { line = line, amount = amount }
+		return
+	end
+
+	stack.amount += amount
+	stack.line.Text = format(stack.amount)
+	stack.line.TextTransparency = 0
+	cancelFade(self, stack.line)
+	local stroke = stack.line:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Transparency = 0
+	end
+	scheduleFade(self, stack.line)
 end
 
 function RewardList.clear(self: RewardList)
-	for _, line in self._lines do
-		line:Destroy()
+	while self._lines[1] do
+		removeLine(self, self._lines[1])
 	end
-	table.clear(self._lines)
 end
 
 function RewardList.Destroy(self: RewardList)

@@ -3,7 +3,7 @@
 -- Tempos em segundos.
 
 local MatchConfig = {
-	Duration = 30, --45 * 60,
+	Duration = 45 * 60,
 	CaptureLimit = 5, -- capturas que encerram a partida
 	IntermissionDuration = 15, -- resultado e votação; depois vem o loading (MapConfig)
 

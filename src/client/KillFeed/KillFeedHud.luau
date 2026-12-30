@@ -7,6 +7,7 @@ local StarterGui = game:GetService("StarterGui")
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local KillFeedEntry = require(script.Parent.KillFeedEntry)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
 local LIST_WIDTH = 300
 local SCREEN_MARGIN = 8
@@ -41,7 +42,7 @@ function KillFeedHud.new(playerGui: Instance): KillFeedHud
 	list.Size = UDim2.fromOffset(LIST_WIDTH, 0)
 	list.AutomaticSize = Enum.AutomaticSize.Y
 	list.BackgroundTransparency = 1
-	list.Parent = screen
+	list.Parent = ScreenScaleModule.createRoot(screen)
 
 	-- A linha mais nova entra embaixo
 	local layout = Instance.new("UIListLayout")

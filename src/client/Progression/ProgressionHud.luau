@@ -10,6 +10,7 @@ local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
 local ProgressionBar = require(script.Parent.ProgressionBar)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ProgressionWidgetElements = require(script.Parent.ProgressionWidgetElements)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local config = ProgressionConfig.Widget
@@ -32,13 +33,13 @@ ProgressionHud.__index = ProgressionHud
 
 export type ProgressionHud = typeof(setmetatable({} :: State, ProgressionHud))
 
-local function createContainer(screen: ScreenGui): Frame
+local function createContainer(parent: Instance): Frame
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(1, 0)
 	container.Position = UDim2.new(1, -config.Margin, 0, config.Margin)
 	container.Size = UDim2.fromOffset(config.Width, config.Height)
 	container.BackgroundTransparency = 1
-	container.Parent = screen
+	container.Parent = parent
 
 	return container
 end
@@ -69,7 +70,7 @@ function ProgressionHud.new(
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.Enabled = false
 
-	local container = createContainer(screen)
+	local container = createContainer(ScreenScaleModule.createRoot(screen))
 	-- A ordem de criação é a de desenho: brilho atrás, barra e o losango por cima dela
 	local glow = createGlowSpring(container)
 	local xpText = ProgressionWidgetElements.createXpText(container)

@@ -1,8 +1,11 @@
 --!strict
--- Monta as peças provisórias de um item em 1ª pessoa e os braços que o seguram.
+-- Monta as peças provisórias de um item em 1ª pessoa e os braços que o seguram, com a manga do
+-- uniforme e a faixa do time.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local UniformConfig = require(ReplicatedStorage.Shared.UniformConfig)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 -- source é o braço do personagem, de onde vem a cor de pele
@@ -26,6 +29,38 @@ local function createPart(name: string, size: Vector3, offset: CFrame, parent: I
 	return part
 end
 
+-- Um trecho em volta do braço, com o centro a "distance" studs da ponta da mão
+local function createCuff(arm: BasePart, distance: number, length: number, thickness: number): Part
+	local offset = arm.CFrame * CFrame.new(0, 0, ViewModelConfig.Arm.Length / 2 - distance)
+	local size = Vector3.new(thickness, thickness, length)
+
+	-- Com o nome do braço, para a bomba movê-los juntos
+	return createPart(arm.Name, size, offset, arm.Parent :: Instance)
+end
+
+local function createSleeve(arm: BasePart)
+	-- Sem a camisa do jogo, o personagem não tem manga
+	if UniformConfig.ShirtTemplateId == "" then
+		return
+	end
+
+	local sleeve = ViewModelConfig.Sleeve
+	local length = ViewModelConfig.Arm.Length - sleeve.HandLength
+	local part = createCuff(arm, sleeve.HandLength + length / 2, length, sleeve.Thickness)
+	part.Color = UniformConfig.SleeveColor
+end
+
+local function createArmBand(arm: BasePart)
+	local team = Players.LocalPlayer.Team
+	if not team then
+		return
+	end
+
+	local sleeve = ViewModelConfig.Sleeve
+	local part = createCuff(arm, sleeve.BandDistance, sleeve.BandLength, sleeve.BandThickness)
+	part.Color = team.TeamColor.Color
+end
+
 local function createArm(spec: ViewModelConfig.ArmSpec, source: BasePart, parent: Model): Arm
 	local arm = ViewModelConfig.Arm
 	local size = Vector3.new(arm.Thickness, arm.Thickness, arm.Length)
@@ -33,6 +68,8 @@ local function createArm(spec: ViewModelConfig.ArmSpec, source: BasePart, parent
 	local offset = CFrame.lookAt(spec.Hand, spec.Elbow) * CFrame.new(0, 0, -arm.Length / 2)
 	local part = createPart(spec.Limb, size, offset, parent)
 	part.Color = source.Color
+	createSleeve(part)
+	createArmBand(part)
 
 	return { part = part, source = source }
 end

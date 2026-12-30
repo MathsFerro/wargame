@@ -12,6 +12,7 @@ local DirtCounterHud = require(script.Parent.DirtCounterHud)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.Parent.Health.HealthHudLayout)
 local HudVisibility = require(script.Parent.Parent.Hud.HudVisibility)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local player = Players.LocalPlayer
@@ -29,7 +30,9 @@ end
 local function applyPosition()
 	local screenSize = hud:getScreenSize()
 	if isTouchInput and not isPhone(screenSize) then
-		hud:setBottomOffset(DirtCounterConfig.CornerBottomMargin)
+		-- Sem crescer, para não subir sobre o analógico
+		local margin = DirtCounterConfig.CornerBottomMargin / ScreenScaleModule.getScale()
+		hud:setBottomOffset(margin)
 		return
 	end
 

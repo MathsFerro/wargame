@@ -1,5 +1,5 @@
 --!strict
--- Texto de cada cartão do Profile.
+-- Texto de cada estatística do Profile.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,7 +22,7 @@ local function formatPlayTime(seconds: number): string
 	return string.format("%dh %02dm", minutes // 60, minutes % 60)
 end
 
-function ProfileFormat.card(id: ProfileConfig.CardId, profile: ProfileConfig.Profile): string
+function ProfileFormat.stat(id: ProfileConfig.StatId, profile: ProfileConfig.Profile): string
 	if id == "KillDeathRatio" then
 		return formatRatio(profile.Kills, profile.Deaths)
 	end

@@ -1,5 +1,5 @@
 --!strict
--- Soma a sequência de eliminações e assistências e coordena o que aparece na tela: caveiras,
+-- Soma a sequência de eliminações, assistências e XP de apoio e coordena o que aparece na tela: caveiras,
 -- moedas, barra de tempo, lista de recompensas e impacto.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local SkullRow = require(script.Parent.SkullRow)
 
 local CONFIG = CombatHudConfig.EliminationStreak
 local REWARDS = CombatHudConfig.CoinReward
+local SUPPORT = CombatHudConfig.RewardList
 local NAME_COLOR = CombatHudConfig.RewardList.NameColor:ToHex()
 local KILL_FORMAT = '+%d Kill <font color="#%s">(%s)</font>'
 local ASSIST_FORMAT = '+%d Assist <font color="#%s">(%s)</font>'
@@ -27,6 +28,8 @@ type State = {
 	_rewards: RewardList.RewardList,
 	_total: number,
 	_version: number,
+	-- Das caveiras, que só as eliminações e assistências renovam
+	_skullVersion: number,
 }
 
 local EliminationFeedback = {}
@@ -48,11 +51,13 @@ function EliminationFeedback.new(parent: Instance): EliminationFeedback
 		_rewards = RewardList.new(parent, CONFIG.Window),
 		_total = 0,
 		_version = 0,
+		_skullVersion = 0,
 	}, EliminationFeedback)
 end
 
 function EliminationFeedback.reset(self: EliminationFeedback)
 	self._version += 1
+	self._skullVersion += 1
 	self._total = 0
 	self._skulls:clear()
 	self._coins:hide()
@@ -71,23 +76,46 @@ local function scheduleExpiry(self: EliminationFeedback)
 		end
 
 		self._coins:shrink()
-		self._skulls:shrink()
 		self._expiryBar:hide()
 		task.wait(CONFIG.ExitDuration)
 		if self._version == version then
-			self:reset()
+			self._total = 0
+			self._coins:hide()
+			self._rewards:clear()
 		end
 	end)
 end
 
-local function addReward(self: EliminationFeedback, amount: number, line: string)
+-- A XP de apoio chega o tempo todo e não pode segurar as caveiras na tela
+local function scheduleSkullExpiry(self: EliminationFeedback)
+	self._skullVersion += 1
+	local version = self._skullVersion
+
+	task.delay(CONFIG.Window, function()
+		if self._skullVersion ~= version then
+			return
+		end
+
+		self._skulls:shrink()
+		task.wait(CONFIG.ExitDuration)
+		if self._skullVersion == version then
+			self._skulls:clear()
+		end
+	end)
+end
+
+local function addToTotal(self: EliminationFeedback, amount: number)
 	local isFirst = self._total == 0
 	self._version += 1
 	self._total += amount
 	self._coins:show(self._total, isFirst)
 	self._expiryBar:restart()
-	self._rewards:add(line)
 	scheduleExpiry(self)
+end
+
+local function addReward(self: EliminationFeedback, amount: number, line: string)
+	addToTotal(self, amount)
+	self._rewards:add(line)
 end
 
 function EliminationFeedback.showKill(
@@ -96,6 +124,7 @@ function EliminationFeedback.showKill(
 	isHeadshot: boolean
 )
 	self._skulls:add()
+	scheduleSkullExpiry(self)
 	self._impact:play()
 
 	local amount = REWARDS.PerElimination
@@ -113,6 +142,21 @@ function EliminationFeedback.showAssist(self: EliminationFeedback, victimName: s
 	local amount = REWARDS.PerAssist
 	local name = escapeRichText(victimName)
 	addReward(self, amount, ASSIST_FORMAT:format(amount, NAME_COLOR, name))
+	-- A assistência também dá mais tempo às caveiras que já estão na tela
+	scheduleSkullExpiry(self)
+end
+
+-- XP de apoio: entra no total da sequência, com uma linha que soma por origem
+function EliminationFeedback.showSupport(self: EliminationFeedback, source: string, amount: number)
+	local name = SUPPORT.SupportNames[source]
+	if not name then
+		return
+	end
+
+	addToTotal(self, amount)
+	self._rewards:stack(source, amount, function(total)
+		return SUPPORT.SupportText:format(total, name)
+	end)
 end
 
 function EliminationFeedback.Destroy(self: EliminationFeedback)

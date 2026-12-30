@@ -1,5 +1,5 @@
 --!strict
--- Botão do quadro para quem joga por toque, na barra do topo, ao lado do de Settings. O ícone é um
+-- Botão do quadro para quem joga por toque, na barra do topo, ao lado do da loja. O ícone é um
 -- pódio desenhado por código.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,7 +9,7 @@ local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 
 local menu = SettingsConfig.Menu
 
-local TOPBAR_SLOT = 1 -- o 0 é o do Settings
+local TOPBAR_SLOT = 2 -- o 0 é o do Settings e o 1, o da loja
 local BAR_WIDTH = 7
 local BAR_GAP = 2
 local BAR_BOTTOM = 11 -- da base do botão

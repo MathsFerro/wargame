@@ -59,7 +59,7 @@ export type LoadoutDetails = typeof(setmetatable({} :: State, LoadoutDetails))
 -- O preview ocupa a altura que sobra acima dos atributos e do botão. O nome fica por cima dele,
 -- para a arma ter mais altura no celular. Devolve onde entra a miniatura e o nome
 local function createPreview(heightBelow: number, parent: Instance): (Frame, TextLabel)
-	local background = SettingsElements.createFrame(config.PreviewColor, 0, parent)
+	local background = SettingsElements.createFrame(ui.PreviewColor, 0, parent)
 	background.Name = "Preview"
 	background.Size = UDim2.new(1, 0, 1, -heightBelow)
 	background.ClipsDescendants = true
@@ -287,7 +287,7 @@ local function refreshButtons(self: LoadoutDetails)
 		return
 	end
 
-	button.BackgroundColor3 = config.DisabledButtonColor
+	button.BackgroundColor3 = ui.DisabledButtonColor
 	button.TextColor3 = menu.TextColor
 	setHighlighted(self, false, if isLocked then config.LockedColor else ui.BorderColor)
 end

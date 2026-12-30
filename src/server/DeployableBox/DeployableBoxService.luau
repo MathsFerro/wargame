@@ -218,22 +218,26 @@ function DeployableBoxService.destroyIfEnemy(model: Model, team: Team)
 	end
 end
 
--- Se há uma caixa do tipo e do time a até radius da posição
-function DeployableBoxService.isNear(
+-- Dono da caixa mais próxima, do tipo e do time, a até radius da posição
+function DeployableBoxService.findOwnerNear(
 	kind: DeployableBoxPool.Kind,
 	team: Team,
 	position: Vector3,
 	radius: number
-): boolean
-	for _, box in boxes do
+): Player?
+	local nearestOwner: Player? = nil
+	local nearestDistance = radius
+	for owner, box in boxes do
 		if box.tag == kind.Tag and box.team == team then
-			if (position - box.position).Magnitude <= radius then
-				return true
+			local distance = (position - box.position).Magnitude
+			if distance <= nearestDistance then
+				nearestOwner = owner
+				nearestDistance = distance
 			end
 		end
 	end
 
-	return false
+	return nearestOwner
 end
 
 function DeployableBoxService.init(kinds: { DeployableBoxPool.Kind })

@@ -6,7 +6,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockDamageTracker = require(script.Parent.Parent.DestructibleBlock.BlockDamageTracker)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
+local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotEffects = require(script.Parent.ShotEffects)
+local ShotPatternModule = require(ReplicatedStorage.Shared.Modules.ShotPatternModule)
 local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -28,21 +30,33 @@ function ShotPrediction.play(shot: Shot)
 		return
 	end
 
-	local displacement = shot.direction * shot.weapon.Range
-	local trace = ShotRayModule.trace(shot.character, shot.origin, displacement)
+	local impacts: { ShotEffectConfig.ShotImpact } = {}
+	-- Somado por bloco, como no server: um quique por tiro
+	local blockDamage: { [BasePart]: number } = {}
+	for _, direction in ShotPatternModule.getDirections(shot.weapon, shot.direction) do
+		local displacement = direction * shot.weapon.Range
+		local trace = ShotRayModule.trace(shot.character, shot.origin, displacement)
+		table.insert(impacts, {
+			EndPoint = trace.EndPoint,
+			Normal = trace.Normal,
+			Surface = trace.Surface,
+		})
+
+		local part = trace.Part
+		if part and BlockHealthModule.canBeDamaged(part) then
+			blockDamage[part] = (blockDamage[part] or 0) + shot.weapon.BlockDamage
+		end
+	end
 
 	ShotEffects.playShot({
 		shooter = localPlayer,
 		weaponId = shot.weapon.Id,
 		origin = shot.origin,
-		endPoint = trace.EndPoint,
-		normal = trace.Normal,
-		surface = trace.Surface,
+		impacts = impacts,
 	})
 
-	local part = trace.Part
-	if part and BlockHealthModule.canBeDamaged(part) then
-		BlockDamageTracker.predictHit(part, shot.weapon.BlockDamage)
+	for block, damage in blockDamage do
+		BlockDamageTracker.predictHit(block, damage)
 	end
 end
 

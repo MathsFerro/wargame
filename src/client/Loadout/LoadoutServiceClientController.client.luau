@@ -18,6 +18,7 @@ local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
 local MatchState = require(script.Parent.Parent.Match.MatchState)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local ShopMenuState = require(script.Parent.Parent.Shop.ShopMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 
@@ -357,7 +358,7 @@ end)
 
 -- isGameProcessed cobre quem está digitando no chat
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or SettingsMenuState.isOpen() then
+	if isGameProcessed or SettingsMenuState.isOpen() or ShopMenuState.isOpen() then
 		return
 	end
 

@@ -6,6 +6,21 @@
 
 export type Slot = "Primary" | "Secondary"
 
+-- Dano cheio até StartDistance, caindo em linha reta até MinScale dele em EndDistance, e
+-- MinScale dali em diante. Só vale para personagens
+export type DamageFalloff = {
+	StartDistance: number,
+	EndDistance: number,
+	MinScale: number, -- fração do dano que sobra, de 0 a 1
+}
+
+-- Tiro com vários projéteis em padrão fixo (ver ShotPatternModule): um no centro e os demais em
+-- anel. Os danos da arma passam a ser por projétil
+export type Pellets = {
+	Count: number,
+	RingAngle: number, -- graus entre o centro e o anel
+}
+
 export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,
@@ -15,9 +30,13 @@ export type Weapon = {
 	BodyDamage: number,
 	HeadDamage: number,
 	BlockDamage: number, -- o bônus de cabeça não vale para blocos
+	DamageFalloff: DamageFalloff?, -- sem ele, o dano não muda com a distância
+	Pellets: Pellets?, -- sem ele, o tiro é um projétil só
 	FireRate: number, -- tiros por segundo
 	MagazineSize: number,
 	ReloadDuration: number,
+	-- Recarga de uma bala por vez: ReloadDuration é o tempo de cada uma, e o gatilho a interrompe
+	ReloadsPerShell: boolean?,
 	-- Até o fim audível do <Nome>Reload na velocidade original; o client acelera o som para que
 	-- termine junto com ReloadDuration
 	ReloadSoundLength: number?,
@@ -33,20 +52,68 @@ export type Weapon = {
 	MaxBloom: number, -- teto da rajada
 }
 
-local RIFLE: Weapon = {
-	Id = "Rifle",
-	DisplayName = "Rifle",
+local MP5: Weapon = {
+	Id = "MP5",
+	DisplayName = "MP5",
 	Slot = "Primary",
 	MenuOrder = 1,
+	SoundName = "MP5",
+	BodyDamage = 8.55,
+	HeadDamage = 17.1,
+	BlockDamage = 10,
+	DamageFalloff = table.freeze({ StartDistance = 60, EndDistance = 150, MinScale = 0.5 }),
+	FireRate = 8.5,
+	MagazineSize = 30,
+	ReloadDuration = 1.6,
+	Range = 1800,
+	DrawDuration = 0.3,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos do rifle: a precisão da MP5 ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local M870: Weapon = {
+	Id = "M870",
+	DisplayName = "M870",
+	Slot = "Primary",
+	MenuOrder = 3,
+	SoundName = "M870",
+	BodyDamage = 11,
+	HeadDamage = 16.5,
+	BlockDamage = 5,
+	DamageFalloff = table.freeze({ StartDistance = 20, EndDistance = 60, MinScale = 0.25 }),
+	Pellets = table.freeze({ Count = 8, RingAngle = 4 }),
+	FireRate = 0.9,
+	MagazineSize = 6,
+	ReloadDuration = 0.5,
+	ReloadsPerShell = true,
+	Range = 100,
+	DrawDuration = 0.4,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos do rifle: a precisão da M870 ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local RIFLE: Weapon = {
+	Id = "Rifle",
+	DisplayName = "M4A1",
+	Slot = "Primary",
+	MenuOrder = 2,
 	SoundName = "M4A1",
-	BodyDamage = 9.5625,
-	HeadDamage = 19.125,
+	BodyDamage = 11.475,
+	HeadDamage = 22.95,
 	BlockDamage = 15,
 	FireRate = 7,
 	MagazineSize = 30,
 	ReloadDuration = 1.8,
 	ReloadSoundLength = 3.6,
-	Range = 300,
+	Range = 1800,
 	DrawDuration = 0.35,
 	AimWalkSpeed = 12,
 	WalkSpread = 1,
@@ -59,16 +126,16 @@ local AK47: Weapon = {
 	Id = "AK47",
 	DisplayName = "AK47",
 	Slot = "Primary",
-	MenuOrder = 2,
+	MenuOrder = 4,
 	SoundName = "AK47",
-	BodyDamage = 12.375,
-	HeadDamage = 24.75,
+	BodyDamage = 14.85,
+	HeadDamage = 29.7,
 	BlockDamage = 15,
 	FireRate = 6.5,
 	MagazineSize = 30,
 	ReloadDuration = 1.7,
 	ReloadSoundLength = 2,
-	Range = 300,
+	Range = 1800,
 	DrawDuration = 0.35,
 	AimWalkSpeed = 12,
 	WalkSpread = 1.2,
@@ -77,18 +144,62 @@ local AK47: Weapon = {
 	MaxBloom = 2,
 }
 
+local M249: Weapon = {
+	Id = "M249",
+	DisplayName = "M249",
+	Slot = "Primary",
+	MenuOrder = 5,
+	SoundName = "M249",
+	BodyDamage = 10,
+	HeadDamage = 20,
+	BlockDamage = 15,
+	FireRate = 8,
+	MagazineSize = 100,
+	ReloadDuration = 5,
+	Range = 1800,
+	DrawDuration = 0.6,
+	AimWalkSpeed = 9,
+	-- Provisórios, iguais aos do rifle: a precisão da M249 ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local AWM: Weapon = {
+	Id = "AWM",
+	DisplayName = "AWM",
+	Slot = "Primary",
+	MenuOrder = 6,
+	SoundName = "AWM",
+	BodyDamage = 75,
+	HeadDamage = 150,
+	BlockDamage = 40,
+	FireRate = 0.6,
+	MagazineSize = 5,
+	ReloadDuration = 2.8,
+	Range = 1800,
+	DrawDuration = 0.6,
+	AimWalkSpeed = 8,
+	-- Provisórios, iguais aos do rifle: a precisão da AWM ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
 local PISTOL: Weapon = {
 	Id = "Pistol",
 	DisplayName = "Pistol",
 	Slot = "Secondary",
 	MenuOrder = 1,
-	BodyDamage = 14.0625,
-	HeadDamage = 28.125,
+	BodyDamage = 13.359375,
+	HeadDamage = 26.71875,
 	BlockDamage = 15,
 	FireRate = 4,
 	MagazineSize = 12,
 	ReloadDuration = 1.2,
-	Range = 300,
+	Range = 1800,
 	DrawDuration = 0.25,
 	AimWalkSpeed = 12,
 	WalkSpread = 0.8,
@@ -98,8 +209,12 @@ local PISTOL: Weapon = {
 }
 
 local WEAPONS: { [string]: Weapon } = {
+	[MP5.Id] = MP5,
+	[M870.Id] = M870,
 	[RIFLE.Id] = RIFLE,
 	[AK47.Id] = AK47,
+	[M249.Id] = M249,
+	[AWM.Id] = AWM,
 	[PISTOL.Id] = PISTOL,
 }
 
@@ -113,7 +228,7 @@ local WeaponConfig = {
 
 	-- Arma já marcada em cada slot (ver LoadoutConfig.DefaultLoadout)
 	DefaultWeapons = table.freeze({
-		Primary = RIFLE.Id,
+		Primary = MP5.Id,
 		Secondary = PISTOL.Id,
 	}),
 

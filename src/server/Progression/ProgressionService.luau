@@ -13,6 +13,11 @@ local StatsService = require(script.Parent.Parent.Stats.StatsService)
 
 local ATTRIBUTES = ProgressionConfig.Attributes
 
+export type SupportSource = "Heal" | "Shield"
+type SupportObserver = (player: Player, source: SupportSource, xp: number) -> ()
+
+local supportObserver: SupportObserver? = nil
+
 local ProgressionService = {}
 
 local function publish(player: Player)
@@ -24,9 +29,31 @@ local function publish(player: Player)
 	player:SetAttribute(ATTRIBUTES.Xp, xp)
 end
 
-local function onPoints(player: Player, points: number)
-	DataService.addXp(player.UserId, math.floor(points * ProgressionConfig.XpPerPoint))
+local function addXp(player: Player, xp: number)
+	DataService.addXp(player.UserId, xp)
 	publish(player)
+end
+
+local function onPoints(player: Player, points: number)
+	addXp(player, math.floor(points * ProgressionConfig.XpPerPoint))
+end
+
+-- XP do dono de uma caixa por ajudar um aliado. Não passa pelo placar e não pausa a thread
+function ProgressionService.rewardSupport(owner: Player, ally: Player, source: SupportSource)
+	if owner == ally then
+		return
+	end
+
+	local xp = ProgressionConfig.SupportXp[source]
+	addXp(owner, xp)
+	if supportObserver then
+		supportObserver(owner, source, xp)
+	end
+end
+
+-- Avisa cada XP de apoio dada
+function ProgressionService.observeSupport(observer: SupportObserver)
+	supportObserver = observer
 end
 
 -- Boneco não pontua no placar, então a XP das ações contra ele não vem por observePoints

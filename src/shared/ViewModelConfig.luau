@@ -16,10 +16,14 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AwmModelModule = require(ReplicatedStorage.Shared.Modules.AwmModelModule)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
+local M249ModelModule = require(ReplicatedStorage.Shared.Modules.M249ModelModule)
+local M870ModelModule = require(ReplicatedStorage.Shared.Modules.M870ModelModule)
+local Mp5ModelModule = require(ReplicatedStorage.Shared.Modules.Mp5ModelModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
@@ -60,6 +64,15 @@ export type Aim = {
 	ReticlePart: string?,
 	RecoilScale: number, -- de 0 (sem recuo) a 1 (recuo normal)
 	SwayScale: number,
+	-- Completada a mira, arma e braços saem da tela e entra a luneta (ver ScopeThreshold)
+	HasScope: boolean?,
+}
+-- Peças que recuam e voltam depois de cada tiro, junto com os braços da lista
+export type Pump = {
+	PartNames: { string }, -- peças do item e braços (pelo Limb)
+	Travel: number, -- quanto recua, em studs
+	Delay: number, -- segundos entre o tiro e o começo do movimento
+	Duration: number, -- ida e volta, em segundos
 }
 export type Item = {
 	ToolName: string, -- Tool que põe o item na mão
@@ -68,6 +81,7 @@ export type Item = {
 	Arms: { ArmSpec }, -- braços que o seguram
 	Animations: Animations,
 	Sprint: Pose, -- pose abaixada mantida durante a corrida
+	Pump: Pump?, -- só nas armas de bomba
 	Aim: Aim?, -- só nas armas que miram; exige o ReticlePart ou as peças de ViewModelConfig.Sight
 	MuzzlePoint: Vector3?, -- só nas armas: ponta do cano, de onde saem o clarão e o rastro
 	RecoilYawScale: number?, -- fração do desvio lateral de Recoil.YawImpulse; sem ela, 1
@@ -524,6 +538,174 @@ HolographicSightModule.addParts(AK47.Parts, {
 	FrameColor = AK47_DARK_METAL,
 })
 
+local MP5: Item = {
+	ToolName = WeaponConfig.Weapons.MP5.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.75, -1.5),
+	MuzzlePoint = Mp5ModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = Mp5ModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.05, -0.72),
+			Elbow = Vector3.new(-1, -0.92, 0.45),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da MP5 durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.8, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.3,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 55,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4.5, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+local M870: Item = {
+	ToolName = WeaponConfig.Weapons.M870.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.76, -1.5),
+	MuzzlePoint = M870ModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = M870ModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.1, -0.98),
+			Elbow = Vector3.new(-1, -0.95, 0.3),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Um solavanco por cartucho: precisa caber no ReloadDuration da M870
+		Reload = {
+			Spring = { Frequency = 3.5, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.15, -0.15, 0.1),
+			Rotation = Vector3.new(0.25, 0.3, 0.5),
+			ReturnDuration = 0.12,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	-- Termina antes do tiro seguinte
+	Pump = {
+		PartNames = { "Pump", "Left Arm" },
+		Travel = 0.26,
+		Delay = 0.18,
+		Duration = 0.4,
+	},
+	Aim = {
+		FieldOfView = 60,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+local M249: Item = {
+	ToolName = WeaponConfig.Weapons.M249.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.8, -1.5),
+	MuzzlePoint = M249ModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = M249ModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.1, -0.88),
+			Elbow = Vector3.new(-1, -0.95, 0.35),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da M249 durante a recarga, mais lenta que a das outras armas
+		Reload = {
+			Spring = { Frequency = 1.8, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.25, 0.15),
+			Rotation = Vector3.new(0.3, 0.4, 0.65),
+			ReturnDuration = 0.5,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 50,
+		-- Mais lenta que a das outras armas, pelo peso
+		Spring = { Frequency = 3, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+local AWM: Item = {
+	ToolName = WeaponConfig.Weapons.AWM.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.8, -1.5),
+	MuzzlePoint = AwmModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = AwmModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.07, -0.78),
+			Elbow = Vector3.new(-1, -0.95, 0.35),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da AWM durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.2, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.3, 0.4, 0.6),
+			ReturnDuration = 0.4,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 20,
+		Spring = { Frequency = 3.5, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a ocular, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+		ReticlePart = AwmModelModule.EyepiecePartName,
+		HasScope = true,
+	},
+}
+
 -- Inclinação da pá parada: o primeiro ângulo é o do cabo (0 = em pé, -90 = deitado
 -- para a frente, abaixo de -90 = lâmina para baixo); o segundo aponta a lâmina para o centro
 local SHOVEL_TILT = CFrame.Angles(0, 0, math.rad(12))
@@ -843,8 +1025,12 @@ local SMOKE: Item = {
 
 -- Com indexador, para o controlador poder percorrer os itens
 local ITEMS: { [string]: Item } = {
+	[MP5.ToolName] = MP5,
+	[M870.ToolName] = M870,
 	[RIFLE.ToolName] = RIFLE,
 	[AK47.ToolName] = AK47,
+	[M249.ToolName] = M249,
+	[AWM.ToolName] = AWM,
 	[PISTOL.ToolName] = PISTOL,
 	Shovel = SHOVEL,
 	[HAMMER.ToolName] = HAMMER,
@@ -861,6 +1047,9 @@ local ViewModelConfig = {
 
 	-- Campo de visão fora da mira
 	NormalFieldOfView = 70,
+
+	-- Quanto da mira (de 0 a 1) precisa estar completo para a luneta entrar
+	ScopeThreshold = 0.97,
 
 	-- Nas armas, a peça que a mão segura
 	GripPartName = "Grip",
@@ -883,6 +1072,16 @@ local ViewModelConfig = {
 	Arm = table.freeze({
 		Thickness = 0.4, -- grossura, em studs
 		Length = 1.7, -- vai além do cotovelo, para a ponta ficar fora da tela
+	}),
+
+	-- Manga do uniforme e faixa do time sobre o braço (studs)
+	Sleeve = table.freeze({
+		Thickness = 0.44,
+		HandLength = 0.35, -- ponta do braço que fica sem manga
+		-- Do começo da mão até o centro da faixa. Perto dela porque o resto do braço sai da tela
+		BandDistance = 0.65,
+		BandLength = 0.18,
+		BandThickness = 0.48,
 	}),
 
 	-- Recuo do tiro (só visual, não desloca a mira)

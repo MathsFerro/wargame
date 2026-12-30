@@ -14,9 +14,9 @@ function MedKitService.drop(owner: Player, character: Model, direction: Vector3)
 	DeployableBoxService.drop(owner, character, direction, MedKitConfig)
 end
 
--- Diz se a posição está na área de alguma caixa médica do time
-function MedKitService.isInArea(team: Team, position: Vector3): boolean
-	return DeployableBoxService.isNear(MedKitConfig, team, position, MedKitConfig.Radius)
+-- Dono da caixa médica do time cuja área cobre a posição
+function MedKitService.findAreaOwner(team: Team, position: Vector3): Player?
+	return DeployableBoxService.findOwnerNear(MedKitConfig, team, position, MedKitConfig.Radius)
 end
 
 return table.freeze(MedKitService)

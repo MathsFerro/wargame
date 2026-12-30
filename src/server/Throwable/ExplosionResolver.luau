@@ -225,29 +225,6 @@ local function damageTarget(blast: Blast, target: Target): CombatFeedbackService
 	}
 end
 
-local function getPriority(hit: CombatFeedbackService.Hit): number
-	if hit.IsElimination then
-		return 3
-	end
-	if hit.HasBrokenShield then
-		return 2
-	end
-
-	return if hit.IsShielded then 1 else 0
-end
-
--- Um número de dano por alvo, mas um só marcador e som: o do acerto mais importante
-local function reportHits(thrower: Player, hits: { CombatFeedbackService.Hit })
-	table.sort(hits, function(first, second)
-		return getPriority(first) > getPriority(second)
-	end)
-
-	for index, hit in hits do
-		hit.IsSilent = index > 1
-		CombatFeedbackService.reportHit(thrower, hit)
-	end
-end
-
 -- Nada aqui pode pausar a thread
 function ExplosionResolver.explode(blast: Blast)
 	local parts = workspace:GetPartBoundsInRadius(blast.position, blast.explosion.Radius)
@@ -278,7 +255,7 @@ function ExplosionResolver.explode(blast: Blast)
 			table.insert(hits, hit)
 		end
 	end
-	reportHits(blast.thrower, hits)
+	CombatFeedbackService.reportHits(blast.thrower, hits)
 end
 
 return table.freeze(ExplosionResolver)

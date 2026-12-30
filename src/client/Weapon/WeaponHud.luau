@@ -9,6 +9,7 @@ local EliminationFeedback = require(script.Parent.Elimination.EliminationFeedbac
 local HitMarker = require(script.Parent.HitMarker)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ReloadBar = require(script.Parent.ReloadBar)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local createRoundButton = require(script.Parent.Parent.Input.createRoundButton)
@@ -67,7 +68,8 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 	-- O marcador usa a tela inteira para coincidir com o centro da câmera
 	local aimScreen = createScreen("WeaponAim", playerGui)
 	aimScreen.ScreenInsets = Enum.ScreenInsets.None
-	local hitMarker = HitMarker.new(aimScreen)
+	local aimRoot = ScreenScaleModule.createRoot(aimScreen)
+	local hitMarker = HitMarker.new(aimRoot)
 
 	-- Os controles respeitam a área segura do aparelho
 	local controls = createScreen("WeaponControls", playerGui)
@@ -97,9 +99,9 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 		_reloadButton = reloadButton,
 		_aimButton = aimButton,
 		_hitMarker = hitMarker,
-		_reloadBar = ReloadBar.new(aimScreen),
-		_ammoBar = AmmoBar.new(aimScreen),
-		_eliminationFeedback = EliminationFeedback.new(aimScreen),
+		_reloadBar = ReloadBar.new(aimRoot),
+		_ammoBar = AmmoBar.new(aimRoot),
+		_eliminationFeedback = EliminationFeedback.new(aimRoot),
 	}, WeaponHud)
 end
 
@@ -157,6 +159,10 @@ end
 
 function WeaponHud.showAssist(self: WeaponHud, victimName: string)
 	self._eliminationFeedback:showAssist(victimName)
+end
+
+function WeaponHud.showSupport(self: WeaponHud, source: string, amount: number)
+	self._eliminationFeedback:showSupport(source, amount)
 end
 
 -- progress de 0 a 1; nil sem recarga em andamento

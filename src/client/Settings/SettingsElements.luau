@@ -10,6 +10,7 @@ local menu = SettingsConfig.Menu
 
 -- Folga entre os botões da barra do topo
 local TOPBAR_GAP = 4
+local KEY_SIZE = 14
 
 local SettingsElements = {}
 
@@ -94,6 +95,83 @@ function SettingsElements.createTopbarButton(
 	SettingsElements.addBorder(ui.BorderColor, button)
 
 	return button
+end
+
+-- Letra da tecla no canto de um botão do topo
+function SettingsElements.createKeyLabel(keyName: string, parent: Instance): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = "Key"
+	label.AnchorPoint = Vector2.one
+	label.Position = UDim2.new(1, -2, 1, -1)
+	label.Size = UDim2.fromOffset(KEY_SIZE, KEY_SIZE)
+	label.BackgroundTransparency = 1
+	label.FontFace = menu.TitleFont
+	label.Text = keyName
+	label.TextColor3 = menu.AccentColor
+	label.TextSize = KEY_SIZE - 2
+	label.ZIndex = 3
+	label.Parent = parent
+
+	return label
+end
+
+-- Fechar no canto direito do header de uma janela
+function SettingsElements.createCloseButton(parent: Instance): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = "Close"
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = UDim2.new(1, -menu.Padding / 2, 0.5, 0)
+	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
+	button.BackgroundColor3 = menu.CloseColor
+	button.BorderSizePixel = 0
+	button.FontFace = menu.TitleFont
+	button.Text = "X"
+	button.TextColor3 = ui.DarkTextColor
+	button.TextSize = menu.TitleTextSize
+	button.Selectable = false
+	-- Solta o cursor preso pela 1ª pessoa enquanto a janela está visível
+	button.Modal = true
+	button.Parent = parent
+	SettingsElements.addCorner(button)
+
+	return button
+end
+
+-- Janela sem tela cheia: a área onde ela fica e o painel, limitado a maxSize. O painel é um botão
+-- para engolir o toque: arrastar sobre ele não gira a câmera
+function SettingsElements.createWindow(maxSize: Vector2, parent: Instance): (Frame, TextButton)
+	local area = Instance.new("Frame")
+	area.Name = "Area"
+	area.BackgroundTransparency = 1
+	area.Parent = parent
+
+	local panel = Instance.new("TextButton")
+	panel.Name = "Panel"
+	panel.Size = UDim2.new(1, -menu.Margin * 2, 1, -menu.Margin * 2)
+	panel.BackgroundTransparency = 1
+	panel.AutoButtonColor = false
+	panel.Selectable = false
+	panel.Text = ""
+	panel.Parent = area
+
+	local constraint = Instance.new("UISizeConstraint")
+	constraint.MaxSize = maxSize
+	constraint.Parent = panel
+	SettingsElements.addCorner(panel)
+	SettingsElements.addBorder(ui.BorderColor, panel)
+
+	return area, panel
+end
+
+-- No toque a janela sobe, vai para a esquerda e encolhe, longe dos botões de ação e do analógico
+function SettingsElements.placeWindow(area: Frame, panel: GuiObject, isTouch: boolean)
+	local reservedWidth = if isTouch then menu.TouchReservedWidth else 0
+	local reservedHeight = if isTouch then menu.TouchReservedHeight else 0
+	area.Size = UDim2.new(1, -reservedWidth, 1, -reservedHeight)
+	panel.AnchorPoint = Vector2.new(0.5, if isTouch then 0 else 0.5)
+	panel.Position = if isTouch
+		then UDim2.new(0.5, 0, 0, menu.Margin)
+		else UDim2.fromScale(0.5, 0.5)
 end
 
 -- Alinhado à esquerda; o texto já deve chegar em caixa alta

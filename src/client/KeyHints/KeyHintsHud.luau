@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KeyHintsConfig = require(ReplicatedStorage.Shared.KeyHintsConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
 type State = {
 	_screen: ScreenGui,
@@ -60,7 +61,7 @@ function KeyHintsHud.new(playerGui: Instance): KeyHintsHud
 	screen.ResetOnSpawn = false
 	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 
-	local list = createList(screen)
+	local list = createList(ScreenScaleModule.createRoot(screen))
 	local labels = {}
 	for index, line in KeyHintsConfig.Lines do
 		labels[index] = createLabel(line.Text, index, list)

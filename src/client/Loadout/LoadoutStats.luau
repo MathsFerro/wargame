@@ -53,6 +53,23 @@ local function createRow(stat: LoadoutConfig.Stat, order: number, parent: Instan
 	return { value = value, fill = SettingsElements.createFrame(menu.TextColor, 0, track) }
 end
 
+-- Com vários projéteis, o dano é o do tiro inteiro; na recarga por bala, o tempo é o do pente todo
+local function findValue(weapon: WeaponConfig.Weapon, attribute: string): number?
+	local value: number? = (weapon :: any)[attribute]
+	if not value then
+		return nil
+	end
+
+	if attribute == "BodyDamage" and weapon.Pellets then
+		return value * weapon.Pellets.Count
+	end
+	if attribute == "ReloadDuration" and weapon.ReloadsPerShell then
+		return value * weapon.MagazineSize
+	end
+
+	return value
+end
+
 local function showValue(row: Row, stat: LoadoutConfig.Stat, value: number?)
 	if not value then
 		row.value.Text = MISSING_VALUE
@@ -81,7 +98,7 @@ end
 
 function LoadoutStats.show(self: LoadoutStats, weapon: WeaponConfig.Weapon)
 	for index, stat in LoadoutConfig.Stats do
-		showValue(self._rows[index], stat, (weapon :: any)[stat.Attribute])
+		showValue(self._rows[index], stat, findValue(weapon, stat.Attribute))
 	end
 end
 

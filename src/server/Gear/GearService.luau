@@ -1,16 +1,17 @@
 --!strict
--- Põe o capacete do time em quem nasce e o recolhe antes de o corpo sumir.
+-- Põe o equipamento do time (capacete, mochila e faixas) em quem nasce e o recolhe antes de o
+-- corpo sumir.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local HelmetPool = require(script.Parent.HelmetPool)
+local GearPool = require(script.Parent.GearPool)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
-local helmets: { [Model]: Accessory } = {}
+local kits: { [Model]: { Accessory } } = {}
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 
-local HelmetService = {}
+local GearService = {}
 
 local function findTeamColor(teamName: string): Color3?
 	for _, team in TeamConfig.Teams do
@@ -22,30 +23,34 @@ local function findTeamColor(teamName: string): Color3?
 	return nil
 end
 
-function HelmetService.equip(character: Model, teamName: string)
+function GearService.equip(character: Model, teamName: string)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local color = findTeamColor(teamName)
-	if not humanoid or humanoid.Health <= 0 or not color or helmets[character] then
+	if not humanoid or humanoid.Health <= 0 or not color or kits[character] then
 		return
 	end
 
-	local helmet = HelmetPool.acquire(color)
-	helmets[character] = helmet
-	humanoid:AddAccessory(helmet)
+	local kit = GearPool.acquireKit(color)
+	kits[character] = kit
+	for _, accessory in kit do
+		humanoid:AddAccessory(accessory)
+	end
 end
 
-function HelmetService.recover(character: Model)
-	local helmet = helmets[character]
-	if not helmet then
+function GearService.recover(character: Model)
+	local kit = kits[character]
+	if not kit then
 		return
 	end
 
-	helmets[character] = nil
-	HelmetPool.release(helmet)
+	kits[character] = nil
+	for _, accessory in kit do
+		GearPool.release(accessory)
+	end
 end
 
 local function onCharacterAdded(player: Player, character: Model)
-	-- O AddAccessory só prende o capacete com o personagem já no Workspace
+	-- O AddAccessory só prende a peça com o personagem já no Workspace
 	if not character:IsDescendantOf(workspace) then
 		character.AncestryChanged:Wait()
 	end
@@ -53,7 +58,7 @@ local function onCharacterAdded(player: Player, character: Model)
 	character:WaitForChild("Head")
 
 	-- O jogador pode ter saído ou renascido durante a espera
-	-- Depois do removePlayer não haveria quem recolhesse o capacete
+	-- Depois do removePlayer não haveria quem recolhesse o equipamento
 	local team = player.Team
 	if not playerConnections[player] or not team then
 		return
@@ -62,7 +67,7 @@ local function onCharacterAdded(player: Player, character: Model)
 		return
 	end
 
-	HelmetService.equip(character, team.Name)
+	GearService.equip(character, team.Name)
 end
 
 local function addPlayer(player: Player)
@@ -75,7 +80,7 @@ local function addPlayer(player: Player)
 			onCharacterAdded(player, character)
 		end),
 		-- Cobre o corpo trocado sem morte
-		player.CharacterRemoving:Connect(HelmetService.recover),
+		player.CharacterRemoving:Connect(GearService.recover),
 	}
 	if player.Character then
 		task.spawn(onCharacterAdded, player, player.Character)
@@ -84,7 +89,7 @@ end
 
 local function removePlayer(player: Player)
 	if player.Character then
-		HelmetService.recover(player.Character)
+		GearService.recover(player.Character)
 	end
 
 	for _, connection in playerConnections[player] or {} do
@@ -93,9 +98,9 @@ local function removePlayer(player: Player)
 	playerConnections[player] = nil
 end
 
--- dummyCount: os personagens sem jogador, que também precisam de capacete no aquecimento do pool
-function HelmetService.init(dummyCount: number)
-	HelmetPool.init(dummyCount)
+-- dummyCount: os personagens sem jogador, que também precisam de equipamento no aquecimento do pool
+function GearService.init(dummyCount: number)
+	GearPool.init(dummyCount)
 
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)
@@ -105,4 +110,4 @@ function HelmetService.init(dummyCount: number)
 	end
 end
 
-return table.freeze(HelmetService)
+return table.freeze(GearService)

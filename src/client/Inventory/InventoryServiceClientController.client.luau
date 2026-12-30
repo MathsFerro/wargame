@@ -318,10 +318,12 @@ local function startLife(character: Model)
 end
 
 local function onAmmoChanged(weaponId: string, ammo: number, isReloading: boolean)
+	-- Na recarga por bala, o anel recomeça a cada uma que entra
+	local hasInserted = ammo > (ammoCounts[weaponId] or 0)
 	ammoCounts[weaponId] = ammo
 	if not isReloading then
 		reloadStartTimes[weaponId] = nil
-	elseif not reloadStartTimes[weaponId] then
+	elseif hasInserted or not reloadStartTimes[weaponId] then
 		reloadStartTimes[weaponId] = os.clock()
 	end
 

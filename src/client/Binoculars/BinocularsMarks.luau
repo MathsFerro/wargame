@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AllyMarker = require(script.Parent.Parent.Team.AllyMarker)
 local BinocularsConfig = require(ReplicatedStorage.Shared.BinocularsConfig)
 local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
-local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
+local GearConfig = require(ReplicatedStorage.Shared.GearConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 type Mark = { marker: AllyMarker.AllyMarker, expiry: thread }
@@ -23,7 +23,7 @@ export type BinocularsMarks = typeof(setmetatable({} :: State, BinocularsMarks))
 
 -- A cor forte do time do inimigo. Boneco sem time usa a do capacete dele
 local function findColor(target: Model): Color3
-	local teamName = CharacterLookupModule.getTeamName(target) or HelmetConfig.DummyTeamName
+	local teamName = CharacterLookupModule.getTeamName(target) or GearConfig.DummyTeamName
 	for _, team in TeamConfig.Teams do
 		if team.Name == teamName then
 			return team.HighlightColor

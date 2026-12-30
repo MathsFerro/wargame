@@ -3,7 +3,7 @@
 
 local PhysicsService = game:GetService("PhysicsService")
 
-local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
+local GearService = require(script.Parent.Parent.Gear.GearService)
 
 -- CanCollide não basta: no client, o Humanoid morto volta a ligá-lo nos membros, e o corpo
 -- invisível barraria quem passa por cima, como para pegar a arma. O grupo ele não mexe
@@ -46,9 +46,9 @@ local function watchDeath(instance: Instance)
 	instance.Died:Once(function()
 		local body = instance.Parent
 		if body then
-			-- Antes de esconder: o capacete é reaproveitado e não pode sumir junto do corpo. Chamado
+			-- Antes de esconder: o equipamento é reaproveitado e não pode sumir junto do corpo. Chamado
 			-- daqui porque a ordem entre dois Died não é garantida
-			HelmetService.recover(body :: Model)
+			GearService.recover(body :: Model)
 			hideBody(body)
 		end
 	end)

@@ -4,7 +4,11 @@
 
 local REQUIRED_LEVELS: { [string]: number } = {
 	Binoculars = 2,
-	AK47 = 3,
+	Rifle = 3,
+	M870 = 4,
+	AK47 = 7,
+	M249 = 10,
+	AWM = 13,
 	MedKit = 5,
 	Smoke = 5,
 	ShieldBox = 8,
@@ -13,7 +17,11 @@ local REQUIRED_LEVELS: { [string]: number } = {
 -- Id do Game Pass no Creator Hub. 0 enquanto não existir: nada é consultado no Roblox e o botão
 -- de compra não aparece. O preço não fica aqui: é o do Roblox
 local PASS_IDS: { [string]: number } = {
+	Rifle = 0,
+	M870 = 0,
 	AK47 = 0,
+	M249 = 0,
+	AWM = 0,
 	MedKit = 0,
 	Smoke = 0,
 	ShieldBox = 0,

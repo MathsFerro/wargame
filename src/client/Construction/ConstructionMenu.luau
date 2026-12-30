@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
 local settings = ConstructionConfig.Menu
 
@@ -30,13 +31,13 @@ local function setupText(label: TextLabel | TextButton, parent: Instance)
 	label.Parent = parent
 end
 
-local function createBar(screen: ScreenGui): Frame
+local function createBar(parent: Instance): Frame
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.new(0.5, 0, 1, -settings.BottomOffset)
 	bar.BackgroundColor3 = settings.BackgroundColor
 	bar.BorderSizePixel = 0
-	bar.Parent = screen
+	bar.Parent = parent
 
 	local corner = Instance.new("UICorner")
 	corner.Parent = bar
@@ -56,7 +57,7 @@ function ConstructionMenu.new(
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local bar = createBar(screen)
+	local bar = createBar(ScreenScaleModule.createRoot(screen))
 	local previous, name, nextButton =
 		Instance.new("TextButton"), Instance.new("TextLabel"), Instance.new("TextButton")
 	setupText(previous, bar)

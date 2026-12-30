@@ -7,10 +7,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local AppearanceService = require(script.Parent.Parent.Appearance.AppearanceService)
 local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedWeaponService)
+local GearConfig = require(ReplicatedStorage.Shared.GearConfig)
+local GearService = require(script.Parent.Parent.Gear.GearService)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
-local HelmetConfig = require(ReplicatedStorage.Shared.HelmetConfig)
-local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 local ShieldService = require(script.Parent.Parent.Shield.ShieldService)
 local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
@@ -147,8 +148,9 @@ local function createDummy(settings: Settings)
 	end
 
 	CollectionService:AddTag(dummy, TestDummyConfig.Tag)
+	AppearanceService.dress(dummy)
 	dummy.Parent = workspace
-	HelmetService.equip(dummy, settings.Team or HelmetConfig.DummyTeamName)
+	GearService.equip(dummy, settings.Team or GearConfig.DummyTeamName)
 end
 
 local function createRow()

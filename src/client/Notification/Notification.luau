@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
 type State = {
 	_screen: ScreenGui,
@@ -16,7 +17,7 @@ Notification.__index = Notification
 
 export type Notification = typeof(setmetatable({} :: State, Notification))
 
-local function createLabel(screen: ScreenGui): TextLabel
+local function createLabel(parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, NotificationConfig.VerticalScale)
@@ -28,7 +29,7 @@ local function createLabel(screen: ScreenGui): TextLabel
 	label.TextStrokeColor3 = NotificationConfig.StrokeColor
 	label.TextStrokeTransparency = NotificationConfig.StrokeTransparency
 	label.TextWrapped = true
-	label.Parent = screen
+	label.Parent = parent
 
 	return label
 end
@@ -43,7 +44,7 @@ function Notification.new(playerGui: Instance): Notification
 
 	return setmetatable({
 		_screen = screen,
-		_label = createLabel(screen),
+		_label = createLabel(ScreenScaleModule.createRoot(screen)),
 		_hideThread = nil :: thread?,
 	}, Notification)
 end

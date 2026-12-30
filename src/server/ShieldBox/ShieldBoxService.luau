@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
+local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 local ShieldService = require(script.Parent.Parent.Shield.ShieldService)
@@ -82,6 +83,7 @@ function ShieldBoxService.use(player: Player, model: Model): Response
 	if stock - 1 <= 0 then
 		DeployableBoxService.destroy(box.owner)
 	end
+	ProgressionService.rewardSupport(box.owner, player, "Shield")
 
 	return granted
 end

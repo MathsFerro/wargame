@@ -3,20 +3,21 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
 local ProfileConfig = require(ReplicatedStorage.Shared.ProfileConfig)
 local ProfileElements = require(script.Parent.ProfileElements)
 local ProfileFormat = require(script.Parent.ProfileFormat)
+local ProfilePlayerCard = require(script.Parent.ProfilePlayerCard)
 local ProfileServiceClient = require(script.Parent.ProfileServiceClient)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 
 local config = ProfileConfig.Panel
+local sections = ProfileConfig.Sections
 
 type State = {
 	_content: Frame,
 	_status: TextLabel,
-	_band: ProfileElements.LevelBand,
-	_values: { [ProfileConfig.CardId]: TextLabel },
+	_playerCard: ProfilePlayerCard.PlayerCard,
+	_values: ProfileElements.Values,
 	-- Muda a cada abertura e fechamento: a resposta de um pedido antigo é ignorada
 	_request: number,
 	_isUnavailable: boolean, -- o último pedido falhou e pode ser repetido
@@ -30,50 +31,36 @@ export type ProfilePanel = typeof(setmetatable({} :: State, ProfilePanel))
 local function createContent(parent: Instance): Frame
 	local content = Instance.new("Frame")
 	content.Name = "Content"
-	content.AnchorPoint = Vector2.new(0.5, 0.5)
-	content.Position = UDim2.fromScale(0.5, 0.5)
 	content.Size = UDim2.fromScale(1, 1)
 	content.BackgroundTransparency = 1
 	content.Parent = parent
 
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(math.huge, config.MaxHeight)
-	limit.Parent = content
-
 	return content
 end
 
-local function createGrid(content: Instance): Frame
-	local top = config.LevelBandHeight + config.Gap
-	local grid = Instance.new("Frame")
-	grid.Name = "Grid"
-	grid.Position = UDim2.fromOffset(0, top)
-	grid.Size = UDim2.new(1, 0, 1, -top)
-	grid.BackgroundTransparency = 1
-	grid.Parent = content
+-- À direita do cartão do jogador: "Combat" em cima e as listas lado a lado embaixo
+local function createSections(content: Instance): ProfileElements.Values
+	local values: ProfileElements.Values = {}
+	local left = config.PlayerWidth + config.Gap
+	local halfGap = config.Gap / 2
+	local fraction = config.CombatHeightFraction
 
-	local columns = config.Columns
-	local rows = math.ceil(#ProfileConfig.Cards / columns)
-	-- Arredondado para cima, para a última coluna nunca passar para a linha de baixo
-	local widthGap = math.ceil(config.Gap * (columns - 1) / columns)
-	local heightGap = math.ceil(config.Gap * (rows - 1) / rows)
-	local layout = Instance.new("UIGridLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.FillDirectionMaxCells = columns
-	layout.CellPadding = UDim2.fromOffset(config.Gap, config.Gap)
-	layout.CellSize = UDim2.new(1 / columns, -widthGap, 1 / rows, -heightGap)
-	layout.Parent = grid
+	local area = Instance.new("Frame")
+	area.Name = "Sections"
+	area.Position = UDim2.fromOffset(left, 0)
+	area.Size = UDim2.new(1, -left, 1, 0)
+	area.BackgroundTransparency = 1
+	area.Parent = content
 
-	return grid
-end
+	local combat = ProfileElements.createSection(sections.Combat.Title, area)
+	combat.frame.Size = UDim2.new(1, 0, fraction, -halfGap)
+	ProfileElements.fillGrid(sections.Combat, combat.body, values)
 
-local function createValues(grid: Instance): { [ProfileConfig.CardId]: TextLabel }
-	local values: { [ProfileConfig.CardId]: TextLabel } = {}
-	for order, card in ProfileConfig.Cards do
-		local value = ProfileElements.createStatCard(card, grid)
-		local frame = value.Parent :: Frame
-		frame.LayoutOrder = order
-		values[card.Id] = value
+	for index, section in { sections.Match, sections.Build } do
+		local list = ProfileElements.createSection(section.Title, area)
+		list.frame.Position = UDim2.new((index - 1) / 2, (index - 1) * halfGap, fraction, halfGap)
+		list.frame.Size = UDim2.new(0.5, -halfGap, 1 - fraction, -halfGap)
+		ProfileElements.fillList(section, list.body, values)
 	end
 
 	return values
@@ -96,29 +83,23 @@ local function showStatus(self: ProfilePanel, text: string)
 end
 
 local function showProfile(self: ProfilePanel, profile: ProfileConfig.Profile)
-	local band = self._band
-	local level = string.gsub(ProfileConfig.LevelText, "{level}", tostring(profile.Level))
-	band.levelText.Text = level
-	band.fill.Size = UDim2.fromScale(math.clamp(profile.XpInLevel / profile.XpToNext, 0, 1), 1)
-
-	band.xpText.Text = LevelModule.formatXp(profile.XpInLevel, profile.XpToNext)
-
+	self._playerCard:show(profile)
 	for id, value in self._values do
-		value.Text = ProfileFormat.card(id, profile)
+		value.Text = ProfileFormat.stat(id, profile)
 	end
 
 	self._status.Visible = false
 	self._content.Visible = true
 end
 
-function ProfilePanel.new(parent: Instance): ProfilePanel
+function ProfilePanel.new(parent: Instance, player: Player): ProfilePanel
 	local content = createContent(parent)
 
 	return setmetatable({
 		_content = content,
 		_status = createStatus(parent),
-		_band = ProfileElements.createLevelBand(content),
-		_values = createValues(createGrid(content)),
+		_playerCard = ProfilePlayerCard.new(content, player),
+		_values = createSections(content),
 		_request = 0,
 		_isUnavailable = false,
 	}, ProfilePanel)

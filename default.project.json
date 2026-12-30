@@ -149,6 +149,9 @@
         },
         "GetProfile": {
           "$className": "RemoteFunction"
+        },
+        "SupportXpGained": {
+          "$className": "RemoteEvent"
         }
       },
       "Shared": {

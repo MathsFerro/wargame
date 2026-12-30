@@ -52,6 +52,8 @@ local currentLife: Life? = nil
 local triggerInput: InputObject? = nil
 local nextShotTime = 0
 local lastShotAt = 0
+-- O aperto atual do gatilho veio durante uma recarga por bala, com bala no pente
+local isInterruptingReload = false
 -- nil com as mãos vazias ou com uma ferramenta que não é arma
 local heldWeapon: WeaponConfig.Weapon? = nil
 -- Cópia do estado do server por arma, usada para a recarga e para não pedir tiro sem bala
@@ -90,6 +92,7 @@ end
 
 local function refreshHeldWeapon(character: Model)
 	heldWeapon = HeldItemModule.findWeapon(character)
+	isInterruptingReload = false
 	hud:setStowed(heldWeapon == nil)
 	-- Trocar de item zera a rajada, como no server
 	bloom = SpreadModule.NO_BLOOM
@@ -161,7 +164,21 @@ end
 local function canShoot(weapon: WeaponConfig.Weapon): boolean
 	local state = getAmmoState(weapon)
 
-	return not state.isReloading and state.ammo > 0
+	return state.ammo > 0 and (not state.isReloading or isInterruptingReload)
+end
+
+-- O tiro interrompe a recarga sem esperar o server, que faz o mesmo ao recebê-lo
+local function stopLocalReload(weapon: WeaponConfig.Weapon)
+	isInterruptingReload = false
+	local state = ammoStates[weapon.Id]
+	if not state or not state.isReloading then
+		return
+	end
+
+	state.isReloading = false
+	state.reloadStartedAt = nil
+	ReloadState.setReloading(false)
+	ViewModelHands.setReload(nil)
 end
 
 local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
@@ -186,6 +203,7 @@ local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 
 	lastShotAt = now
 	WeaponServiceClient.fire(origin, direction)
+	stopLocalReload(weapon)
 	bloom = SpreadModule.addShot(weapon, bloom, now)
 	SprintState.interrupt()
 	ViewModelHands.recoil()
@@ -295,6 +313,11 @@ local function pressTrigger(input: InputObject)
 	triggerInput = input
 	-- Um novo aperto não herda o horário antigo, senão o segundo tiro sai cedo demais
 	nextShotTime = math.max(nextShotTime, os.clock())
+	-- Só um novo aperto interrompe: o gatilho já segurado espera a recarga acabar
+	local state = getAmmoState(heldWeapon)
+	isInterruptingReload = heldWeapon.ReloadsPerShell == true
+		and state.isReloading
+		and state.ammo > 0
 	-- Pente vazio sem recarga só acontece depois de um cancelamento: o gatilho a recomeça
 	if getAmmoState(heldWeapon).ammo == 0 then
 		requestReload()
@@ -342,9 +365,14 @@ hud:onAimPressed(AimDownSightsState.requestToggle)
 
 WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 	local previous = ammoStates[weaponId]
+	local wasReloading = previous ~= nil and previous.isReloading
+	-- Na recarga por bala, cada uma que entra recomeça a barra e a animação
+	local isNewCycle = isReloading and (not wasReloading or ammo > (previous :: AmmoState).ammo)
 	local reloadStartedAt: number? = nil
-	if isReloading then
-		reloadStartedAt = previous and previous.reloadStartedAt or os.clock()
+	if isNewCycle then
+		reloadStartedAt = os.clock()
+	elseif isReloading and previous then
+		reloadStartedAt = previous.reloadStartedAt
 	end
 	ammoStates[weaponId] =
 		{ ammo = ammo, isReloading = isReloading, reloadStartedAt = reloadStartedAt }
@@ -354,13 +382,14 @@ WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 		return
 	end
 
-	local wasReloading = previous ~= nil and previous.isReloading
-	if isReloading ~= wasReloading then
-		ViewModelHands.setReload(if isReloading then weapon.ReloadDuration else nil)
+	if isNewCycle then
+		ViewModelHands.setReload(weapon.ReloadDuration)
 		-- Cobre a recarga automática, que o client não pede
-		if isReloading then
+		if not wasReloading then
 			SprintState.interrupt()
 		end
+	elseif wasReloading and not isReloading then
+		ViewModelHands.setReload(nil)
 	end
 	syncReloadState(weapon)
 end)
@@ -377,6 +406,10 @@ WeaponServiceClient.onEliminationConfirmed(function(victimName, isHeadshot)
 end)
 WeaponServiceClient.onAssistConfirmed(function(victimName)
 	hud:showAssist(victimName)
+end)
+
+WeaponServiceClient.onSupportXpGained(function(source, xp)
+	hud:showSupport(source, xp)
 end)
 
 -- Depois da câmera, para o tiro usar a visão do frame atual

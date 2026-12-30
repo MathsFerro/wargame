@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BinocularsConfig = require(ReplicatedStorage.Shared.BinocularsConfig)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local createRoundButton = require(script.Parent.Parent.Input.createRoundButton)
@@ -106,7 +107,7 @@ function BinocularsHud.new(playerGui: Instance): BinocularsHud
 
 	-- Tela inteira, para o centro da barra coincidir com o da mira
 	local barScreen = createScreen("BinocularsBar", Enum.ScreenInsets.None, 0, playerGui)
-	local track = createTrack(barScreen)
+	local track = createTrack(ScreenScaleModule.createRoot(barScreen))
 
 	local controls =
 		createScreen("BinocularsControls", Enum.ScreenInsets.DeviceSafeInsets, 0, playerGui)

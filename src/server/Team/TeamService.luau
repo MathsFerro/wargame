@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local FriendQuery = require(script.Parent.FriendQuery)
-local HelmetService = require(script.Parent.Parent.Helmet.HelmetService)
+local GearService = require(script.Parent.Parent.Gear.GearService)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local TeamAssigner = require(script.Parent.TeamAssigner)
@@ -77,8 +77,8 @@ local function collectCharacter(player: Player, state: PlayerState)
 	end
 
 	StarterToolService.takePrimary(player, character)
-	-- O capacete volta ao pool antes de o corpo sumir
-	HelmetService.recover(character)
+	-- O equipamento volta ao pool antes de o corpo sumir
+	GearService.recover(character)
 	player.Character = nil
 	character:Destroy()
 end

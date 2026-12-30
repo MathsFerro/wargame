@@ -8,6 +8,7 @@ local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutElements = require(script.Parent.LoadoutElements)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -32,7 +33,7 @@ export type LoadoutDeployButton = typeof(setmetatable({} :: State, LoadoutDeploy
 local function setEnabled(button: TextButton, isEnabled: boolean)
 	button.Active = isEnabled
 	button.AutoButtonColor = isEnabled
-	button.BackgroundColor3 = if isEnabled then config.DeployColor else config.DisabledButtonColor
+	button.BackgroundColor3 = if isEnabled then config.DeployColor else ui.DisabledButtonColor
 end
 
 -- Centralizado no rodapé, com a mensagem ao lado para não tirar altura da janela

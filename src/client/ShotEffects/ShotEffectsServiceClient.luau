@@ -17,25 +17,28 @@ function ShotEffectsServiceClient.onShot(callback: (shot: ShotEffects.Shot) -> (
 			shooter: Player?,
 			weaponNetId: number,
 			origin: Vector3,
-			endPoint: Vector3,
-			surfaceNetId: number,
-			normal: Vector3?
+			endPoints: { Vector3 },
+			surfaceNetIds: { number },
+			normals: { Vector3 }
 		)
 			local weaponId = ShotEffectConfig.NetWeaponIds[weaponNetId]
-			local surface = ShotEffectConfig.NetSurfaces[surfaceNetId]
 			-- Quem atirou pode ter saído antes de o evento chegar
-			if not shooter or not weaponId or not surface then
+			if not shooter or not weaponId then
 				return
 			end
 
-			callback({
-				shooter = shooter,
-				weaponId = weaponId,
-				origin = origin,
-				endPoint = endPoint,
-				normal = normal or Vector3.zero,
-				surface = surface,
-			})
+			local impacts: { ShotEffectConfig.ShotImpact } = {}
+			for index, endPoint in endPoints do
+				local surface = ShotEffectConfig.NetSurfaces[surfaceNetIds[index]]
+				if surface then
+					table.insert(
+						impacts,
+						{ EndPoint = endPoint, Normal = normals[index], Surface = surface }
+					)
+				end
+			end
+
+			callback({ shooter = shooter, weaponId = weaponId, origin = origin, impacts = impacts })
 		end
 	)
 end

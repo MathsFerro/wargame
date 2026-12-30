@@ -1,6 +1,7 @@
 --!strict
 -- Tela de loadout: guarda os itens equipados, o que está sendo visto e a aba, e monta as partes.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -126,7 +127,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 				self._profile:retry()
 			end
 		end),
-		_profile = ProfilePanel.new(layout.profileColumn),
+		_profile = ProfilePanel.new(layout.profileColumn, Players.LocalPlayer),
 		_tab = "Loadout" :: LoadoutTabs.Tab,
 		_isNextRespawn = false,
 		_equipped = table.clone(LoadoutConfig.DefaultLoadout),

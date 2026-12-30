@@ -43,36 +43,49 @@ local function broadcastShot(shooter: Player)
 end
 
 -- Sem personagem não há posição, e o client filtra pela câmera
-local function isWithinEffectReach(player: Player, from: Vector3, to: Vector3): boolean
+local function isWithinEffectReach(
+	player: Player,
+	origin: Vector3,
+	impacts: { ShotEffectConfig.ShotImpact }
+): boolean
 	local character = player.Character
 	if not character then
 		return true
 	end
 
 	local position = character:GetPivot().Position
+	for _, impact in impacts do
+		if SegmentModule.distanceTo(position, origin, impact.EndPoint) <= EFFECT_REACH then
+			return true
+		end
+	end
 
-	return SegmentModule.distanceTo(position, from, to) <= EFFECT_REACH
+	return false
 end
 
 -- Quem atirou já previu o efeito no próprio client. Com o desvio, só o server sabe onde a bala parou
 local function broadcastShotEffect(shooter: Player, origin: Vector3, trace: WeaponService.Trace)
 	local weaponNetId = table.find(ShotEffectConfig.NetWeaponIds, trace.WeaponId)
-	local surfaceNetId = table.find(ShotEffectConfig.NetSurfaces, trace.Surface)
-	-- Sem impacto, o client não usa a normal
-	local hasImpact = ShotEffectConfig.Impact.Styles[trace.Surface] ~= nil
-	local normal = if hasImpact then trace.Normal else nil
+	local endPoints, surfaceNetIds, normals = {}, {}, {}
+	for index, impact in trace.Impacts do
+		-- Sem impacto, o client não usa a normal
+		local hasImpact = ShotEffectConfig.Impact.Styles[impact.Surface] ~= nil
+		endPoints[index] = impact.EndPoint
+		surfaceNetIds[index] = table.find(ShotEffectConfig.NetSurfaces, impact.Surface)
+		normals[index] = if hasImpact then impact.Normal else Vector3.zero
+	end
 
 	for _, player in Players:GetPlayers() do
 		local isPredicted = player == shooter and not WeaponConfig.Spread.IsEnabled
-		if not isPredicted and isWithinEffectReach(player, origin, trace.EndPoint) then
+		if not isPredicted and isWithinEffectReach(player, origin, trace.Impacts) then
 			shotEffect:FireClient(
 				player,
 				shooter,
 				weaponNetId,
 				origin,
-				trace.EndPoint,
-				surfaceNetId,
-				normal
+				endPoints,
+				surfaceNetIds,
+				normals
 			)
 		end
 	end
@@ -100,8 +113,8 @@ fireWeapon.OnServerEvent:Connect(function(player: Player, origin: unknown, direc
 	if response.Trace then
 		broadcastShotEffect(player, origin, response.Trace)
 	end
-	if response.Hit then
-		CombatFeedbackService.reportHit(player, response.Hit)
+	if response.Hits then
+		CombatFeedbackService.reportHits(player, response.Hits)
 	end
 end)
 
@@ -131,8 +144,12 @@ Players.PlayerRemoving:Connect(function(player)
 	lastCancelTimes[player] = nil
 end)
 
-WeaponService.observeReloadStart(function(player, weaponId)
+WeaponService.observeReloadCycle(function(player, weaponId)
 	weaponSound:FireAllClients(player.Character, weaponId, "Reload")
+end)
+
+WeaponService.observeReloadInterrupt(function(player, weaponId)
+	weaponSound:FireAllClients(player.Character, weaponId, "StopReload")
 end)
 
 WeaponService.observeAmmo(function(player, weaponId, ammo, isReloading)

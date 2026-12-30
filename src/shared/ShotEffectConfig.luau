@@ -9,6 +9,9 @@ local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 -- Onde a bala parou. "None" (céu ou peça invisível) e "Character" não têm impacto
 export type Surface = "None" | "Character" | "Dirt" | "Hard"
 
+-- Onde um projétil parou
+export type ShotImpact = { EndPoint: Vector3, Normal: Vector3, Surface: Surface }
+
 export type ImpactStyle = {
 	Color: Color3,
 	Material: Enum.Material,

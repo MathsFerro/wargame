@@ -73,8 +73,12 @@ local GRENADE: Pose = table.freeze({
 })
 
 local POSES: { [string]: Pose } = {
+	[WeaponConfig.Weapons.MP5.Id] = WEAPON,
+	[WeaponConfig.Weapons.M870.Id] = WEAPON,
 	[WeaponConfig.Weapons.Rifle.Id] = WEAPON,
 	[WeaponConfig.Weapons.AK47.Id] = WEAPON,
+	[WeaponConfig.Weapons.M249.Id] = WEAPON,
+	[WeaponConfig.Weapons.AWM.Id] = WEAPON,
 	[WeaponConfig.Weapons.Pistol.Id] = WEAPON,
 	[ShovelConfig.ToolName] = SHOVEL,
 	[BlockPlacementConfig.ToolName] = HAMMER,

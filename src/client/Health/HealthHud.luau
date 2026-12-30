@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.HealthHudLayout)
 local ProgressBar = require(script.Parent.Parent.Hud.ProgressBar)
+local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
@@ -99,6 +100,8 @@ local function watchPlacement(
 
 	local connections = {
 		screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place),
+		-- A altura depende também do fator, e a ordem entre os dois avisos não é garantida
+		ScreenScaleModule.observe(place),
 		TouchInput.observe(function(value: boolean)
 			isTouch = value
 			place()
@@ -117,7 +120,7 @@ function HealthHud.new(playerGui: Instance): HealthHud
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local container = createContainer(screen)
+	local container = createContainer(ScreenScaleModule.createRoot(screen))
 	local shieldRow, shieldPulse = createShieldRow(container)
 	local shieldSegments = createShieldBar(shieldRow)
 	local bar = createHealthBar(container)

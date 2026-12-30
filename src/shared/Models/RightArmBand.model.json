@@ -1,0 +1,35 @@
+{
+  "ClassName": "Accessory",
+  "Properties": {
+    "AccessoryType": "Shoulder"
+  },
+  "Children": [
+    {
+      "Name": "Handle",
+      "ClassName": "Part",
+      "Properties": {
+        "Size": [1.08, 0.3, 1.08],
+        "CFrame": { "CFrame": { "position": [0, 0, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+        "Color": [0.6392, 0.6353, 0.6471],
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Anchored": false,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Massless": true
+      },
+      "Children": [
+        {
+          "Name": "RightShoulderAttachment",
+          "ClassName": "Attachment",
+          "Properties": {
+            "CFrame": { "CFrame": { "position": [0, 0.45, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -27,10 +27,22 @@ local KillFeedConfig = {
 	-- Por identificador de arma. Sem IconId, a linha mostra o DisplayName daqui ou o do
 	-- WeaponConfig
 	Weapons = table.freeze({
+		MP5 = table.freeze({
+			IconId = "",
+		}),
 		Rifle = table.freeze({
 			IconId = "",
 		}),
+		M870 = table.freeze({
+			IconId = "",
+		}),
 		AK47 = table.freeze({
+			IconId = "",
+		}),
+		M249 = table.freeze({
+			IconId = "",
+		}),
+		AWM = table.freeze({
 			IconId = "",
 		}),
 		Pistol = table.freeze({

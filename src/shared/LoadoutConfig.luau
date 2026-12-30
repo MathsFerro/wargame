@@ -30,10 +30,10 @@ export type Stat = {
 }
 
 local STATS: { Stat } = {
-	{ Attribute = "BodyDamage", Label = "DAMAGE", Unit = "", Empty = 0, Full = 25 },
+	{ Attribute = "BodyDamage", Label = "DAMAGE", Unit = "", Empty = 0, Full = 100 },
 	{ Attribute = "FireRate", Label = "FIRE RATE", Unit = "/s", Empty = 0, Full = 10 },
-	{ Attribute = "ReloadDuration", Label = "RELOAD", Unit = " s", Empty = 4, Full = 0 },
-	{ Attribute = "MagazineSize", Label = "MAGAZINE", Unit = "", Empty = 0, Full = 40 },
+	{ Attribute = "ReloadDuration", Label = "RELOAD", Unit = " s", Empty = 6, Full = 0 },
+	{ Attribute = "MagazineSize", Label = "MAGAZINE", Unit = "", Empty = 0, Full = 100 },
 }
 
 for _, stat in STATS do
@@ -98,12 +98,9 @@ local LoadoutConfig = {
 		-- Morto e com o respawn liberado, o fundo esconde o jogo
 		DarkBackdropTransparency = 0,
 		DarkenDuration = 0.4,
-		-- Atrás das miniaturas do painel, claro para as armas escuras aparecerem
-		PreviewColor = Color3.fromRGB(128, 139, 168),
 		WarningColor = Color3.fromRGB(255, 215, 0),
 		WarningTextSize = 24,
 		DeployColor = Color3.fromRGB(46, 184, 76),
-		DisabledButtonColor = Color3.fromRGB(98, 103, 116),
 		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
 		EquipColor = Color3.fromRGB(255, 204, 0),
 		EquipBorderColor = Color3.new(1, 1, 1),
