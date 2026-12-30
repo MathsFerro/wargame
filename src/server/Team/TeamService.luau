@@ -1,16 +1,13 @@
 --!strict
--- Atribui o time de cada jogador e controla o nascimento, o respawn, a troca e o intervalo entre
--- as partidas.
+-- Controla a escolha de time, o nascimento, o respawn, a troca e o intervalo entre as partidas.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
-local FriendQuery = require(script.Parent.FriendQuery)
 local GearService = require(script.Parent.Parent.Gear.GearService)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
-local TeamAssigner = require(script.Parent.TeamAssigner)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule)
 
@@ -23,8 +20,6 @@ type PlayerState = {
 	isSpawning: boolean,
 	-- O personagem só nasce com um "Deploy": na entrada e depois de "Edit Loadout"
 	isAwaitingDeploy: boolean,
-	-- "Deploy" feito antes de o time ser definido
-	isDeployRequested: boolean,
 	diedAt: number?,
 	-- O personagem cuja morte ainda não passou pelo "onDeath". "diedAt" não serve: zera antes de o
 	-- corpo morto ser trocado
@@ -36,6 +31,9 @@ local states: { [Player]: PlayerState } = {}
 local teams: { Team } = {}
 -- Entre uma partida e outra ninguém nasce nem troca de time
 local isIntermission = false
+-- Com StreamingEnabled, quem não tem personagem precisa de um foco para receber o mapa que a
+-- câmera aérea mostra
+local overviewFocus: BasePart
 
 local TeamService = {}
 
@@ -64,6 +62,8 @@ end
 
 -- Tira o personagem do jogo sem contar morte nem deixar arma no chão
 local function collectCharacter(player: Player, state: PlayerState)
+	player.ReplicationFocus = overviewFocus
+
 	local character = player.Character
 	if character then
 		reportPendingDeath(player, state, character)
@@ -90,9 +90,10 @@ local function spawnCharacter(player: Player, state: PlayerState)
 	disconnectLife(state)
 
 	state.isAwaitingDeploy = false
-	state.isDeployRequested = false
 	state.diedAt = nil
 	state.isSpawning = true
+	-- Sem foco próprio, o streaming volta a seguir o personagem
+	player.ReplicationFocus = nil
 	local isOk, message = pcall(player.LoadCharacterAsync, player)
 	state.isSpawning = false
 
@@ -183,41 +184,6 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 	end
 end
 
-local function countFriendsPerTeam(friends: { Player }): TeamAssigner.PerTeam
-	local friendCounts = { 0, 0 }
-
-	for _, friend in friends do
-		local index = table.find(teams, friend.Team)
-		if index then
-			friendCounts[index] += 1
-		end
-	end
-
-	return friendCounts
-end
-
-local function joinTeam(player: Player, state: PlayerState)
-	FriendQuery.query(player)
-	if states[player] ~= state then
-		return
-	end
-
-	-- Nada pode pausar a thread entre a contagem e a atribuição
-	local counts = { #teams[1]:GetPlayers(), #teams[2]:GetPlayers() }
-	local index =
-		TeamAssigner.chooseTeam(counts, countFriendsPerTeam(FriendQuery.getFriends(player)))
-	if not index then
-		warn("[Team] os dois times estão cheios; confira o limite de jogadores do servidor")
-		return
-	end
-
-	player.Team = teams[index]
-	-- No intervalo, o pedido fica guardado para o começo da partida seguinte
-	if state.isDeployRequested and not isIntermission then
-		spawnCharacter(player, state)
-	end
-end
-
 local function addPlayer(player: Player)
 	if states[player] then
 		return
@@ -227,16 +193,14 @@ local function addPlayer(player: Player)
 		lifeConnections = {},
 		isSpawning = false,
 		isAwaitingDeploy = true,
-		isDeployRequested = false,
 		isSwitchDeath = false,
 	}
 	states[player] = state
+	player.ReplicationFocus = overviewFocus
 
 	state.characterConnection = player.CharacterAdded:Connect(function(character)
 		onCharacterAdded(player, state, character)
 	end)
-
-	task.spawn(joinTeam, player, state)
 end
 
 local function removePlayer(player: Player)
@@ -246,7 +210,6 @@ local function removePlayer(player: Player)
 	end
 
 	states[player] = nil
-	FriendQuery.forget(player)
 	cancelRespawn(state)
 	disconnectLife(state)
 
@@ -269,8 +232,24 @@ local function setUpTeams()
 	end
 end
 
+local function createOverviewFocus(): BasePart
+	local part = Instance.new("Part")
+	part.Name = "OverviewFocus"
+	part.Size = Vector3.one
+	part.Position = TeamConfig.OverviewCamera.LookAt
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Parent = workspace
+
+	return part
+end
+
 function TeamService.init()
 	setUpTeams()
+	overviewFocus = createOverviewFocus()
 
 	workspace.DescendantAdded:Connect(protectSpawn)
 	for _, descendant in workspace:GetDescendants() do
@@ -285,19 +264,6 @@ function TeamService.init()
 	end
 end
 
-local function drawTeams()
-	local members: { Player } = {}
-	for player in states do
-		if table.find(teams, player.Team) then
-			table.insert(members, player)
-		end
-	end
-
-	for player, index in TeamAssigner.drawTeams(members, FriendQuery.getFriends) do
-		player.Team = teams[index]
-	end
-end
-
 -- Recolhe todos os personagens e segura nascimentos e trocas até o "startRound"
 function TeamService.endRound()
 	isIntermission = true
@@ -306,14 +272,53 @@ function TeamService.endRound()
 		collectCharacter(player, state)
 		-- Na partida seguinte, todos nascem só com um novo "Deploy"
 		state.isAwaitingDeploy = true
-		state.isDeployRequested = false
 	end
 end
 
--- Sorteia os times. Ninguém nasce sozinho: cada um espera na tela de loadout
+-- Tira o time de todos, que escolhem de novo. Ninguém nasce sozinho
 function TeamService.startRound()
 	isIntermission = false
-	drawTeams()
+	for player in states do
+		player.Team = nil
+		player.Neutral = true
+	end
+end
+
+function TeamService.chooseTeam(player: Player, teamName: string): Response
+	if isIntermission then
+		return { Success = false, Message = "Wait for the next match" }
+	end
+
+	if not states[player] or table.find(teams, player.Team) then
+		return { Success = false, Message = "You can't choose a team right now" }
+	end
+
+	local index: number? = nil
+	for candidate, team in teams do
+		if team.Name == teamName then
+			index = candidate
+		end
+	end
+	if not index then
+		return { Success = false, Message = "Invalid team" }
+	end
+
+	-- Nada pode pausar a thread entre a contagem e a atribuição
+	local team = teams[index]
+	local otherTeam = teams[if index == 1 then 2 else 1]
+	if not TeamRulesModule.canJoin(#team:GetPlayers(), #otherTeam:GetPlayers()) then
+		return { Success = false, Message = "That team is full" }
+	end
+
+	player.Team = team
+
+	return { Success = true, Message = "Team chosen" }
+end
+
+-- Já deu "Deploy" nesta partida: vale vivo ou esperando o respawn, e não na tela de loadout
+function TeamService.isPlaying(player: Player): boolean
+	local state = states[player]
+	return not isIntermission and state ~= nil and not state.isAwaitingDeploy
 end
 
 -- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy"
@@ -334,8 +339,12 @@ function TeamService.checkDeploy(player: Player): Response
 	end
 
 	local state = states[player]
-	if not state or not state.isAwaitingDeploy or state.isDeployRequested or state.isSpawning then
+	if not state or not state.isAwaitingDeploy or state.isSpawning then
 		return { Success = false, Message = "You can't deploy right now" }
+	end
+
+	if not table.find(teams, player.Team) then
+		return { Success = false, Message = "Choose a team first" }
 	end
 
 	if state.diedAt and os.clock() - state.diedAt < TeamConfig.RespawnDelay then
@@ -351,13 +360,7 @@ function TeamService.deploy(player: Player): Response
 		return response
 	end
 
-	local state = states[player]
-	if not table.find(teams, player.Team) then
-		state.isDeployRequested = true
-		return { Success = true, Message = "Deploying when your team is ready" }
-	end
-
-	task.spawn(spawnCharacter, player, state)
+	task.spawn(spawnCharacter, player, states[player])
 
 	return { Success = true, Message = "Deploying" }
 end

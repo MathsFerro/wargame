@@ -21,6 +21,7 @@ type State = {
 	_footer: Frame,
 	_title: TextLabel,
 	_scores: { [string]: TextLabel },
+	_reward: TextLabel,
 	_connection: RBXScriptConnection,
 }
 
@@ -111,6 +112,10 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 	local title = createText(config.TitleTextSize, createRow(0, config.TitleHeight, window))
 	local scores = createScores(window)
 
+	local rewardTop = config.TitleHeight + config.BoxSize.Y
+	local reward = createText(config.LabelTextSize, createRow(rewardTop, config.XpHeight, window))
+	reward.TextColor3 = config.XpColor
+
 	local footer = createRow(config.WindowSize.Y, MapConfig.Vote.Height, window)
 
 	local scale = Instance.new("UIScale")
@@ -126,6 +131,7 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 		_footer = footer,
 		_title = title,
 		_scores = scores,
+		_reward = reward,
 		_connection = screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale),
 	}, MatchResultScreen)
 end
@@ -133,6 +139,11 @@ end
 -- O espaço abaixo do placar, para a votação do próximo mapa
 function MatchResultScreen.getFooter(self: MatchResultScreen): Frame
 	return self._footer
+end
+
+-- A XP do fim da partida, ou nada para quem não a recebeu
+function MatchResultScreen.setReward(self: MatchResultScreen, xp: number?)
+	self._reward.Text = if xp then (string.gsub(config.XpText, "{xp}", tostring(xp))) else ""
 end
 
 -- O número do próprio time vai entre colchetes

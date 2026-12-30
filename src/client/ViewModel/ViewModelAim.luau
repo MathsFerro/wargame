@@ -15,6 +15,9 @@ type State = {
 	_progress: SpringModule.Spring<number>, -- 0 no repouso, 1 mirando
 	_target: number,
 	_tilt: SpringModule.Spring<number>, -- giro para o lado em que se anda, em radianos
+	-- Campo de visão escolhido para a mira; dura enquanto o item estiver na mão
+	_fieldOfView: number,
+	_zoom: SpringModule.Spring<number>,
 }
 
 local ViewModelAim = {}
@@ -77,8 +80,16 @@ function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
 		Manual = true,
 	})
 
+	local zoom = SpringModule.new(aim.FieldOfView, {
+		Frequency = ViewModelConfig.ScopeZoom.Spring.Frequency,
+		DampingRatio = ViewModelConfig.ScopeZoom.Spring.DampingRatio,
+		Manual = true,
+	})
+
 	return setmetatable({
 		_tilt = tilt,
+		_fieldOfView = aim.FieldOfView,
+		_zoom = zoom,
 		_aim = aim,
 		_restCFrame = CFrame.new(item.RestOffset),
 		_aimCFrame = getAimCFrame(item, aim),
@@ -109,10 +120,11 @@ function ViewModelAim.update(
 		self._progress:SetTarget(target)
 	end
 	self._progress:Step(deltaTime)
+	self._zoom:Step(deltaTime)
 
 	local normal = ViewModelConfig.NormalFieldOfView
 	local progress = if isVisible then getProgress(self) else 0
-	FieldOfView.setOffset("Aim", (self._aim.FieldOfView - normal) * progress)
+	FieldOfView.setOffset("Aim", (self._zoom:GetPosition() - normal) * progress)
 end
 
 function ViewModelAim.getBaseCFrame(self: ViewModelAim): CFrame
@@ -124,7 +136,41 @@ function ViewModelAim.getTilt(self: ViewModelAim): number
 	return self._tilt:GetPosition() * getProgress(self)
 end
 
--- Sai na hora em que a mira é desfeita, sem esperar a mola voltar
+function ViewModelAim.canZoom(self: ViewModelAim): boolean
+	return self._aim.Zoom ~= nil and self._target == 1
+end
+
+-- factor menor que 1 aproxima, maior que 1 afasta
+function ViewModelAim.zoom(self: ViewModelAim, factor: number)
+	local limits = self._aim.Zoom
+	if not limits or not self:canZoom() then
+		return
+	end
+
+	self._fieldOfView =
+		math.clamp(self._fieldOfView * factor, limits.MinFieldOfView, limits.MaxFieldOfView)
+	self._zoom:SetTarget(self._fieldOfView)
+end
+
+function ViewModelAim.getSensitivityScale(self: ViewModelAim): number
+	local scale = self._aim.SensitivityScale or 1
+
+	return scale * self._fieldOfView / self._aim.FieldOfView
+end
+
+-- De 0 a 1. Acompanha a mira na entrada e na saída, para a luneta não surgir de uma vez
+function ViewModelAim.getScopeOpacity(self: ViewModelAim): number
+	if not self._aim.HasScope then
+		return 0
+	end
+
+	local start = ViewModelConfig.ScopeFadeStart
+	local fade = (getProgress(self) - start) / (ViewModelConfig.ScopeThreshold - start)
+
+	return math.clamp(fade, 0, 1)
+end
+
+-- A arma volta à tela na hora em que a mira é desfeita, por baixo da luneta que ainda some
 function ViewModelAim.isScoped(self: ViewModelAim): boolean
 	return self._aim.HasScope == true
 		and self._target == 1
@@ -141,6 +187,7 @@ end
 function ViewModelAim.Destroy(self: ViewModelAim)
 	self._progress:Destroy()
 	self._tilt:Destroy()
+	self._zoom:Destroy()
 	FieldOfView.setOffset("Aim", 0)
 end
 

@@ -3,7 +3,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
@@ -13,7 +12,6 @@ local BlockPlacementServiceClient = require(script.Parent.BlockPlacementServiceC
 local BlockTargeting = require(script.Parent.BlockTargeting)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionMenu = require(script.Parent.Parent.Construction.ConstructionMenu)
-local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
 local ConstructionSelection = require(script.Parent.Parent.Construction.ConstructionSelection)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
@@ -31,7 +29,6 @@ local nextPlaceTime = 0
 local drawEndTime = 0
 local characterConnections: { RBXScriptConnection } = {}
 local toolConnections: { [Instance]: { RBXScriptConnection } } = {}
-local holdConnection: RBXScriptConnection? = nil
 -- Alvo calculado uma vez por frame para o fantasma e reaproveitado na colocação
 local target: BlockTargeting.Target? = nil
 local menu = ConstructionMenu.new(player:WaitForChild("PlayerGui"), ConstructionSelection.step)
@@ -51,18 +48,23 @@ local function warnIfMissingDirt()
 	notification:show(BlockPlacementConfig.MissingDirtMessage)
 end
 
+-- O server recusa tudo com o teto de construções cheio
+local function isLimitReached(): boolean
+	return workspace:GetAttribute(BlockPlacementConfig.LimitReachedAttribute) == true
+end
+
 local function findPlacement(character: Model): BlockGhost.Placement?
 	local construction = ConstructionSelection.get()
-	local isLimitReached = workspace:GetAttribute(BlockPlacementConfig.LimitReachedAttribute)
-	target = if not isLimitReached then BlockTargeting.find(character, construction) else nil
+	local held = if target then target.snap else nil
+	target = BlockTargeting.find(character, construction, held)
 	if not target then
 		return nil
 	end
 
 	return {
 		construction = construction,
-		cframe = ConstructionModule.getCFrame(construction, target.cell, target.facing),
-		isAffordable = canAfford(),
+		cframe = target.cframe,
+		isValid = target.isValid and canAfford() and not isLimitReached(),
 	}
 end
 
@@ -76,7 +78,7 @@ local function place()
 		warnIfMissingDirt()
 		return
 	end
-	-- Segurando, a corrida fica interrompida mesmo sem um alvo válido
+	-- A tentativa já interrompe a corrida, mesmo sem um lugar válido
 	SprintState.interrupt()
 
 	local now = os.clock()
@@ -85,35 +87,22 @@ local function place()
 	end
 
 	local current = target
-	if current then
+	if current and current.isValid and not isLimitReached() then
 		nextPlaceTime = now + BlockPlacementConfig.PlaceInterval
 		BlockPlacementServiceClient.place(
 			ConstructionSelection.get().Id,
-			current.cell,
 			current.point,
-			current.facing
+			current.yaw,
+			current.snap
 		)
 		ViewModelHands.swing()
 	end
 end
 
-local function stopPlacing()
-	if holdConnection then
-		holdConnection:Disconnect()
-		holdConnection = nil
-	end
-end
-
--- Segurando, o bloco se repete a cada intervalo; as construções são uma por toque
-local function startPlacing()
-	stopPlacing()
-	if ActionLock.isLocked() then
-		return
-	end
-
-	place()
-	if ConstructionSelection.get().RepeatsOnHold then
-		holdConnection = RunService.Heartbeat:Connect(place)
+-- Uma peça por toque: segurar não repete
+local function onActivated()
+	if not ActionLock.isLocked() then
+		place()
 	end
 end
 
@@ -129,8 +118,7 @@ local function watchTool(character: Model, child: Instance)
 	end)
 	local tool = child :: Tool
 	toolConnections[child] = {
-		tool.Activated:Connect(startPlacing),
-		tool.Deactivated:Connect(stopPlacing),
+		tool.Activated:Connect(onActivated),
 	}
 	refreshMenu()
 	warnIfMissingDirt()
@@ -142,7 +130,6 @@ local function unwatchTool(child: Instance)
 		return
 	end
 
-	stopPlacing()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -176,7 +163,7 @@ local function watchCharacter(character: Model)
 	table.insert(
 		characterConnections,
 		humanoid.Died:Connect(function()
-			-- Sem isso, o clique segurado na morte continua por trás da tela de loadout
+			-- Sem isso, o fantasma continua por trás da tela de loadout
 			for tool in toolConnections do
 				unwatchTool(tool)
 			end
@@ -208,17 +195,12 @@ end)
 
 BlockPlacementServiceClient.onBlockPlaced(PlaceSmoke.play)
 
--- Fora da janela, o soltar do clique não chega
-UserInputService.WindowFocusReleased:Connect(stopPlacing)
 ActionLock.onLocked(function()
-	stopPlacing()
 	notification:hide()
 end)
 ActionLock.onChanged(refreshMenu)
 
 ConstructionSelection.onChanged(function()
-	-- Trocar segurando o clique não repete a construção nova
-	stopPlacing()
 	target = nil
 	notification:hide()
 	refreshMenu()

@@ -27,8 +27,4 @@ function BlockGridModule.toStruckCell(point: Vector3, normal: Vector3): Vector3
 	return BlockGridModule.toCell(point - normal * (SIZE / 2))
 end
 
-function BlockGridModule.isCell(value: Vector3): boolean
-	return value.X % 1 == 0 and value.Y % 1 == 0 and value.Z % 1 == 0
-end
-
 return table.freeze(BlockGridModule)

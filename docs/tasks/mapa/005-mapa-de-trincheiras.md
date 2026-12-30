@@ -29,6 +29,8 @@ Substitui o morro com túnel da [004](004-morro-central-com-tunel.md).
 - Construção liberada bem perto da bandeira: só a célula dela é protegida.
 - Bandeira sobre um pedestal pequeno e mais elementos na cor do time no cenário.
 
+- Pequenas imperfeições no terreno (morrinhos e declives) e caminhos com textura de terra. Os morrinhos ficam em `Workspace.Map.Bumps` (esferas com a tag `GroundBump`, tratadas pelo `SlopeModule`) e os caminhos em `Workspace.Map.Decoration.Paths`; o mapa anterior está em `ServerStorage.MapBackupBeforeBumps`. Sem buracos abaixo de `Y = 0`.
+
 ## Implementação
 - [x] Terra e `Workspace.Map.Cover` montados no place; o mapa anterior está em `ServerStorage.MapBackupHill`
 - [x] `BlockConfig.Mound.BlockCount` cobre a área jogável inteira

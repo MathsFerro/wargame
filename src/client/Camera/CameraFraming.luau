@@ -1,11 +1,13 @@
 --!strict
--- Ponto de vista do personagem vivo: o ombro na 3ª pessoa mais o balanço, nos dois modos, e a
--- descida até a cabeça de quem está deitado.
+-- Ponto de vista do personagem vivo: o ombro na 3ª pessoa mais o balanço, nos dois modos, a
+-- descida até a cabeça de quem está deitado e o lado para onde se inclina.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraSway = require(script.Parent.CameraSway)
 local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
+local LeanPoseModule = require(ReplicatedStorage.Shared.Modules.LeanPoseModule)
+local LeanState = require(script.Parent.Parent.Lean.LeanState)
 local MovementTracker = require(script.Parent.MovementTracker)
 local ShoulderOffset = require(script.Parent.ShoulderOffset)
 
@@ -39,7 +41,10 @@ end
 
 function CameraFraming.update(self: CameraFraming, deltaTime: number)
 	local motion = self._tracker:update(deltaTime)
-	local baseOffset = self._shoulder:update(deltaTime) + proneOffset(self._humanoid)
+	-- A inclinação já vem limitada pela parede, e a câmera não passa da cabeça
+	local baseOffset = self._shoulder:update(deltaTime)
+		+ proneOffset(self._humanoid)
+		+ LeanPoseModule.headOffset(LeanState.getOffset())
 	self._sway:update(deltaTime, motion, baseOffset)
 end
 

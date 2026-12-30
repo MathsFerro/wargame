@@ -2,6 +2,7 @@
 -- Dicas de teclas no canto inferior direito, para quem joga com mouse e teclado. Medidas em pixels.
 
 local CrouchConfig = require(script.Parent.CrouchConfig)
+local LeanConfig = require(script.Parent.LeanConfig)
 local LoadoutConfig = require(script.Parent.LoadoutConfig)
 local MovementConfig = require(script.Parent.MovementConfig)
 local ScoreboardConfig = require(script.Parent.ScoreboardConfig)
@@ -27,6 +28,11 @@ end
 -- De cima para baixo, do texto mais curto para o mais longo
 local LINES: { Line } = {
 	createLine(ShopConfig.ToggleKey, "Shop", false),
+	-- Uma linha para as duas teclas
+	table.freeze({
+		Text = `[{LeanConfig.LeftKey.Name}/{LeanConfig.RightKey.Name}] Lean`,
+		RequiresAlive = true,
+	}),
 	createLine(LoadoutConfig.ToggleKey, "Loadout", false),
 	createLine(SettingsConfig.Menu.ToggleKey, "Settings", false),
 	createLine(MovementConfig.SprintKeys[1], "Sprint", true),

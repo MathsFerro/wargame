@@ -16,4 +16,19 @@ return table.freeze({
 	PreviewColor = Color3.fromRGB(128, 139, 168), -- atrás de miniaturas e fotos
 	DarkTextColor = Color3.fromRGB(20, 14, 8), -- sobre o amarelo de destaque
 	DisabledButtonColor = Color3.fromRGB(98, 103, 116),
+
+	-- Blocos do HUD no topo da tela: placar e widget de XP
+	HudBox = table.freeze({
+		Top = 6, -- folga até o topo
+		Height = 30,
+		Width = 44, -- do bloco de um número
+		Gap = 3, -- entre os blocos
+		CaptionHeight = 16,
+		CaptionTextSize = 13,
+		NumberTextSize = 22,
+		Color = Color3.fromRGB(24, 28, 40),
+		Transparency = 0.2,
+		Shade = 0.3, -- quanto o fundo de um número escurece a cor dele
+		TextStrokeTransparency = 0.4,
+	}),
 })

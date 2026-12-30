@@ -188,6 +188,29 @@ local AWM: Weapon = {
 	MaxBloom = 1.5,
 }
 
+local KAR98K: Weapon = {
+	Id = "Kar98k",
+	DisplayName = "Kar98k",
+	Slot = "Primary",
+	MenuOrder = 7,
+	SoundName = "Kar98k",
+	BodyDamage = 55,
+	HeadDamage = 110,
+	BlockDamage = 40,
+	FireRate = 0.8,
+	MagazineSize = 5,
+	ReloadDuration = 0.6,
+	ReloadsPerShell = true,
+	Range = 1800,
+	DrawDuration = 0.5,
+	AimWalkSpeed = 10,
+	-- Provisórios, iguais aos do rifle: a precisão da Kar98k ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
 local PISTOL: Weapon = {
 	Id = "Pistol",
 	DisplayName = "Pistol",
@@ -215,6 +238,7 @@ local WEAPONS: { [string]: Weapon } = {
 	[AK47.Id] = AK47,
 	[M249.Id] = M249,
 	[AWM.Id] = AWM,
+	[KAR98K.Id] = KAR98K,
 	[PISTOL.Id] = PISTOL,
 }
 

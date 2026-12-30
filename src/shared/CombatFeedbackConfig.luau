@@ -8,7 +8,7 @@ local CombatFeedbackConfig = {
 		Body = Color3.new(1, 1, 1),
 		Headshot = Color3.fromRGB(255, 210, 60),
 		Elimination = Color3.fromRGB(255, 60, 60),
-		-- Só no número, enquanto o alvo tem escudo
+		-- Acerto no escudo, no marcador e no número
 		Shield = Color3.fromRGB(70, 170, 255),
 		Outline = Color3.new(0, 0, 0),
 	}),

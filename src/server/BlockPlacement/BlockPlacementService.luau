@@ -1,10 +1,9 @@
 --!strict
--- Regra da colocação: valida cada pedido e cria o bloco.
+-- Regra da colocação: valida cada pedido e cria a construção.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BlockGridModule = require(ReplicatedStorage.Shared.Modules.BlockGridModule)
 local BlockInventoryService = require(script.Parent.BlockInventoryService)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local BlockPlacementModule = require(ReplicatedStorage.Shared.Modules.BlockPlacementModule)
@@ -14,10 +13,22 @@ local ConstructionService = require(script.Parent.Parent.Construction.Constructi
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 
 export type Response = { Success: boolean, Message: string }
+-- A intenção do client, com tipos e valores já validados
+export type Order = {
+	construction: ConstructionConfig.Construction,
+	point: Vector3,
+	yaw: number,
+	target: BasePart?,
+}
 export type BuildObserver = (player: Player, constructionId: ConstructionConfig.Id) -> ()
 
 local MINIMUM_DRAW_AGE = BlockPlacementConfig.DrawDuration - BlockPlacementConfig.DrawTolerance
 local MAXIMUM_DISTANCE = BlockPlacementConfig.Range + BlockPlacementConfig.RangeTolerance
+-- A folga de um encaixe já feito vale sempre aqui
+local SNAP_REACH = table.freeze({
+	pull = BlockPlacementConfig.SnapPull + BlockPlacementConfig.SnapRelease,
+	angle = BlockPlacementConfig.SnapAngle + BlockPlacementConfig.SnapAngleRelease,
+})
 
 local nextPlaceTimes: { [Player]: number } = {}
 local placedFolder = Instance.new("Folder")
@@ -31,7 +42,7 @@ local function reject(message: string): Response
 	return { Success = false, Message = message }
 end
 
--- Retorna o personagem vivo que está com o bloco na mão, e a cabeça dele
+-- Retorna o personagem vivo que está com o martelo na mão, e a cabeça dele
 local function findBuilder(player: Player): (Model?, BasePart?)
 	local character, head = CharacterModule.findAlive(player)
 	if not character or not character:FindFirstChild(BlockPlacementConfig.ToolName) then
@@ -66,7 +77,7 @@ local function setPlacedCount(count: number)
 	workspace:SetAttribute(BlockPlacementConfig.LimitReachedAttribute, isLimitReached)
 end
 
-local function addToWorld(block: BasePart, anchor: Vector3)
+local function addToWorld(block: BasePart, base: Vector3)
 	setPlacedCount(placedCount + 1)
 	block.Destroying:Once(function()
 		setPlacedCount(placedCount - 1)
@@ -74,7 +85,7 @@ local function addToWorld(block: BasePart, anchor: Vector3)
 	block.Parent = placedFolder
 
 	if placedObserver then
-		placedObserver(anchor)
+		placedObserver(base)
 	end
 end
 
@@ -92,27 +103,20 @@ function BlockPlacementService.observePlaced(observer: (position: Vector3) -> ()
 	placedObserver = observer
 end
 
--- Avisa quem colocou cada bloco aceito
+-- Avisa quem construiu cada peça aceita
 function BlockPlacementService.observeBuild(observer: BuildObserver)
 	table.insert(buildObservers, observer)
 end
 
--- Blocos, construções e arames. O contador do teto desce pelo Destroying de cada um
+-- Construções e arames. O contador do teto desce pelo Destroying de cada um
 function BlockPlacementService.removeAll()
 	for _, block in placedFolder:GetChildren() do
 		block:Destroy()
 	end
 end
 
--- Os argumentos já chegam com tipo e valores validados pelo controller.
 -- Nada aqui pode pausar a thread: o teto e o estoque são conferidos e gastos de uma vez
-function BlockPlacementService.place(
-	player: Player,
-	construction: ConstructionConfig.Construction,
-	cell: Vector3,
-	point: Vector3,
-	facing: number
-): Response
+function BlockPlacementService.place(player: Player, order: Order): Response
 	local character, head = findBuilder(player)
 	if not character or not head then
 		return reject("You can't build right now")
@@ -130,27 +134,29 @@ function BlockPlacementService.place(
 		return reject("Server block limit reached")
 	end
 
-	local problem = BlockPlacementModule.findProblem({
+	local construction = order.construction
+	local cframe, problem = BlockPlacementModule.evaluate({
 		character = character,
 		head = head,
-		cell = cell,
 		construction = construction,
-		facing = facing,
-		point = point,
+		point = order.point,
+		yaw = order.yaw,
+		target = order.target,
+		reach = SNAP_REACH,
 		maxDistance = MAXIMUM_DISTANCE,
 		jumpTolerance = BlockPlacementConfig.JumpTolerance,
 	})
-	if problem then
-		return reject(problem)
+	if problem or not cframe then
+		return reject(problem or "Out of reach")
 	end
 
 	if not BlockInventoryService.spend(player, construction.Cost) then
 		return reject("Not enough dirt")
 	end
 
-	local block = ConstructionService.create(player, construction, cell, facing)
-	-- A fumaça sai da célula mirada, e não do centro da construção
-	addToWorld(block, BlockGridModule.toPosition(cell))
+	local block = ConstructionService.create(player, construction, cframe)
+	-- A fumaça sai no pé da peça
+	addToWorld(block, cframe.Position - Vector3.yAxis * construction.Size.Y / 2)
 	for _, observer in buildObservers do
 		observer(player, construction.Id)
 	end

@@ -79,6 +79,7 @@ local POSES: { [string]: Pose } = {
 	[WeaponConfig.Weapons.AK47.Id] = WEAPON,
 	[WeaponConfig.Weapons.M249.Id] = WEAPON,
 	[WeaponConfig.Weapons.AWM.Id] = WEAPON,
+	[WeaponConfig.Weapons.Kar98k.Id] = WEAPON,
 	[WeaponConfig.Weapons.Pistol.Id] = WEAPON,
 	[ShovelConfig.ToolName] = SHOVEL,
 	[BlockPlacementConfig.ToolName] = HAMMER,

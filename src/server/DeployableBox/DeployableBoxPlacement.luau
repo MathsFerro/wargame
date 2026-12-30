@@ -8,6 +8,7 @@ local BlockSpaceModule = require(ReplicatedStorage.Shared.Modules.BlockSpaceModu
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
 local SlopeModule = require(ReplicatedStorage.Shared.Modules.SlopeModule)
+local VolumeModule = require(ReplicatedStorage.Shared.Modules.VolumeModule)
 
 local BOX = DeployableBoxConfig.Size
 -- Folga nos lados: os postes das paredes passam da chapa e não respondem às consultas
@@ -40,10 +41,13 @@ end
 
 local function overlapsScenery(point: Vector3, forward: Vector3): boolean
 	local center = CFrame.lookAlong(point + Vector3.yAxis * BOX.Y / 2, forward)
+	local volume = { cframe = center, size = CLEARED_BOX }
 
 	for _, part in workspace:GetPartBoundsInBox(center, CLEARED_BOX, overlapParams) do
+		-- A consulta compara caixas envolventes, que numa peça girada sobram muito
 		if
 			not BlockSpaceModule.isCharacterPart(part)
+			and VolumeModule.intersects(volume, VolumeModule.fromPart(part))
 			and SlopeModule.touches(part, center, CLEARED_BOX)
 		then
 			return true

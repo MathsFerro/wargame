@@ -87,22 +87,13 @@ local FlagConfig = {
 		Frequency = 3, -- em Hz
 	}),
 
+	-- Placar: azul, cronômetro e vermelho, com a legenda embaixo
 	Hud = table.freeze({
 		DisplayOrder = 5, -- abaixo do killfeed (20) e do Scoreboard (25)
-		Top = 56, -- abaixo do widget de XP (8 + 44) e do brilho dele
-		Height = 24,
-		BoxWidth = 36,
-		BarWidth = 42,
-		BarHeight = 8,
-		LabelWidth = 44,
-		Gap = 4,
-		Label = "FLAGS",
-		NumberTextSize = 20,
-		LabelTextSize = 15,
-		LabelHeight = 16, -- do rótulo, abaixo do cronômetro
-		TimerTextSize = 20,
-		BoxTransparency = 0.2,
-		BoxShade = 0.5, -- quanto o fundo do número escurece a cor do time
+		TimerWidth = 90,
+		Caption = "Capture the Flag · First to {limit} Wins",
+		OwnBorderColor = Color3.new(1, 1, 1), -- contorno do número do próprio time
+		OwnBorderThickness = 2,
 		-- A tela cresce a partir desta altura, até o fator máximo
 		ReferenceHeight = 375,
 		MaxScale = 1.5,

@@ -206,6 +206,9 @@ local InventoryConfig = {
 		-- "Fire" da arma e do Binóculo no tablet, a partir do canto inferior direito
 		FireSize = 80,
 		FirePosition = UDim2.new(1, -110, 1, -8),
+		-- Os de inclinar no tablet: empilhados na coluna do "View", acima do "Crouch"
+		LeanLeftPosition = UDim2.new(1, -274, 1, -144),
+		LeanRightPosition = UDim2.new(1, -274, 1, -212),
 		-- Pelo nome do botão, a partir do canto inferior direito
 		PhonePositions = table.freeze({
 			Fire = UDim2.new(1, -97, 1, -80),
@@ -215,6 +218,8 @@ local InventoryConfig = {
 			Sprint = UDim2.new(1, -100, 1, -166),
 			Crouch = UDim2.new(1, -185, 1, -122),
 			View = UDim2.new(1, -185, 1, -190),
+			["◀ Lean"] = UDim2.new(1, -185, 1, -190), -- na vaga do "View"
+			["Lean ▶"] = UDim2.new(1, -185, 1, -258),
 		}),
 	}),
 }

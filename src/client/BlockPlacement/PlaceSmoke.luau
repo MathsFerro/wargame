@@ -1,10 +1,9 @@
 --!strict
--- Fumacinha em volta da base de um bloco recém-colocado. Só visual, sem colisão nem raios.
+-- Fumacinha em volta do pé de uma peça recém-construída. Só visual, sem colisão nem raios.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
@@ -55,12 +54,11 @@ local partPool = ObjectPoolModule.new({
 	InitialSize = settings.MaxActive * settings.Count,
 })
 
--- Espalhadas em círculo na borda da base, para o bloco não as esconder
-local function createPuff(blockPosition: Vector3, index: number): Puff
+-- Espalhadas em círculo no pé da peça
+local function createPuff(base: Vector3, index: number): Puff
 	local angle = 2 * math.pi * index / settings.Count
 	local outward = Vector3.new(math.cos(angle), 0, math.sin(angle))
-	local halfSize = BlockConfig.BlockSize / 2
-	local origin = blockPosition + outward * halfSize - Vector3.yAxis * halfSize
+	local origin = base + outward * settings.Radius
 
 	return {
 		part = partPool:Acquire(),
@@ -116,8 +114,8 @@ end
 
 local PlaceSmoke = {}
 
-function PlaceSmoke.play(blockPosition: Vector3)
-	if GraphicsQuality.isLow() or isTooFar(blockPosition) then
+function PlaceSmoke.play(base: Vector3)
+	if GraphicsQuality.isLow() or isTooFar(base) then
 		return
 	end
 
@@ -127,7 +125,7 @@ function PlaceSmoke.play(blockPosition: Vector3)
 
 	local puffs: { Puff } = {}
 	for index = 1, settings.Count do
-		local puff = createPuff(blockPosition, index)
+		local puff = createPuff(base, index)
 		movePuff(puff, 0)
 		table.insert(puffs, puff)
 	end

@@ -51,6 +51,13 @@ local function refresh()
 	ActionLock.set("MatchResult", isShown)
 end
 
+-- Pode chegar depois do estado da partida
+local function refreshReward()
+	screen:setReward(player:GetAttribute(MatchConfig.XpRewardAttribute) :: number?)
+end
+
+player:GetAttributeChangedSignal(MatchConfig.XpRewardAttribute):Connect(refreshReward)
+refreshReward()
 MatchState.onChanged(refresh)
 player:GetPropertyChangedSignal("Team"):Connect(refresh)
 refresh()

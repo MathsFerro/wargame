@@ -187,9 +187,9 @@ local function onIntermission()
 	screen:setCountdown(0)
 end
 
--- Na partida seguinte ninguém nasce sozinho: a tela volta a aparecer para todos
+-- Na partida seguinte ninguém nasce sozinho: a tela volta a aparecer depois da escolha de time
 local function onNewMatch()
-	if player.Character then
+	if player.Character or not player.Team then
 		return
 	end
 
@@ -201,6 +201,19 @@ local function onNewMatch()
 	stopWaitingSpawn()
 	screen:setMessage("")
 	startCountdown()
+end
+
+-- Sem time, quem está na frente é a tela de escolha
+local function onTeamChanged()
+	if not player.Team then
+		deathTime = nil
+		closeMenus()
+		return
+	end
+
+	if not player.Character and not screen:isOpen() then
+		openScreen()
+	end
 end
 
 local function onCharacterAdded(character: Model)
@@ -362,14 +375,15 @@ UserInputService.InputBegan:Connect(function(input, isGameProcessed)
 		return
 	end
 
-	if input.KeyCode == LoadoutConfig.ToggleKey then
+	if input.KeyCode == LoadoutConfig.ToggleKey and player.Team then
 		onToggleKey()
 	end
 end)
 
+player:GetPropertyChangedSignal("Team"):Connect(onTeamChanged)
 player.CharacterAdded:Connect(onCharacterAdded)
 if player.Character then
 	onCharacterAdded(player.Character)
 else
-	openScreen()
+	onTeamChanged()
 end

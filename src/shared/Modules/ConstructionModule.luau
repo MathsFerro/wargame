@@ -1,19 +1,18 @@
 --!strict
--- Geometria das construções na grade: para onde ficam viradas e que células ocupam.
+-- Geometria das construções: o volume de cada peça, com qualquer ângulo, e onde uma se encaixa na
+-- outra. O server e o fantasma fazem a mesma conta.
 
-local BlockConfig = require(script.Parent.Parent.BlockConfig)
-local BlockGridModule = require(script.Parent.BlockGridModule)
+local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
-
--- O índice é o que o client envia como direção
-local FACINGS = table.freeze({
-	-Vector3.zAxis,
-	Vector3.xAxis,
-	Vector3.zAxis,
-	-Vector3.xAxis,
-})
+local VolumeModule = require(script.Parent.VolumeModule)
 
 local ConstructionModule = {}
+
+-- Quanto o olhar e a distância podem se afastar para ainda encaixar
+export type SnapReach = {
+	pull: number,
+	angle: number,
+}
 
 -- A entrada do catálogo de uma peça construída; nil para o que não é construção
 function ConstructionModule.find(part: Instance): ConstructionConfig.Construction?
@@ -28,120 +27,162 @@ function ConstructionModule.isPassable(part: Instance): boolean
 	return construction ~= nil and construction.IsPassable == true
 end
 
-function ConstructionModule.isFacing(value: number): boolean
-	return FACINGS[value] ~= nil
-end
-
--- A direção da grade mais próxima de para onde se olha
-function ConstructionModule.toFacing(look: Vector3): number
-	if math.abs(look.X) > math.abs(look.Z) then
-		return if look.X > 0 then 2 else 4
+-- O volume de uma peça já construída
+function ConstructionModule.findVolume(part: Instance): VolumeModule.Volume?
+	local construction = ConstructionModule.find(part)
+	local cframe = part:GetAttribute(ConstructionConfig.VolumeAttribute) :: CFrame?
+	if not construction or not cframe then
+		return nil
 	end
 
-	return if look.Z > 0 then 3 else 1
+	return { cframe = cframe, size = construction.Size }
 end
 
--- A direção exata da grade, sem o erro de arredondamento de um CFrame
-function ConstructionModule.getForward(facing: number): Vector3
-	return FACINGS[facing]
+-- yaw é o giro em volta do eixo vertical; com 0, a peça fica virada para -Z
+function ConstructionModule.getCFrame(position: Vector3, yaw: number): CFrame
+	return CFrame.new(position) * CFrame.Angles(0, yaw, 0)
 end
 
-local function getAxes(facing: number): (Vector3, Vector3)
-	local forward = FACINGS[facing]
+local function getYaw(cframe: CFrame): number
+	local _, yaw = cframe:ToEulerAnglesYXZ()
 
-	return forward, forward:Cross(Vector3.yAxis)
+	return yaw
 end
 
--- Onde a peça se encaixa em outra igual já construída. nil se hit não for uma, ou se o giro
--- não permitir. facing é para onde o construtor olha
-function ConstructionModule.findSnap(
+local function getAngleBetween(first: number, second: number): number
+	return math.abs((first - second + math.pi) % (2 * math.pi) - math.pi)
+end
+
+-- Mirar no chão junto ao pé da peça não é mirar nela
+local function isAimedAt(target: VolumeModule.Volume, point: Vector3): boolean
+	local tolerance = BlockPlacementConfig.PointTolerance
+	local offset = target.cframe:PointToObjectSpace(point)
+	local limit = target.size / 2 + Vector3.one * tolerance
+
+	return math.abs(offset.X) <= limit.X
+		and offset.Y > tolerance - target.size.Y / 2
+		and offset.Y <= limit.Y
+		and math.abs(offset.Z) <= limit.Z
+end
+
+-- O giro com que construction se alinha à peça em target; nil se o olhar foge demais dela
+local function findAlignedYaw(
 	construction: ConstructionConfig.Construction,
-	facing: number,
-	hit: Instance
-): (Vector3?, number)
-	local stack = construction.Stack
-	if not stack or hit:GetAttribute(ConstructionConfig.IdAttribute) ~= construction.Id then
-		return nil, facing
+	target: CFrame,
+	yaw: number,
+	angle: number
+): number?
+	local targetYaw = getYaw(target)
+	-- Sem frente, a peça vizinha vista pelo outro lado está no mesmo alinhamento
+	if not construction.HasFront and getAngleBetween(yaw, targetYaw) > math.pi / 2 then
+		targetYaw += math.pi
 	end
 
-	local anchor = hit:GetAttribute(ConstructionConfig.AnchorAttribute) :: Vector3
-	local hitFacing = hit:GetAttribute(ConstructionConfig.FacingAttribute) :: number
-	if not stack.KeepsFacing and facing ~= hitFacing then
-		return nil, facing
-	end
-
-	local forward = FACINGS[hitFacing]
-
-	return anchor + Vector3.yAxis * construction.Footprint.Y + forward * stack.Advance, hitFacing
+	return if getAngleBetween(yaw, targetYaw) <= angle then targetYaw else nil
 end
 
--- Quanto cada coluna da largura se afasta da âncora, da esquerda para a direita
-function ConstructionModule.getSideOffsets(
+-- O centro de uma peça encostada em uma das pontas (side -1 ou 1) de target, na mesma base
+local function getBesideCenter(target: VolumeModule.Volume, size: Vector3, side: number): Vector3
+	local outward = target.cframe.RightVector * side
+	local rise = Vector3.yAxis * (size.Y - target.size.Y) / 2
+
+	return target.cframe.Position + outward * (target.size.X + size.X) / 2 + rise
+end
+
+-- A ponta mirada (-1 ou 1); nil mirando o meio ou o topo
+local function findAimedEnd(target: VolumeModule.Volume, point: Vector3): number?
+	local offset = target.cframe:PointToObjectSpace(point)
+	-- Limitada pela largura, para numa peça estreita não engolir o meio
+	local band = math.min(
+		BlockPlacementConfig.EndAimBand,
+		target.size.X * BlockPlacementConfig.EndAimMaxRatio
+	)
+	local isOnTop = offset.Y > target.size.Y / 2 - BlockPlacementConfig.PointTolerance
+	if isOnTop or math.abs(offset.X) < target.size.X / 2 - band then
+		return nil
+	end
+
+	return if offset.X < 0 then -1 else 1
+end
+
+-- Onde a mira em uma peça igual põe a nova: ao lado da ponta mirada, em cima ou no próximo lance
+-- da subida. nil se a mira não está nela ou se as duas não se encaixam assim
+function ConstructionModule.findAimSnap(
 	construction: ConstructionConfig.Construction,
-	facing: number
-): { Vector3 }
-	local width = construction.Footprint.X
-	local _, right = getAxes(facing)
-	local first = -math.floor((width - 1) / 2)
-	local offsets = {}
-	for side = first, first + width - 1 do
-		table.insert(offsets, right * side)
+	target: BasePart,
+	point: Vector3,
+	yaw: number,
+	reach: SnapReach
+): CFrame?
+	local volume = ConstructionModule.findVolume(target)
+	local isSame = ConstructionModule.find(target) == construction
+	if not volume or not isSame or not isAimedAt(volume, point) then
+		return nil
 	end
 
-	return offsets
-end
+	if construction.UpwardSnap == "Stack" then
+		local side = findAimedEnd(volume, point)
+		if not side then
+			return volume.cframe * CFrame.new(0, construction.Size.Y, 0)
+		end
 
--- A âncora do quadrado em que a célula está: a fileira mais próxima de quem constrói, no lado
--- em que a largura começa. A altura é a da própria célula
-function ConstructionModule.getTileAnchor(cell: Vector3, facing: number): Vector3
-	local tile = ConstructionConfig.TileCells
-	local forward, right = getAxes(facing)
-	local growth = forward + right -- para que lado a peça cresce em cada eixo
-	local function align(value: number, direction: number): number
-		local first = math.floor(value / tile) * tile
+		local aligned = findAlignedYaw(construction, volume.cframe, yaw, reach.angle)
+		if not aligned then
+			return nil
+		end
 
-		return if direction < 0 then first + tile - 1 else first
+		local center = getBesideCenter(volume, construction.Size, side)
+
+		return ConstructionModule.getCFrame(center, aligned)
 	end
 
-	return Vector3.new(align(cell.X, growth.X), cell.Y, align(cell.Z, growth.Z))
+	local isClimbing = construction.UpwardSnap == "Climb"
+		and getAngleBetween(yaw, getYaw(volume.cframe)) <= reach.angle
+	if not isClimbing then
+		return nil
+	end
+
+	return volume.cframe * CFrame.new(0, construction.Size.Y, -construction.Size.Z)
 end
 
--- anchor fica na fileira de baixo, a mais próxima de quem constrói, no meio da largura (ou logo
--- à esquerda dele, se a largura for par)
-function ConstructionModule.getCells(
+-- Uma peça ao lado de uma das pontas de target, no mesmo ângulo e na mesma base, se free (onde ela
+-- ficaria sem encaixe) estiver perto o bastante. Retorna também a distância, para escolher entre
+-- duas vizinhas
+function ConstructionModule.findSideSnap(
 	construction: ConstructionConfig.Construction,
-	anchor: Vector3,
-	facing: number
-): { Vector3 }
-	local footprint = construction.Footprint
-	local forward = FACINGS[facing]
-	local cells = {}
-	for _, side in ConstructionModule.getSideOffsets(construction, facing) do
-		for height = 0, footprint.Y - 1 do
-			for depth = 0, footprint.Z - 1 do
-				table.insert(cells, anchor + side + Vector3.yAxis * height + forward * depth)
-			end
+	target: BasePart,
+	free: CFrame,
+	reach: SnapReach
+): (CFrame?, number)
+	local volume = ConstructionModule.findVolume(target)
+	local neighbor = ConstructionModule.find(target)
+	if not volume or not neighbor or neighbor.SideGroup ~= construction.SideGroup then
+		return nil, math.huge
+	end
+
+	local aligned = findAlignedYaw(construction, volume.cframe, getYaw(free), reach.angle)
+	if not aligned then
+		return nil, math.huge
+	end
+
+	local size = construction.Size
+	for _, side in { -1, 1 } do
+		local outward = volume.cframe.RightVector * side
+		local center = getBesideCenter(volume, size, side)
+		local offset = free.Position - center
+		-- Positivo é o vão entre as duas; negativo, a peça por cima da vizinha
+		local along = offset:Dot(outward)
+		if
+			along >= -size.X / 2
+			and along <= reach.pull
+			and math.abs(offset:Dot(volume.cframe.LookVector)) <= reach.pull
+			and math.abs(offset.Y) <= BlockPlacementConfig.MaxEmbed
+		then
+			return ConstructionModule.getCFrame(center, aligned), offset.Magnitude
 		end
 	end
 
-	return cells
-end
-
--- Centro da peça, virado para a direção de construção
-function ConstructionModule.getCFrame(
-	construction: ConstructionConfig.Construction,
-	anchor: Vector3,
-	facing: number
-): CFrame
-	local cells = ConstructionModule.getCells(construction, anchor, facing)
-	local first = BlockGridModule.toPosition(cells[1])
-	local last = BlockGridModule.toPosition(cells[#cells])
-	local center = (first + last) / 2
-	if construction.IsOnGridLine then
-		center -= FACINGS[facing] * (BlockConfig.BlockSize / 2)
-	end
-
-	return CFrame.lookAt(center, center + FACINGS[facing])
+	return nil, math.huge
 end
 
 return table.freeze(ConstructionModule)

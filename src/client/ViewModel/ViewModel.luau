@@ -8,6 +8,7 @@ local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local ViewModelAim = require(script.Parent.ViewModelAim)
 local ViewModelAnimator = require(script.Parent.ViewModelAnimator)
+local ViewModelBolt = require(script.Parent.ViewModelBolt)
 local ViewModelBuilder = require(script.Parent.ViewModelBuilder)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelPump = require(script.Parent.ViewModelPump)
@@ -37,10 +38,12 @@ type State = {
 	_aim: ViewModelAim.ViewModelAim?,
 	_sprint: ViewModelSprint.ViewModelSprint,
 	_pump: ViewModelPump.ViewModelPump?,
+	_bolt: ViewModelBolt.ViewModelBolt?,
 	_random: Random,
 	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
 	_isScoped: boolean,
+	_scopeOpacity: number,
 }
 
 local ViewModel = {}
@@ -94,10 +97,12 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_aim = ViewModelAim.new(item),
 		_sprint = ViewModelSprint.new(item.Sprint),
 		_pump = ViewModelPump.new(item, model),
+		_bolt = ViewModelBolt.new(item, model),
 		_random = Random.new(),
 		_springs = springs,
 		_lastCameraCFrame = nil :: CFrame?,
 		_isScoped = false,
+		_scopeOpacity = 0,
 	}, ViewModel)
 end
 
@@ -115,6 +120,9 @@ function ViewModel.recoil(self: ViewModel)
 	if self._pump then
 		self._pump:cycle()
 	end
+	if self._bolt then
+		self._bolt:cycle()
+	end
 
 	local recoil = ViewModelConfig.Recoil
 	local yawImpulse = recoil.YawImpulse * (self._item.RecoilYawScale or 1)
@@ -128,9 +136,26 @@ function ViewModel.recoil(self: ViewModel)
 	)
 end
 
--- A arma está fora da tela, com a luneta no lugar
-function ViewModel.isScoped(self: ViewModel): boolean
-	return self._isScoped
+-- 1 para um item que não muda a sensibilidade
+function ViewModel.getAimSensitivityScale(self: ViewModel): number
+	local aim = self._aim
+	return if aim then aim:getSensitivityScale() else 1
+end
+
+function ViewModel.canZoom(self: ViewModel): boolean
+	local aim = self._aim
+	return aim ~= nil and aim:canZoom()
+end
+
+function ViewModel.zoom(self: ViewModel, factor: number)
+	if self._aim then
+		self._aim:zoom(factor)
+	end
+end
+
+-- De 0 (sem luneta) a 1 (opaca)
+function ViewModel.getScopeOpacity(self: ViewModel): number
+	return self._scopeOpacity
 end
 
 -- nil se o item não for uma arma ou não estiver na tela. Na luneta a arma não é desenhada, mas
@@ -243,6 +268,7 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 
 	local aim = self._aim
 	self._isScoped = frame.isVisible and aim ~= nil and aim:isScoped()
+	self._scopeOpacity = if frame.isVisible and aim then aim:getScopeOpacity() else 0
 	if not frame.isVisible then
 		self._model.Parent = nil
 		return
@@ -252,6 +278,9 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 	self._model:PivotTo(getItemCFrame(self, camera.CFrame, frame.isCrouching))
 	if self._pump then
 		self._pump:update(deltaTime)
+	end
+	if self._bolt then
+		self._bolt:update(deltaTime)
 	end
 	local parent = if self._isScoped then nil else camera
 	if self._model.Parent ~= parent then

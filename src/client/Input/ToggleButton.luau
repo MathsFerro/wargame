@@ -20,6 +20,8 @@ type State = {
 	_screen: ScreenGui,
 	_button: TextButton,
 	_connections: { RBXScriptConnection },
+	_isAlive: boolean,
+	_isShown: boolean,
 }
 
 local ToggleButton = {}
@@ -66,6 +68,8 @@ function ToggleButton.new(playerGui: Instance, options: Options): ToggleButton
 		_screen = screen,
 		_button = button,
 		_connections = { touchConnection, TouchButtonLayout.observe(button, options.position) },
+		_isAlive = false,
+		_isShown = true,
 	}, ToggleButton)
 end
 
@@ -83,7 +87,14 @@ function ToggleButton.setOn(self: ToggleButton, isOn: boolean)
 end
 
 function ToggleButton.setAlive(self: ToggleButton, isAlive: boolean)
-	self._screen.Enabled = isAlive
+	self._isAlive = isAlive
+	self._screen.Enabled = isAlive and self._isShown
+end
+
+-- Para quem esconde o botão com o jogador vivo
+function ToggleButton.setShown(self: ToggleButton, isShown: boolean)
+	self._isShown = isShown
+	self._screen.Enabled = self._isAlive and isShown
 end
 
 function ToggleButton.Destroy(self: ToggleButton)

@@ -147,7 +147,8 @@ function StatsService.reportMatchResult(player: Player, result: "Wins" | "Losses
 	DataService.addStat(player.UserId, result)
 end
 
-local function reportBlockPlaced(player: Player)
+-- O campo salvo mantém o nome antigo, de quando só os blocos contavam, para não perder o número
+local function reportStructureBuilt(player: Player)
 	DataService.addStat(player.UserId, "BlocksPlaced")
 end
 
@@ -174,12 +175,7 @@ local function removePlayer(player: Player)
 end
 
 function StatsService.init()
-	-- Só os blocos contam; as construções ainda não têm estatística
-	BlockPlacementService.observeBuild(function(player, constructionId)
-		if constructionId == "Block" then
-			reportBlockPlaced(player)
-		end
-	end)
+	BlockPlacementService.observeBuild(reportStructureBuilt)
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)
 

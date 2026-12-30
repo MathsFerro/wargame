@@ -1,5 +1,5 @@
 --!strict
--- Avisa o dono de cada XP de apoio. O Remote é só de ida: nada vem do client.
+-- Avisa o jogador de cada XP de apoio ou de tempo jogado. O Remote é só de ida: nada vem do client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

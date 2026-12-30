@@ -12,6 +12,9 @@ local MatchConfig = {
 	WinnerAttribute = "MatchWinner", -- nome do time; ausente no empate
 	NextStartsAtAttribute = "MatchNextStartsAt", -- fim do intervalo, no mesmo relógio
 
+	-- Atributo do Player com a XP ganha no fim da partida; ausente para quem não a recebeu
+	XpRewardAttribute = "MatchXpReward",
+
 	States = table.freeze({ Playing = "Playing", Result = "Result" }),
 
 	-- Tela de resultado. Medidas em pixels
@@ -26,6 +29,9 @@ local MatchConfig = {
 		ScoreTextSize = 28,
 		LabelTextSize = 18,
 		ScoreLabel = "FLAGS",
+		XpText = "+{xp} XP",
+		XpHeight = 22, -- cabe entre o placar e a votação
+		XpColor = Color3.fromRGB(255, 200, 40),
 		-- A janela cresce a partir desta altura de tela, até o fator máximo
 		ReferenceHeight = 375,
 		MaxScale = 1.5,

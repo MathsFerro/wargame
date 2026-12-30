@@ -35,6 +35,14 @@ function SceneryModule.isVisible(from: Vector3, to: Vector3): boolean
 	return obstacle == nil
 end
 
+-- O primeiro cenário ou bloco em que uma caixa bate ao se mover. O que já começa dentro dela
+-- não conta
+function SceneryModule.castBox(start: CFrame, size: Vector3, displacement: Vector3): RaycastResult?
+	return castScenery(function()
+		return workspace:Blockcast(start, size, displacement, raycastParams)
+	end)
+end
+
 -- Onde uma base de tamanho sole assenta ao descer de point: no ponto mais alto que houver sob
 -- ela. nil se não há nada a até maxDistance
 function SceneryModule.findSupport(

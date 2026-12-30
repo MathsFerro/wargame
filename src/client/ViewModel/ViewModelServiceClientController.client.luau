@@ -34,7 +34,7 @@ local scopeOverlay = ScopeOverlay.new(player:WaitForChild("PlayerGui"))
 
 local function endLife()
 	ViewModelHands.clear()
-	scopeOverlay:setVisible(false)
+	scopeOverlay:setOpacity(0)
 
 	local life = currentLife
 	if not life then
@@ -147,7 +147,7 @@ local function update(deltaTime: number)
 		isSprinting = SprintState.isSprinting(),
 		isCrouching = CrouchState.isCrouching(),
 	})
-	scopeOverlay:setVisible(ViewModelHands.isScoped())
+	scopeOverlay:setOpacity(ViewModelHands.getScopeOpacity())
 end
 
 -- Sem refazer o item, para a troca de câmera não repetir o saque

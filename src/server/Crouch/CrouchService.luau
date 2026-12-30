@@ -11,6 +11,7 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local CrouchSpaceModule = require(ReplicatedStorage.Shared.Modules.CrouchSpaceModule)
+local MotorModule = require(ReplicatedStorage.Shared.Modules.MotorModule)
 local WalkSpeedService = require(script.Parent.Parent.Movement.WalkSpeedService)
 
 export type Response = { Success: boolean, Message: string }
@@ -33,25 +34,13 @@ local function reject(message: string): Response
 	return { Success = false, Message = message }
 end
 
-local function findMotor(character: Model, partName: string, jointName: string): Motor6D?
-	local part = character:FindFirstChild(partName)
-	local motor = if part then part:FindFirstChild(jointName) else nil
-
-	return if motor and motor:IsA("Motor6D") then motor else nil
-end
-
-local function setC0(character: Model, partName: string, jointName: string, c0: CFrame)
-	local motor = findMotor(character, partName, jointName)
-	if motor then
-		motor.C0 = c0
-	end
-end
-
 -- amount é 0 em pé e 1 deitado. O raio do tiro usa o corpo que o server enxerga
 local function poseBody(character: Model, amount: number)
 	local standing = CrouchPoseModule.Standing
 	local tilt = CrouchPoseModule.tiltC0
 	local armLift = CrouchConfig.EmptyArmLift * amount
+
+	local setC0 = MotorModule.setC0
 
 	setC0(character, "HumanoidRootPart", "RootJoint", CrouchPoseModule.rootC0(amount))
 	setC0(character, "Torso", "Neck", tilt(standing.Neck, CrouchConfig.HeadLift * amount))
@@ -72,7 +61,7 @@ local ANIMATED_JOINTS = {
 local function flattenLimbs()
 	for _, crouch in crouches do
 		for _, joint in ANIMATED_JOINTS do
-			local motor = findMotor(crouch.character, joint[1], joint[2])
+			local motor = MotorModule.find(crouch.character, joint[1], joint[2])
 			if motor then
 				motor.Transform = CFrame.identity
 			end

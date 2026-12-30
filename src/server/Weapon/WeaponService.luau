@@ -7,11 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
-local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
+local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local Magazine = require(script.Parent.Magazine)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
@@ -278,16 +278,6 @@ local function findHeldWeapon(
 	return weapon, state.weapons[weapon.Id]
 end
 
--- Deitado, a cabeça passa do corpo que colide: dentro de um bloco, o tiro o atravessaria
-local function isHeadReachable(character: Model, head: BasePart): boolean
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not CrouchPoseModule.isProne(character) or not root or not root:IsA("BasePart") then
-		return true
-	end
-
-	return ShotResolver.isPathClear(character, root.Position, head.Position)
-end
-
 -- origin e direction já chegam com tipo e valores validados pelo controller
 function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3): FireResponse
 	local character, head = CharacterModule.findAlive(player)
@@ -317,7 +307,7 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 	if
 		(origin - head.Position).Magnitude > WeaponConfig.Server.MaxOriginDistance
 		or not ShotResolver.isPathClear(character, head.Position, origin)
-		or not isHeadReachable(character, head)
+		or not LeanSpaceModule.isHeadClear(character, head)
 	then
 		return rejectShot("Invalid shot origin")
 	end

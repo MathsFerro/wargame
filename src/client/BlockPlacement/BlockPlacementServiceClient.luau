@@ -1,5 +1,5 @@
 --!strict
--- Comunicação da colocação com o server. Só envia a intenção; o bloco é criado lá.
+-- Comunicação da colocação com o server. Só envia a intenção; a peça é criada lá.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,11 +28,11 @@ local BlockPlacementServiceClient = {}
 
 function BlockPlacementServiceClient.place(
 	constructionId: string,
-	cell: Vector3,
 	point: Vector3,
-	facing: number
+	yaw: number,
+	snap: BasePart?
 )
-	placeBlock:FireServer(constructionId, cell, point, facing)
+	placeBlock:FireServer(constructionId, point, yaw, snap)
 end
 
 function BlockPlacementServiceClient.onCountChanged(callback: CountListener)

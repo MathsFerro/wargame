@@ -12,6 +12,7 @@ local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSig
 local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsState = require(script.Parent.SettingsState)
+local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 local NORMAL_SETTING = "CameraSensitivity"
 local AIM_SETTING = "AimSensitivity"
@@ -30,10 +31,12 @@ local function getFactor(): number
 		return 1
 	end
 
-	local isZoomed = AimDownSightsState.isAiming() or BinocularsState.isZoomed()
+	local isAiming = AimDownSightsState.isAiming()
+	local isZoomed = isAiming or BinocularsState.isZoomed()
 	local name = if isZoomed then AIM_SETTING else NORMAL_SETTING
+	local scale = if isAiming then ViewModelHands.getAimSensitivityScale() else 1
 
-	return (SettingsState.get(name) :: number) / 100
+	return (SettingsState.get(name) :: number) / 100 * scale
 end
 
 -- O PlayerModule fica em PlayerScripts ou, nos PlayerScripts novos, em StarterPlayer

@@ -149,8 +149,13 @@ function WeaponHud.setAlive(self: WeaponHud, isAlive: boolean)
 	self._eliminationFeedback:reset()
 end
 
-function WeaponHud.showHit(self: WeaponHud, isHeadshot: boolean, isElimination: boolean)
-	self._hitMarker:show(isHeadshot, isElimination)
+function WeaponHud.showHit(
+	self: WeaponHud,
+	isHeadshot: boolean,
+	isElimination: boolean,
+	hasHitShield: boolean
+)
+	self._hitMarker:show(isHeadshot, isElimination, hasHitShield)
 end
 
 function WeaponHud.showKill(self: WeaponHud, victimName: string, isHeadshot: boolean)

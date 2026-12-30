@@ -1,6 +1,6 @@
 --!strict
--- Reconhece as peças de uma caixa solta no mapa, de qualquer tipo, para os raios e a colocação de
--- blocos.
+-- Reconhece as peças de uma caixa solta no mapa, de qualquer tipo, para os raios e a
+-- construção.
 
 local DeployableBoxConfig = require(script.Parent.Parent.DeployableBoxConfig)
 

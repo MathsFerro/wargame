@@ -6,6 +6,7 @@ local CharacterLookupModule = require(script.Parent.CharacterLookupModule)
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
 local DirtStripModule = require(script.Parent.DirtStripModule)
+local LeanPoseModule = require(script.Parent.LeanPoseModule)
 local ShotEffectConfig = require(script.Parent.Parent.ShotEffectConfig)
 
 -- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
@@ -22,9 +23,10 @@ export type Trace = {
 local ShotRayModule = {}
 
 -- Acessórios são atravessados para um chapéu não anular o acerto na cabeça, a raiz de quem está
--- deitado, por ser invisível, e o arame farpado, que a bala não acerta
+-- deitado ou inclinado, por ser invisível, e o arame farpado, que a bala não acerta
 local function findPassThrough(part: BasePart): Instance?
-	if CrouchPoseModule.isProneRoot(part) or ConstructionModule.isPassable(part) then
+	local isHiddenRoot = CrouchPoseModule.isProneRoot(part) or LeanPoseModule.isLeaningRoot(part)
+	if isHiddenRoot or ConstructionModule.isPassable(part) then
 		return part
 	end
 

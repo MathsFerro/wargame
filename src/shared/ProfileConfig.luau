@@ -64,7 +64,7 @@ local MATCH: Section = {
 local BUILD: Section = {
 	Title = "BUILD",
 	Stats = {
-		{ Id = "BlocksPlaced", Label = "BLOCKS PLACED" },
+		{ Id = "BlocksPlaced", Label = "STRUCTURES BUILT" },
 		{ Id = "BlocksDestroyed", Label = "BLOCKS DESTROYED" },
 		{ Id = "BestWeapon", Label = "BEST WEAPON" },
 	},

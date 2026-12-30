@@ -1,14 +1,26 @@
 --!strict
--- As encostas lisas do morro são WedgeParts, e as consultas de volume do Roblox olham a caixa
--- envolvente delas, que inclui o ar acima da rampa. Aqui se confere a superfície de verdade.
+-- As encostas lisas do morro são WedgeParts e os morrinhos do chão são esferas enterradas, e as
+-- consultas de volume do Roblox olham a caixa envolvente delas, que inclui o ar acima da
+-- superfície. Aqui se confere a superfície de verdade.
 
 local BlockConfig = require(script.Parent.Parent.BlockConfig)
 
 local SlopeModule = {}
 
+-- O ponto da caixa mais perto do centro da esfera está dentro do raio dela
+local function touchesBump(part: BasePart, cframe: CFrame, size: Vector3): boolean
+	local center = cframe:PointToObjectSpace(part.Position)
+	local closest = center:Max(-size / 2):Min(size / 2)
+
+	return (center - closest).Magnitude < part.Size.X / 2
+end
+
 -- Se a caixa passa para baixo da superfície de part. Só vale para quem já está dentro da caixa
--- envolvente dela; qualquer peça que não seja encosta conta como tocada
+-- envolvente dela; qualquer peça que não seja encosta nem morrinho conta como tocada
 function SlopeModule.touches(part: BasePart, cframe: CFrame, size: Vector3): boolean
+	if part:HasTag(BlockConfig.Mound.BumpTag) then
+		return touchesBump(part, cframe, size)
+	end
 	if not part:HasTag(BlockConfig.Mound.SlopeTag) then
 		return true
 	end

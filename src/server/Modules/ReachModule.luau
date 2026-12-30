@@ -3,7 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
+local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
 
 local ReachModule = {}
@@ -20,16 +20,8 @@ function ReachModule.canReach(
 	point: Vector3,
 	maxDistance: number
 ): boolean
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return false
-	end
-
-	-- Deitado, a cabeça entra em blocos e paredes, e o raio que nasce dentro da peça a ignora
-	if
-		CrouchPoseModule.isProne(character)
-		and not SceneryModule.isVisible(root.Position, head.Position)
-	then
+	-- Deitado ou inclinado, a cabeça pode entrar em blocos e paredes
+	if not LeanSpaceModule.isHeadClear(character, head) then
 		return false
 	end
 

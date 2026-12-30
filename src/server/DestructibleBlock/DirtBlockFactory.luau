@@ -1,5 +1,5 @@
 --!strict
--- Cria um bloco de terra. O monte e os blocos colocados pelos jogadores são iguais.
+-- Cria um bloco de terra. É usado pela terra do mapa.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +15,8 @@ function DirtBlockFactory.create(position: Vector3): Part
 	block.Position = position
 	block.Color = BlockConfig.Mound.Color
 	block.Material = BlockConfig.Mound.Material
+	-- São centenas de blocos: sem sombra, o jogo fica mais leve no celular
+	block.CastShadow = false
 	block:AddTag(BlockConfig.Tag)
 
 	return block

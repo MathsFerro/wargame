@@ -211,6 +211,11 @@ function DirtMoundService.load()
 			warn(`[DirtMound] faixa fora da grade: {strip:GetFullName()}`)
 			strip:RemoveTag(MOUND.StripTag)
 		end
+
+		-- Como os blocos: a terra do mapa não faz sombra. As peças recortadas herdam
+		if strip:IsA("BasePart") then
+			strip.CastShadow = false
+		end
 	end
 
 	for _, child in mound:GetChildren() do

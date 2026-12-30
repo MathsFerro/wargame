@@ -8,7 +8,7 @@ local DeployableBoxConfig = {
 	-- Uma caixa de cada tipo por jogador, com o servidor cheio
 	PoolSize = TeamConfig.MaxPlayersPerTeam * #TeamConfig.Teams,
 
-	-- Como os raios e a colocação de blocos reconhecem uma caixa de qualquer tipo
+	-- Como os raios e a construção reconhecem uma caixa de qualquer tipo
 	Tag = "DeployableBox",
 	TeamAttribute = "Team", -- nome do time do dono
 	HealthAttribute = "Health", -- acertos que ainda aguenta

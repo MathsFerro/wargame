@@ -11,6 +11,7 @@ local MuzzleFlash = require(script.Parent.MuzzleFlash)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local Tracer = require(script.Parent.Tracer)
+local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponMuzzle = require(script.Parent.WeaponMuzzle)
 
@@ -73,6 +74,12 @@ end
 -- O clarão do próprio tiro é separado porque sai mesmo quando não há previsão do impacto
 function ShotEffects.playOwnFlash(weaponId: string)
 	local isAiming = AimDownSightsState.isAiming()
+	local item = ViewModelConfig.Items[weaponId]
+	-- Na luneta a arma não é desenhada, e o clarão ficaria solto no visor
+	if isAiming and item and item.Aim and item.Aim.HasScope then
+		return
+	end
+
 	playFlash(localPlayer, weaponId, if isAiming then ShotEffectConfig.MuzzleFlash.AimScale else 1)
 end
 

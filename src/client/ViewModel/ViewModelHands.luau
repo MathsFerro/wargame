@@ -45,9 +45,26 @@ function ViewModelHands.recoil()
 	end
 end
 
--- true com a luneta no lugar da arma
-function ViewModelHands.isScoped(): boolean
-	return current ~= nil and current:isScoped()
+-- Do item na mão; vale só enquanto se mira
+function ViewModelHands.getAimSensitivityScale(): number
+	return if current then current:getAimSensitivityScale() else 1
+end
+
+-- true mirando com um item de zoom ajustável, quando o scroll e a pinça são do zoom
+function ViewModelHands.canZoom(): boolean
+	return current ~= nil and current:canZoom()
+end
+
+-- factor menor que 1 aproxima, maior que 1 afasta
+function ViewModelHands.zoom(factor: number)
+	if current then
+		current:zoom(factor)
+	end
+end
+
+-- De 0 (sem luneta) a 1 (opaca)
+function ViewModelHands.getScopeOpacity(): number
+	return if current then current:getScopeOpacity() else 0
 end
 
 -- nil se o item na tela não for o pedido

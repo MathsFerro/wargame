@@ -21,6 +21,7 @@ local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConf
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
+local Kar98kModelModule = require(ReplicatedStorage.Shared.Modules.Kar98kModelModule)
 local M249ModelModule = require(ReplicatedStorage.Shared.Modules.M249ModelModule)
 local M870ModelModule = require(ReplicatedStorage.Shared.Modules.M870ModelModule)
 local Mp5ModelModule = require(ReplicatedStorage.Shared.Modules.Mp5ModelModule)
@@ -66,6 +67,11 @@ export type Aim = {
 	SwayScale: number,
 	-- Completada a mira, arma e braços saem da tela e entra a luneta (ver ScopeThreshold)
 	HasScope: boolean?,
+	-- Multiplica o Aim Speed enquanto se mira com este item, para o zoom forte não ficar arisco
+	SensitivityScale: number?,
+	-- Limites do zoom ajustável pelo jogador; FieldOfView é o ponto de partida. Quanto mais zoom,
+	-- mais pesada a mira, na proporção do campo de visão
+	Zoom: { MinFieldOfView: number, MaxFieldOfView: number }?,
 }
 -- Peças que recuam e voltam depois de cada tiro, junto com os braços da lista
 export type Pump = {
@@ -73,6 +79,18 @@ export type Pump = {
 	Travel: number, -- quanto recua, em studs
 	Delay: number, -- segundos entre o tiro e o começo do movimento
 	Duration: number, -- ida e volta, em segundos
+}
+-- Ferrolho puxado à mão depois de cada tiro
+export type Bolt = {
+	PartNames: { string }, -- peças do item que giram e recuam
+	KnobPartName: string, -- onde a mão pega
+	ArmLimb: string, -- braço que vai até o ferrolho
+	HandOffset: Vector3, -- da bola da alavanca até a mão
+	Axis: Vector3, -- ponto do eixo (paralelo ao Z) em volta do qual o ferrolho gira
+	LiftAngle: number, -- quanto a alavanca sobe, em radianos
+	Travel: number, -- quanto recua, em studs
+	Delay: number, -- segundos entre o tiro e o começo do movimento
+	Duration: number, -- ciclo completo, em segundos
 }
 export type Item = {
 	ToolName: string, -- Tool que põe o item na mão
@@ -82,6 +100,7 @@ export type Item = {
 	Animations: Animations,
 	Sprint: Pose, -- pose abaixada mantida durante a corrida
 	Pump: Pump?, -- só nas armas de bomba
+	Bolt: Bolt?, -- só nas armas de ferrolho
 	Aim: Aim?, -- só nas armas que miram; exige o ReticlePart ou as peças de ViewModelConfig.Sight
 	MuzzlePoint: Vector3?, -- só nas armas: ponta do cano, de onde saem o clarão e o rastro
 	RecoilYawScale: number?, -- fração do desvio lateral de Recoil.YawImpulse; sem ela, 1
@@ -696,13 +715,67 @@ local AWM: Item = {
 	},
 	Sprint = WEAPON_SPRINT,
 	Aim = {
-		FieldOfView = 20,
-		Spring = { Frequency = 3.5, DampingRatio = 1 },
+		FieldOfView = 12,
+		Spring = { Frequency = 5, DampingRatio = 1 },
 		EyeDistance = 1, -- do olho até a ocular, em studs
 		RecoilScale = 0.12, -- quanto do recuo sobra mirando
 		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
 		ReticlePart = AwmModelModule.EyepiecePartName,
 		HasScope = true,
+		SensitivityScale = 0.3,
+		Zoom = { MinFieldOfView = 6, MaxFieldOfView = 24 },
+	},
+}
+
+local KAR98K: Item = {
+	ToolName = WeaponConfig.Weapons.Kar98k.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.78, -1.5),
+	MuzzlePoint = Kar98kModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = Kar98kModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.16, 0.24),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.07, -0.78),
+			Elbow = Vector3.new(-1, -0.95, 0.35),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Um solavanco por bala: precisa caber no ReloadDuration da Kar98k
+		Reload = {
+			Spring = { Frequency = 3.2, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.15, -0.15, 0.1),
+			Rotation = Vector3.new(0.25, 0.3, 0.5),
+			ReturnDuration = 0.15,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	-- Termina antes do tiro seguinte
+	Bolt = {
+		PartNames = Kar98kModelModule.BoltPartNames,
+		KnobPartName = Kar98kModelModule.BoltKnobPartName,
+		ArmLimb = "Right Arm",
+		HandOffset = Vector3.new(0.1, -0.06, 0.05),
+		Axis = Kar98kModelModule.BoltAxis,
+		LiftAngle = math.rad(60),
+		Travel = 0.18,
+		Delay = 0.15,
+		Duration = 0.8,
+	},
+	Aim = {
+		FieldOfView = 45,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
 	},
 }
 
@@ -1031,6 +1104,7 @@ local ITEMS: { [string]: Item } = {
 	[AK47.ToolName] = AK47,
 	[M249.ToolName] = M249,
 	[AWM.ToolName] = AWM,
+	[KAR98K.ToolName] = KAR98K,
 	[PISTOL.ToolName] = PISTOL,
 	Shovel = SHOVEL,
 	[HAMMER.ToolName] = HAMMER,
@@ -1048,8 +1122,16 @@ local ViewModelConfig = {
 	-- Campo de visão fora da mira
 	NormalFieldOfView = 70,
 
-	-- Quanto da mira (de 0 a 1) precisa estar completo para a luneta entrar
+	-- Quanto da mira (de 0 a 1) precisa estar completo para a luneta começar a aparecer, e para
+	-- ela ficar opaca e a arma sair da tela
+	ScopeFadeStart = 0.6,
 	ScopeThreshold = 0.97,
+
+	-- Zoom ajustável da luneta: scroll no PC e pinça no toque
+	ScopeZoom = table.freeze({
+		WheelStep = 1.2, -- quanto cada passo do scroll aproxima ou afasta
+		Spring = table.freeze({ Frequency = 8, DampingRatio = 1 }),
+	}),
 
 	-- Nas armas, a peça que a mão segura
 	GripPartName = "Grip",

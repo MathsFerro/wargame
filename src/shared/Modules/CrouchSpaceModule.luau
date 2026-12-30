@@ -5,6 +5,7 @@
 local BlockSpaceModule = require(script.Parent.BlockSpaceModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
 local SlopeModule = require(script.Parent.SlopeModule)
+local VolumeModule = require(script.Parent.VolumeModule)
 
 -- Do corpo deitado até a cabeça em pé
 local CHECK_HEIGHT = CrouchConfig.StandingHeight
@@ -36,8 +37,14 @@ function CrouchSpaceModule.canStand(character: Model): boolean
 	local center = CFrame.new(root.Position.X, height, root.Position.Z) * CFrame.Angles(0, yaw, 0)
 	overlapParams.FilterDescendantsInstances = { character }
 
+	local volume = { cframe = center, size = CHECK_SIZE }
 	for _, part in workspace:GetPartBoundsInBox(center, CHECK_SIZE, overlapParams) do
-		if isCeiling(part) and SlopeModule.touches(part, center, CHECK_SIZE) then
+		-- A consulta compara caixas envolventes, que numa peça girada sobram muito
+		if
+			isCeiling(part)
+			and VolumeModule.intersects(volume, VolumeModule.fromPart(part))
+			and SlopeModule.touches(part, center, CHECK_SIZE)
+		then
 			return false
 		end
 	end

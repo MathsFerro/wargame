@@ -83,10 +83,17 @@ function HitMarker.new(parent: Instance): HitMarker
 end
 
 -- Um acerto novo interrompe o anterior e recomeça a animação no mesmo marcador. A eliminação
--- pinta de vermelho mesmo quando foi na cabeça, que mantém os traços maiores
-function HitMarker.show(self: HitMarker, isHeadshot: boolean, isElimination: boolean)
+-- pinta de vermelho mesmo quando foi na cabeça, que mantém os traços maiores; o mesmo vale para
+-- o azul do acerto no escudo
+function HitMarker.show(
+	self: HitMarker,
+	isHeadshot: boolean,
+	isElimination: boolean,
+	hasHitShield: boolean
+)
 	local color = if isElimination
 		then COLORS.Elimination
+		elseif hasHitShield then COLORS.Shield
 		elseif isHeadshot then COLORS.Headshot
 		else COLORS.Body
 	local size = if isHeadshot then SIZES.HeadshotLineSize else SIZES.LineSize

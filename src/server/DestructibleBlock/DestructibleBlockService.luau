@@ -14,7 +14,7 @@ export type BreakObserver = (brokenBlocks: { BlockConfig.BrokenBlock }) -> ()
 export type DestroyedObserver = (block: BasePart, attacker: Player?) -> ()
 
 local breakObserver: BreakObserver? = nil
-local destroyedObserver: DestroyedObserver? = nil
+local destroyedObservers: { DestroyedObserver } = {}
 -- As quebras de um groupBreaks, para um só aviso
 local groupedBreaks: { BlockConfig.BrokenBlock }? = nil
 
@@ -47,8 +47,8 @@ local function breakBlock(block: BasePart, isDug: boolean, attacker: Player?)
 			breakObserver({ brokenBlock })
 		end
 	end
-	if destroyedObserver then
-		destroyedObserver(block, attacker)
+	for _, observer in destroyedObservers do
+		observer(block, attacker)
 	end
 
 	block:Destroy()
@@ -78,9 +78,9 @@ function DestructibleBlockService.groupBreaks(action: () -> ())
 	end
 end
 
--- Chamado antes de o bloco sumir
+-- Chamado antes de o bloco sumir. O observador não pode pausar a thread
 function DestructibleBlockService.observeDestroyed(observer: DestroyedObserver)
-	destroyedObserver = observer
+	table.insert(destroyedObservers, observer)
 end
 
 DestructibleBlockService.canBeDamaged = BlockHealthModule.canBeDamaged

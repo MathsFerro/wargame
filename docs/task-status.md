@@ -26,6 +26,15 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Doing
 
+- [002 - Loja como aba do loadout](tasks/menu-de-shop/002-loja-como-aba-do-loadout.md) · Release 1.0.0
+
+- [003 - Construção livre com encaixe](tasks/martelo-de-construcao/003-construcao-livre-com-encaixe.md) · Release 1.0.0
+
+
+
+
+
+
 
 
 
@@ -77,6 +86,10 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+- [002 - Escolha de time e novo placar](tasks/sistema-de-times/002-escolha-de-time-e-placar.md) · Release 1.0.0
+
+
+
 
 
 
@@ -88,6 +101,13 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [002 - Tela de loadout no padrão da referência](tasks/loadout/002-tela-de-loadout-no-padrao-da-referencia.md) · Release 1.0.0
 
 ## Test Doing (code)
+
+- [005 - Rifle de ferrolho Kar98k](tasks/novas-armas/005-kar98k.md) · Release 1.0.0
+
+
+
+
+
 
 
 
@@ -126,6 +146,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 ## Test Pending (studio)
+
+- [001 - Inclinar para os lados (Lean)](tasks/lean/001-inclinar-para-os-lados.md) · Release 1.0.0
 
 
 - [001 - Janela da loja](tasks/menu-de-shop/001-janela-da-loja.md) · Release 1.0.0

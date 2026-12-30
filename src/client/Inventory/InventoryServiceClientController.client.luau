@@ -20,6 +20,7 @@ local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local ThrowableServiceClient = require(script.Parent.Parent.Throwable.ThrowableServiceClient)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
 
@@ -353,7 +354,8 @@ local function onInputChanged(input: InputObject, isGameProcessed: boolean)
 	end
 
 	local scrolled = input.Position.Z
-	if scrolled == 0 then
+	-- Na luneta, o scroll é do zoom
+	if scrolled == 0 or ViewModelHands.canZoom() then
 		return
 	end
 

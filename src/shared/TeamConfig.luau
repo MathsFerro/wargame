@@ -18,15 +18,45 @@ local TeamConfig = {
 		}),
 	}),
 	MaxPlayersPerTeam = 15,
-	-- Vantagem máxima, já contando quem entra, para ainda seguir um amigo
-	MaxFriendAdvantage = 2,
+	-- Vantagem máxima, já contando quem entra, para um time aceitar a escolha
+	MaxTeamAdvantage = 2,
 	-- Quantos jogadores a menos o outro time precisa ter para liberar a troca
 	MinSwitchDifference = 2,
-	FriendQueryTimeout = 5, -- segundos
 	SpawnProtectionDuration = 3, -- segundos
 	RespawnDelay = 5, -- segundos
 	SwitchRequestCooldown = 1, -- segundos entre pedidos de troca
+	ChooseRequestCooldown = 0.5, -- segundos entre pedidos de escolha
 	IsSwitchButtonVisible = false,
+	-- Tela "Choose a Team". Medidas em pixels de desenho: o conjunto é ampliado ou reduzido para
+	-- caber na fração da tela
+	SelectScreen = table.freeze({
+		DisplayOrder = 12, -- acima do loadout (10) e abaixo do Settings (15)
+		ScreenFraction = Vector2.new(0.68, 0.74),
+		BackdropTransparency = 0.75,
+		Title = "Choose a Team",
+		TitleHeight = 80,
+		TitleTextSize = 64,
+		CardSize = 320, -- quadrado
+		CardGap = 24,
+		CardTextSize = 100,
+		CardTransparency = 0.2,
+		CardColors = table.freeze({
+			Blue = Color3.fromRGB(30, 100, 150),
+			Red = Color3.fromRGB(145, 55, 45),
+		}),
+		LockedText = "FULL",
+		LockedTransparency = 0.6,
+		LockedTextTransparency = 0.5,
+		NoteTextSize = 30, -- do "FULL" e da mensagem de recusa
+		NoteHeight = 36,
+	}),
+	-- Volta elíptica em torno do centro do mapa, dentro dos muros
+	OverviewCamera = table.freeze({
+		Radius = Vector2.new(110, 250), -- em X e em Z, studs
+		Height = 95,
+		LookAt = Vector3.new(0, 10, 0),
+		LapDuration = 120, -- segundos por volta
+	}),
 	-- Só o contorno, na cor forte do time, sem atravessar paredes
 	AllyHighlight = table.freeze({
 		OutlineTransparency = 0,

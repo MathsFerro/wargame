@@ -36,6 +36,9 @@
         "KillFeedEntry": {
           "$className": "RemoteEvent"
         },
+        "ChooseTeam": {
+          "$className": "RemoteFunction"
+        },
         "SwitchTeam": {
           "$className": "RemoteFunction"
         },
@@ -82,6 +85,9 @@
           "$className": "RemoteEvent"
         },
         "SetCrouching": {
+          "$className": "RemoteFunction"
+        },
+        "SetLean": {
           "$className": "RemoteFunction"
         },
         "CancelReload": {

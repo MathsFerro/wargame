@@ -19,6 +19,7 @@ local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MapService = require(script.Parent.Parent.Map.MapService)
 local MapVoteService = require(script.Parent.Parent.Map.MapVoteService)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
+local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 local SmokeCloudService = require(script.Parent.Parent.Throwable.SmokeCloudService)
@@ -57,11 +58,12 @@ local function recordResults(winner: Instance?)
 			continue
 		end
 
-		if not winner then
-			StatsService.reportMatchResult(player, "Draws")
-		else
-			StatsService.reportMatchResult(player, if team == winner then "Wins" else "Losses")
+		local result: ProgressionService.MatchResult = "Draws"
+		if winner then
+			result = if team == winner then "Wins" else "Losses"
 		end
+		StatsService.reportMatchResult(player, result)
+		ProgressionService.rewardMatch(player, result)
 	end
 end
 
@@ -154,6 +156,7 @@ function startMatch()
 	ScoreService.reset()
 	for _, player in Players:GetPlayers() do
 		StatsService.resetStreak(player)
+		ProgressionService.clearMatchReward(player)
 	end
 	-- O estado antes dos personagens, que o client já recebe jogando
 	startClock()

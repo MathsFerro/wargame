@@ -4,8 +4,8 @@
 
 local CharacterLookupModule = require(script.Parent.CharacterLookupModule)
 local ConstructionModule = require(script.Parent.ConstructionModule)
-local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
+local LeanPoseModule = require(script.Parent.LeanPoseModule)
 local ThrowableConfig = require(script.Parent.Parent.ThrowableConfig)
 
 local FLIGHT = ThrowableConfig.Flight
@@ -77,8 +77,8 @@ local function sweep(origin: Vector3, displacement: Vector3): RaycastResult?
 end
 
 -- Nada sólido no caminho da cabeça até o ponto, com a largura da granada: nascendo encostada, ela
--- atravessaria a parede. Deitado, a cabeça passa do corpo que colide, e o caminho é conferido
--- desde a raiz
+-- atravessaria a parede. Deitado ou inclinado, a cabeça passa do corpo que colide, e o caminho é
+-- conferido desde a raiz
 function ThrowableTrajectoryModule.isOriginReachable(
 	character: Model,
 	head: BasePart,
@@ -86,7 +86,7 @@ function ThrowableTrajectoryModule.isOriginReachable(
 ): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local start = head.Position
-	if CrouchPoseModule.isProne(character) and root and root:IsA("BasePart") then
+	if LeanPoseModule.isHeadAwayFromBody(character) and root and root:IsA("BasePart") then
 		start = root.Position
 		if ThrowableTrajectoryModule.isCovered(start, head.Position) then
 			return false

@@ -138,6 +138,10 @@ Na votação de mapa e no loading (`src/client/Map/MapImage.luau`): a foto preen
 
 Tela cheia, com o texto e o nome do item no centro e, abaixo, uma barra em cápsula amarela (`Hud/ProgressBar.luau`, 320x18).
 
+## Blocos do HUD no topo
+
+Placar e widget de XP (`src/client/Hud/HudBox.luau`, medidas em `UiConfig.HudBox`): blocos retos, sem contorno, com 30 px de altura, 3 px entre eles e transparência 0,2, número em `TitleFont` 22 e legenda de 13 embaixo. O bloco neutro é `BorderColor`; o de um número leva a cor dele (time ou nível) escurecida em 30%.
+
 ## Referências por elemento
 
 Para os elementos fora da janela, o formato vem das imagens; as cores e fontes acima valem para o que for criado ou redesenhado. Regras de jogo e medidas já decididas estão no [GDD](../game-design.md), que prevalece.
@@ -148,7 +152,7 @@ Para os elementos fora da janela, o formato vem das imagens; as cores e fontes a
 | Barra de itens | `ui/Inventario/InventoryRef1.png` e `InventoryRef2.png` | Slots quadrados com miniatura, número no canto, equipado com contorno branco e nome junto. |
 | Recarga de item | `ui/Inventario/InventoryRef3_ItemCooldown.png` | Anel sobre o item escurecido, com os segundos no centro. |
 | Killfeed | `ui/KillFeed/KillFeedUIRef1.png` | Faixa escura: nome, ícone da arma, nome, nas cores dos times. |
-| XP e nível | `ui/Level/LevelUIRef1.png` | Texto de XP, barra amarela e losango com o nível. |
+| XP e nível | `ui/Level/LevelUIRef1.png` | Blocos do HUD do topo: barra amarela com o texto de XP dentro e nível ao lado. |
 | Placar | `ui/Placar/PlacarRef1.png` | Kills de cada time nas pontas, barras indo ao centro e cronômetro no meio. |
 | Barra de progresso | `ui/Progressbar/ProgressbarRef1.png` | Barra arredondada, contorno escuro grosso e brilho claro no topo do preenchimento. |
 

@@ -22,6 +22,7 @@ local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoun
 local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
+local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -332,6 +333,10 @@ function ShovelService.hit(player: Player, part: BasePart?, point: Vector3): Res
 
 	if not DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE) then
 		return { Success = false, Message = "Still drawing your shovel" }
+	end
+
+	if not LeanSpaceModule.isHeadClear(character, head) then
+		return { Success = false, Message = "Something is in the way" }
 	end
 
 	local now = os.clock()

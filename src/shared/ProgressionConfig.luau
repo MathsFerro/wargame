@@ -13,6 +13,24 @@ local ProgressionConfig = {
 		Shield = 5, -- a cada escudo que um aliado pega
 	}),
 
+	-- XP de quem está em um time no fim da partida, sem pontos no placar
+	MatchXp = table.freeze({
+		Wins = 200,
+		Losses = 50,
+		Draws = 50,
+	}),
+
+	EnemyConstructionXp = 5, -- por construção inimiga destruída, sem pontos no placar
+
+	-- XP por tempo na partida, sem pontos no placar. Só paga o intervalo em que o jogador agiu ou
+	-- andou a distância mínima
+	PlayTime = table.freeze({
+		Xp = 10,
+		Interval = 120, -- segundos de partida
+		MinDistance = 40, -- studs andados no intervalo, na horizontal
+		SampleInterval = 1, -- segundos entre as medidas
+	}),
+
 	-- XP para passar de um nível ao próximo. Só a XP total é salva: mudar a curva muda o nível
 	-- de quem já joga. Sem nível máximo
 	Curve = table.freeze({
@@ -54,27 +72,19 @@ local ProgressionConfig = {
 		NameHeight = 18,
 	}),
 
-	-- No estilo de docs/refs/ui/Level
+	-- Nos mesmos blocos do placar (UiConfig.HudBox): barra com a XP dentro e o nível
 	Widget = table.freeze({
 		Duration = 7, -- na tela depois do último ganho
 		XpText = "{current} / {needed} XP",
 
-		Width = 420,
-		Height = 44,
-		Margin = 8, -- até o canto superior direito, a mesma do killfeed
-		ReservedHeight = 50, -- quanto o killfeed desce para o widget caber acima
-		TextWidth = 150,
-		Spacing = 8, -- entre o texto e a barra
+		-- Estreito para caber ao lado do placar em 667 px de largura
+		Width = 220,
+		Margin = 8, -- até o lado direito da tela, a mesma do killfeed
+		ReservedHeight = 38, -- quanto o killfeed desce para o widget caber acima
+		BarPadding = 4, -- de cada lado da barra, dentro do bloco
 		BarHeight = 22,
-		OutlineThickness = 2,
-		MaxTextSize = 22,
-
-		TextColor = Color3.new(1, 1, 1),
-		OutlineColor = Color3.new(0, 0, 0),
-		TrackColor = Color3.fromRGB(20, 20, 22),
-		FillColor = Color3.fromRGB(255, 200, 40),
-		DiamondColor = Color3.fromRGB(35, 37, 42),
-		DiamondBorderColor = Color3.fromRGB(200, 205, 212),
+		TextSize = 15,
+		TextStrokeTransparency = 0.1, -- o texto fica sobre o amarelo da barra
 
 		-- A prévia do ganho aparece na hora, e o preenchimento avança até ela depois da pausa.
 		-- DampingRatio 1 para ele não passar do ponto
@@ -90,8 +100,8 @@ local ProgressionConfig = {
 		Glow = table.freeze({
 			Color = Color3.fromRGB(255, 215, 80),
 			Layers = 3,
-			-- Quanto cada camada passa da anterior, em cada lado. O total (Layers vezes isto) não pode
-			-- passar de ReservedHeight - Height, para o brilho não encostar no killfeed
+			-- Quanto cada camada passa da anterior, em cada lado dos blocos. O total (Layers vezes isto) não
+			-- pode passar de ReservedHeight - HudBox.Height, para o brilho não encostar no killfeed
 			LayerSize = 1,
 			Transparency = 0.6, -- de cada camada, no auge
 			Spring = table.freeze({ Frequency = 0.5, DampingRatio = 1 }), -- como o brilho some

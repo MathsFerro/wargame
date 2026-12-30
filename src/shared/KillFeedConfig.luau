@@ -45,6 +45,9 @@ local KillFeedConfig = {
 		AWM = table.freeze({
 			IconId = "",
 		}),
+		Kar98k = table.freeze({
+			IconId = "",
+		}),
 		Pistol = table.freeze({
 			IconId = "",
 		}),

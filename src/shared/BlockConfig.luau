@@ -73,6 +73,7 @@ local BlockConfig = {
 		-- origem, apoiado no chão, do tamanho da área jogável
 		BlockCount = Vector3.new(100, 16, 266),
 		SlopeTag = "HillSlope", -- as encostas lisas, que são WedgeParts
+		BumpTag = "GroundBump", -- os morrinhos do chão, esferas quase todas enterradas
 		-- Quando o bloco foi recortado, para o client dar o quique que o dano já aplicado não dá
 		CarvedAtAttribute = "CarvedAt",
 		CarveReactionWindow = 1, -- em segundos desde o recorte

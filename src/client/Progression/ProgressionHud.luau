@@ -12,8 +12,10 @@ local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ProgressionWidgetElements = require(script.Parent.ProgressionWidgetElements)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = ProgressionConfig.Widget
+local box = UiConfig.HudBox
 
 type State = {
 	_screen: ScreenGui,
@@ -22,7 +24,7 @@ type State = {
 	_levelText: TextLabel,
 	_glow: SpringModule.Spring<number>,
 	_progress: LevelModule.Progress?, -- o ganho mais recente
-	_shownLevel: number, -- o do losango, que só muda quando a barra enche
+	_shownLevel: number, -- o do bloco de nível, que só muda quando a barra enche
 	_isFillingLevel: boolean,
 	_onLevelUp: (previousLevel: number, level: number) -> (),
 	_hideThread: thread?,
@@ -33,11 +35,12 @@ ProgressionHud.__index = ProgressionHud
 
 export type ProgressionHud = typeof(setmetatable({} :: State, ProgressionHud))
 
+-- Alinhado ao topo do placar
 local function createContainer(parent: Instance): Frame
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(1, 0)
-	container.Position = UDim2.new(1, -config.Margin, 0, config.Margin)
-	container.Size = UDim2.fromOffset(config.Width, config.Height)
+	container.Position = UDim2.new(1, -config.Margin, 0, box.Top)
+	container.Size = UDim2.fromOffset(config.Width, box.Height)
 	container.BackgroundTransparency = 1
 	container.Parent = parent
 
@@ -71,11 +74,10 @@ function ProgressionHud.new(
 	screen.Enabled = false
 
 	local container = createContainer(ScreenScaleModule.createRoot(screen))
-	-- A ordem de criação é a de desenho: brilho atrás, barra e o losango por cima dela
+	-- O brilho é criado antes, para ficar atrás dos blocos
 	local glow = createGlowSpring(container)
-	local xpText = ProgressionWidgetElements.createXpText(container)
-	local fill, preview = ProgressionWidgetElements.createBar(container)
-	local levelText = ProgressionWidgetElements.createLevelDiamond(container)
+	local fill, preview, xpText = ProgressionWidgetElements.createBar(container)
+	local levelText = ProgressionWidgetElements.createLevelBox(container)
 	screen.Parent = playerGui
 
 	return setmetatable({

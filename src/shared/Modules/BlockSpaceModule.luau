@@ -1,41 +1,23 @@
 --!strict
--- O que há no mundo em volta de uma célula da grade: ocupação, apoio, spawns e bandeiras.
+-- O que há no mundo em volta do volume de uma construção: ocupação, apoio, spawns e bandeiras.
 
 local CollectionService = game:GetService("CollectionService")
 
-local BlockConfig = require(script.Parent.Parent.BlockConfig)
-local BlockGridModule = require(script.Parent.BlockGridModule)
 local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
-local DirtStripModule = require(script.Parent.DirtStripModule)
 local FlagConfig = require(script.Parent.Parent.FlagConfig)
 local SlopeModule = require(script.Parent.SlopeModule)
+local VolumeModule = require(script.Parent.VolumeModule)
 
-local SIZE = BlockConfig.BlockSize
-local INSET_SIZE = SIZE - BlockPlacementConfig.OccupancyInset * 2
-local LINE_MARGIN = 0.5 -- descontada da largura e da altura de uma peça sobre a linha
--- Descontada da largura ao procurar outra peça de linha. Maior que a maior espessura, para a
--- ponta de uma perpendicular não impedir o canto
-local CORNER_MARGIN = 1.6
-local LINE_PROBE_DEPTH = 0.05
--- Sonda pequena no centro da célula vizinha: basta para achar o bloco que está nela
-local NEIGHBOR_PROBE_SIZE = Vector3.one
+type Volume = VolumeModule.Volume
+
+-- A peça principal de uma construção é um pouco menor que o volume dela, e a busca precisa achá-la
+local SEARCH_MARGIN = 2
 -- Encostar na borda da área de uma bandeira não é entrar nela
 local FLAG_AREA_MARGIN = 0.1
--- Ponto de uma célula que a encosta precisa cobrir para ocupá-la: um pouco acima do centro, para o
--- bloco poder encaixar na rampa meio enterrado
-local SLOPE_EMBED = Vector3.yAxis
--- Embaixo não entra: o apoio de baixo vale para qualquer chão, não só para blocos
-local SIDE_AND_TOP = {
-	Vector3.xAxis,
-	-Vector3.xAxis,
-	Vector3.zAxis,
-	-Vector3.zAxis,
-	Vector3.yAxis,
-}
 
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -55,6 +37,20 @@ workspace.DescendantRemoving:Connect(function(instance)
 end)
 for _, descendant in workspace:GetDescendants() do
 	trackSpawn(descendant)
+end
+
+local flags: { [Instance]: true } = {}
+
+local function trackFlag(flag: Instance)
+	flags[flag] = true
+end
+
+CollectionService:GetInstanceAddedSignal(FlagConfig.Tag):Connect(trackFlag)
+CollectionService:GetInstanceRemovedSignal(FlagConfig.Tag):Connect(function(flag)
+	flags[flag] = nil
+end)
+for _, flag in CollectionService:GetTagged(FlagConfig.Tag) do
+	trackFlag(flag)
 end
 
 local BlockSpaceModule = {}
@@ -91,15 +87,14 @@ function BlockSpaceModule.isStanding(character: Model, root: BasePart): boolean
 	return workspace:Blockcast(root.CFrame, size, -Vector3.yAxis * distance, groundParams) ~= nil
 end
 
--- Quem já está com os pés acima da célula não a ocupa. A tolerância só vale no ar
-local function hasClearedCell(character: Model, cell: Vector3, tolerance: number): boolean
+-- Quem já está com os pés acima da peça não a ocupa. A tolerância só vale no ar
+local function hasCleared(character: Model, top: number, tolerance: number): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
 		return false
 	end
 
 	local feet = BlockSpaceModule.getFeetHeight(character, root)
-	local top = (cell.Y + 1) * SIZE
 	if feet >= top then
 		return true
 	end
@@ -107,7 +102,7 @@ local function hasClearedCell(character: Model, cell: Vector3, tolerance: number
 	return feet >= top - tolerance and not BlockSpaceModule.isStanding(character, root)
 end
 
--- Deitado, os braços se esticam à frente e não ocupam célula, para dar para construir ali
+-- Deitado, os braços se esticam à frente e não ocupam lugar, para dar para construir ali
 local function isProneArm(part: BasePart): boolean
 	if part.Name ~= "Right Arm" and part.Name ~= "Left Arm" then
 		return false
@@ -118,56 +113,92 @@ local function isProneArm(part: BasePart): boolean
 	return model ~= nil and model:GetAttribute(CrouchConfig.CrouchingAttribute) == true
 end
 
-local function isOnGridLine(part: BasePart): boolean
-	local construction = ConstructionModule.find(part)
+-- As peças em volta do volume, ainda sem conferir o formato de cada uma
+local function findAround(volume: Volume): { BasePart }
+	local search = VolumeModule.expand(volume, SEARCH_MARGIN)
 
-	return construction ~= nil and construction.IsOnGridLine == true
+	return workspace:GetPartBoundsInBox(search.cframe, search.size)
 end
 
--- A espessura de uma construção passa um pouco da borda das células: vale onde ela foi
--- construída, e não o volume da peça. As da linha da grade não ocupam célula
-local function occupiesCell(part: BasePart, cell: Vector3): boolean
-	local construction = ConstructionModule.find(part)
-	if not construction then
-		return true
-	end
-	if construction.IsOnGridLine then
-		return false
-	end
-
-	local anchor = part:GetAttribute(ConstructionConfig.AnchorAttribute) :: Vector3
-	local facing = part:GetAttribute(ConstructionConfig.FacingAttribute) :: number
-
-	return table.find(ConstructionModule.getCells(construction, anchor, facing), cell) ~= nil
+-- Cenário e terra, pela superfície de verdade. Construções são conferidas pelo volume delas
+local function touchesScenery(part: BasePart, volume: Volume): boolean
+	return isSolid(part)
+		and not part:HasTag(ConstructionConfig.Tag)
+		and not BlockSpaceModule.isCharacterPart(part)
+		and VolumeModule.intersects(volume, VolumeModule.fromPart(part))
+		and SlopeModule.touches(part, volume.cframe, volume.size)
 end
 
-local function coversCell(part: BasePart, center: Vector3): boolean
-	return SlopeModule.touches(part, CFrame.new(center + SLOPE_EMBED), Vector3.zero)
+-- Quanto a peça entra no chão: a baixa, como o arame, no máximo metade dela
+function BlockSpaceModule.getMaxEmbed(size: Vector3): number
+	return math.min(BlockPlacementConfig.MaxEmbed, size.Y / 2)
 end
 
--- Os membros do R6 e as caixas soltas não colidem, mas também ocupam o lugar.
--- tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar abaixo do topo
+-- Personagem, caixa solta ou cenário no lugar da peça. O cenário só conta acima do trecho que
+-- pode ficar enterrado. tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar
+-- abaixo do topo
 function BlockSpaceModule.isOccupied(
-	cell: Vector3,
+	volume: Volume,
 	builder: Model,
 	tolerance: number,
 	ignoresBuilder: boolean?
 ): boolean
-	local center = CFrame.new(BlockGridModule.toPosition(cell))
-	local isBuilderIgnored = ignoresBuilder or hasClearedCell(builder, cell, tolerance)
+	local inner = VolumeModule.expand(volume, -BlockPlacementConfig.TouchTolerance)
+	local embed = BlockSpaceModule.getMaxEmbed(volume.size)
+	local aboveGround = {
+		cframe = inner.cframe * CFrame.new(0, embed / 2, 0),
+		size = (inner.size - Vector3.yAxis * embed):Max(Vector3.zero),
+	}
+	local top = volume.cframe.Position.Y + volume.size.Y / 2
+	local isBuilderIgnored = ignoresBuilder or hasCleared(builder, top, tolerance)
 
-	for _, part in workspace:GetPartBoundsInBox(center, Vector3.one * INSET_SIZE) do
+	for _, part in findAround(volume) do
 		if isBuilderIgnored and part:IsDescendantOf(builder) or isProneArm(part) then
 			continue
 		end
-		if not occupiesCell(part, cell) or not coversCell(part, center.Position) then
+
+		local isBody = BlockSpaceModule.isCharacterPart(part) or DeployableBoxModule.find(part)
+		if isBody and VolumeModule.intersects(inner, VolumeModule.fromPart(part)) then
+			return true
+		end
+		if not DeployableBoxModule.find(part) and touchesScenery(part, aboveGround) then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- A peça sem as pontas, que podem entrar em outra. O que é fino demais para ter ponta fica inteiro
+local function getCore(volume: Volume, endOverlap: number, heightOverlap: number): Volume
+	local function trim(length: number): number
+		return if length > endOverlap * 2 then length - endOverlap * 2 else length
+	end
+
+	local height = math.max(volume.size.Y - heightOverlap * 2, 0)
+	local size = Vector3.new(trim(volume.size.X), height, trim(volume.size.Z))
+
+	return { cframe = volume.cframe, size = size }
+end
+
+-- Se uma peça atravessa o miolo da outra. Basta uma das duas entrar só com a ponta: é o canto e o
+-- T. O arame não se sobrepõe a nada
+function BlockSpaceModule.crossesConstruction(volume: Volume, isPassable: boolean?): boolean
+	for _, part in findAround(volume) do
+		local other = ConstructionModule.findVolume(part)
+		if not other or not part:HasTag(ConstructionConfig.Tag) then
 			continue
 		end
+
+		local endOverlap, heightOverlap =
+			BlockPlacementConfig.EndOverlap, BlockPlacementConfig.HeightOverlap
+		if isPassable or ConstructionModule.isPassable(part) then
+			endOverlap = BlockPlacementConfig.TouchTolerance
+			heightOverlap = BlockPlacementConfig.TouchTolerance
+		end
 		if
-			BlockSpaceModule.isCharacterPart(part)
-			or isSolid(part)
-			or ConstructionModule.isPassable(part)
-			or DeployableBoxModule.find(part)
+			VolumeModule.intersects(getCore(volume, endOverlap, heightOverlap), other)
+			and VolumeModule.intersects(getCore(other, endOverlap, heightOverlap), volume)
 		then
 			return true
 		end
@@ -176,16 +207,21 @@ function BlockSpaceModule.isOccupied(
 	return false
 end
 
-local function hasGroundBelow(cell: Vector3): boolean
-	local depth = BlockPlacementConfig.SupportDepth
-	local center = BlockGridModule.toPosition(cell) - Vector3.yAxis * (SIZE + depth) / 2
-	local size = Vector3.new(INSET_SIZE, depth, INSET_SIZE)
+-- Encostada no chão, na terra, no cenário ou em outra construção. O arame não sustenta nada
+function BlockSpaceModule.isSupported(volume: Volume): boolean
+	local reach = VolumeModule.expand(volume, BlockPlacementConfig.SupportReach)
 
-	for _, part in workspace:GetPartBoundsInBox(CFrame.new(center), size) do
+	for _, part in findAround(volume) do
+		if touchesScenery(part, reach) then
+			return true
+		end
+
+		local other = ConstructionModule.findVolume(part)
 		if
-			isSolid(part)
-			and not BlockSpaceModule.isCharacterPart(part)
-			and SlopeModule.touches(part, CFrame.new(center), size)
+			other
+			and part:HasTag(ConstructionConfig.Tag)
+			and not ConstructionModule.isPassable(part)
+			and VolumeModule.intersects(reach, other)
 		then
 			return true
 		end
@@ -194,160 +230,28 @@ local function hasGroundBelow(cell: Vector3): boolean
 	return false
 end
 
-local function isDirt(part: BasePart): boolean
-	if DirtStripModule.isStrip(part) then
-		return true
+-- Uma coluna com a base dada, na mesma altura do volume
+local function intersectsColumn(volume: Volume, center: Vector3, halfSize: Vector3): boolean
+	-- Longe na horizontal, nem precisa da conta completa: a maioria das colunas está
+	local offset = volume.cframe.Position - center
+	local limit = volume.size.Magnitude / 2 + Vector2.new(halfSize.X, halfSize.Z).Magnitude
+	if Vector2.new(offset.X, offset.Z).Magnitude >= limit then
+		return false
 	end
 
-	return part:HasTag(BlockConfig.Tag) and not part:HasTag(ConstructionConfig.Tag)
+	local position = Vector3.new(center.X, volume.cframe.Position.Y, center.Z)
+	local size = Vector3.new(halfSize.X * 2, volume.size.Y, halfSize.Z * 2)
+
+	return VolumeModule.intersects(volume, { cframe = CFrame.new(position), size = size })
 end
 
--- Sem tag, vale qualquer bloco, inclusive uma faixa do monte. O que não colide não serve de apoio
-local function hasBlock(cell: Vector3, tag: string?): boolean
-	local center = CFrame.new(BlockGridModule.toPosition(cell))
-	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
-		local matches = if tag
-			then part:HasTag(tag)
-			else part:HasTag(BlockConfig.Tag) or DirtStripModule.isStrip(part)
-		if matches and not ConstructionModule.isPassable(part) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Encostada no chão ou na face de um bloco
-function BlockSpaceModule.isSupported(cell: Vector3): boolean
-	if hasGroundBelow(cell) then
-		return true
-	end
-
-	for _, direction in SIDE_AND_TOP do
-		if hasBlock(cell + direction) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Uma construção na célula de baixo ao lado, encostada só pela aresta, como o degrau de uma
--- sequência de rampas
-function BlockSpaceModule.touchesConstructionBelow(cell: Vector3): boolean
-	for _, direction in SIDE_AND_TOP do
-		if
-			direction.Y == 0 and hasBlock(cell + direction - Vector3.yAxis, ConstructionConfig.Tag)
-		then
-			return true
-		end
-	end
-
-	return false
-end
-
-local function hasDirtBlock(cell: Vector3): boolean
-	local center = CFrame.new(BlockGridModule.toPosition(cell))
-	for _, part in workspace:GetPartBoundsInBox(center, NEIGHBOR_PROBE_SIZE) do
-		if isDirt(part) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Terra dos dois lados: uma peça na linha ficaria enterrada
-function BlockSpaceModule.isBuried(cell: Vector3, neighbor: Vector3): boolean
-	return hasDirtBlock(cell) and hasDirtBlock(neighbor)
-end
-
--- Personagem ou caixa solta em qualquer ponto do volume da peça
-local function hasBodyInVolume(cframe: CFrame, volume: Vector3): boolean
-	for _, part in workspace:GetPartBoundsInBox(cframe, volume) do
-		if BlockSpaceModule.isCharacterPart(part) or DeployableBoxModule.find(part) then
-			return true
-		end
-	end
-
-	return false
-end
-
-local function crossesLinePiece(cframe: CFrame, size: Vector3): boolean
-	local probe = Vector3.new(size.X - CORNER_MARGIN, size.Y - LINE_MARGIN, LINE_PROBE_DEPTH)
-
-	for _, part in workspace:GetPartBoundsInBox(cframe, probe) do
-		if isOnGridLine(part) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Algo no lugar de uma peça sobre a linha: personagem, caixa, outra peça de linha ou cenário.
--- Blocos e rampas podem encostar nela. As folgas nas bordas deixam as peças formarem cantos
-function BlockSpaceModule.isLineOccupied(cframe: CFrame, size: Vector3, thickness: number): boolean
-	local width, height = size.X - LINE_MARGIN, size.Y - LINE_MARGIN
-	if hasBodyInVolume(cframe, Vector3.new(width, height, thickness)) then
-		return true
-	end
-	if crossesLinePiece(cframe, size) then
-		return true
-	end
-
-	local plane = Vector3.new(width, height, LINE_PROBE_DEPTH)
-	-- Numa encosta vale a célula de baixo da peça, como em isOccupied
-	local bottomCell = cframe * Vector3.new(0, (SIZE - size.Y) / 2, 0)
-	for _, part in workspace:GetPartBoundsInBox(cframe, plane) do
-		local isBlock = part:HasTag(BlockConfig.Tag) or DirtStripModule.isStrip(part)
-		if isSolid(part) and not isBlock and coversCell(part, bottomCell) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Chão, bloco ou outra peça logo abaixo da borda de baixo
-function BlockSpaceModule.isLineSupported(cframe: CFrame, size: Vector3): boolean
-	local depth = BlockPlacementConfig.SupportDepth
-	local center = cframe * CFrame.new(0, -(size.Y + depth) / 2, 0)
-	local probe = Vector3.new(size.X - LINE_MARGIN, depth, LINE_PROBE_DEPTH)
-
-	for _, part in workspace:GetPartBoundsInBox(center, probe) do
-		if
-			isSolid(part)
-			and not BlockSpaceModule.isCharacterPart(part)
-			and SlopeModule.touches(part, center, probe)
-		then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Alguma construção em que se possa apoiar dentro do volume. O arame não sustenta nada
-function BlockSpaceModule.touchesConstruction(cframe: CFrame, volume: Vector3): boolean
-	for _, part in workspace:GetPartBoundsInBox(cframe, volume) do
-		if part:HasTag(ConstructionConfig.Tag) and not ConstructionModule.isPassable(part) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Se uma área horizontal, centrada em center e com metade das medidas em halfSize, passa sobre a
--- bandeira de uma base. Vale em qualquer altura
-function BlockSpaceModule.isOverFlag(center: Vector3, halfSize: Vector3): boolean
+-- Se a peça passa sobre a área da bandeira de uma base. Vale em qualquer altura
+function BlockSpaceModule.isOverFlag(volume: Volume): boolean
 	local reach = FlagConfig.ProtectedHalfSize - FLAG_AREA_MARGIN
 
-	for _, flag in CollectionService:GetTagged(FlagConfig.Tag) do
+	for flag in flags do
 		local home = flag:GetAttribute(FlagConfig.HomeAttribute) :: Vector3
-		local offset = (center - home):Abs()
-		if offset.X < reach + halfSize.X and offset.Z < reach + halfSize.Z then
+		if intersectsColumn(volume, home, Vector3.one * reach) then
 			return true
 		end
 	end
@@ -355,10 +259,9 @@ function BlockSpaceModule.isOverFlag(center: Vector3, halfSize: Vector3): boolea
 	return false
 end
 
--- A margem é medida na horizontal, da borda da célula à borda do spawn
-function BlockSpaceModule.isNearSpawn(cell: Vector3): boolean
-	local center = BlockGridModule.toPosition(cell)
-	local reach = SIZE / 2 + BlockPlacementConfig.SpawnMargin
+-- A margem é medida na horizontal, da borda da peça à borda do spawn
+function BlockSpaceModule.isNearSpawn(volume: Volume): boolean
+	local margin = Vector3.one * BlockPlacementConfig.SpawnMargin
 
 	for _, spawnLocation in spawns do
 		local cframe, size = spawnLocation.CFrame, spawnLocation.Size
@@ -368,9 +271,7 @@ function BlockSpaceModule.isNearSpawn(cell: Vector3): boolean
 			+ cframe.UpVector:Abs() * size.Y
 			+ cframe.LookVector:Abs() * size.Z
 		) / 2
-		local offset = (center - cframe.Position):Abs()
-
-		if offset.X < extent.X + reach and offset.Z < extent.Z + reach then
+		if intersectsColumn(volume, cframe.Position, extent + margin) then
 			return true
 		end
 	end

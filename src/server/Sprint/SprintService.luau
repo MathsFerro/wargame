@@ -13,6 +13,7 @@ local BlockPlacementService = require(script.Parent.Parent.BlockPlacement.BlockP
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CrouchService = require(script.Parent.Parent.Crouch.CrouchService)
 local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
+local LeanService = require(script.Parent.Parent.Lean.LeanService)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ShovelService = require(script.Parent.Parent.Shovel.ShovelService)
 local ThrowableService = require(script.Parent.Parent.Throwable.ThrowableService)
@@ -172,6 +173,8 @@ function SprintService.setSprinting(player: Player, isSprinting: boolean): Respo
 
 	-- Só no pedido: um começo adiado não pode desfazer uma mira pedida depois dele
 	AimDownSightsService.setAiming(player, false)
+	-- O último comando vence
+	LeanService.stop(player)
 
 	return startSprinting(player)
 end
@@ -189,6 +192,7 @@ function SprintService.init()
 	-- Sem atraso de retomada: pedir corrida logo em seguida levanta e corre
 	CrouchService.observeCrouchStart(cancelSprinting)
 	BarbedWireService.observeEnter(cancelSprinting)
+	LeanService.observeLeanStart(cancelSprinting)
 
 	Players.PlayerRemoving:Connect(function(player)
 		cancelSprinting(player)

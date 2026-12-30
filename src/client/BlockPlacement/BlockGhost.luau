@@ -4,7 +4,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionModelModule = require(ReplicatedStorage.Shared.Modules.ConstructionModelModule)
@@ -14,7 +13,7 @@ local RENDER_STEP_NAME = "BlockGhost"
 export type Placement = {
 	construction: ConstructionConfig.Construction,
 	cframe: CFrame, -- centro do volume, virado para a direção de construção
-	isAffordable: boolean, -- sem terra suficiente, fica vermelho
+	isValid: boolean, -- se daria para construir agora; senão, fica vermelho
 }
 
 -- offset corrige o giro próprio de cada modelo em relação ao volume
@@ -23,6 +22,9 @@ type Model = { part: BasePart, offset: CFrame }
 type State = {
 	_models: { [string]: Model },
 	_shown: BasePart?,
+	-- O que o fantasma mostrado tem agora
+	_cframe: CFrame?,
+	_isValid: boolean?,
 }
 
 local BlockGhost = {}
@@ -30,9 +32,9 @@ BlockGhost.__index = BlockGhost
 
 export type BlockGhost = typeof(setmetatable({} :: State, BlockGhost))
 
-local function paint(part: BasePart, isAffordable: boolean)
+local function paint(part: BasePart, isValid: boolean)
 	local ghost = BlockPlacementConfig.Ghost
-	local color = if isAffordable then ghost.Color else ghost.MissingColor
+	local color = if isValid then ghost.Color else ghost.InvalidColor
 	part.Color = color
 	for _, child in part:GetChildren() do
 		if child:IsA("BasePart") then
@@ -53,21 +55,8 @@ local function makeGhostly(part: BasePart)
 	part.CastShadow = false
 end
 
-local function createPart(construction: ConstructionConfig.Construction): BasePart
-	local model = ConstructionModelModule.build(construction, CFrame.identity)
-	if model then
-		return model
-	end
-
-	local block = Instance.new("Part")
-	block.Anchored = true
-	block.Size = construction.Footprint * BlockConfig.BlockSize
-
-	return block
-end
-
 local function createModel(construction: ConstructionConfig.Construction): Model
-	local part = createPart(construction)
+	local part = ConstructionModelModule.build(construction, CFrame.identity)
 	part.Name = "BlockGhost"
 	makeGhostly(part)
 	for _, child in part:GetChildren() do
@@ -88,15 +77,28 @@ local function setPlacement(self: BlockGhost, placement: Placement?)
 	end
 
 	local part = if model then model.part else nil
-	if self._shown and self._shown ~= part then
+	local isNewModel = self._shown ~= part
+	if self._shown and isNewModel then
 		self._shown.Parent = nil
 	end
 	self._shown = part
-	if placement and model then
-		paint(model.part, placement.isAffordable)
-		model.part:PivotTo(placement.cframe * model.offset)
-		model.part.Parent = workspace
+	if not placement or not model then
+		return
 	end
+
+	-- Roda a cada frame: sem mudança, não há o que repintar nem mover
+	local isUnchanged = not isNewModel
+		and placement.cframe == self._cframe
+		and placement.isValid == self._isValid
+	if isUnchanged then
+		return
+	end
+
+	self._cframe = placement.cframe
+	self._isValid = placement.isValid
+	paint(model.part, placement.isValid)
+	model.part:PivotTo(placement.cframe * model.offset)
+	model.part.Parent = workspace
 end
 
 function BlockGhost.new(): BlockGhost

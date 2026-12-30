@@ -1,12 +1,13 @@
 --!strict
 -- Raio do golpe corpo a corpo, o mesmo no client e no server: para no que é sólido, em uma
 -- parte do corpo de um personagem vivo, em uma caixa solta ou no arame farpado, e atravessa o
--- resto (acessórios, itens na mão, efeitos e a raiz invisível de quem está deitado).
+-- resto (acessórios, itens na mão, efeitos e a raiz invisível de quem está deitado ou inclinado).
 -- RespectCanCollide não serve, porque braços e pernas não colidem.
 
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
+local LeanPoseModule = require(script.Parent.LeanPoseModule)
 
 local MeleeRayModule = {}
 
@@ -18,7 +19,7 @@ local function isLivingBodyPart(part: BasePart): boolean
 end
 
 local function isHit(part: BasePart, ignoresPassable: boolean): boolean
-	if CrouchPoseModule.isProneRoot(part) then
+	if CrouchPoseModule.isProneRoot(part) or LeanPoseModule.isLeaningRoot(part) then
 		return false
 	end
 

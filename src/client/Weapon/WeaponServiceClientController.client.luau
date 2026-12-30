@@ -398,7 +398,7 @@ WeaponServiceClient.onHitConfirmed(function(hit)
 		return
 	end
 
-	hud:showHit(hit.IsHeadshot, hit.IsElimination)
+	hud:showHit(hit.IsHeadshot, hit.IsElimination, hit.IsShielded or hit.HasBrokenShield)
 	WeaponSounds.playHit(lastShotAt, hit)
 end)
 WeaponServiceClient.onEliminationConfirmed(function(victimName, isHeadshot)

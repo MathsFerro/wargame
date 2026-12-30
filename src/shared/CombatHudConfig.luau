@@ -105,9 +105,13 @@ local CombatHudConfig = {
 		Color = Color3.new(1, 1, 1),
 		OutlineThickness = 1.5,
 		MaxLines = 5, -- passando disso, a mais antiga sai
-		-- XP de apoio das caixas: uma linha por origem, somando só o que é do mesmo tipo
+		-- XP de apoio das caixas e de tempo jogado: uma linha por origem, somando só o mesmo tipo
 		SupportText = "+%d %s",
-		SupportNames = table.freeze({ Heal = "Heal", Shield = "Shield" }),
+		SupportNames = table.freeze({
+			Heal = "Heal",
+			Shield = "Shield",
+			TimePlayed = "Time Played",
+		}),
 	}),
 	-- Impacto na tela: anel que se abre da mira e brilho nas bordas
 	KillImpact = table.freeze({

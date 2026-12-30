@@ -11,6 +11,7 @@ local BinocularsTargets = require(script.Parent.BinocularsTargets)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
+local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 
@@ -109,6 +110,11 @@ end
 local function findTargets(player: Player, head: BasePart, team: Team): { Model }
 	local aim = aims[player]
 	if not aim or os.clock() - aim.receivedAt > BinocularsConfig.Server.AimTimeout then
+		return {}
+	end
+
+	local viewer = player.Character
+	if not viewer or not LeanSpaceModule.isHeadClear(viewer, head) then
 		return {}
 	end
 

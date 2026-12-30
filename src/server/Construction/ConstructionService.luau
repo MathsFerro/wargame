@@ -9,10 +9,8 @@ local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthMo
 local BlockInventoryService = require(script.Parent.Parent.BlockPlacement.BlockInventoryService)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionModelModule = require(ReplicatedStorage.Shared.Modules.ConstructionModelModule)
-local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
-local DirtBlockFactory = require(script.Parent.Parent.DestructibleBlock.DirtBlockFactory)
 
 local REGENERATION = ConstructionConfig.Regeneration
 
@@ -68,14 +66,9 @@ end
 function ConstructionService.create(
 	owner: Player,
 	construction: ConstructionConfig.Construction,
-	anchor: Vector3,
-	facing: number
+	cframe: CFrame
 ): BasePart
-	local cframe = ConstructionModule.getCFrame(construction, anchor, facing)
 	local model = ConstructionModelModule.build(construction, cframe)
-	if not model then
-		return DirtBlockFactory.create(cframe.Position)
-	end
 
 	model:SetAttribute(ConstructionConfig.MaxHealthAttribute, construction.MaxHealth)
 	model:SetAttribute(ConstructionConfig.OwnerAttribute, owner.UserId)
@@ -85,8 +78,7 @@ function ConstructionService.create(
 	end
 	model:SetAttribute(ConstructionConfig.CostAttribute, construction.Cost)
 	model:SetAttribute(ConstructionConfig.IdAttribute, construction.Id)
-	model:SetAttribute(ConstructionConfig.AnchorAttribute, anchor)
-	model:SetAttribute(ConstructionConfig.FacingAttribute, facing)
+	model:SetAttribute(ConstructionConfig.VolumeAttribute, cframe)
 	model:AddTag(ConstructionConfig.Tag)
 	model:AddTag(BlockConfig.Tag)
 	watchDamage(model)

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
+local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
@@ -33,7 +34,8 @@ local function canReach(character: Model, head: BasePart, position: Vector3): bo
 		return false
 	end
 
-	return DeployableBoxService.isVisible(head.Position, promptPosition)
+	return LeanSpaceModule.isHeadClear(character, head)
+		and DeployableBoxService.isVisible(head.Position, promptPosition)
 end
 
 -- direction já chega validada. Nada aqui pode pausar a thread

@@ -2,34 +2,28 @@
 -- Catálogo do martelo: o que dá para construir, quanto custa e quanta vida tem. Uma construção
 -- nova entra aqui, com o modelo dela no ConstructionModelModule.
 
-export type Id = "Block" | "Wall" | "Ramp" | "Sandbags" | "BarbedWire"
+local BarbedWireConfig = require(script.Parent.BarbedWireConfig)
 
--- Como uma peça igual se encaixa na que já existe: sempre acima dela
-export type Stack = {
-	Advance: number, -- quantas células para a frente
-	KeepsFacing: boolean, -- true copia o giro da de baixo; false exige olhar no mesmo sentido
-}
+export type Id = "Wall" | "Ramp" | "Sandbags" | "BarbedWire"
+
+-- O que mirar em uma peça igual faz: "Stack" põe a nova em cima, com o mesmo ângulo, e "Climb"
+-- continua a subida para a frente e para cima, se o olhar acompanhar
+export type UpwardSnap = "Stack" | "Climb"
 
 export type Construction = {
 	Id: Id,
 	DisplayName: string,
 	Cost: number, -- em terra
-	-- Tamanho em células da grade: largura, altura e profundidade para a frente
-	Footprint: Vector3,
-	-- Sem ele, é o bloco de terra, que segue as regras do BlockConfig
-	MaxHealth: number?,
-	RepeatsOnHold: boolean, -- segurando o toque, continua construindo
-	Stack: Stack?, -- sem ele, não há encaixe em outra igual
+	-- Volume ocupado, em studs: largura (de uma ponta à outra), altura e profundidade
+	Size: Vector3,
+	MaxHealth: number,
+	UpwardSnap: UpwardSnap?,
+	-- Peças do mesmo grupo se encaixam lado a lado, pelas pontas
+	SideGroup: string,
+	-- Só se encaixa de lado em quem está virado para o mesmo lado, e não apenas alinhado
+	HasFront: boolean?,
 	IgnoresBuilder: boolean?, -- pode nascer onde o próprio construtor está
-	-- Fica sobre a linha da grade, na borda da célula mirada do lado de quem constrói, e não
-	-- ocupa célula
-	IsOnGridLine: boolean?,
-	-- Só cabe nos quadrados de TileCells células da grade, como no Fortnite, e se apoia também na
-	-- construção ao lado
-	IsTileAligned: boolean?,
-	-- Profundidade da peça sobre a linha, em studs
-	Thickness: number?,
-	-- Não colide: o tiro atravessa, a célula dela fica ocupada e ela não serve de apoio
+	-- Não colide: o tiro atravessa, nada se sobrepõe a ela e ela não serve de apoio
 	IsPassable: boolean?,
 }
 
@@ -38,55 +32,42 @@ local function define(construction: Construction): Construction
 end
 
 local CATALOG: { [string]: Construction } = {
-	Block = define({
-		Id = "Block",
-		DisplayName = "Dirt Block",
-		Cost = 1,
-		Footprint = Vector3.new(1, 1, 1),
-		RepeatsOnHold = true,
-	}),
 	Wall = define({
 		Id = "Wall",
-		IsTileAligned = true,
 		DisplayName = "Metal Wall",
 		Cost = 8,
-		Footprint = Vector3.new(2, 2, 1),
+		Size = Vector3.new(6, 6, 0.9),
 		MaxHealth = 450,
-		RepeatsOnHold = false,
-		Stack = table.freeze({ Advance = 0, KeepsFacing = true }),
-		IsOnGridLine = true,
-		Thickness = 0.3,
+		UpwardSnap = "Stack",
+		SideGroup = "Line",
 	}),
 	Ramp = define({
 		Id = "Ramp",
-		IsTileAligned = true,
 		DisplayName = "Wood Ramp",
 		Cost = 6,
-		Footprint = Vector3.new(2, 2, 2),
+		Size = Vector3.new(6, 6, 6),
 		MaxHealth = 300,
-		RepeatsOnHold = false,
-		Stack = table.freeze({ Advance = 2, KeepsFacing = false }),
+		UpwardSnap = "Climb",
+		SideGroup = "Ramp",
+		HasFront = true,
 		IgnoresBuilder = true,
 	}),
 	Sandbags = define({
 		Id = "Sandbags",
-		IsTileAligned = true,
 		DisplayName = "Sandbags",
 		Cost = 4,
-		Footprint = Vector3.new(2, 1, 1),
+		Size = Vector3.new(6, 3, 1.5),
 		MaxHealth = 1200,
-		RepeatsOnHold = false,
-		Stack = table.freeze({ Advance = 0, KeepsFacing = true }),
-		IsOnGridLine = true,
-		Thickness = 1.5,
+		UpwardSnap = "Stack",
+		SideGroup = "Line",
 	}),
 	BarbedWire = define({
 		Id = "BarbedWire",
 		DisplayName = "Barbed Wire",
 		Cost = 3,
-		Footprint = Vector3.new(2, 1, 1),
+		Size = BarbedWireConfig.Size,
 		MaxHealth = 225, -- só a pá tira: o tiro atravessa
-		RepeatsOnHold = false,
+		SideGroup = "Line",
 		IsPassable = true,
 	}),
 }
@@ -94,19 +75,17 @@ local CATALOG: { [string]: Construction } = {
 local ConstructionConfig = {
 	Catalog = table.freeze(CATALOG),
 	-- No menu
-	Order = table.freeze({ "Block", "Wall", "Ramp", "Sandbags", "BarbedWire" } :: { Id }),
-
-	TileCells = 2, -- lado de um quadrado das peças IsTileAligned, em células
+	Order = table.freeze({ "Wall", "Ramp", "Sandbags", "BarbedWire" } :: { Id }),
 
 	Tag = "Construction", -- além da tag de bloco destrutível
 	MaxHealthAttribute = "MaxHealth",
 	OwnerAttribute = "OwnerUserId",
 	TeamAttribute = "BuilderTeam", -- o time do dono quando construiu
 	CostAttribute = "Cost",
-	-- De onde a peça foi construída, para a próxima se encaixar
 	IdAttribute = "ConstructionId",
-	AnchorAttribute = "Anchor",
-	FacingAttribute = "Facing",
+	-- CFrame do centro do volume, virado para a direção de construção. A peça principal pode ter
+	-- outro, como a tábua inclinada da rampa
+	VolumeAttribute = "Volume",
 
 	ShovelDamage = 75, -- por golpe
 	OwnerRefundRatio = 0.5, -- só quando o próprio dono destrói; arredonda para baixo

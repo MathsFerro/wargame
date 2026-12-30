@@ -11,9 +11,10 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 ## Loop principal
 
 1. O jogador conecta no servidor.
-2. Seleciona o loadout.
-3. Toca em `Deploy` e nasce na base do seu time.
-4. Ataca a base inimiga e cumpre o objetivo do modo de jogo.
+2. Escolhe o time.
+3. Seleciona o loadout.
+4. Toca em `Deploy` e nasce na base do seu time.
+5. Ataca a base inimiga e cumpre o objetivo do modo de jogo.
 
 ## Modo de jogo
 
@@ -22,23 +23,24 @@ Há um só modo, **Captura a Bandeira**, sem escolha nem votação.
 - **Vitória:** o primeiro time a capturar 5 vezes a bandeira inimiga vence. No fim do tempo, vence quem tiver mais capturas; placar igual dá empate.
 - **Duração da partida:** 45 minutos. A primeira começa junto com o servidor.
 - **Reinício da partida:** automático, após o intervalo (ver Partida e intervalo).
-- **Escolha e balanceamento de times:** automáticos na entrada e sorteados de novo a cada partida (ver Times)
+- **Times:** cada jogador escolhe o seu na entrada e de novo a cada partida (ver Times)
 
 ## Partida e intervalo
 
 Valores iniciais, em `src/shared/MatchConfig.luau` e `src/shared/MapConfig.luau`. Estado, tempo, vencedor, votos e mapa são decididos no server.
 
 - **Resultado:** `VICTORY`, `DEFEAT` ou `DRAW`, com o placar final de capturas, fica os 15 s do intervalo na tela, por cima do jogo e da tela de loadout, junto com a votação. Vale o time em que o jogador está; sem time, não aparece.
+- **XP da partida:** quem está em um time no fim dela recebe 200 XP na vitória e 50 na derrota ou no empate; quem saiu antes não recebe. A tela de resultado mostra `+200 XP` (ou `+50 XP`) abaixo do placar, só para quem tem os dados carregados (ver XP e nível).
 - **Contagem:** `Next match starts in N`, até o fim do intervalo (o loading vem depois).
 - **Votação do próximo mapa:** dois cartões com a foto do mapa ao fundo, o nome e a contagem de votos, ao vivo. Um voto por jogador, que pode ser trocado até o fim do intervalo. O mais votado é carregado; empate ou nenhum voto é sorteado. O mapa recém-jogado pode ser uma das opções (com 2 mapas, aparecem os dois; com mais, 2 sorteados). Voto de quem sai do servidor é descartado. O server valida intervalo, opção e um limite de pedidos.
 - **Loading:** depois do intervalo, uma tela cobre o jogo com a foto do mapa ao fundo, `LOADING MAP`, o nome do mapa e uma barra de progresso, por pelo menos 3 s (valor inicial), também quando o mapa se repete. A barra avança com o tempo do loading, para em 90% enquanto a terra do mapa novo não chegou ao aparelho e chega a 100% 0,3 s antes do fim (valores iniciais). O server troca o mapa no mesmo servidor, e os jogadores só podem nascer depois.
 - **Primeira partida:** o mapa é sorteado quando o servidor inicia.
 - **Fotos dos mapas:** o ID da imagem de cada um fica em `src/shared/MapConfig.luau`. Sem ID, o cartão e o loading ficam com fundo liso.
 - **Intervalo:** os personagens são recolhidos, sem contar morte nem deixar arma no chão, e as bandeiras voltam à base. `Deploy`, `Switch Team` e a bandeira ficam bloqueados.
-- **Partida seguinte:** ninguém nasce sozinho: depois do loading, a tela de loadout abre para todos, com o último loadout marcado, e o jogador nasce ao tocar em `Deploy`, também quando o mapa se repete.
+- **Partida seguinte:** ninguém nasce sozinho: depois do loading, todos ficam sem time e a tela `Choose a Team` abre; escolhido o time, abre a tela de loadout, com o último loadout marcado, e o jogador nasce ao tocar em `Deploy`, também quando o mapa se repete.
 - **Direção do nascimento:** em todo nascimento, o jogador olha para o centro do mapa (ver `SpawnDirection` em `src/shared/TeamConfig.luau`).
 - **Zeram:** bandeiras, placar, cronômetro, Scoreboard e sequência de kills. **Ficam:** XP, nível, estatísticas salvas e escolha de loadout.
-- **Limpeza do mapa:** no começo do intervalo, o mapa volta ao estado do início do servidor. Saem blocos colocados, construções, arames, caixas de gadget, armas no chão, granadas no ar (sem explodir), nuvens de fumaça e marcas do Binóculo; o monte escavado volta inteiro, e as recargas dos gadgets zeram, inclusive as de quem saiu do servidor. A limpeza não tem efeito de quebra nem som e não dá dano, pontos, XP, estatísticas nem terra.
+- **Limpeza do mapa:** no começo do intervalo, o mapa volta ao estado do início do servidor. Saem construções, arames, caixas de gadget, armas no chão, granadas no ar (sem explodir), nuvens de fumaça e marcas do Binóculo; o monte escavado volta inteiro, e as recargas dos gadgets zeram, inclusive as de quem saiu do servidor. A limpeza não tem efeito de quebra nem som e não dá dano, pontos, XP, estatísticas nem terra.
 
 ## Captura a Bandeira
 
@@ -54,17 +56,18 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 - **Captura:** o portador entra na zona de 12 x 12 studs centrada na própria bandeira, com ela na base, com os pés a até 12 studs acima do chão do marcador. A captura soma 1 ao time, e a bandeira roubada volta à base. Quem espera na zona pontua assim que a própria bandeira volta.
 - **Marcador:** um ícone de bandeira na cor da bandeira sobre a cabeça do portador e sobre a bandeira caída, visto pelos dois times através de paredes, blocos e fumaça, de tamanho fixo na tela e em qualquer distância. Só some com a câmera dentro da fumaça.
 - **Chamada para roubar:** sobre a bandeira inimiga, na base ou caída, o texto `STEAL` em cima de um círculo com uma bandeirinha, na cor do time dono, visto só pelos inimigos dele, através das paredes e a qualquer distância, com tamanho fixo na tela. Na bandeira caída, substitui o marcador pequeno. Some com o prompt na tela e enquanto a bandeira é carregada, e pisca junto com ela antes do retorno.
-- **Área protegida:** nada é construído (blocos e peças do martelo) na célula (3 x 3 studs) da bandeira na base, em qualquer altura; o `FlagMarker` fica no centro da célula. Blocos podem encostar nela por todos os lados, e parede e barricada podem ficar na borda dela.
-- **Placar:** no topo, no centro, logo abaixo da faixa do widget de XP, no formato de `docs/refs/ui/Placar/PlacarRef1.png`: vermelho à esquerda e azul à direita, o rótulo `FLAGS`, o número do próprio time entre colchetes e uma barra por time, cheia em 5 capturas. No meio, o cronômetro com o tempo restante, e `FLAGS` fica embaixo dele. Fica escondido na tela de loadout e enquanto o aviso `LEVEL UP!` está na tela.
+- **Área protegida:** nenhuma construção passa sobre a área de 3 x 3 studs da bandeira na base, em qualquer altura nem ângulo; o `FlagMarker` fica no centro dela. As peças podem encostar na borda.
+- **Placar:** no topo, no centro, com uma folga pequena até a borda de cima: a caixa azul com as capturas à esquerda, o cronômetro com o tempo restante no meio, a caixa vermelha à direita e, embaixo, a legenda `Capture the Flag · First to 5 Wins`. A caixa do próprio time tem um contorno branco. Fica escondido na tela de loadout e enquanto o aviso `LEVEL UP!` está na tela. Valores em `src/shared/FlagConfig.luau`.
 - **Segurança:** o tempo do toque, o alcance, a visão, a posse, a queda, o retorno e a captura são decididos e validados no server.
 
 ## Times
 
 - Dois times, `Blue` (`Bright blue`) e `Red` (`Bright red`), com até 15 jogadores cada.
-- **Entrada:** o jogador vai para o time com menos jogadores; empate é sorteado.
-- **Amigos:** se houver amigo no servidor, vai para o time dele, desde que haja vaga e o time não fique com mais de 2 jogadores de vantagem (contando quem entra); senão, vai para o outro. Com amigos nos dois, vai para o que tem mais; no empate, o menor.
+- **Escolha:** quem entra não tem time e vê a tela `Choose a Team`, com um quadrado grande por time (`Blue` e `Red`) sobre a partida em andamento, vista por uma câmera aérea que gira devagar em torno do mapa. A mesma câmera continua enquanto o jogador não tem personagem (loadout da entrada e de uma partida nova). Tocar em um entra no time e abre a tela de loadout; não há como voltar à escolha. Não há tempo limite nem escolha automática, e não há regra de amigos.
+- **Equilíbrio:** um time não aceita a escolha se ficasse com mais de 2 jogadores de vantagem (contando quem entra) ou se já tiver 15; o quadrado dele fica apagado, com `FULL`. A regra é conferida no server.
 - Não há rebalanceamento quando alguém sai.
-- **Nova partida:** os times são sorteados de novo, um jogador por vez em ordem sorteada, pela mesma regra da entrada (limite de 15, amigos juntos quando cabe e no máximo 2 de vantagem). Amigo que não couber vai para o outro time.
+- **Nova partida:** os times são desfeitos, e todos escolhem de novo. No intervalo, quem acabou de entrar vê a tela, mas a escolha é recusada com `Wait for the next match`.
+- **Sem time:** o jogador não nasce, não vê a tela de loadout e não aparece no Scoreboard. Menus de Settings, loja e Scoreboard continuam abrindo. Valores em `src/shared/TeamConfig.luau`.
 - **Troca (`Switch Team`):** liberada somente se o outro time tiver pelo menos 2 jogadores a menos. Quem troca vivo morre sem contar kill e renasce na base nova após a espera normal; quem está morto já renasce nela. O botão fica oculto por enquanto; layout e confirmação: A definir.
 - **Identificação:** cor no chat (com canal de time) e highlight nos aliados (só o contorno, sem preenchimento, em cor forte do time), que não atravessa paredes. Sobre a cabeça de cada aliado vivo há um losango na cor forte do time, visto só pelo próprio time, através de paredes e blocos, de tamanho fixo na tela (não cresce nem encolhe com a distância) e que some a mais de 125 studs da câmera (valores em `src/shared/TeamConfig.luau`). Não há nome nem barra de vida acima dos personagens. Além do losango, sobre os personagens só aparecem o número de dano, visto só por quem causou o dano (ver Controles e interface), e o losango de inimigo marcado pelo Binóculo, visto pelo time de quem marcou (ver Gadgets), e o marcador do portador da bandeira (ver Captura a Bandeira). O avatar não é pintado: a cor de pele e o rosto ficam, e a roupa e os acessórios dão lugar à skin de soldado, com o capacete, a mochila e as faixas na cor do time (ver Arte e áudio).
 
@@ -91,13 +94,14 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 
 ## Estatísticas do jogador
 
-- **Salvas por jogador, contadas só pelo server:** kills, mortes, assistências, headshots, melhor sequência de kills, kills por arma, blocos colocados e destruídos, vitórias, derrotas, empates, bandeiras capturadas e tempo de jogo. A razão K/D não é salva.
+- **Salvas por jogador, contadas só pelo server:** kills, mortes, assistências, headshots, melhor sequência de kills, kills por arma, estruturas construídas, blocos destruídos, vitórias, derrotas, empates, bandeiras capturadas e tempo de jogo. A razão K/D não é salva.
 - **Bonecos de teste:** não contam para kills, mortes, assistências nem headshots.
 - **Mortes e sequência:** queda do mapa e reset contam como morte e zeram a sequência. A troca de time não conta como morte, mas zera a sequência.
 - **Headshot:** eliminação cujo tiro final foi na cabeça.
 - **Pá:** conta como arma nas kills.
 - **Assistência (valores iniciais, em `src/shared/StatsConfig.luau`):** causar pelo menos 25 de dano na vítima nos 10 s antes da morte dela, sem ser quem a eliminou. Só existe quando outro jogador a elimina, e o dano acumulado zera quando ela renasce.
-- **Blocos destruídos:** qualquer bloco quebrado pelo jogador, por pá, tiro ou granada, inclusive os colocados.
+- **Blocos destruídos:** qualquer bloco de terra quebrado pelo jogador, por pá, tiro ou granada.
+- **Estruturas construídas:** cada peça construída com o martelo conta 1. Continua o número já salvo de blocos colocados, que só contava o bloco de terra.
 - **Tempo de jogo:** todo o tempo conectado, inclusive na tela de loadout.
 - **Resultado da partida:** vitória, derrota ou empate conta para quem está em um time no fim dela; quem saiu não recebe.
 - **Bandeiras capturadas:** contam para quem capturou.
@@ -109,7 +113,7 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 - **Botão:** embaixo, à esquerda do Reload (no celular, acima do `Crouch`); fica oculto com o jogador morto e antes do primeiro spawn. Visual provisório.
 - **3ª pessoa:** câmera sobre o ombro direito, a 10 studs (valor inicial), com o mesmo balanço suave da 1ª pessoa. O personagem gira com a câmera, e o tiro e a pá vão para o centro da mira, salvo obstáculo entre a cabeça e o alvo.
 - **Pose de mira:** cabeça e braços que seguram item inclinam com a mira (até 60 graus, valor inicial); tronco, pernas e braço livre não inclinam. Os outros jogadores veem a inclinação mesmo de quem está em 1ª pessoa.
-- **Item no personagem:** o item equipado (provisório, de blocos) aparece na mão, visível para os outros e, na 3ª pessoa, para o próprio jogador. Rifle, AK47, pistola e pá são segurados com as duas mãos (a pá deitada, com a lâmina à frente); o bloco, só com a mão direita. Sem item na mão, os braços seguem a animação normal; com o estoque de blocos zerado, o braço direito fica abaixado e o esquerdo segue a animação. Uma leve sobreposição entre braço e arma é aceita.
+- **Item no personagem:** o item equipado aparece na mão, visível para os outros e, na 3ª pessoa, para o próprio jogador. Rifle, AK47, pistola e pá são segurados com as duas mãos (a pá deitada, com a lâmina à frente); o martelo, só com a mão direita. Sem item na mão, os braços seguem a animação normal; com o martelo, o braço esquerdo segue a animação, com ou sem terra. Uma leve sobreposição entre braço e arma é aceita.
 - **Pose só visual:** roda em cada client; o cálculo de acerto no server não considera a posição dos braços. Valores em `src/shared/HeldPoseConfig.luau`.
 
 ## Corrida
@@ -118,7 +122,7 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 - **Sentidos:** só para a frente e nas diagonais da frente. Parado, de lado ou de costas, a velocidade é 16 e o item fica erguido; ao voltar a andar para a frente, a corrida começa. Dá para correr de mãos vazias.
 - **Teclado:** corre enquanto o `Shift` (esquerdo ou direito) estiver segurado. Perder o foco da janela solta o `Shift`.
 - **Toque:** o botão `Sprint`, acima do `Aim` (no celular, à esquerda dele), liga e desliga. Aparece com qualquer item e de mãos vazias, e some com o jogador morto e antes do primeiro spawn. Parar de andar o desliga, e tocar nele parado não faz nada; andar de lado ou de costas o mantém ligado, a 16. Passar a usar mouse e teclado o desliga.
-- **Interrupções:** tiro (quando sai de fato), golpe de pá (inclusive no ar), colocação de bloco (com estoque; segurando, até soltar ou o estoque acabar), uso de gadget, segurar o botão do Binóculo e mira. A ação sai na hora; subir o item é só visual. A recarga, pedida ou automática, também interrompe. Troca de item e pulo não interrompem.
+- **Interrupções:** tiro (quando sai de fato), golpe de pá (inclusive no ar), construção (toque com terra bastante para a peça), uso de gadget, segurar o botão do Binóculo e mira. A ação sai na hora; subir o item é só visual. A recarga, pedida ou automática, também interrompe. Troca de item e pulo não interrompem.
 - **Retomada:** no teclado, com o `Shift` ainda segurado, a corrida volta 0,3 s (valor inicial) após o fim da ação; no toque, a interrupção desliga o `Sprint`.
 - **Mira:** pedir corrida desfaz a mira, inclusive a que aguarda o fim da recarga, e mirar interrompe a corrida. O último comando vence.
 - **Recarga e corrida:** recarregar para a corrida. Pedir corrida durante a recarga (apertar `Shift` ou tocar em `Sprint`) cancela a recarga quando a corrida começa, e o pente fica como estava. Um `Shift` que já estava segurado não cancela: a corrida volta após a recarga. Com o pente vazio, apertar o gatilho, o botão de recarga ou sacar a arma de novo recomeça a recarga.
@@ -138,24 +142,39 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 - **Teclado:** a tecla `C` alterna: um aperto deita, outro levanta.
 - **Toque:** o botão `Crouch`, à esquerda do `Aim` (no celular, à esquerda do `Fire`), liga e desliga, com as mesmas regras de visibilidade do `Sprint`. Parar de andar não o desliga; passar a usar mouse e teclado também não.
 - **Proteção:** a câmera e a área de acerto descem junto com o corpo, que fica esticado no chão. Dá para se esconder atrás de 1 bloco e passar por um vão de 1 bloco no nível do chão. Deitado, praticamente não se sobe degrau.
-- **Ações:** atirar, mirar, recarregar, cavar, colocar bloco e trocar de item funcionam agachado e não levantam. Mirando agachado, a velocidade continua 6. O recuo agachado se multiplica pelo da mira; precisão, dano, cadência e balanço não mudam.
+- **Ações:** atirar, mirar, recarregar, cavar, construir e trocar de item funcionam agachado e não levantam. Mirando agachado, a velocidade continua 6. O recuo agachado se multiplica pelo da mira; precisão, dano, cadência e balanço não mudam.
 - **Levantar:** só com espaço acima. Desligado sob um teto, o jogador continua agachado e levanta sozinho ao sair. Outros personagens não contam como teto.
 - **Pulo:** com espaço livre, levanta, pula e desliga o botão `Crouch`; sem espaço, é bloqueado. Não se agacha no ar: com o comando dado no ar, deita ao pousar.
 - **Corrida:** o último comando vence. Agachar interrompe a corrida. O `Shift` levanta, mesmo parado, e desliga o agachar. Levantar pela tecla `C` com o `Shift` segurado volta a correr após 0,3 s. Sob um teto, pedir corrida não levanta nem corre; a corrida começa ao sair.
-- **Blocos:** não se coloca bloco no lugar de um deitado, contando tronco, cabeça e pernas; os braços esticados não contam, mas continuam recebendo tiros. A célula acima dele fica livre, e ele só levanta ao sair ou quando o bloco for quebrado.
+- **Construções:** não se constrói no lugar de um deitado, contando tronco, cabeça e pernas; os braços esticados não contam, mas continuam recebendo tiros. Dá para construir por cima dele, e ele só levanta ao sair ou quando a peça for destruída.
 - **Morte:** morte, reset, queda e troca de time limpam o estado; o renascimento é em pé, a 16.
 - **Visão dos outros:** o personagem aparece deitado, rastejando ao andar, com o item apontado para a frente. O server aplica a mesma pose, e o tiro acerta o corpo onde ele aparece. A raiz invisível do personagem deitado não para tiro nem golpe.
 
+## Inclinar (Lean)
+
+Valores iniciais, em `src/shared/LeanConfig.luau`: o corpo inclina 20 graus, a cabeça e a câmera vão 1,5 stud para o lado (a câmera nunca passa da cabeça), a câmera gira 8 graus e o jogador anda a 12 (normal: 16). A precisão não muda.
+
+- **Começo:** só com arma primária ou pistola na mão. A inclinação ativa continua ao pular, recarregar, trocar de item, ficar sem item e mirar (inclusive com a luneta).
+- **Teclado:** inclina enquanto `Q` (esquerda) ou `E` (direita) estiver segurado. Com as duas, vale a última apertada; ao soltá-la, volta a outra. Com um prompt de `E` na tela, o `E` é do prompt (um `E` já segurado continua inclinando). Com o martelo na mão, `Q` e `E` trocam a construção.
+- **Toque:** dois botões à direita, um por lado, ligam e desligam; o do lado oposto leva direto ao outro, mesmo sem arma. Aparecem com arma na mão ou com a inclinação ligada.
+- **Troca de lado:** entre inclinar para um lado e para o outro há pelo menos 0,3 s, mesmo endireitando no meio. A tecla segurada ou o botão ligado aplica o outro lado assim que o tempo passa. Endireitar e voltar ao mesmo lado não esperam.
+- **Corrida:** o último comando vence. Inclinar interrompe a corrida; pedir corrida cancela a inclinação, e só um novo aperto de `Q` ou `E` volta a inclinar. Com o `Shift` já segurado, inclinar e soltar retoma a corrida após 0,3 s.
+- **Deitado:** deitar desliga a inclinação já no comando, e pedir lean deitado é ignorado, sem levantar. Levantar com `Q` ou `E` segurado volta a inclinar; os botões de toque voltam desligados.
+- **Paredes:** sem espaço, inclina só o que cabe e completa quando abrir espaço. A câmera, o corpo e o tiro não atravessam paredes; os braços não contam.
+- **Fim:** morte, reset, queda, troca de time e abrir um menu que bloqueia ações desligam. Fechar o menu não retoma.
+- **Visão dos outros:** o personagem aparece inclinado, e tiro e golpe acertam o corpo onde ele aparece. A raiz invisível, no centro, não para tiro nem golpe.
+- **Segurança:** o client envia só o lado; o server valida vida, arma ao começar, deitado e intervalo entre pedidos, mede o espaço e aplica a pose e a velocidade. O pedido de desligar nunca é descartado.
+
 ## Loadout
 
-A seleção aparece quando o jogador conecta.
+A seleção aparece depois de o jogador escolher o time (ver Times).
 
 - **Deploy:** exigido na entrada e no começo de cada partida; ninguém nasce nesses momentos sem tocar nele. A tela não tem limite de tempo.
 - **Tecla `T` (PC):** abre a tela com o jogador vivo ou morto, e não age com o chat em uso nem com o menu de Settings aberto. Vivo, a tela mostra acima da janela um aviso grande em amarelo de que o loadout só muda quando renascer, e o botão do rodapé é `Confirm`; `Confirm` ou `T` salvam a escolha e fecham a tela, sem matar o jogador. Com ela aberta, ficam bloqueadas as mesmas ações do menu de Settings. Quem morre com a tela aberta passa para o `Deploy`, como em `Edit Loadout`.
 - **Escolha marcada:** já vem marcada; depois, fica marcada a última usada. Vale só para a sessão.
 - **Tela:** no estilo da referência `docs/refs/ui/Loadout/`, no padrão de UI (`docs/refs/ui-guide.md`), pensada primeiro para celular (667x375). O fundo cobre o aparelho inteiro e a janela ocupa 90% da largura e fica no centro da tela. As miniaturas ficam sobre fundo claro (seções e painel da direita), para os itens escuros aparecerem. No topo, as abas `Loadout` e `Profile` (ver Profile), sem saldo de moedas e sem botão de fechar. Na aba `Loadout`, à esquerda, as seções; no centro, um card por item do slot escolhido; à direita, a miniatura parada, o nome, os atributos com barras (no gadget, uma descrição no lugar deles) e o botão `Equip` / `Equipped`. O `Equip` disponível é o destaque do painel: amarelo, com contorno branco e pulsando de leve; `Equipped` fica calmo, com contorno verde. Abaixo da janela, solto dela e sem barra de fundo, o `Deploy`, largo, verde e centralizado, com a mensagem de recusa ao lado.
 - **Profile:** aba em que o jogador vê os próprios dados salvos, só para leitura. A tela sempre abre em `Loadout`. `Deploy` (ou `Confirm`) continua nas duas abas, usando os itens equipados; `T`, a contagem do respawn e o escurecimento do fundo funcionam igual nas duas, e quem morre com a tela aberta fica na aba atual. O aviso amarelo de troca no respawn só aparece na aba `Loadout`. Com mouse e teclado abre como a tela de loadout; no toque, com o jogador vivo, não há como abri-la. Não há perfil de outros jogadores.
-- **Conteúdo do Profile:** à esquerda, o cartão do jogador: a foto do próprio avatar, o `DisplayName` (cortado com reticências), `LEVEL N`, a barra de XP e o texto `1,234 / 2,000 XP`. À direita, em três blocos com título: `Combat`, em grade de 3 por 2 (`Kills`, `Deaths`, `K/D`, `Headshots`, `Assists`, `Best Streak`), e, abaixo, lado a lado, as listas `Match` (`Wins`, `Flags Captured`, `Play Time`) e `Build` (`Blocks Placed`, `Blocks Destroyed`, `Best Weapon`). Sem rolagem, na mesma altura das colunas da aba `Loadout`. Textos, medidas e limite de pedidos em `src/shared/ProfileConfig.luau`.
+- **Conteúdo do Profile:** à esquerda, o cartão do jogador: a foto do próprio avatar, o `DisplayName` (cortado com reticências), `LEVEL N`, a barra de XP e o texto `1,234 / 2,000 XP`. À direita, em três blocos com título: `Combat`, em grade de 3 por 2 (`Kills`, `Deaths`, `K/D`, `Headshots`, `Assists`, `Best Streak`), e, abaixo, lado a lado, as listas `Match` (`Wins`, `Flags Captured`, `Play Time`) e `Build` (`Structures Built`, `Blocks Destroyed`, `Best Weapon`). Sem rolagem, na mesma altura das colunas da aba `Loadout`. Textos, medidas e limite de pedidos em `src/shared/ProfileConfig.luau`.
 - **Contagem no Profile:** os valores são os do momento em que a aba foi aberta (reabrir atualiza; com a mensagem de indisponível na tela, tocar de novo em `Profile` repete o pedido) e vêm do server, que só envia os dados de quem pediu. `K/D` tem 2 casas e, sem mortes, é igual ao número de kills. `Best Weapon` é a com mais kills, inclusive pá (`Shovel`), granada e arame farpado; no empate vale a ordem primárias, secundárias, pá, granada e arame; sem kills, `-`. `Play Time` é em horas e minutos (`2h 05m`), ou só minutos abaixo de 1 hora (`12m`). Enquanto carrega, `Loading...`; se o pedido falhar ou não houver sessão de dados, uma mensagem de indisponível, nunca zeros.
 - **Seções (nesta ordem):** `Primary`, `Secondary`, `Gadgets` e `Throwables`. Não há seção de blocos.
 - **Ordem dos itens:** em cada seção, pelo nível que libera o item, do menor para o maior (em `Gadgets`: Caixa de Terra, Binóculo, Caixa médica e Caixa de Shields). Item liberado com Robux continua na posição do nível dele.
@@ -165,9 +184,8 @@ A seleção aparece quando o jogador conecta.
 
 | Item | Libera no nível |
 | --- | --- |
-| MP5, Pistola, Granada, Caixa de Terra | 1 |
-| Binóculo | 2 |
-| M4A1 | 3 |
+| MP5, Kar98k, Pistola, Granada, Caixa de Terra | 1 |
+| Binóculo, M4A1 | 2 |
 | M870 | 4 |
 | Caixa médica, Fumaça | 5 |
 | AK47 | 7 |
@@ -181,8 +199,8 @@ A seleção aparece quando o jogador conecta.
 - **Posse:** consultada no Roblox e conferida só no server, sem ser salva no DataStore. Só o passe comprado conta: teste grátis não libera. Depois de uma compra, o server repete a consulta por cerca de 2 minutos até a posse aparecer. Sem dados carregados, os itens comprados continuam liberados. Uma consulta que falha não libera o item: na entrada, o server repete a consulta algumas vezes com espera (valores em `src/shared/UnlockConfig.luau`), e também consulta de novo em um próximo pedido ou quando a janela de compra fecha. Os passes ficam com o teste grátis desligado.
 - **Validação:** o server confere o nível ou a posse do passe no `Deploy` e no `Confirm`, nos quatro slots, e recusa o pedido inteiro com `Item is locked`, mantendo a escolha anterior. Sem dados carregados (carregando, falha ou sessão perdida), valem só os itens livres e os comprados. A escolha já aceita continua valendo nos renascimentos, e um item já aceito no slot continua valendo em um novo pedido, sem nova checagem de nível.
 - **Escolhas:** uma arma primária, uma arma secundária, um gadget e um arremessável (ver Arremessáveis). A granada vem já marcada. A Caixa de Terra vem já equipada, inclusive sem os dados carregados. Trocar de gadget exige tocar em `Equip`, inclusive ao desbloquear outro. Como não há card para desequipar, não dá para voltar a ficar sem gadget (o server ainda aceita o valor vazio). No celular, a lista rola. O gadget segue a regra das armas: trocado em vida, vale no próximo nascimento, e a escolha vale só para a sessão. O server recusa gadget inexistente ou bloqueado.
-- **Armas primárias:** MP5 (marcada por padrão), M4A1, M870, AK47, M249 e AWM. A M4A1 é o rifle: onde este documento diz "rifle", vale a M4A1.
-- **Barras de atributo:** dano de 0 a 100, recarga de 6 a 0 s e pente de 0 a 100. Na M870, o painel mostra o dano somado dos projéteis e o tempo da recarga completa.
+- **Armas primárias:** MP5 (marcada por padrão), Kar98k, M4A1, M870, AK47, M249 e AWM. A M4A1 é o rifle: onde este documento diz "rifle", vale a M4A1.
+- **Barras de atributo:** dano de 0 a 100, recarga de 6 a 0 s e pente de 0 a 100. Na M870, o painel mostra o dano somado dos projéteis; na M870 e na Kar98k, o tempo da recarga completa.
 - **Armas secundárias (versão inicial):** pistola.
 - **Ferramentas (versão inicial):** pá, para cavar. O jogador sempre a recebe; ela não aparece na tela de loadout.
 - **Kits e outros itens:** A definir
@@ -203,25 +221,28 @@ A seleção aparece quando o jogador conecta.
 | Alcance           | 1800 studs   | 1800 studs   | 1800 studs   |
 | Saque             | 0,35 s       | 0,35 s       | 0,25 s       |
 
-| Valor               | MP5    | M249   | M870                 | AWM    |
-| ------------------- | ------ | ------ | -------------------- | ------ |
-| Slot                | Primária | Primária | Primária           | Primária |
-| Dano no corpo       | 8,55   | 10     | 8 x 11 (88)          | 75     |
-| Dano na cabeça      | 17,1   | 20     | 8 x 16,5 (132)       | 150    |
-| Dano em bloco       | 10     | 15     | 8 x 5 (40)           | 40     |
-| Tiros por segundo   | 8,5    | 8      | 0,9                  | 0,6    |
-| Pente               | 30     | 100    | 6                    | 5      |
-| Recarga             | 1,6 s  | 5 s    | 0,5 s por cartucho   | 2,8 s  |
-| Alcance (studs)     | 1800   | 1800   | 100                  | 1800   |
-| Saque               | 0,3 s  | 0,6 s  | 0,4 s                | 0,6 s  |
-| Velocidade mirando  | 12     | 9      | 12                   | 8      |
-| Campo de visão mirando | 55  | 50     | 60                   | 20     |
+| Valor               | MP5    | M249   | M870                 | AWM    | Kar98k |
+| ------------------- | ------ | ------ | -------------------- | ------ | ------ |
+| Slot                | Primária | Primária | Primária           | Primária | Primária |
+| Dano no corpo       | 8,55   | 10     | 8 x 11 (88)          | 75     | 55 |
+| Dano na cabeça      | 17,1   | 20     | 8 x 16,5 (132)       | 150    | 110 |
+| Dano em bloco       | 10     | 15     | 8 x 5 (40)           | 40     | 40 |
+| Tiros por segundo   | 8,5    | 8      | 0,9                  | 0,6    | 0,8 |
+| Pente               | 30     | 100    | 6                    | 5      | 5 |
+| Recarga             | 1,6 s  | 5 s    | 0,5 s por cartucho   | 2,8 s  | 0,6 s por bala |
+| Alcance (studs)     | 1800   | 1800   | 100                  | 1800   | 1800 |
+| Saque               | 0,3 s  | 0,6 s  | 0,4 s                | 0,6 s  | 0,5 s |
+| Velocidade mirando  | 12     | 9      | 12                   | 8      | 10 |
+| Campo de visão mirando | 55  | 50     | 60                   | 12     | 45 |
 
 - **Queda de dano por distância:** só na MP5 (100% até 60 studs, caindo até 50% a partir de 150) e na M870 (100% até 20 studs, caindo até 25% a partir de 60). É linear, vale só para personagens (não para blocos, construções nem caixas) e é calculada no server.
 - **M249:** fica mais lenta só ao mirar.
 - **M870 (escopeta):** cada tiro lança 8 projéteis em padrão fixo, 1 no centro e 7 em anel a 4 graus, resolvidos no server. O número de dano soma os projéteis em cada alvo, há um marcador e um som por tiro, e o tiro conta como 1 golpe na caixa. Conta como headshot quando metade ou mais do dano daquele tiro no alvo foi na cabeça.
 - **Recarga da M870:** cartucho por cartucho. Apertar o gatilho com 1 cartucho ou mais interrompe a recarga e atira; interromper mantém os cartuchos já inseridos. A bomba se move na 1ª pessoa.
-- **AWM (sniper):** um tiro na cabeça elimina, mesmo com o escudo cheio; um no corpo não elimina quem está com a vida cheia. Ao mirar, abre uma tela de luneta com zoom (botão direito ou `Aim`), que continua aberta entre os tiros. Sem a luneta, o tiro também vai no centro. O inimigo não é avisado de que há alguém mirando.
+- **Kar98k (rifle de ferrolho):** elimina com 1 tiro na cabeça ou 2 no corpo quem está sem escudo, e com 2 na cabeça ou 3 no corpo quem está com o escudo cheio. Sem queda de dano. A mira é a de ferro, com aro redondo em volta da massa e entalhe em V na alça, sem luneta.
+- **Recarga da Kar98k:** bala por bala, com as mesmas regras de interrupção da M870. Sem clipe nem baioneta.
+- **Ferrolho (Kar98k):** depois de cada tiro, só na 1ª pessoa, a mão direita vai até a alavanca, levanta, puxa, empurra e abaixa, sem mudar a cadência. Continua com a mira, a recarga e a corrida; trocar de item ou morrer descarta a animação. Quem assiste não vê o movimento. O som do ferrolho vem no `Kar98kShoot` (valores iniciais, em `src/shared/ViewModelConfig.luau`).
+- **AWM (sniper):** um tiro na cabeça elimina, mesmo com o escudo cheio; um no corpo não elimina quem está com a vida cheia. Ao mirar, abre uma tela de luneta com zoom (botão direito ou `Aim`), que surge e some suavemente e continua aberta entre os tiros. Na luneta, o zoom é ajustável: scroll no PC (que então não troca de item) e pinça com dois dedos no toque, entre os campos de visão 6 e 24, começando em 12; a sensibilidade acompanha o zoom. O zoom escolhido vale até guardar a arma ou morrer (valores iniciais, em `src/shared/ViewModelConfig.luau`). Sem a luneta, o tiro também vai no centro. O inimigo não é avisado de que há alguém mirando.
 - **Munição:** reserva sem limite. Cada arma tem o próprio pente, e todos enchem a cada nascimento. Só no nascimento: a arma pega do chão vem com as balas que tinha.
 - **Duração da recarga:** nas armas com som, o `<Nome>Reload` é acelerado para o fim audível coincidir com o fim da recarga; ao trocar o áudio, ajustar o `ReloadSoundLength`. A pistola ainda não tem som.
 - **Disparo:** segurar o botão atira continuamente, na cadência da arma.
@@ -243,14 +264,14 @@ A seleção aparece quando o jogador conecta.
 - **Precisão ao mirar:** o desvio de andar fica em 15% e o da rajada em 50%; no ar, a mira reduz o desvio do ar pela metade.
 - **Limite:** o desvio total nunca passa de 3 graus.
 - **Recuperação:** começa 0,05 s depois do intervalo entre tiros da arma e vai do máximo da rajada a zero em 0,4 s. Morrer, renascer e trocar de item zeram a rajada.
-- **Desvio da MP5, M249, M870 e AWM:** A definir (o desvio está desligado por enquanto).
-- **Pá e bloco:** não têm desvio.
+- **Desvio da MP5, M249, M870, AWM e Kar98k:** A definir (o desvio está desligado por enquanto).
+- **Pá e martelo:** não têm desvio.
 - **Pá (valores iniciais):** quebra o bloco de terra em 1 golpe, 1 golpe a cada 0,3 s e alcance de 12 studs. Segurando o botão ou o dedo, o golpe se repete nessa cadência; soltar, guardar a pá, morrer, abrir um menu ou perder o foco da janela param.
 - **Pá em inimigo:** 20 de dano por golpe, sem bônus na cabeça, no mesmo alcance e cadência, inclusive em bonecos de teste. Sem fogo amigo. Mostra o marcador de acerto, e a eliminação conta como as das armas (killfeed, câmera de morte e caveiras). Golpear um inimigo cancela a proteção ao nascer de quem golpeia; cavar não cancela.
-- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária, 2 pistola, 3 pá, 4 gadget, 5 arremessável (granada ou fumaça) e 6 bloco. Toca-se no slot (ou clica-se, com o cursor livre), usam-se as teclas 1 a 5 (slots 1 a 5) e `B` (martelo, slot 6) ou o scroll do mouse; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas ou pelo scroll. Escolher o item equipado pelo slot ou pela tecla o guarda, e o scroll para baixo avança e para cima volta, dando a volta nas pontas e pulando o gadget em recarga e o arremessável sem unidades; ele não guarda o item. Gadget em recarga não pode ser sacado (ver Gadgets). O jogador nasce com a primária na mão.
+- **Troca de item:** pela barra própria, embaixo, no centro, no lugar da barra do Roblox. Tem 6 slots fixos: 1 arma primária, 2 pistola, 3 pá, 4 gadget, 5 arremessável (granada ou fumaça) e 6 martelo. Toca-se no slot (ou clica-se, com o cursor livre), usam-se as teclas 1 a 5 (slots 1 a 5) e `B` (martelo, slot 6) ou o scroll do mouse; em 1ª pessoa no PC o cursor fica preso no centro, então a troca é pelas teclas ou pelo scroll. Escolher o item equipado pelo slot ou pela tecla o guarda, e o scroll para baixo avança e para cima volta, dando a volta nas pontas e pulando o gadget em recarga e o arremessável sem unidades; ele não guarda o item. Gadget em recarga não pode ser sacado (ver Gadgets). O jogador nasce com a primária na mão.
 - **Barra de itens:** cada item aparece em miniatura 3D, o equipado fica maior e com o nome acima, o slot 6 (martelo) não mostra número (a terra aparece no contador de terra), o slot de cada arma mostra as balas no pente, a arma equipada em recarga mostra um anel e o gadget em recarga mostra o anel mesmo guardado. A barra some antes do primeiro spawn, na tela de loadout e com o jogador morto. No celular, os botões de toque ficam acima dela, em posições próprias que não cobrem a mira.
-- **Sem arma na mão:** com a pá, o bloco, o gadget, a granada ou as mãos vazias, não há tiro nem recarga, e os botões `Fire` e `Reload` ficam escondidos. A exceção é o Binóculo, que tem o próprio `Fire`, no mesmo lugar.
-- **Tempo de saque:** o da tabela nas armas e 0,25 s na pá, no bloco, no gadget e na granada. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava, não se coloca nem se usa o gadget. A recarga não é bloqueada.
+- **Sem arma na mão:** com a pá, o martelo, o gadget, a granada ou as mãos vazias, não há tiro nem recarga, e os botões `Fire` e `Reload` ficam escondidos. A exceção é o Binóculo, que tem o próprio `Fire`, no mesmo lugar.
+- **Tempo de saque:** o da tabela nas armas e 0,25 s na pá, no martelo, no gadget e na granada. Sempre que o item aparece na mão, inclusive no respawn, ainda não se atira, não se cava, não se constrói nem se usa o gadget. A recarga não é bloqueada.
 - **Troca durante a recarga:** guardar uma arma cancela a recarga dela e o pente fica como estava. Com o pente vazio, ela recomeça do zero ao sacar de novo.
 - **Sensação na primeira pessoa:** recuo só visual (não desloca a mira) e balanço suave da arma e da câmera.
 - **Mira pela arma (todas as armas, só em 1ª pessoa; a AWM usa a luneta):** o botão direito mira enquanto segurado; no toque, o botão `Aim` liga e desliga. A arma vai suavemente ao centro da tela (na pistola, com alça e massa alinhadas; no rifle, que usa uma mira red dot no lugar da alça, e na AK47, que usa a mira holográfica, com o ponto vermelho no centro), os tracinhos da mira somem (o marcador de acerto continua) e o tiro segue para o centro. A precisão melhora (ver Precisão ao mirar); dano, cadência e alcance não mudam.
@@ -264,7 +285,7 @@ A seleção aparece quando o jogador conecta.
 Valores iniciais, em `src/shared/DroppedWeaponConfig.luau`.
 
 - **Quando cai:** toda morte deixa a arma primária no local, uma vez por vida: tiro, pá, arame farpado, reset, queda e troca de time. Cai a primária carregada naquela vida (a do nascimento ou a pega do chão), mesmo guardada, e não a escolha atual do loadout. Morrer recarregando deixa o pente como estava. Morte antes da entrega dos itens, troca de time já morto e saída do servidor não deixam arma; as que o jogador já tinha no chão continuam até expirar.
-- **Bonecos de teste:** deixam uma das seis primárias, sorteada, com pente sorteado de 0 ao máximo, sem mostrar arma na mão.
+- **Bonecos de teste:** deixam uma das sete primárias, sorteada, com pente sorteado de 0 ao máximo, sem mostrar arma na mão.
 - **No chão:** assenta no local da morte; no ar, cai até o apoio abaixo. Se o apoio for quebrado, cai até o próximo, sem reiniciar o tempo; sem apoio (queda do mapa), some. Não colide, não para tiro nem golpe, não atrapalha a construção nem a queda das caixas e não toma dano. É vista pelos dois times.
 - **Queda:** toda arma largada surge 1 stud acima do apoio e cai em linha reta, já deitada e sem girar, em 0,12 s. Quando o apoio é quebrado, ela cai de onde estava. A queda também aparece no gráfico `Low`. Para deitada, virada para um lado sorteado pelo server, igual para todos, que não muda se cair de novo. A animação é só visual: o prompt, o tempo e a validação valem no ponto de apoio. Quem chega depois vê a arma já parada.
 - **Tempo:** 20 s. Nos últimos 5 s pisca de leve pela transparência, também no gráfico `Low`. No máximo 40 armas no chão; ao passar, a mais antiga some.
@@ -276,7 +297,7 @@ Valores iniciais, em `src/shared/DroppedWeaponConfig.luau`.
 ## Efeitos de disparo e impacto
 
 - **Visual:** desenho discreto, feito por código, sem imagens nem texturas. Valores em `src/shared/ShotEffectConfig.luau`.
-- **Clarão e rastro:** cada tiro aceito mostra um clarão pequeno e discreto na boca da arma, de pontas retas (nada arredondado) e com rotação sorteada a cada tiro, e um rastro curto e fino (4 studs de comprimento e 0,025 de espessura, valores iniciais) até o ponto atingido, vistos por todos no alcance. Mirando pela arma, o clarão de quem atira é menor e não cobre a alça, a massa nem o centro da tela.
+- **Clarão e rastro:** cada tiro aceito mostra um clarão pequeno e discreto na boca da arma, de pontas retas (nada arredondado) e com rotação sorteada a cada tiro, e um rastro curto e fino (4 studs de comprimento e 0,025 de espessura, valores iniciais) até o ponto atingido, vistos por todos no alcance. Mirando pela arma, o clarão de quem atira é menor e não cobre a alça, a massa nem o centro da tela. Na luneta da AWM, quem atira não vê o próprio clarão; os outros continuam vendo.
 - **Cor do rastro:** a do time de quem atira; sem time, neutra.
 - **Impacto:** poeira na terra, na grama e nos blocos, faísca nas demais superfícies. Em jogador ou boneco o rastro para no corpo, sem poeira nem som; peça invisível também não tem. Tiro para o céu vai até o alcance da arma ou para no teto invisível do mapa, sem impacto.
 - **Som do impacto:** `ImpactDirt` (terra e blocos) e `ImpactHard` (o resto), em `ReplicatedStorage.Sounds.Impacts`.
@@ -285,59 +306,66 @@ Valores iniciais, em `src/shared/DroppedWeaponConfig.luau`.
 
 ## Construção
 
-- O jogador constrói com o **martelo** (`Hammer`), no slot 6 da barra de itens, gastando terra.
+- O jogador constrói com o **martelo** (`Hammer`), no slot 6 da barra de itens, gastando terra. O martelo faz só as quatro construções abaixo: os jogadores não colocam terra.
 - O jogador pode derrubar estruturas inimigas, com tiros ou com a pá.
+- Sem o bloco de terra, não dá para tapar túneis e buracos nem fazer degrau de 1 bloco: para subir, só com rampa. A terra serve apenas para construir.
 
-### Blocos
+### Terra
 
-- **Quantidade:** o jogador tem 10 de terra a cada respawn.
+- **Quantidade:** o jogador nasce com o estoque cheio (60 de terra) a cada respawn.
 - **Máximo carregado:** 60.
-- **Coleta:** só a pá repõe blocos, 1 por bloco de terra quebrado (do monte ou colocado) ou por golpe na Caixa de Terra do próprio time (ver Gadgets); tiro não dá bloco. Com o estoque cheio, o bloco quebra e não soma.
-- **Como colocar:** com o martelo na mão, há um fantasma visível só para o dono onde a construção é válida. Um toque ou clique constrói, sem tempo de obra nem golpes. Com ele na mão, não se atira.
-- **Bloco colocado:** igual ao bloco de terra, com a mesma vida, e também pode ser destruído e coletado.
-- **Posicionamento:** em grade, como no Minecraft, respeitando os blocos ao redor: o bloco encaixa na grade, encostado na face de um bloco ou no chão, sem ocupar o lugar de outro.
-- **Grid de quadrados (como no Fortnite):** parede, rampa e barricada se alinham a quadrados de 2 x 2 blocos (6 x 6 studs) na horizontal; a altura segue a grade de 3 studs. A peça vai para o quadrado que a mira atravessa, mesmo sem nada no ponto mirado, com preferência pelo encaixe na peça mirada, depois pelo quadrado ao lado de uma construção e depois pela superfície mirada. Bloco de terra e arame farpado não usam esse grid.
-- **Alcance e intervalo (valores iniciais):** 20 studs e 0,25 s entre colocações.
-- **Segurar:** só o bloco se repete enquanto o botão ou o dedo está pressionado; as construções são uma por toque. Pular não impede construir, inclusive embaixo dos próprios pés.
-- **Ao colocar:** o martelo dá uma batida e uma fumacinha aparece na célula mirada, vista por todos a até 100 studs (valor inicial).
-- **Sem terra suficiente:** o martelo continua na mão, o fantasma continua aparecendo, em vermelho, e o custo no menu fica vermelho. Um aviso em texto vermelho, `You don't have enough dirt`, aparece no centro da tela, um pouco acima da mira, quando o fantasma fica vermelho (ao sacar o martelo, gastar terra ou trocar de construção) e a cada tentativa de construir. Some em 1,8 s (valor inicial, em `src/shared/NotificationConfig.luau`).
-- **Onde é permitido colocar:** em todo o mapa, até 189 studs de altura (cabem 63 blocos empilhados) e fora de uma margem de 12 studs em volta de cada spawn. Não se ocupa o lugar de um jogador (inclusive o próprio) nem do cenário; pular e colocar embaixo dos pés é permitido. Nas rampas do morro, o bloco encaixa meio enterrado na encosta. Não se constrói sobre a bandeira de uma base (ver Captura a Bandeira).
-- **Teto de blocos colocados no servidor:** 600 existentes ao mesmo tempo, sem contar o monte.
-- **Bloco sem apoio:** fica flutuando. As construções também.
-- **Proteção ao nascer:** colocar um bloco não a cancela.
+- **Coleta:** só a pá repõe terra, 1 por bloco de terra do mapa quebrado ou por golpe na Caixa de Terra do próprio time (ver Gadgets); tiro não dá terra. Com o estoque cheio, o bloco quebra e não soma.
+
+### Como construir
+
+Valores iniciais, em `src/shared/BlockPlacementConfig.luau`.
+
+- **Fantasma:** com o martelo na mão, há sempre um fantasma, visível só para o dono: na cor normal quando dá para construir e vermelho quando não dá (lugar inválido por qualquer motivo, sem ver o ponto, sem terra ou com o teto de construções cheio). Vermelho, ele mostra o que a mira indica (o encaixe na peça mirada ou o ponto, preso no alcance), e tocar não constrói. Um toque ou clique constrói uma peça, sem tempo de obra nem golpes; segurar não repete. Com o martelo na mão, não se atira.
+- **Ângulo livre:** sem nada por perto, a peça vai para o ponto mirado, virada para o olhar horizontal de quem constrói, em qualquer ângulo, sem botão de girar. A rampa sobe para longe dele.
+- **Alcance:** até 10 studs, da cabeça até o ponto. Mirando mais longe, no horizonte ou no céu, o fantasma fica preso no alcance, assentado no chão abaixo. Mirando de lado em uma parede ou face, a peça fica no chão, encostada nela.
+- **Intervalo:** 0,25 s entre construções.
+- **Pular** não impede construir.
+- **Ao construir:** o martelo dá uma batida e uma fumacinha aparece no pé da peça, vista por todos a até 100 studs (valor inicial).
+- **Sem terra suficiente:** o martelo continua na mão, o fantasma fica vermelho, e o custo no menu fica vermelho. Um aviso em texto vermelho, `Not enough dirt! Dig dirt blocks with your shovel`, aparece no centro da tela, um pouco acima da mira, quando falta terra (ao sacar o martelo, gastar terra ou trocar de construção) e a cada tentativa de construir. Some em 1,8 s (valor inicial, em `src/shared/NotificationConfig.luau`).
+- **Encaixe:** automático. A prioridade é a peça igual mirada, depois ao lado de uma peça e, sem nenhum dos dois, solta no ponto. Um encaixe já mostrado demora um pouco mais a soltar, para o fantasma não oscilar.
+  - **Mirar uma peça igual (parede ou barricada):** perto de uma ponta (a até 1,5 stud dela, e nunca mais que um quarto da largura em cada ponta), a nova encaixa ao lado dessa ponta, se o olhar estiver a até 30 graus do ângulo da peça; com mais de 30 graus, o ângulo é livre. Mirando o meio ou o topo, a nova vai em cima, com o mesmo ângulo.
+  - **Subida:** mirando uma rampa, ou em pé sobre ela olhando para o vazio, com o olhar no sentido da subida (até 30 graus), a nova rampa continua para a frente e para cima.
+  - **Ao lado:** com o olhar a até 30 graus do ângulo da peça vizinha, a nova gruda na ponta dela, em linha reta e na mesma base, quando falta até 2 studs para encostar (mirando a ponta de uma peça igual, vale a regra acima). Parede, barricada e arame se encaixam entre si, mesmo vistos pelo lado contrário; rampa só com rampa virada para o mesmo lado. Com mais de 30 graus, o ângulo é livre, o que permite fechar cantos.
+- **Apoio:** basta encostar no chão, na terra, no cenário ou em outra construção (menos o arame). Se o apoio sair, a peça fica flutuando.
+- **Terreno irregular:** a peça desce até o ponto mais baixo sob ela e entra até 2 studs no chão, na terra ou na encosta (o arame, até 1). Mais que isso é recusado.
+- **Sobreposição:** a ponta de uma peça entra até 1 stud em outra, inclusive de tipo diferente, o que fecha cantos e encontros em T. Uma peça não atravessa o meio da outra. O arame não se sobrepõe a nada.
+- **Onde é permitido construir:** em todo o mapa, até 189 studs de altura e fora de uma margem de 12 studs em volta de cada spawn. Não se ocupa o lugar de um jogador (a rampa pode nascer onde o próprio construtor está), de uma caixa solta nem do cenário. Não se constrói sobre a bandeira de uma base (ver Captura a Bandeira). Armas no chão não atrapalham.
+- **Visão:** quem constrói precisa ver o ponto ou o alto da peça, o que permite construir do outro lado de uma cobertura baixa.
+- **Teto no servidor:** 600 construções existentes ao mesmo tempo.
+- **Proteção ao nascer:** construir não a cancela.
+- **Segurança:** o client envia só a intenção (peça, ponto, ângulo e, se houver, a peça em que quer encaixar). O server calcula a posição final e valida alcance, visão, apoio, ocupação, encaixe, saque, intervalo, terra e teto.
 
 ### Construções
 
-Catálogo em `src/shared/ConstructionConfig.luau`, com valores iniciais. Tamanhos em blocos da grade (3 studs): largura x altura x profundidade.
+Catálogo em `src/shared/ConstructionConfig.luau`, com valores iniciais. Tamanhos em studs: largura x altura x profundidade.
 
-| Construção   | Custo | Tamanho   | Vida             |
-| ------------ | ----- | --------- | ---------------- |
-| `Dirt Block` | 1     | 1 x 1 x 1 | 75 (é terra)     |
-| `Metal Wall` | 8     | 2 x 2 x 1 | 450              |
-| `Wood Ramp`  | 6     | 2 x 2 x 2 | 300              |
-| `Sandbags`   | 4     | 2 x 1 x 1 | 1200             |
-| `Barbed Wire` | 3    | 2 x 1 x 1 | 225 (só a pá)    |
+| Construção    | Custo | Tamanho     | Vida          |
+| ------------- | ----- | ----------- | ------------- |
+| `Metal Wall`  | 8     | 6 x 6 x 0,9 | 450           |
+| `Wood Ramp`   | 6     | 6 x 6 x 6   | 300           |
+| `Sandbags`    | 4     | 6 x 3 x 1,5 | 1200          |
+| `Barbed Wire` | 3     | 6 x 2 x 3   | 225 (só a pá) |
 
 - **Visual:** simples. A parede é uma chapa ondulada enferrujada, com postes e travessa de madeira. A rampa é uma tábua inclinada de madeira, com ripas, vazada por baixo. A barricada são saquinhos de areia arredondados, em quatro fiadas desencontradas, apertados uns nos outros, sem fresta e sem nada atrás deles (15 peças; a malha do saco é `ReplicatedStorage.Models.Sandbag`, importada de `assets/models/Sandbag.obj`); o arame farpado é um rolo de anéis redondos no chão, preso em três estacas de madeira, com dois fios esticados entre elas (81 `Part`s, das quais 16 são farpas).
 
-- **Menu:** pequeno, só com o martelo na mão: a anterior, o nome e o custo no meio, a próxima, dando a volta nas pontas. No teclado, `Q` e `E` (com um prompt de `E` na tela, o `E` é do prompt), com o menu sutil; no toque, ele é destacado e as setas são tocáveis. A escolha vale para a sessão.
-- **Direção:** a construção fica virada para onde o jogador olha, em uma das quatro direções da grade. A rampa sobe para longe dele. A parede, a rampa e a barricada, com 2 blocos de largura, ocupam o quadrado do grid; o arame ocupa a célula mirada e a da direita ou, se ali não couber, a da esquerda.
-- **Apoio:** basta uma parte encostada no chão ou em um bloco, ou uma construção na célula de baixo ao lado. Parede, rampa e barricada também se apoiam em uma construção encostada de lado. Quebrar a de baixo deixa a de cima flutuando.
-- **Parede na linha da grade:** a parede fica entre duas células, na borda do quadrado mirado do lado de quem constrói (olhando para o chão do próprio quadrado, na borda da frente), e não ocupa nenhuma: rampas e blocos encostam nela dos dois lados. Não se constrói parede sobre outra, sobre um jogador, sobre o cenário ou com terra dos dois lados.
-- **Encaixe:** como no Fortnite. Mirando uma parede com a parede escolhida, a nova vai em cima dela. Mirando uma rampa com a rampa escolhida e olhando no sentido da subida, a nova continua para a frente e para cima; olhando para o vazio em cima de uma rampa, vale a que está sob os pés. A rampa pode nascer onde o próprio construtor está. O limite de altura é o mesmo dos blocos: 189 studs (31 peças de 2 blocos de altura empilhadas).
+- **Menu:** pequeno, só com o martelo na mão: a anterior, o nome e o custo no meio, a próxima, dando a volta nas pontas. No teclado, `Q` e `E` (com um prompt de `E` na tela, o `E` é do prompt), com o menu sutil; no toque, ele é destacado e as setas são tocáveis. A escolha vale para a sessão. Começa em `Metal Wall`, na ordem da tabela.
 - **Dano:** tiros (o mesmo dano em bloco da arma), pá (75 por golpe) e granada (150 por explosão; 600 na barricada). Os dois times danificam qualquer construção. A exceção é o arame farpado, que não leva dano de tiro (ver Arame farpado). A cada tiro ou golpe de pá que não a destrói, a construção dá um tranco curto e firme, bem sutil, sem mudar de tamanho (a textura fica fixa); é só visual e não muda a colisão.
 - **Vermelho do dano:** a construção não tem barra de vida. Ela fica avermelhada conforme perde vida, sem chegar a um vermelho forte nem quando está quase destruída, e volta à cor normal conforme regenera. Visto por todos (`MaxTint` em `src/shared/ConstructionConfig.luau`).
 - **Regeneração (valores iniciais):** após 10 s sem tomar dano, a construção recupera 3 de vida por segundo, até o máximo; um novo dano reinicia a espera. É decidida no server. O bloco de terra não regenera.
 - **Devolução:** se o dano final for do próprio dono, por pá, tiro ou granada, ele recebe 50% do custo em terra, arredondando para baixo. Se for de um inimigo ou aliado, ninguém recebe nada. A pá não coleta terra ao bater em construção.
-- **Barricada (`Sandbags`):** cobertura baixa de 6 studs de comprimento, 3 de altura e 1,5 de espessura. Fica na linha da grade, como a parede, com as mesmas regras de apoio e ocupação, e empilha mirando uma barricada com a barricada escolhida (duas dão 6 studs). Leva 80 tiros, 16 golpes de pá ou 2 granadas (600 por explosão; a regeneração começa após 10 s sem dano, então um intervalo maior exige uma terceira).
-- **Bloco único:** continua sendo terra, com as regras dos blocos.
-- **Limite e estatísticas:** cada construção conta 1 no teto de 600. Construções colocadas e destruídas não entram nas estatísticas.
+- **Barricada (`Sandbags`):** cobertura baixa de 6 studs de comprimento, 3 de altura e 1,5 de espessura. Empilha mirando uma barricada com a barricada escolhida (duas dão 6 studs). Leva 80 tiros, 16 golpes de pá ou 2 granadas (600 por explosão; a regeneração começa após 10 s sem dano, então um intervalo maior exige uma terceira).
+- **Limite e estatísticas:** cada construção conta 1 no teto de 600 e 1 em `Structures Built`. Construções destruídas não entram nas estatísticas.
 
 ### Arame farpado
 
 Valores iniciais, em `src/shared/BarbedWireConfig.luau` e `src/shared/ConstructionConfig.luau`.
 
-- **Peça:** rolo de 6 studs de comprimento, 2 de altura e 3 de espessura, com estacas de madeira que passam um pouco dele. Ocupa as duas células em que é colocado, e não a linha da grade. Não colide. Pode ser colocado em qualquer apoio válido (chão, bloco ou construção); nada é construído na célula dele, ele não serve de apoio para blocos nem construções e fica flutuando se o apoio sair.
+- **Peça:** rolo de 6 studs de comprimento, 2 de altura e 3 de espessura, com estacas de madeira que passam um pouco dele. Segue as regras de construir, com qualquer ângulo, e se encaixa pela ponta. Não colide. Pode ser colocado em qualquer apoio válido (chão, terra, cenário ou construção); nada é construído no volume dele, ele não se sobrepõe a nada, não serve de apoio e fica flutuando se o apoio sair.
 - **Destruição:** a pá, em 3 golpes, dos dois times, ou uma granada inimiga, de uma vez (a do próprio time não o afeta). A bala atravessa o arame, sem dano, impacto, som, tranco nem vermelho, e acerta o que estiver atrás.
 - **Pá:** a área de acerto é o volume do rolo, e um golpe que alcança o arame antes do corpo acerta o arame. O arame não faz o server recusar um golpe no corpo de um inimigo que está dentro dele.
 - **Efeito:** vale para os inimigos do time em que o arame foi construído; o dono e o time dele passam sem dano e sem lentidão. Com qualquer parte do corpo dentro do rolo, o inimigo toma 8 de dano a cada 0,5 s e anda a 8, inclusive parado (vale a velocidade mais lenta: agachado continua 6), e a corrida para e não recomeça. Ao sair, volta ao normal. Pular por cima sem encostar não causa nada, e o pulo não é bloqueado. Arames sobrepostos não somam, e sair e entrar de novo não acelera o dano.
@@ -360,7 +388,7 @@ Valores iniciais, em `src/shared/BarbedWireConfig.luau` e `src/shared/Constructi
 - **Recompensa da marca:** 15 pontos no Scoreboard e 15 de XP. A mesma dupla só pontua de novo 1 minuto depois da última vez que pontuou, mesmo após morte, troca de time ou reconexão no mesmo servidor; a marca acontece normalmente. Não conta como assistência nem nas estatísticas. Boneco de teste dá só XP, com a mesma espera.
 - **Validação da marca:** o server mede o tempo, escolhe os alvos a partir da cabeça do personagem e decide a marca; o client só envia o aperto e a direção da mira. Ao soltar, até 0,1 s antes de completar ainda vale. O zoom é visual e só o client o exige.
 - **Caixa médica (primeiro gadget):** como no BF3, o jogador a solta no chão e ela cura aos poucos o dono e os aliados próximos. Valores em `src/shared/MedKitConfig.luau` (iniciais) e a recarga em `src/shared/GadgetConfig.luau`.
-- **Soltar:** um toque ou clique solta a caixa logo à frente, a 4 studs, sempre em pé, sem atravessar parede. Sem chão, ela cai até o próximo apoio, inclusive quando cavam embaixo dela; se não houver apoio, some. Não se coloca bloco nem construção no lugar dela. O visual é o de `src/shared/Models/MedKit.model.json`, com `+` branco (nunca uma cruz vermelha, que é um emblema protegido).
+- **Soltar:** um toque ou clique solta a caixa logo à frente, a 4 studs, sempre em pé, sem atravessar parede. Sem chão, ela cai até o próximo apoio, inclusive quando cavam embaixo dela; se não houver apoio, some. Não se constrói no lugar dela. O visual é o de `src/shared/Models/MedKit.model.json`, com `+` branco (nunca uma cruz vermelha, que é um emblema protegido).
 - **Limite e duração:** uma caixa por jogador, de qualquer tipo; a nova substitui a anterior, mesmo que seja a Caixa de Shields, e cada gadget mantém a própria recarga. Ela fica no mapa por até 3 minutos (valor inicial): some antes se for destruída ou se o dono soltar outra, trocar de time ou sair do servidor; ao fim do tempo, some sem som. A recarga não muda. A morte do dono, inclusive por queda do mapa, não a remove, e ela continua curando o time. A recarga é de 90 s e não zera quando a caixa some ou é destruída.
 - **Tempo na tela:** um anel pequeno em gomos no centro da caixa esvazia até ela sumir e muda de cor por inteiro (verde, amarelo na metade e vermelho no fim), visto pelos dois times só de perto (até 12 studs da câmera, valor inicial) e escondido por paredes e blocos. Vale para todas as caixas; os valores estão em `src/shared/DeployableBoxConfig.luau`.
 - **Colisão:** a caixa ocupa o próprio volume e não entra em paredes, rampas, blocos nem cenário; sem espaço à frente, fica mais perto de quem a solta. Numa rampa, assenta em pé no ponto mais alto sob ela.
@@ -410,17 +438,17 @@ Valores iniciais, em `src/shared/SmokeConfig.luau`.
 
 ## Terreno e escavação
 
-- Cavar usa blocos removíveis, apenas na terra do mapa e nos blocos colocados.
+- Cavar usa blocos removíveis, apenas na terra do mapa.
 - A pá e os tiros causam dano em estruturas, terreno e blocos (apenas nas áreas permitidas).
 - **Áreas escaváveis:** no Trenches, o monte central inteiro, inclusive por túneis, e as paredes das trincheiras; no Canyon, as duas encostas. O chão não é cavável, então os túneis vão no máximo até `Y = 0`.
-- **Terra do mapa:** para o jogador, se comporta como blocos de 3 studs: pá, tiro e granada afetam só os blocos atingidos, e o contorno da pá marca só o bloco mirado. O que ainda não foi atingido conta como terra para apoio e construção. Bloco sem apoio continua flutuando, e a pá dá 1 de terra por bloco, como nos demais.
-- **Blocos (versão inicial):** um único tipo, de terra, de 3x3x3 studs, com 75 de vida. São Parts, sem usar o Roblox Terrain.
+- **Terra do mapa:** para o jogador, se comporta como blocos de 3 studs: pá, tiro e granada afetam só os blocos atingidos, e o contorno da pá marca só o bloco mirado. O que ainda não foi atingido conta como terra para apoio e construção. Bloco sem apoio continua flutuando, e a pá dá 1 de terra por bloco.
+- **Blocos (versão inicial):** um único tipo, de terra, de 3x3x3 studs, com 75 de vida. São Parts, sem usar o Roblox Terrain. A terra não projeta sombra, para o jogo ficar mais leve.
 - **Como quebrar:** 1 golpe de pá ou 5 tiros (15 por acerto, sem bônus de cabeça). Os dois times quebram qualquer bloco, e acertar um bloco não mostra o marcador de acerto.
 - **Reação ao tiro:** a cada tiro que não quebra, o bloco quica para baixo e volta, no estilo desenho animado e infantil, sem mudar de tamanho (a textura fica fixa), e fica mais vermelho conforme perde vida; o vermelho final é moderado. O golpe de pá não tem quique nem vermelho.
 - **Quebra (pop):** em toda quebra, por pá ou tiro, o bloco some na hora para o jogo, o visual dele encolhe e pedacinhos de terra voam. Todos veem. Na explosão de uma granada, todos os blocos atingidos somem na hora, mas só 12 encolhem e 6 soltam pedacinhos (valores iniciais, em `src/shared/BlockConfig.luau`).
 - **Som da pá:** quebrar terra com a pá toca um som no local do bloco, sorteado entre os de `ReplicatedStorage.Sounds.Dirt` (pode repetir em sequência), ouvido só por quem está perto. A quebra por tiro não tem esse som.
 - **Som do golpe:** todo golpe de pá toca `ReplicatedStorage.Sounds.ShovelSound`, mesmo sem acertar nada, ouvido só por quem está perto (até 40 studs, valor inicial).
-- **Restauração dos blocos:** bloco quebrado da terra do mapa só volta no fim da partida, quando ela volta inteira, ou quando o servidor reinicia. Não há restauração periódica durante a partida. Os blocos colocados não voltam: são removidos (ver Partida e intervalo).
+- **Restauração dos blocos:** bloco quebrado da terra do mapa só volta no fim da partida, quando ela volta inteira, ou quando o servidor reinicia. Não há restauração periódica durante a partida. As construções são removidas (ver Partida e intervalo).
 
 ## Mapa
 
@@ -438,6 +466,8 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 ### Trenches
 
 - **Layout:** mapa de trincheiras, com um monte baixo de terra no centro separando os times.
+- **Relevo:** morrinhos suaves de grama, de até cerca de 2 studs, espalhados pelos campos, que se sobem andando e não são cavados. Não há buracos abaixo de `Y = 0`, e dá para construir sobre eles, com a peça um pouco enterrada.
+- **Caminhos:** trilhas com textura de terra, só visuais e não cavadas, ligam as bases ao monte e passam pelas passagens das trincheiras e pelas laterais.
 - **Monte central:** terra cavável em degraus de 1 bloco (dá para subir pulando), com 48 studs de altura, cerca de 246 de largura por 156 de comprimento, bordas irregulares e um vale no meio. Não tem túnel pronto. Sobram cerca de 27 studs livres de cada lado, para passar por fora.
 - **Trincheiras:** três linhas de cada lado, a 84, 171 e 252 studs do centro, de um muro ao outro, feitas de terra cavável. A parede voltada para o centro tem 6 studs, com vãos de 3 studs para atirar por cima; a de trás tem 3 studs e dá para pular. Entre as duas há um corredor de 9 studs. Cada parede tem passagens de 12 studs, desencontradas.
 - **Cobertura fixa (indestrutível):** pilhas de sacos de areia e ruínas de tijolo nos campos entre as linhas, e uma torre quebrada de cada lado, com faixa na cor do time, como ponto de referência.
@@ -459,14 +489,14 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 - **Barra do Roblox:** todas as telas do jogo usam a tela inteira, inclusive a faixa da barra do topo, e respeitam só o recorte do aparelho (notch). Os botões de Settings, da loja e do Scoreboard ficam nessa faixa, acima das janelas.
 - **Escala da interface:** em telas acima de 1280x720 (valor inicial, em `src/shared/ScreenScaleConfig.luau`), o HUD e os botões de toque crescem com a tela, pelo fator `max(1, min(largura / 1280, altura / 720))`, sem teto; até essa medida, ficam do mesmo tamanho. As medidas em pixels deste documento valem com o fator 1. O placar e o `LEVEL UP!` usam o maior entre a escala própria e esse fator. O analógico e o pulo do Roblox não crescem, e nada os cobre. Com o fator acima de 1, os botões de toque se deslocam juntos para a esquerda do pulo, porque maiores não cabem embaixo dele. Janelas, telas e ícones no mundo não seguem o fator.
 - **Controles no Mobile:** A definir
-- **Botões na tela (`Fire`, `Reload`, `Aim`, `Sprint`, `Crouch`, `View`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito, `Shift`, `C` e `V`); a mira continua.
-- **Dicas de teclas:** só com mouse e teclado, no canto inferior direito, uma por linha e alinhadas à direita, de cima para baixo do texto mais curto para o mais longo: `[P] Shop`, `[T] Loadout`, `[Y] Settings`, `[Shift] Sprint` e `[Tab] Scoreboard`, em branco com contorno escuro, sem fundo e sem capturar cliques. Nenhuma aparece na tela de loadout (inclusive antes do primeiro spawn) nem com o Settings ou a loja abertos; `Sprint` some também com o jogador morto. Quando o agachar for reativado, entra `[C] Crouch` logo abaixo de `[P] Shop`, com as mesmas regras do `Sprint`. Valores em `src/shared/KeyHintsConfig.luau`.
+- **Botões na tela (`Fire`, `Reload`, `Aim`, `Sprint`, `Crouch`, `View`, `Lean`):** aparecem só em quem joga por toque. Com mouse e teclado ficam escondidos (clique, `R`, botão direito, `Shift`, `C`, `V`, `Q` e `E`); a mira continua.
+- **Dicas de teclas:** só com mouse e teclado, no canto inferior direito, uma por linha e alinhadas à direita, de cima para baixo do texto mais curto para o mais longo: `[P] Shop`, `[T] Loadout`, `[Y] Settings`, `[Shift] Sprint` e `[Tab] Scoreboard`, em branco com contorno escuro, sem fundo e sem capturar cliques. Nenhuma aparece na tela de loadout (inclusive antes do primeiro spawn) nem com o Settings ou a loja abertos; `Sprint` some também com o jogador morto. Logo abaixo de `[P] Shop` vêm `[C] Crouch` e `[Q/E] Lean`, com as mesmas regras do `Sprint`. Valores em `src/shared/KeyHintsConfig.luau`.
 - **Mira com as armas (visual provisório):** quatro tracinhos brancos com contorno escuro, sem ponto central, que se afastam conforme o desvio do tiro cresce e fecham quando ele volta. O vão, do centro até cada tracinho, é de 5 px (valor inicial) mais o raio do desvio na tela, para a abertura ser visível também no celular. Somem ao mirar pela arma e correndo. Cada tiro dá ainda um coice nos tracinhos, que abrem cerca de 6 px na hora e voltam; é só visual e não muda a precisão. **Por enquanto o desvio está desligado** (`Spread.IsEnabled`): os tracinhos têm tamanho fixo, sem coice, e todo tiro vai no centro, o que suspende as regras de precisão deste documento.
 - **Pente na mira:** só aparece quando as balas estão acabando (40% do pente ou menos, valor inicial: 12 no rifle e na AK47, 4 na pistola) e fica fixo enquanto o pente da arma na mão estiver baixo, atirando ou não. Some durante a recarga, quando o pente enche, ao trocar para um item sem pente baixo, correndo e com o jogador morto. É uma barra de progresso vertical, fina e pequena, à direita da mira, afastada dela, que esvazia de cima para baixo. Amarela, e vermelha com um quinto do pente ou menos. Continua ao mirar pela arma e some correndo. Valores em `src/shared/CombatHudConfig.luau`.
-- **Marcador de acerto:** quatro traços diagonais, abertos no centro, com o som do acerto (ver Sons de acerto). Os traços aparecem a 24 px do centro, fecham rápido até 9 px, sem mudar de tamanho durante a animação, e somem em 0,15 s (valores iniciais). É branco no corpo, amarelo-dourado na cabeça e vermelho quando o acerto elimina, inclusive na cabeça. Na cabeça, os traços são maiores e mais grossos, inclusive quando elimina.
+- **Marcador de acerto:** quatro traços diagonais, abertos no centro, com o som do acerto (ver Sons de acerto). Os traços aparecem a 24 px do centro, fecham rápido até 9 px, sem mudar de tamanho durante a animação, e somem em 0,15 s (valores iniciais). É branco no corpo, amarelo-dourado na cabeça, azul (o mesmo do ícone de escudo) quando o acerto pega no escudo, inclusive na cabeça e no golpe que o quebra, e vermelho quando o acerto elimina, inclusive na cabeça e no escudo. Na cabeça, os traços são maiores e mais grossos, inclusive quando elimina.
 - **Número de dano:** sobre o inimigo atingido, só na tela de quem causou o dano, somando apenas o próprio dano. Soma o dano que o server aplicou (no golpe final, só a vida que restava) e é arredondado só na tela. Branco se o último acerto foi no corpo, amarelo e um pouco maior se foi na cabeça, vermelho na eliminação. Enquanto o alvo tem escudo, o número fica azul (na cabeça, continua maior) e tem em cima um ícone de escudo, desenhado por código, que pulsa a cada acerto. No golpe que quebra o escudo, aparece um escudo rachado cujas metades se soltam e caem girando, cada uma para o seu lado, sumindo rápido, e o número, sem zerar o acumulado, volta às cores acima. Se outro jogador quebrar o escudo, o número deixa de ser azul e o ícone some. Valores em `src/shared/CombatFeedbackConfig.luau`. Há um número por alvo, e ele fica escondido quando parede, bloco ou cenário tampam o inimigo (a cabeça e o corpo). Após 2 s sem novo acerto, gira caindo para baixo e some; o acerto seguinte começa do zero. Quando o inimigo morre, inclusive eliminado por outro jogador (o número mantém a cor), ele fica 0,3 s (valor inicial) parado no lugar da morte e então cai. Ao renascer, o inimigo começa zerado. Morrer limpa os próprios números. Valores iniciais em `src/shared/CombatFeedbackConfig.luau`.
 - **Ao ser atingido:** vinheta vermelha rápida nas bordas, mais forte com mais dano, sem cobrir o centro, e um arco vermelho em volta da mira apontando o atacante por 1 s, que acompanha o giro da câmera. Há um arco por atacante, e um novo acerto dele renova o arco; a posição do atacante é a do momento do acerto, enviada pelo server. Queda, reset e troca de time não geram nada, e morrer limpa os dois. Valores iniciais em `src/shared/CombatFeedbackConfig.luau`.
-- **Ponto:** com a pá, o bloco ou as mãos vazias, há só um ponto pequeno no centro, que some correndo. Com o jogador morto e antes do primeiro spawn, não há tracinhos nem ponto.
+- **Ponto:** com a pá, o martelo ou as mãos vazias, há só um ponto pequeno no centro, que some correndo. Com o jogador morto e antes do primeiro spawn, não há tracinhos nem ponto.
 - **Mira da pá:** tocar golpeia o bloco sob o ponto. Com a pá equipada, o bloco que o golpe atingiria ganha um contorno, só quando está ao alcance e pode ser destruído pela pá. A Caixa de Terra do próprio time, ao alcance, ganha o contorno na caixa inteira.
 - **Contador de terra:** sem barra: um cubo de terra e, à direita, a quantidade sobre o máximo carregado (ex.: `30/60`), fica logo acima da vida, com mouse e teclado e no celular por toque, e no canto inferior esquerdo no tablet por toque, sem capturar toques. Ao ganhar terra (de qualquer fonte), um `+1` (ou o total ganho) sobe e o número anima; ao gastar, o número anima e pisca vermelho. O estoque do nascimento não anima. Aparece com o jogador vivo, com qualquer item; some antes do primeiro spawn, com o jogador morto e na tela de loadout. Valores em `src/shared/DirtCounterConfig.luau`.
 - **Barra de recarga:** durante a recarga da arma na mão, uma barra bem pequena abaixo da mira enche da esquerda para a direita, no tempo de recarga da arma. Some ao terminar ou quando a recarga é cancelada. Valores em `src/shared/CombatHudConfig.luau`.
@@ -475,7 +505,7 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 - **Impacto na eliminação:** um anel se abre a partir da mira e as bordas da tela dão um brilho rápido. A câmera não treme, para não mexer na mira. Valores dos três efeitos em `src/shared/CombatHudConfig.luau`.
 - **Barra de vida:** a padrão do Roblox fica desativada, e o jogo tem o próprio indicador (ver Vida).
 - **HUD (demais elementos):** A definir
-- **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista fica cerca de 50 px abaixo do canto, sempre, para o widget de XP caber acima (ver XP e nível). A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed. Ele aparece também por cima da tela de loadout.
+- **Killfeed:** no canto superior direito, mostra a todos `matador, ícone da arma, vítima` nas eliminações feitas por um jogador, inclusive de bonecos de teste. Nomes na cor do time, ou brancos sem time. No máximo 5 linhas; cada uma fica 5 s e sai com animação para a direita, assim como a mais antiga quando chega a sexta. Nomes longos são cortados com reticências. A lista fica cerca de 38 px abaixo do canto, sempre, para o widget de XP caber acima (ver XP e nível). A lista de jogadores do Roblox fica desativada, para não cobrir o killfeed. Ele aparece também por cima da tela de loadout.
 - **Idioma do jogo:** inglês (UI e mensagens ao jogador).
 - **Suporte a outras plataformas:** A definir
 
@@ -494,16 +524,16 @@ Há dois mapas, **Trenches** e **Canyon** (Desfiladeiro), escolhidos como em Par
 
 - **Abertura:** botão arredondado no topo, à esquerda, ao lado dos botões do Roblox, com um ícone de engrenagem, ou a tecla `Y`, que abre e fecha o menu e não age com o chat em uso. O "Y" no botão aparece só para quem joga com mouse e teclado.
 - **Quando abre:** em qualquer momento: vivo, morto, antes do primeiro spawn e na tela de loadout.
-- **Enquanto aberto:** ficam bloqueados o tiro, a pá, a colocação de bloco, o scroll de troca de item e as teclas de ação (troca de item, recarga, mira, corrida e as das features desativadas), assim como os botões de toque dessas ações. Abrir solta o tiro segurado, desfaz a mira e para a corrida; fechar não retoma a ação. O personagem continua andando, pulando e vulnerável.
+- **Enquanto aberto:** ficam bloqueados o tiro, a pá, a construção, o scroll de troca de item e as teclas de ação (troca de item, recarga, mira, corrida e as das features desativadas), assim como os botões de toque dessas ações. Abrir solta o tiro segurado, desfaz a mira e para a corrida; fechar não retoma a ação. O personagem continua andando, pulando e vulnerável.
 - **Cursor:** livre com o menu aberto; ao fechar, volta ao que a situação pede.
 - **Visual:** o padrão de UI (`docs/refs/ui-guide.md`): janela opaca em azul-acinzentado com borda escura, título `SETTINGS` no header, categorias à esquerda (`Sound`, `Graphics` e `Controls`) e um cartão por ajuste à direita. No toque, fica no alto e à esquerda, mais baixo, longe dos botões de ação e sem cobrir o círculo do analógico de movimento; o que não cabe é alcançado rolando a lista. Fica acima da tela de loadout e abaixo do killfeed. Valores em `src/shared/SettingsConfig.luau`.
 - **Para crianças e celular:** textos simples, um ícone (símbolo da fonte) em cada ajuste e categoria, letras grandes e todos os alvos de toque com pelo menos 44 px. O menu cabe em 667x375 sem cobrir os botões de ação, o pulo e o círculo do analógico; pode cobrir a barra de itens.
 - **Controles deslizantes:** dá para arrastar ou tocar em `−` e `+`, que andam 10 nos volumes e 5 na sensibilidade (valores iniciais) e param no mínimo e no máximo. Deslizar o dedo na vertical sobre a barra rola a lista sem mudar o valor; um toque simples salta para o ponto ao soltar. Em telas baixas, as categorias também rolam.
 - **Reset:** botão no header que volta todos os ajustes ao padrão com um toque, sem confirmação, e salva.
 - **Volumes:** `Music` e `Sounds`, separados, de 0 a 100% (padrão 100%, o som sem ajuste), com efeito na hora. `Sounds` cobre tiro, saque, recarga, golpe e quebra da pá, impacto, som de acerto e os sons padrão do personagem. O jogo ainda não tem música; o controle `Music` já vale para as futuras.
-- **Gráficos:** `Quality` em `Low` ou `High` (padrão `High`), na categoria `Graphics`, com efeito na hora e sem renascer. O `Low` desliga só enfeites: fumaça ao colocar bloco, poeira e faísca do impacto, pedacinhos de terra na quebra, riscos de vento da corrida, os sinais de `+` da Caixa médica e sombras. Continuam: o brilho azul do escudo recebido, sons, número de dano, vinheta, arco de direção, clarão, rastro, highlights, a reação do bloco ao tiro, o encolhimento do bloco quebrado, o campo de visão maior ao correr e a esfera, a barra de vida da Caixa médica, o brilho de cura dela e a nuvem e a cobertura de tela da fumaça. A escolha é de cada jogador e não muda o que os outros veem nem dano, acerto ou colisão. Efeitos já em andamento podem terminar.
+- **Gráficos:** `Quality` em `Low` ou `High` (padrão `High`), na categoria `Graphics`, com efeito na hora e sem renascer. O `Low` desliga só enfeites: fumaça ao construir, poeira e faísca do impacto, pedacinhos de terra na quebra, riscos de vento da corrida, os sinais de `+` da Caixa médica e sombras. Continuam: o brilho azul do escudo recebido, sons, número de dano, vinheta, arco de direção, clarão, rastro, highlights, a reação do bloco ao tiro, o encolhimento do bloco quebrado, o campo de visão maior ao correr e a esfera, a barra de vida da Caixa médica, o brilho de cura dela e a nuvem e a cobertura de tela da fumaça. A escolha é de cada jogador e não muda o que os outros veem nem dano, acerto ou colisão. Efeitos já em andamento podem terminar.
 - **Salvamento:** as settings são salvas por jogador e validadas no server. Se o carregamento falhar, valem os padrões e o que está salvo não é sobrescrito.
-- **Sensibilidade:** `Look Speed` (normal) e `Aim Speed` (mira), na categoria `Controls`, de 20% a 300% em passos de 5%, com efeito na hora. Padrões: 100% na normal e 70% na de mira. Os mesmos valores valem no mouse e no toque. Fora da mira vale a normal; mirando pela arma ou com o zoom do Binóculo, só a de mira, sem multiplicar pela normal. O valor do controle é o que vale, igual em todas as armas, sem redução automática pelo campo de visão. Gamepad e setas do teclado ficam fora do ajuste.
+- **Sensibilidade:** `Look Speed` (normal) e `Aim Speed` (mira), na categoria `Controls`, de 20% a 300% em passos de 5%, com efeito na hora. Padrões: 100% na normal e 70% na de mira. Os mesmos valores valem no mouse e no toque. Fora da mira vale a normal; mirando pela arma ou com o zoom do Binóculo, só a de mira, sem multiplicar pela normal. O valor do controle é o que vale em todas as armas, sem redução automática pelo campo de visão. A exceção é a AWM: mirando, ela usa 30% da `Aim Speed` (valor inicial, `SensitivityScale` em `src/shared/ViewModelConfig.luau`), para a luneta ficar mais pesada. Gamepad e setas do teclado ficam fora do ajuste.
 
 ## Menu de Shop
 
@@ -524,10 +554,13 @@ Valores em `src/shared/ShopConfig.luau`. Por enquanto a loja não vende nada: a 
 Valores iniciais, em `src/shared/ProgressionConfig.luau`.
 
 - **XP:** os pontos da partida (kill, bônus de headshot, assistência e os que surgirem) viram XP na hora, 1 XP por ponto. Eliminar um boneco de teste dá a mesma XP de uma kill (com o bônus de headshot), sem pontos no Scoreboard nem estatísticas; a assistência em boneco não existe. Marcar um boneco com o Binóculo dá 15 de XP (liga e desliga em `src/shared/ProgressionConfig.luau`). A XP não zera quando a partida reinicia.
+- **XP do fim da partida:** 200 na vitória e 50 na derrota ou no empate (ver Partida e intervalo). Não são pontos do Scoreboard.
+- **XP por tempo jogado:** +10 de XP a cada 2 minutos de partida. O tempo conta de quem já deu `Deploy`, vivo ou esperando o respawn, e não na tela de loadout nem no intervalo. O intervalo só paga se nele o jogador atirou, acertou algo com a pá, construiu, usou um gadget, arremessou, curou ou deu escudo a um aliado, ou andou pelo menos 40 studs; senão, é perdido. Aparece como `+10 Time Played` na mesma lista das recompensas de eliminação, e entra no mesmo total. Não são pontos do Scoreboard. Valores em `src/shared/ProgressionConfig.luau`, decididos no server.
+- **XP por construção:** +5 de XP a quem destrói uma construção do time inimigo (parede, rampa, barricada ou arame), com tiro, pá ou granada. Bloco de terra, construção aliada e a própria, mesmo depois de trocar de time, não contam. Não são pontos do Scoreboard.
 - **XP de apoio:** o dono de uma Caixa médica ganha 1 de XP a cada cura que devolve vida a um aliado, e o de uma Caixa de Shields, 5 de XP a cada escudo que um aliado pega. Curar-se ou pegar escudo na própria caixa não dá nada. Não são pontos do Scoreboard. Com áreas médicas sobrepostas, a XP vai para o dono da caixa mais próxima do curado. Só o dono vê, na mesma lista e no mesmo padrão das recompensas de eliminação, à direita e abaixo da mira: uma linha para `Heal` e outra para `Shield`, cada uma somando só o próprio tipo (`+3 Heal`, `+15 Shield`), sem a palavra XP. O valor entra no mesmo total das eliminações e assistências, que sobe contando, e reinicia o tempo dele; as caveiras continuam contando só pelas eliminações e assistências. As linhas de eliminação, headshot e assistência ficam sempre acima das de `Heal` e `Shield`. A linha some após 4 s sem ganho daquele tipo (valor inicial, o mesmo da sequência). Com o dono morto, não aparece. Valores em `src/shared/ProgressionConfig.luau` e textos em `src/shared/CombatHudConfig.luau`.
 - **Nível:** todos começam no nível 1, com 0 XP, sem cálculo retroativo sobre as estatísticas já salvas. Do 1 para o 2 são 500 XP, e cada nível seguinte pede 250 a mais (3.500 no total até o 5, 13.500 até o 10 e 52.250 até o 20). Não há nível máximo.
 - **Salvamento:** só a XP total é salva, e o nível é derivado dela (mudar a curva muda o nível de quem já joga). A XP ganha enquanto os dados carregam é somada ao registro quando ele chega. Só o server conta e valida, e um registro que falhou ao carregar não é sobrescrito. Sem sessão de dados, não há barra, o `LVL` do Scoreboard mostra `-` e o chat não tem prefixo.
-- **Widget:** aparece só ao ganhar XP, no canto superior direito, acima do killfeed, no estilo de `docs/refs/ui/Level/`: a XP dentro do nível (`1,234 / 2,000 XP`), a barra amarela e um losango com o nível. É grande (420x44, com a barra de 22 px; valores iniciais). Fica 7 s, e um novo ganho reinicia o tempo. A cada ganho, uma prévia transparente da barra mostra na hora, sem animação, até onde ela vai avançar e, 0,6 s depois (valor inicial), a barra amarela avança suavemente até lá. Aparece também com o jogador morto ou na tela de loadout, fica abaixo do Scoreboard e não captura toques. Carregar os dados não o mostra.
+- **Widget:** aparece só ao ganhar XP, no canto superior direito, acima do killfeed, nos mesmos blocos do placar, alinhado ao topo dele: um bloco com a barra amarela e, dentro dela, a XP dentro do nível (`1,234 / 2,000 XP`), e ao lado um bloco amarelo escurecido com o nível. É estreito, para caber ao lado do placar em 667x375 (220x30, com a barra de 22 px; valores iniciais). Fica 7 s, e um novo ganho reinicia o tempo. A cada ganho, uma prévia transparente da barra mostra na hora, sem animação, até onde ela vai avançar e, 0,6 s depois (valor inicial), a barra amarela avança suavemente até lá. Aparece também com o jogador morto ou na tela de loadout, fica abaixo do Scoreboard e não captura toques. Carregar os dados não o mostra.
 - **Subida de nível:** a barra enche até o fim e só então o nível muda e a barra recomeça do zero. Então um aviso um pouco acima do centro da tela mostra `LEVEL UP!` com o número do nível por 3,5 s (valor inicial), sem capturar toques, o widget brilha (também no gráfico `Low`) e toca `ReplicatedStorage.Sounds.LevelUpSound`, só para o próprio jogador. O aviso aparece também com o jogador morto ou na tela de loadout.
 - **Itens liberados:** se a subida liberou algo, o aviso do centro mostra abaixo do `LEVEL UP!` o texto `UNLOCKED` e um cartão por item, com a miniatura 3D e o nome, lado a lado. Se vários níveis subirem de uma vez, ou outro subir com o aviso na tela, ele junta todos os itens. O widget continua mostrando só a XP, a barra e o nível.
 - **Nível dos outros:** na coluna `LVL` do Scoreboard e no prefixo do nome no chat (`[12] Nome:`), sem mudar cor, canal de time nem balões.
@@ -547,7 +580,7 @@ Valores iniciais, em `src/shared/ProgressionConfig.luau`.
 - **Capacete, mochila e faixas:** um capacete militar, uma mochila pequena e uma faixa em cada braço, na cor do time (vermelho nos bonecos de teste sem time). São só visuais: não protegem nem mudam a área de acerto, e os tiros os atravessam. O próprio jogador não os vê no personagem em 1ª pessoa.
 - **Acessórios do avatar:** ficam só os de rosto, incluindo óculos. Os de chapéu, cabelo, pescoço, ombros, frente, costas, cintura e as roupas 3D são removidos.
 - **Braços na 1ª pessoa:** a manga do uniforme cobre o braço até antes da mão, que fica na cor de pele do avatar, com a faixa na cor do time. Sem o ID da camisa, não há manga.
-- **Sons das armas:** saque, tiro e recarga, ouvidos por quem está perto. Cada arma tem uma pasta em `ReplicatedStorage.Sounds` com o nome dela (ex.: `M4A1`, usada pelo rifle; as novas são `MP5`, `M249`, `M870` e `AWM`), com `<Nome>Equip`, `<Nome>Shoot` e `<Nome>Reload`. Na M870, o `Reload` é o som de um cartucho. Guardar a arma ou morrer interrompe o som da recarga. Alcance (valores iniciais, em `src/shared/WeaponSoundConfig.luau`): tiro 250 studs, saque e recarga 40 studs.
+- **Sons das armas:** saque, tiro e recarga, ouvidos por quem está perto. Cada arma tem uma pasta em `ReplicatedStorage.Sounds` com o nome dela (ex.: `M4A1`, usada pelo rifle; as novas são `MP5`, `M249`, `M870`, `AWM` e `Kar98k`), com `<Nome>Equip`, `<Nome>Shoot` e `<Nome>Reload`. Na M870 e na Kar98k, o `Reload` é o som de um cartucho ou de uma bala. Guardar a arma ou morrer interrompe o som da recarga. Alcance (valores iniciais, em `src/shared/WeaponSoundConfig.luau`): tiro 250 studs, saque e recarga 40 studs.
 - **Demais áudios:** A definir
 
 ## Ideias futuras

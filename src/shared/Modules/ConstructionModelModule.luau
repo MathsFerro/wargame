@@ -5,17 +5,13 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local BarbedWireConfig = require(script.Parent.Parent.BarbedWireConfig)
-local BlockConfig = require(script.Parent.Parent.BlockConfig)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
-
-local CELL = BlockConfig.BlockSize
 
 local RUSTY_METAL = Color3.fromRGB(176, 164, 156)
 local WOOD = Color3.fromRGB(143, 101, 62)
 local DARK_WOOD = Color3.fromRGB(105, 72, 44)
 
-local SHEET_THICKNESS = ConstructionConfig.Catalog.Wall.Thickness :: number
+local SHEET_THICKNESS = 0.3 -- os postes e a travessa passam dela, dentro do volume da parede
 -- Quanto o metal e a travessa ficam para dentro da madeira: faces no mesmo plano piscam
 local INSET = 0.15
 local RIB_INSET = INSET * 2 -- para dentro também da chapa, pelo mesmo motivo
@@ -35,7 +31,7 @@ local BURLAP_DARK = Color3.fromRGB(180, 148, 101) -- alternado, para separar um 
 -- O miolo, que colide e leva o tiro, fica quase invisível. Com 1 de transparência, o tiro não
 -- mostraria o impacto
 local SANDBAG_CORE_TRANSPARENCY = 0.99
-local SANDBAG_DEPTH = ConstructionConfig.Catalog.Sandbags.Thickness :: number
+local SANDBAG_DEPTH = ConstructionConfig.Catalog.Sandbags.Size.Z
 local SANDBAG_CORE_DEPTH = 1
 -- Sobra sobre a largura e a altura: os sacos afinam nas pontas, e com menos que isso há fresta
 local SACK_PUFF = Vector2.new(1.3, 1.65)
@@ -99,8 +95,8 @@ local function addDetail(
 end
 
 -- Chapa ondulada entre dois postes de madeira, com uma travessa do lado de quem construiu
-local function buildWall(footprint: Vector3, cframe: CFrame): BasePart
-	local width, height = footprint.X * CELL, footprint.Y * CELL
+local function buildWall(size: Vector3, cframe: CFrame): BasePart
+	local width, height = size.X, size.Y
 	local main = Instance.new("Part")
 	local sheet = Vector3.new(width - INSET * 2, height - INSET * 2, SHEET_THICKNESS)
 	setup(main, sheet, RUSTY_METAL, Enum.Material.CorrodedMetal)
@@ -128,8 +124,7 @@ local function buildWall(footprint: Vector3, cframe: CFrame): BasePart
 end
 
 -- Tábua inclinada, vazada por baixo, com vigas nas bordas e ripas para os pés
-local function buildRamp(footprint: Vector3, cframe: CFrame): BasePart
-	local size = footprint * CELL
+local function buildRamp(size: Vector3, cframe: CFrame): BasePart
 	local length = math.sqrt(size.Y ^ 2 + size.Z ^ 2)
 	local main = Instance.new("Part")
 	local plank = Vector3.new(size.X - INSET * 2, PLANK_THICKNESS, length)
@@ -183,8 +178,8 @@ local function createSack(template: MeshPart?): BasePart
 end
 
 -- Sacos de areia empilhados e desencontrados
-local function buildSandbags(footprint: Vector3, cframe: CFrame): BasePart
-	local width, height = footprint.X * CELL, footprint.Y * CELL
+local function buildSandbags(size: Vector3, cframe: CFrame): BasePart
+	local width, height = size.X, size.Y
 	local main = Instance.new("Part")
 	-- Pontas recuadas, como na parede: senão o miolo toca a linha da barricada em T
 	local core = Vector3.new(width - INSET * 2, height, SANDBAG_CORE_DEPTH)
@@ -199,13 +194,13 @@ local function buildSandbags(footprint: Vector3, cframe: CFrame): BasePart
 		local left = -width / 2
 		for index, sackWidth in sackWidths do
 			local side = if (row + index) % 2 == 1 then 1 else -1
-			local size =
+			local sackSize =
 				Vector3.new(sackWidth * SACK_PUFF.X, rowHeight * SACK_PUFF.Y, SANDBAG_DEPTH)
 			local offset = CFrame.new(left + sackWidth / 2, y, side * SACK_SHIFT)
 				* CFrame.Angles(0, side * SACK_TILT, 0)
 			local color = if side > 0 then BURLAP_DARK else BURLAP
 			local sack = createSack(template)
-			addPiece(main, sack, size, offset, color, Enum.Material.Fabric)
+			addPiece(main, sack, sackSize, offset, color, Enum.Material.Fabric)
 			sack.CastShadow = true -- o miolo transparente não faz sombra
 			left += sackWidth
 		end
@@ -289,15 +284,13 @@ end
 
 -- Concertina presa em estacas de madeira: a peça principal é o volume invisível que a pá acerta,
 -- e o resto é o desenho
-local function buildBarbedWire(footprint: Vector3, cframe: CFrame): BasePart
-	local volume = BarbedWireConfig.Size
+local function buildBarbedWire(volume: Vector3, cframe: CFrame): BasePart
 	local main = Instance.new("Part")
 	setup(main, volume, WIRE_METAL, Enum.Material.Metal)
 	main.Transparency = 1
 	main.CanCollide = false
 	main.CastShadow = false
-	-- cframe é o centro das células: o rolo desce até o chão delas
-	main.CFrame = cframe * CFrame.new(0, (volume.Y - footprint.Y * CELL) / 2, 0)
+	main.CFrame = cframe
 
 	addCoil(main, volume)
 
@@ -311,17 +304,12 @@ local BUILDERS: { [string]: (Vector3, CFrame) -> BasePart } = {
 	BarbedWire = buildBarbedWire,
 }
 
--- nil para o bloco de terra, que tem fábrica própria
+-- cframe é o centro do volume da peça
 function ConstructionModelModule.build(
 	construction: ConstructionConfig.Construction,
 	cframe: CFrame
-): BasePart?
-	local build = BUILDERS[construction.Id]
-	if not build then
-		return nil
-	end
-
-	local main = build(construction.Footprint, cframe)
+): BasePart
+	local main = BUILDERS[construction.Id](construction.Size, cframe)
 	main.Name = construction.Id
 
 	return main

@@ -125,3 +125,4 @@ Antes do Studio: `stylua src`, `selene src` e `rojo build -o wargame.rbxl`.
 - Os preços lidos do Roblox e a compra por toque, previstos no backlog, ficam para as tasks do Starter Pack e da Ração.
 - O estado do card do Starter Pack depois de comprado (`OWNED`) será decidido na task do Starter Pack.
 - Convém não publicar o jogo por muito tempo com a loja só em `COMING SOON`.
+- Substituída pela [002 - Loja como aba do loadout](002-loja-como-aba-do-loadout.md); não terá teste próprio no Studio.

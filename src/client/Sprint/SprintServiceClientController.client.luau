@@ -10,6 +10,7 @@ local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local BarbedWireConfig = require(ReplicatedStorage.Shared.BarbedWireConfig)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
+local LeanState = require(script.Parent.Parent.Lean.LeanState)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ReloadState = require(script.Parent.Parent.Weapon.ReloadState)
 local SprintButton = require(script.Parent.SprintButton)
@@ -74,8 +75,8 @@ local function isMovingForward(humanoid: Humanoid): boolean
 	return humanoid.MoveDirection.Unit:Dot(forward) >= minimumDot
 end
 
--- O último comando vence: pedir corrida levanta o personagem e desfaz a mira, inclusive a que
--- aguarda a recarga
+-- O último comando vence: pedir corrida levanta o personagem, endireita quem está inclinado e
+-- desfaz a mira, inclusive a que aguarda a recarga
 local function requestSprint()
 	if CrouchState.isCrouching() or CrouchState.isCommanded() then
 		resumeTime = 0
@@ -88,7 +89,12 @@ local function requestSprint()
 	if AimDownSightsState.isAiming() then
 		resumeTime = 0
 	end
+	if LeanState.isLeaning() then
+		resumeTime = 0
+	end
 
+	-- Também sem estar inclinado, para uma tecla ainda segurada não vencer a corrida depois
+	LeanState.requestCancel()
 	AimDownSightsState.requestCancel()
 end
 
@@ -149,6 +155,10 @@ local function update()
 	end
 	-- Com o comando de agachar não se corre, e a retomada conta a partir do fim dele
 	if CrouchState.isCommanded() then
+		resumeTime = os.clock() + MovementConfig.ResumeDelay
+	end
+	-- Inclinado não se corre, e a retomada conta a partir do fim da inclinação
+	if LeanState.isLeaning() then
 		resumeTime = os.clock() + MovementConfig.ResumeDelay
 	end
 	if isToggled and not isMoving(life.humanoid) then

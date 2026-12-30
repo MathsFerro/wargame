@@ -4,7 +4,7 @@
 
 local REQUIRED_LEVELS: { [string]: number } = {
 	Binoculars = 2,
-	Rifle = 3,
+	Rifle = 2,
 	M870 = 4,
 	AK47 = 7,
 	M249 = 10,

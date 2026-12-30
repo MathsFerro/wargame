@@ -1,23 +1,22 @@
 --!strict
--- Placar de capturas no topo da tela: vermelho à esquerda, azul à direita, o número do próprio
--- time entre colchetes, uma barra por time que enche em direção ao centro e o cronômetro da partida
--- no meio.
+-- Placar de capturas no topo da tela: azul à esquerda, vermelho à direita e o cronômetro da
+-- partida no meio, com a legenda do modo embaixo. O número do próprio time ganha um contorno.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
+local HudBox = require(script.Parent.Parent.Hud.HudBox)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
-local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
-local ui = require(ReplicatedStorage.Shared.UiConfig)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local HUD = FlagConfig.Hud
-local menu = SettingsConfig.Menu
+local box = UiConfig.HudBox
 
-local WIDTH = HUD.BoxWidth * 2 + HUD.BarWidth * 2 + HUD.LabelWidth + HUD.Gap * 4
+local WIDTH = box.Width * 2 + HUD.TimerWidth + box.Gap * 2
 
-type Side = { number: TextLabel, fill: Frame }
+type Side = { number: TextLabel, border: UIStroke }
 
 type State = {
 	_screen: ScreenGui,
@@ -31,60 +30,17 @@ FlagHud.__index = FlagHud
 
 export type FlagHud = typeof(setmetatable({} :: State, FlagHud))
 
-local function createFrame(x: number, width: number, height: number, parent: Instance): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0, 0.5)
-	frame.Position = UDim2.new(0, x, 0.5, 0)
-	frame.Size = UDim2.fromOffset(width, height)
-	frame.BorderSizePixel = 0
-	frame.Parent = parent
+local function createSide(x: number, color: Color3, parent: Instance): Side
+	local frame = HudBox.createBox(parent, x, box.Width, color:Lerp(Color3.new(), box.Shade))
 
-	return frame
-end
+	local border = Instance.new("UIStroke")
+	border.Color = HUD.OwnBorderColor
+	border.Thickness = HUD.OwnBorderThickness
+	border.LineJoinMode = Enum.LineJoinMode.Miter
+	border.Enabled = false
+	border.Parent = frame
 
-local function addBorder(parent: GuiObject)
-	local stroke = Instance.new("UIStroke")
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Color = ui.BorderColor
-	stroke.Thickness = 2
-	stroke.Parent = parent
-end
-
-local function createText(textSize: number, parent: Instance): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.FontFace = menu.TitleFont
-	label.TextColor3 = menu.TextColor
-	label.TextSize = textSize
-	label.TextStrokeTransparency = 0.4
-	label.Parent = parent
-
-	return label
-end
-
--- isMirrored põe o número na ponta direita, com a barra enchendo da direita para o centro
-local function createSide(x: number, color: Color3, isMirrored: boolean, parent: Instance): Side
-	local boxX = if isMirrored then x + HUD.BarWidth + HUD.Gap else x
-	local barX = if isMirrored then x else x + HUD.BoxWidth + HUD.Gap
-
-	local box = createFrame(boxX, HUD.BoxWidth, HUD.Height, parent)
-	box.BackgroundColor3 = color:Lerp(Color3.new(), HUD.BoxShade)
-	box.BackgroundTransparency = HUD.BoxTransparency
-	addBorder(box)
-
-	local track = createFrame(barX, HUD.BarWidth, HUD.BarHeight, parent)
-	track.BackgroundColor3 = ui.TrackColor
-	addBorder(track)
-
-	local fill = Instance.new("Frame")
-	fill.AnchorPoint = Vector2.new(if isMirrored then 1 else 0, 0)
-	fill.Position = UDim2.fromScale(if isMirrored then 1 else 0, 0)
-	fill.BackgroundColor3 = color
-	fill.BorderSizePixel = 0
-	fill.Parent = track
-
-	return { number = createText(HUD.NumberTextSize, box), fill = fill }
+	return { number = HudBox.createText(frame, box.NumberTextSize), border = border }
 end
 
 -- Nasce escondido: quem decide quando aparece é o controller
@@ -99,42 +55,38 @@ function FlagHud.new(playerGui: Instance): FlagHud
 
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(0.5, 0)
-	container.Size = UDim2.fromOffset(WIDTH, HUD.Height)
+	container.Size = UDim2.fromOffset(WIDTH, box.Height)
 	container.BackgroundTransparency = 1
 	container.Parent = screen
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = container
 
-	local halfWidth = HUD.BoxWidth + HUD.Gap + HUD.BarWidth
-	local labelX = halfWidth + HUD.Gap
-	local label = createFrame(labelX, HUD.LabelWidth, HUD.Height, container)
-	label.BackgroundTransparency = 1
-	local timer = createText(HUD.TimerTextSize, label)
+	local timerX = box.Width + box.Gap
+	local timer = HudBox.createText(
+		HudBox.createBox(container, timerX, HUD.TimerWidth, box.Color),
+		box.NumberTextSize
+	)
 
-	local caption = Instance.new("Frame")
-	caption.Position = UDim2.fromOffset(labelX, HUD.Height)
-	caption.Size = UDim2.fromOffset(HUD.LabelWidth, HUD.LabelHeight)
-	caption.BackgroundTransparency = 1
-	caption.Parent = container
-	createText(HUD.LabelTextSize, caption).Text = HUD.Label
+	-- Mais larga que as caixas: centralizada nelas, passa dos dois lados
+	local caption = HudBox.createCaption(container, WIDTH)
+	caption.Text = (HUD.Caption:gsub("{limit}", tostring(MatchConfig.CaptureLimit)))
 
 	local colors: { [string]: Color3 } = {}
 	for _, settings in TeamConfig.Teams do
 		colors[settings.Name] = settings.HighlightColor
 	end
 	local sides = {
-		Red = createSide(0, colors.Red, false, container),
-		Blue = createSide(labelX + HUD.LabelWidth + HUD.Gap, colors.Blue, true, container),
+		Blue = createSide(0, colors.Blue, container),
+		Red = createSide(timerX + HUD.TimerWidth + box.Gap, colors.Red, container),
 	}
 
-	-- O maior entre a escala própria e a do HUD. O topo acompanha a do HUD, para o placar
-	-- continuar abaixo do widget de XP
+	-- O maior entre a escala própria e a do HUD. A folga do topo acompanha a do HUD
 	local function applyScale()
 		local hudScale = ScreenScaleModule.getScale()
 		local ownScale = math.clamp(screen.AbsoluteSize.Y / HUD.ReferenceHeight, 1, HUD.MaxScale)
 		scale.Scale = math.max(ownScale, hudScale)
-		container.Position = UDim2.new(0.5, 0, 0, HUD.Top * hudScale)
+		container.Position = UDim2.new(0.5, 0, 0, box.Top * hudScale)
 	end
 	screen.Parent = playerGui
 	local connections = {
@@ -152,8 +104,8 @@ end
 
 function FlagHud.setCaptures(self: FlagHud, teamName: string, captures: number, isOwn: boolean)
 	local side = self._sides[teamName]
-	side.number.Text = if isOwn then `[{captures}]` else tostring(captures)
-	side.fill.Size = UDim2.fromScale(math.min(captures / MatchConfig.CaptureLimit, 1), 1)
+	side.number.Text = tostring(captures)
+	side.border.Enabled = isOwn
 end
 
 function FlagHud.setTime(self: FlagHud, seconds: number)
