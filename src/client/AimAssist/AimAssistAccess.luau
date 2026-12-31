@@ -27,5 +27,12 @@ end)
 UserInputService.WindowFocused:Connect(function()
 	isWindowFocused = true
 end)
+-- O celular pode não avisar que a janela voltou a ter foco, e um toque novo só chega com ela em foco.
+-- Vale também o toque em botões, que o jogo já processou
+UserInputService.InputBegan:Connect(function(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.Touch then
+		isWindowFocused = true
+	end
+end)
 
 return table.freeze(AimAssistAccess)

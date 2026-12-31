@@ -1,6 +1,6 @@
 # 001 - Aim assist e tiro automático no Mobile
 
-- **Status:** Dev Doing
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -130,38 +130,43 @@ Não há Remote novo nem mudança em `src/server`: os ajustes usam o salvamento 
 ## Critérios de aceite
 
 - [ ] Com `Auto Fire` desligado, nenhum tiro sai sem o `Fire`.
-- [ ] Ligado, atira em inimigo visível no centro da mira após 0,15 s e para quando ele sai.
-- [ ] Nunca dispara com aliado, obstáculo, fumaça ou inimigo protegido na mira.
-- [ ] A distância máxima vem do catálogo de armas, sem lista por arma.
-- [ ] Arma com luneta só atira sozinha com ela aberta.
-- [ ] O primeiro tiro para a corrida, e ela não volta entre os tiros.
-- [ ] Não cancela a própria proteção, nem interrompe ou recomeça a recarga.
-- [ ] O aim assist só age com o dedo girando a câmera e nunca através de obstáculos ou fumaça.
+- [x] Ligado, atira em inimigo visível no centro da mira após 0,15 s e para quando ele sai.
+- [x] Nunca dispara com aliado, obstáculo, fumaça ou inimigo protegido na mira.
+- [x] A distância máxima vem do catálogo de armas, sem lista por arma.
+- [x] Arma com luneta só atira sozinha com ela aberta.
+- [x] O primeiro tiro para a corrida, e ela não volta entre os tiros.
+- [x] Não cancela a própria proteção, nem interrompe ou recomeça a recarga.
+- [x] O aim assist só age com o dedo girando a câmera e nunca através de obstáculos ou fumaça.
 - [ ] Os ajustes são salvos, voltam ao padrão com `Reset` e só aparecem no toque.
 - [ ] Mouse, teclado, `Fire` manual e validação do server não mudam.
 - [ ] Se o `CameraInput` não for encontrado, a câmera segue normal, com aviso no console.
-- [ ] Os valores ficam em config, e o GDD está atualizado.
+- [x] Os valores ficam em config, e o GDD está atualizado.
 
 ## Checklist
 
 ### Implementação
 - [ ] 1. Teste técnico do giro da câmera em celular real
-- [ ] 2. Config e ajustes no menu de Settings
-- [ ] 3. Detecção de alvo
-- [ ] 4. Aim assist
-- [ ] 5. Tiro automático
-- [ ] 6. Corrida com o tiro automático
-- [ ] 7. GDD atualizado
+- [x] 2. Config e ajustes no menu de Settings
+- [x] 3. Detecção de alvo
+- [x] 4. Aim assist
+- [x] 5. Tiro automático
+- [x] 6. Corrida com o tiro automático
+- [x] 7. GDD atualizado
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- **31/12/2026: erro (1 bug, gravidade baixa), sem teste em jogo.** A análise de código dos cenários passou, menos o BUG-1. O Studio não foi testado: já havia um play em andamento, que o QA não iniciou. Faltam no Studio todos os cenários do plano de testes, inclusive o desempenho, e o teste em celular real.
+- **31/12/2026, no Studio: incompleto, sem bug novo.** Com toque emulado e um client, passaram: espera, cadência e parada do tiro automático; bloqueios, inclusive aliado e fumaça; arame; giro e acompanhamento do aim assist; câmera parada sem o dedo e com o analógico; BUG-1; corrida; recarga; proteção ao nascer; distância da M870, MP5 e AWM; luneta; menu, morte e troca de item; `Reset`; valores inválidos no Remote; e tiro automático desligado no PC. Não testados: celular real, desempenho no MicroProfiler, dois clients, salvar e reentrar, aim assist com o mouse, distância da M4A1 e das secundárias novas, e `Fire` durante a própria proteção.
 
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (baixa): o aim assist ignora um inimigo com metade do corpo à mostra enquanto a mira está sobre a cobertura ao lado dele; a ajuda só entra quando ela passa da quina. Reproduzir: no toque, com `Aim Assist` em `On`, inimigo a uns 40 studs com uma parede tampando metade do corpo e a mira sobre a parede, a 0,5 stud da quina. Causa: os 2 raios por inimigo acabam antes das partes visíveis (`limitCandidates`, em `src/client/AimAssist/AimTargets.luau`). Achado por simulação, não visto em jogo. Corrigido em 31/12/2026: os raios que sobram testam os outros pontos do corpo. Passou na simulação de 20 a 200 studs; retestado no Studio em 31/12/2026, a 40 studs, com sucesso.
 
 ## Pendências e observações
 
@@ -173,3 +178,11 @@ Não há Remote novo nem mudança em `src/server`: os ajustes usam o salvamento 
 - Valores a calibrar no celular: raio, forças, espera de 0,15 s, tolerância de 0,1 s e distância de 250 studs.
 - Com a recarga cancelada e o pente vazio, quem usa só o tiro automático precisa tocar em `Reload` ou `Fire`.
 - Além de 250 studs, a AWM só atira pelo `Fire`, por causa da distância escolhida.
+- Code review: aprovado em 30/12/2026 e, depois de dois ajustes (raios por inimigo e proteção contra NaN na câmera), de novo em 31/12/2026.
+- Sugestão em aberto, caso raro: no revólver, se o server recusar o tiro manual que interrompeu a recarga, o tiro automático pode interrompê-la de novo (`canAutoFire`).
+- Limites aceitos do aim assist, até a mira passar da cobertura: não ajuda com só uma faixa estreita do corpo ou o topo da cabeça à mostra, nem com três ou mais inimigos escondidos mais perto da mira que o visível. Um inimigo escondido também pode gastar os raios de outro com meio corpo à mostra. Resolver pediria mais raios por frame.
+- Outro limite: com um inimigo meio coberto perto da mira e outro bem visível mais longe, a ajuda pode acompanhar o segundo. Sugestão em aberto do code review (correção do BUG-1 aprovada em 31/12/2026): ajustar o comentário de `findNearest`, que diz "o inimigo visível mais perto da mira".
+- Suspeita S-1 (QA, não provada): se o celular não emitir `WindowFocused` ao voltar ao jogo, as ajudas ficariam desligadas. Prevenção em `AimAssistAccess.luau`: um toque novo também as religa. Aprovada no code review de 31/12/2026, sem teste em jogo.
+- Validada pelo usuário em 31/12/2026, ciente do que não foi testado. Os critérios desmarcados não têm teste completo em jogo.
+- A conferir no celular: teste técnico do passo 1; giro e acompanhamento sem tremor; trocar de app, puxar as notificações ou usar o chat e tocar de novo; ajustes mantidos ao sair e voltar; FPS; e a força das duas ajudas juntas.
+- Com `Auto Fire` ligado e um inimigo na mira, a arma pode atirar enquanto o jogador digita no chat. O GDD só pede bloqueio com menu aberto.

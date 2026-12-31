@@ -30,7 +30,6 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Dev Doing
 
 - [001 - Botões de toque mais limpos no Mobile](tasks/botoes-de-toque/001-botoes-de-toque-mais-limpos.md) · Release 1.0.0
-- [001 - Aim assist e tiro automático no Mobile](tasks/assistencia-de-mira/001-aim-assist-e-tiro-automatico.md) · Release 1.0.0
 
 
 
@@ -209,6 +208,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [001 - Aim assist e tiro automático no Mobile](tasks/assistencia-de-mira/001-aim-assist-e-tiro-automatico.md) · Release 1.0.0 · Concluída em 31/12/2026 14:15
 - [001 - Mapa plano com barreiras, bases e decoração](tasks/mapa/001-mapa-plano-com-barreiras-bases-e-decoracao.md) · Release 1.0.0 · Concluída em 30/12/2026 23:22
 - [001 - Escala base e HUD](tasks/responsividade/001-escala-base-e-hud.md) · Release 1.0.0 · Concluída em 30/12/2026 23:22
 - [001 - Scoreboard](tasks/scoreboard/001-scoreboard.md) · Release 1.0.0 · Concluída em 30/12/2026 23:22

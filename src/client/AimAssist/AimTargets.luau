@@ -9,7 +9,8 @@ local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
 local SmokeVolumeModule = require(ReplicatedStorage.Shared.Modules.SmokeVolumeModule)
 
 -- As peças do R6 que se veem. A raiz invisível não conta
-local BODY_PARTS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+local HEAD = "Head"
+local BODY_PARTS = { HEAD, "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 -- Do centro do corpo até a ponta mais distante, para descartar cedo quem está longe da mira
 local BODY_REACH = 6
 -- Encolhe cada peça, para o ponto mirado não cair sobre o chão em que ela encosta
@@ -27,10 +28,23 @@ export type Aim = {
 
 export type Target = {
 	character: Model,
-	point: Vector3, -- do corpo, o mais perto da mira
+	point: Vector3, -- do corpo, à vista e perto da mira
 }
 
-type Candidate = { character: Model, point: Vector3, angle: number }
+export type SearchLimits = {
+	maxAngle: number, -- da mira, em radianos
+	maxChecks: number, -- raios ao todo
+	-- Raios de cada personagem na primeira passada. A partir de 2: a cabeça e o mais perto da mira
+	firstChecksPerCharacter: number,
+}
+
+type Candidate = {
+	character: Model,
+	partName: string,
+	point: Vector3,
+	angle: number,
+	isFirstPass: boolean,
+}
 
 local AimTargets = {}
 
@@ -81,29 +95,66 @@ local function findAimedPoint(aim: Aim, part: BasePart): Vector3
 	return part.CFrame:PointToWorldSpace(onRay:Max(-half):Min(half))
 end
 
-local function addCandidates(
-	candidates: { Candidate },
-	aim: Aim,
-	character: Model,
-	maxAngle: number
-)
-	for _, name in BODY_PARTS do
-		local part = character:FindFirstChild(name)
-		if not part or not part:IsA("BasePart") then
-			continue
-		end
+local function isCloserToAim(first: Candidate, second: Candidate): boolean
+	return first.angle < second.angle
+end
 
-		local point = findAimedPoint(aim, part)
-		local offset = point - aim.origin
-		if offset.Magnitude < MIN_DISTANCE or offset.Magnitude > aim.maxDistance then
-			continue
-		end
+local function isCheckedBefore(first: Candidate, second: Candidate): boolean
+	if first.isFirstPass ~= second.isFirstPass then
+		return first.isFirstPass
+	end
 
-		local angle = math.acos(math.clamp(offset.Unit:Dot(aim.direction), -1, 1))
-		if angle <= maxAngle then
-			table.insert(candidates, { character = character, point = point, angle = angle })
+	return isCloserToAim(first, second)
+end
+
+local function createCandidate(aim: Aim, character: Model, partName: string): Candidate?
+	local part = character:FindFirstChild(partName)
+	if not part or not part:IsA("BasePart") then
+		return nil
+	end
+
+	local point = findAimedPoint(aim, part)
+	local offset = point - aim.origin
+	if offset.Magnitude < MIN_DISTANCE or offset.Magnitude > aim.maxDistance then
+		return nil
+	end
+
+	return {
+		character = character,
+		partName = partName,
+		point = point,
+		angle = math.acos(math.clamp(offset.Unit:Dot(aim.direction), -1, 1)),
+		isFirstPass = false,
+	}
+end
+
+-- A última vaga é da cabeça, se ela não entrou entre os mais próximos: acima de uma cobertura baixa
+-- só ela aparece, e ficaria atrás do tronco e dos braços escondidos
+local function markFirstPass(candidates: { Candidate }, count: number)
+	table.sort(candidates, isCloserToAim)
+	for index = count + 1, #candidates do
+		if candidates[index].partName == HEAD then
+			table.insert(candidates, count, table.remove(candidates, index) :: Candidate)
+			break
 		end
 	end
+
+	for index = 1, math.min(#candidates, count) do
+		candidates[index].isFirstPass = true
+	end
+end
+
+local function findCandidates(aim: Aim, character: Model, limits: SearchLimits): { Candidate }
+	local candidates: { Candidate } = {}
+	for _, partName in BODY_PARTS do
+		local candidate = createCandidate(aim, character, partName)
+		if candidate and candidate.angle <= limits.maxAngle then
+			table.insert(candidates, candidate)
+		end
+	end
+	markFirstPass(candidates, limits.firstChecksPerCharacter)
+
+	return candidates
 end
 
 -- O personagem que a bala acertaria no trajeto, sem fumaça no caminho
@@ -134,17 +185,18 @@ function AimTargets.findCentered(aim: Aim): Model?
 	return if character and table.find(enemies, character) then character else nil
 end
 
--- O inimigo com o ponto visível mais perto da mira, a até maxAngle dela. maxChecks limita os raios
-function AimTargets.findNearest(aim: Aim, maxAngle: number, maxChecks: number): Target?
+-- O inimigo visível mais perto da mira. A primeira passada testa poucos pontos de cada um, para um
+-- escondido não tirar a vez de um visível ao lado; os raios que sobram vão para os outros pontos,
+-- para achar quem tem só parte do corpo à mostra
+function AimTargets.findNearest(aim: Aim, limits: SearchLimits): Target?
 	local candidates: { Candidate } = {}
-	for _, character in findEnemiesNearAim(aim, maxAngle) do
-		addCandidates(candidates, aim, character, maxAngle)
+	for _, character in findEnemiesNearAim(aim, limits.maxAngle) do
+		local own = findCandidates(aim, character, limits)
+		table.move(own, 1, #own, #candidates + 1, candidates)
 	end
-	table.sort(candidates, function(first: Candidate, second: Candidate)
-		return first.angle < second.angle
-	end)
+	table.sort(candidates, isCheckedBefore)
 
-	for index = 1, math.min(#candidates, maxChecks) do
+	for index = 1, math.min(#candidates, limits.maxChecks) do
 		local candidate = candidates[index]
 		-- O ponto fica dentro da peça, então o raio chega à superfície dela
 		if castCharacter(aim, candidate.point - aim.origin) == candidate.character then

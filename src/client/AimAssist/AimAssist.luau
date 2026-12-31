@@ -13,6 +13,8 @@ local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 
 local SETTING_NAME = "AimAssist"
 local TURN = math.pi * 2
+-- Mais perto que isto não há direção
+local MIN_DISTANCE = 0.001
 
 local config = AimAssistConfig.Camera
 local player = Players.LocalPlayer
@@ -23,9 +25,16 @@ type Track = { character: Model, angles: Vector2 }
 local lastTurnAt = -math.huge
 local track: Track? = nil
 
--- Na convenção do getRotation dos PlayerScripts, em radianos: X para a direita, Y para baixo
-local function toAngles(direction: Vector3): Vector2
-	local unit = direction.Unit
+-- Na convenção do getRotation dos PlayerScripts, em radianos: X para a direita, Y para baixo.
+-- Sem direção válida devolve nil: um NaN no giro travaria a câmera
+local function toAngles(direction: Vector3): Vector2?
+	local distance = direction.Magnitude
+	-- Escrito assim para o NaN também cair aqui
+	if not (distance > MIN_DISTANCE and distance < math.huge) then
+		return nil
+	end
+
+	local unit = direction / distance
 
 	return Vector2.new(math.atan2(unit.X, -unit.Z), -math.asin(math.clamp(unit.Y, -1, 1)))
 end
@@ -46,7 +55,7 @@ local function filterAxis(movement: number, offset: number): number
 end
 
 local function limitFollow(follow: Vector2, deltaTime: number): Vector2
-	local limit = config.MaxFollowSpeed * math.min(deltaTime, config.MaxFollowDeltaTime)
+	local limit = config.MaxFollowSpeed * math.clamp(deltaTime, 0, config.MaxFollowDeltaTime)
 
 	return if follow.Magnitude > limit then follow.Unit * limit else follow
 end
@@ -77,7 +86,11 @@ local function findTarget(camera: Camera): AimTargets.Target?
 		origin = camera.CFrame.Position,
 		direction = camera.CFrame.LookVector,
 		maxDistance = config.MaxDistance,
-	}, getMaxAngle(camera), config.MaxSightChecks)
+	}, {
+		maxAngle = getMaxAngle(camera),
+		maxChecks = config.MaxSightChecks,
+		firstChecksPerCharacter = config.FirstSightChecksPerCharacter,
+	})
 end
 
 -- Quanto o alvo andou desde o frame anterior, visto da câmera. O centro do corpo serve de
@@ -86,14 +99,19 @@ local function follow(camera: Camera, target: AimTargets.Target): Vector2
 	local origin = camera.CFrame.Position
 	local angles = toAngles(target.character:GetPivot().Position - origin)
 	local previous = track
-	track = { character = target.character, angles = angles }
-	if not previous or previous.character ~= target.character then
+	track = if angles then { character = target.character, angles = angles } else nil
+	if not angles or not previous or previous.character ~= target.character then
+		return Vector2.zero
+	end
+
+	local pointAngles = toAngles(target.point - origin)
+	local aimAngles = toAngles(camera.CFrame.LookVector)
+	if not pointAngles or not aimAngles then
 		return Vector2.zero
 	end
 
 	local movement = subtractAngles(angles, previous.angles)
-	local offset =
-		subtractAngles(toAngles(target.point - origin), toAngles(camera.CFrame.LookVector))
+	local offset = subtractAngles(pointAngles, aimAngles)
 
 	return Vector2.new(filterAxis(movement.X, offset.X), filterAxis(movement.Y, offset.Y))
 end

@@ -27,6 +27,9 @@ local AimAssistConfig = {
 		-- Desvio da mira até o corpo que ainda conta como estar sobre ele
 		OnBodyAngle = math.rad(0.1),
 		MaxSightChecks = 6, -- raios por frame até desistir de achar um ponto visível
+		-- Quantos desses cada inimigo tem na primeira passada; os que sobram vão para o resto do corpo.
+		-- Com 2, a primeira cobre 3 inimigos, e a cabeça que estiver na folga entra nela
+		FirstSightChecksPerCharacter = 2,
 	}),
 
 	AutoFire = table.freeze({
