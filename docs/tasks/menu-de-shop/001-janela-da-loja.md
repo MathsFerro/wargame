@@ -1,6 +1,6 @@
 # 001 - Janela da loja
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -115,6 +115,7 @@ Antes do Studio: `stylua src`, `selene src` e `rojo build -o wargame.rbxl`.
 ## QA
 
 - 2026-12-30, só análise de código (Studio não autorizado): incompleto. Nenhum bug encontrado; `stylua --check`, `selene src` e `rojo build` passaram. Falta todo o teste em jogo.
+- 2026-12-31: encerrada como **substituída** pela [002](002-loja-como-aba-do-loadout.md), com a aprovação do usuário. Não teve teste próprio no Studio; o que vale hoje foi testado na task que a substituiu.
 
 ## Bugs encontrados
 

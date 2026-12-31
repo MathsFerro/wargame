@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
 local ScoreboardConfig = require(ReplicatedStorage.Shared.ScoreboardConfig)
 local ScoreboardRoster = require(script.Parent.ScoreboardRoster)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
@@ -96,6 +97,33 @@ function ScoreboardRow.new(parent: Instance, top: number): ScoreboardRow
 	return create(parent, top, ScoreboardConfig.RowHeight, ScoreboardConfig.TextSize)
 end
 
+local function getValueText(entry: ScoreboardRoster.Entry, key: ScoreboardConfig.StatKey): string
+	if key == "level" and entry.isBot then
+		return BotConfig.Label
+	end
+
+	local value = entry[key]
+
+	return if value then tostring(value) else ScoreboardConfig.MissingValueText
+end
+
+-- A linha é reaproveitada, então o tamanho é refeito a cada vez: só o rótulo do bot é mais largo que
+-- a coluna do nível
+local function getValueSize(
+	entry: ScoreboardRoster.Entry,
+	column: ScoreboardConfig.StatColumn
+): number
+	if column.Key ~= "level" or not entry.isBot then
+		return ScoreboardConfig.TextSize
+	end
+
+	return SettingsElements.getFittingTextSize(
+		BotConfig.Label,
+		ScoreboardConfig.TextSize,
+		column.Width
+	)
+end
+
 -- Sem entrada, a linha fica escondida
 function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 	self._frame.Visible = entry ~= nil
@@ -109,10 +137,9 @@ function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 	self._nameLabel.Text = entry.name
 
 	for _, column in ScoreboardConfig.StatColumns do
-		local value = entry[column.Key]
-		self._statLabels[column.Key].Text = if value
-			then tostring(value)
-			else ScoreboardConfig.MissingValueText
+		local label = self._statLabels[column.Key]
+		label.Text = getValueText(entry, column.Key)
+		label.TextSize = getValueSize(entry, column)
 	end
 end
 

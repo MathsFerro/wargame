@@ -137,6 +137,10 @@ function GadgetService.createTool(player: Player, gadgetId: string): Tool
 	return tool
 end
 
+function GadgetService.isRecharging(player: Player, gadgetId: string): boolean
+	return getRemaining(player.UserId, gadgetId) > 0
+end
+
 function GadgetService.observeCooldown(observer: CooldownObserver)
 	cooldownObserver = observer
 end

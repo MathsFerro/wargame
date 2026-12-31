@@ -4,6 +4,8 @@
 
 local ProgressionConfig = {
 	XpPerPoint = 1, -- XP por ponto da partida
+	BotXpScale = 0.5, -- fração da XP nas ações contra bots, arredondada para baixo a cada uma
+	WeaponXpPerPoint = 1, -- XP da arma de fogo por ponto da kill feita com ela
 	DoDummiesGiveXp = true, -- eliminar boneco de teste dá a XP de uma kill, sem pontos no placar
 
 	-- XP do dono de uma caixa quando ela ajuda um aliado, sem pontos no placar. Ajudar a si
@@ -69,7 +71,7 @@ local ProgressionConfig = {
 		CardSpacing = 6,
 		IconSize = 58, -- invade a faixa do nome, onde a miniatura é vazia
 		IconTop = -6,
-		NameTextSize = 14,
+		NameTextSize = 11,
 		NameHeight = 18,
 	}),
 

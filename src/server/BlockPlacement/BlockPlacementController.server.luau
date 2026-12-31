@@ -11,7 +11,6 @@ local VectorModule = require(script.Parent.Parent.Modules.VectorModule)
 local events = ReplicatedStorage:WaitForChild("Events")
 local placeBlock = events:WaitForChild("PlaceBlock") :: RemoteEvent
 local blockCountChanged = events:WaitForChild("BlockCountChanged") :: RemoteEvent
-local blockPlaced = events:WaitForChild("BlockPlaced") :: RemoteEvent
 
 -- O giro chega de atan2, entre -pi e pi
 local MAXIMUM_YAW = math.pi + 1e-3
@@ -58,8 +57,4 @@ placeBlock.OnServerEvent:Connect(
 
 BlockInventoryService.observeCount(function(player, count, limit, isReset)
 	blockCountChanged:FireClient(player, count, limit, isReset)
-end)
-
-BlockPlacementService.observePlaced(function(position)
-	blockPlaced:FireAllClients(position)
 end)

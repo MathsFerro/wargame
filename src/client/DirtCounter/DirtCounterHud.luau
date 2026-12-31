@@ -9,6 +9,7 @@ local HudRow = require(script.Parent.Parent.Hud.HudRow)
 local HudRowConfig = require(ReplicatedStorage.Shared.HudRowConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local createDirtCubeIcon = require(script.Parent.createDirtCubeIcon)
 
 local CONFIG = DirtCounterConfig
@@ -17,6 +18,7 @@ type State = {
 	_screen: ScreenGui,
 	_connections: { RBXScriptConnection },
 	_container: Frame,
+	_ownScale: UIScale,
 	_number: TextLabel,
 	_gain: TextLabel,
 	_pulse: SpringModule.Spring<number>,
@@ -56,7 +58,7 @@ local function createText(name: string, parent: Instance): TextLabel
 	label.Position = UDim2.new(1, -HudRowConfig.TextWidth, 0.5, 0)
 	label.Size = UDim2.new(0, HudRowConfig.TextWidth, 1, 0)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.TextColor3 = CONFIG.TextColor
 	label.TextSize = HudRowConfig.TextSize
 	label.TextStrokeTransparency = CONFIG.TextStrokeTransparency
@@ -111,10 +113,14 @@ function DirtCounterHud.new(playerGui: Instance): DirtCounterHud
 
 	createIcon(container)
 
+	local ownScale = Instance.new("UIScale")
+	ownScale.Parent = container
+
 	local self = setmetatable({
 		_screen = screen,
 		_connections = {} :: { RBXScriptConnection },
 		_container = container,
+		_ownScale = ownScale,
 		_number = createText("Number", container),
 		_gain = createGain(container),
 		_pulse = SpringModule.new(1, CONFIG.PulseSpring),
@@ -127,7 +133,8 @@ function DirtCounterHud.new(playerGui: Instance): DirtCounterHud
 end
 
 -- Encostada na margem esquerda, a partir da base da tela
-function DirtCounterHud.setBottomOffset(self: DirtCounterHud, bottomOffset: number)
+function DirtCounterHud.place(self: DirtCounterHud, bottomOffset: number, ownScale: number)
+	self._ownScale.Scale = ownScale
 	self._container.Position = UDim2.new(0, CONFIG.LeftMargin, 1, -bottomOffset)
 end
 

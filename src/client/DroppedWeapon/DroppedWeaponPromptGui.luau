@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig)
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -85,7 +86,7 @@ local function createBadge(parent: Instance): TextLabel
 	local badge = Instance.new("TextLabel")
 	badge.Size = UDim2.fromOffset(PROMPT.BadgeSize, PROMPT.BadgeSize)
 	badge.BackgroundColor3 = PROMPT.BadgeColor
-	badge.Font = Enum.Font.GothamBold
+	badge.FontFace = UiConfig.Font
 	badge.Text = PROMPT.KeyCode.Name
 	badge.TextColor3 = PROMPT.TextColor
 	badge.TextSize = PROMPT.BadgeTextSize
@@ -101,7 +102,7 @@ local function createSwapSymbol(parent: Instance)
 	local symbol = Instance.new("TextLabel")
 	symbol.Size = UDim2.fromScale(1, 1)
 	symbol.BackgroundTransparency = 1
-	symbol.Font = Enum.Font.GothamBold
+	symbol.FontFace = UiConfig.Font
 	symbol.Text = PROMPT.SwapSymbol
 	symbol.TextColor3 = PROMPT.TextColor
 	symbol.TextSize = PROMPT.SwapTextSize
@@ -121,7 +122,7 @@ local function createName(parent: Instance, text: string)
 	label.Position = UDim2.new(0.5, 0, 1, PROMPT.NameGap)
 	label.Size = UDim2.fromOffset(PROMPT.NameWidth, PROMPT.NameHeight)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.Text = text
 	label.TextColor3 = PROMPT.TextColor
 	label.TextSize = PROMPT.NameTextSize

@@ -12,6 +12,9 @@ local ConstructionModelModule = require(ReplicatedStorage.Shared.Modules.Constru
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 
+-- O time é o de quando a peça foi posicionada: ela continua nele se o dono trocar de time ou sair
+export type Owner = { userId: number, teamName: string? }
+
 local REGENERATION = ConstructionConfig.Regeneration
 
 local ConstructionService = {}
@@ -64,18 +67,15 @@ end
 
 -- A posição e o custo já foram validados por quem chama. Retorna a peça, ainda sem pai
 function ConstructionService.create(
-	owner: Player,
+	owner: Owner,
 	construction: ConstructionConfig.Construction,
 	cframe: CFrame
 ): BasePart
 	local model = ConstructionModelModule.build(construction, cframe)
 
 	model:SetAttribute(ConstructionConfig.MaxHealthAttribute, construction.MaxHealth)
-	model:SetAttribute(ConstructionConfig.OwnerAttribute, owner.UserId)
-	-- Gravado agora: a peça continua no time original se o dono trocar de time ou sair
-	if owner.Team then
-		model:SetAttribute(ConstructionConfig.TeamAttribute, owner.Team.Name)
-	end
+	model:SetAttribute(ConstructionConfig.OwnerAttribute, owner.userId)
+	model:SetAttribute(ConstructionConfig.TeamAttribute, owner.teamName)
 	model:SetAttribute(ConstructionConfig.CostAttribute, construction.Cost)
 	model:SetAttribute(ConstructionConfig.IdAttribute, construction.Id)
 	model:SetAttribute(ConstructionConfig.VolumeAttribute, cframe)

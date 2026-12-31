@@ -1,6 +1,6 @@
 # 002 - Partida e resultado
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -129,6 +129,7 @@ Para testar, reduzir na config a duração e o limite de capturas, e restaurar o
 ## QA
 
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: com 3 jogadores: fim na 5ª captura, empate no tempo, XP de 200 e 50, estatísticas, ninguém nasce sozinho, pedidos recusados no intervalo, zeragem. Falta: ver a tela de resultado em 667x375 e entrar no servidor durante o resultado.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. Passou o que faltava: a tela de resultado e a votação cabem em 667x375; quem entra durante o resultado vê `Choose a Team`, tem a escolha e o `Deploy` recusados com `Wait for the next match`, não recebe XP da partida e nasce na partida nova.
 
 ## Bugs encontrados
 

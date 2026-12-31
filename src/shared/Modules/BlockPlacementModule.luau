@@ -6,6 +6,7 @@ local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local BlockSpaceModule = require(script.Parent.BlockSpaceModule)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 local ConstructionModule = require(script.Parent.ConstructionModule)
+local LadderSnapModule = require(script.Parent.LadderSnapModule)
 local LeanSpaceModule = require(script.Parent.LeanSpaceModule)
 local SceneryModule = require(script.Parent.SceneryModule)
 
@@ -25,6 +26,8 @@ export type Request = {
 
 -- Para o pé não ser medido bem na borda, onde o raio pode passar ao lado do apoio
 local CORNER_INSET = 0.2
+-- Folga do arredondamento na conta do desnível
+local HEIGHT_TOLERANCE = 1e-3
 
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -50,55 +53,75 @@ local function isConstructionUnder(point: Vector3): boolean
 	local reach = BlockPlacementConfig.PointTolerance
 	local result = castDown(point + Vector3.yAxis * reach, reach * 2)
 
-	return result ~= nil and result.Instance:HasTag(ConstructionConfig.Tag)
+	return result ~= nil and ConstructionModule.isPiece(result.Instance :: BasePart)
 end
 
 -- Em terreno irregular a peça desce até o ponto mais baixo sob ela, para não flutuar, sem passar
--- do quanto pode entrar no chão. Posta em cima de outra construção, não desce
-local function findBaseHeight(size: Vector3, point: Vector3, yaw: number): number
+-- do quanto pode entrar no chão. Posta em cima de outra construção, não desce. Retorna também se a
+-- peça tem limite próprio e o desnível exigiria passar dele
+local function findBaseHeight(
+	construction: ConstructionConfig.Construction,
+	point: Vector3,
+	yaw: number
+): (number, boolean)
 	if isConstructionUnder(point) then
-		return point.Y
+		return point.Y, false
 	end
 
-	local embed = BlockSpaceModule.getMaxEmbed(size)
+	local size = construction.Size
+	local embed = BlockSpaceModule.getMaxEmbed(construction)
+	-- A sonda usa o limite comum: com um próprio, menor, ela não veria o desnível
+	local probe = BlockSpaceModule.getCommonEmbed(size) * 2
 	local frame = ConstructionModule.getCFrame(point, yaw)
 	local halfWidth, halfDepth = size.X / 2 - CORNER_INSET, size.Z / 2 - CORNER_INSET
 	local lowest, highest = point.Y, point.Y
+	local hasGap = false
 
 	for _, x in { -halfWidth, halfWidth } do
 		for _, z in { -halfDepth, halfDepth } do
-			local above = frame * Vector3.new(x, 0, z) + Vector3.yAxis * embed * 2
-			local result = castDown(above, embed * 4)
-			if result and not result.Instance:HasTag(ConstructionConfig.Tag) then
+			local above = frame * Vector3.new(x, 0, z) + Vector3.yAxis * probe
+			local result = castDown(above, probe * 2)
+			hasGap = hasGap or not result
+			if result and not ConstructionModule.isPiece(result.Instance :: BasePart) then
 				local height = result.Position.Y
 				lowest, highest = math.min(lowest, height), math.max(highest, height)
 			end
 		end
 	end
 
-	return math.min(point.Y, math.max(lowest, highest - embed, point.Y - embed))
+	local isUneven = construction.MaxEmbed ~= nil
+		and (hasGap or highest - lowest > embed + HEIGHT_TOLERANCE)
+
+	return math.min(point.Y, math.max(lowest, highest - embed, point.Y - embed)), isUneven
 end
 
-local function findFreeCFrame(request: Request): CFrame
+-- Sem encaixe, no ponto. Retorna também o motivo, se o chão ali não serve
+local function findFreeCFrame(request: Request): (CFrame, string?)
 	local size = request.construction.Size
 	local point = request.point
-	local base = findBaseHeight(size, point, request.yaw)
+	local base, isUneven = findBaseHeight(request.construction, point, request.yaw)
+	local cframe =
+		ConstructionModule.getCFrame(Vector3.new(point.X, base + size.Y / 2, point.Z), request.yaw)
 
-	return ConstructionModule.getCFrame(
-		Vector3.new(point.X, base + size.Y / 2, point.Z),
-		request.yaw
-	)
+	return cframe, if isUneven then "Ground is too uneven" else nil
 end
 
--- Onde a peça fica: encaixada na mirada, ao lado da vizinha ou, sem encaixe pedido, no ponto. nil se
--- o encaixe pedido não vale
-local function resolve(request: Request): CFrame?
+-- Onde a peça fica: na face mirada, se ela exigir uma, encaixada na peça mirada, ao lado da vizinha
+-- ou, sem encaixe pedido, no ponto. nil se o encaixe ou a face não vale. O motivo pode vir com a
+-- posição
+local function resolve(request: Request): (CFrame?, string?)
+	local construction = request.construction
+	if construction.NeedsFace then
+		local mount = LadderSnapModule.find(request.head.Position, request.point, construction.Size)
+
+		return mount, if mount then nil else "Aim at a wall or a dirt side"
+	end
+
 	local target = request.target
 	if not target then
 		return findFreeCFrame(request)
 	end
 
-	local construction = request.construction
 	local aimed = ConstructionModule.findAimSnap(
 		construction,
 		target,
@@ -107,12 +130,14 @@ local function resolve(request: Request): CFrame?
 		request.reach
 	)
 	if aimed then
-		return aimed
+		return aimed, nil
 	end
 
 	local free = findFreeCFrame(request)
 
-	return (ConstructionModule.findSideSnap(construction, target, free, request.reach))
+	local beside = ConstructionModule.findSideSnap(construction, target, free, request.reach)
+
+	return beside, if beside then nil else "Out of reach"
 end
 
 -- Basta ver o ponto ou o alto da peça: assim ela pode ser posta do outro lado de uma cobertura baixa
@@ -169,11 +194,12 @@ local function findSpaceProblem(request: Request, cframe: CFrame): string?
 	end
 
 	local isOccupied = BlockSpaceModule.crossesConstruction(volume, construction.IsPassable)
-		or BlockSpaceModule.isOccupied(volume, {
+		or BlockSpaceModule.isOccupied(volume, construction, {
 			character = request.character,
 			jumpTolerance = request.jumpTolerance or 0,
 			drift = request.drift or Vector3.zero,
 			isIgnored = construction.IgnoresBuilder,
+			step = construction.BuilderStep or 0,
 		})
 	if isOccupied then
 		return "Space is occupied"
@@ -191,14 +217,14 @@ local function findProblem(request: Request, cframe: CFrame): string?
 end
 
 -- Onde a peça fica e o motivo da recusa; sem motivo, o pedido vale. A posição vem mesmo na recusa,
--- para o fantasma, e só falta quando o encaixe pedido não existe
+-- para o fantasma, e só falta quando o encaixe pedido ou a face não existe
 function BlockPlacementModule.evaluate(request: Request): (CFrame?, string?)
-	local cframe = resolve(request)
+	local cframe, problem = resolve(request)
 	if not cframe then
-		return nil, "Out of reach"
+		return nil, problem
 	end
 
-	return cframe, findProblem(request, cframe)
+	return cframe, problem or findProblem(request, cframe)
 end
 
 return table.freeze(BlockPlacementModule)

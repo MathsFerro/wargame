@@ -4,20 +4,25 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local ATTRIBUTES = ScoreConfig.Attributes
 
+type Participant = ParticipantModule.Participant
+
 export type Entry = {
-	userId: number,
+	id: number,
 	name: string,
 	level: number?, -- nil sem sessão de dados
 	score: number,
 	kills: number,
 	assists: number,
 	deaths: number,
+	isBot: boolean,
 	isLocal: boolean,
 }
 
@@ -27,20 +32,21 @@ local localPlayer = Players.LocalPlayer
 
 local ScoreboardRoster = {}
 
-local function readNumber(player: Player, attribute: string): number
-	return player:GetAttribute(attribute) :: number? or 0
+local function readNumber(participant: Participant, attribute: string): number
+	return participant:GetAttribute(attribute) :: number? or 0
 end
 
-local function createEntry(player: Player): Entry
+local function createEntry(participant: Participant): Entry
 	return {
-		userId = player.UserId,
-		name = player.DisplayName,
-		level = player:GetAttribute(ProgressionConfig.Attributes.Level) :: number?,
-		score = readNumber(player, ATTRIBUTES.Score),
-		kills = readNumber(player, ATTRIBUTES.Kills),
-		assists = readNumber(player, ATTRIBUTES.Assists),
-		deaths = readNumber(player, ATTRIBUTES.Deaths),
-		isLocal = player == localPlayer,
+		id = ParticipantModule.getId(participant),
+		name = ParticipantModule.getName(participant),
+		level = participant:GetAttribute(ProgressionConfig.Attributes.Level) :: number?,
+		score = readNumber(participant, ATTRIBUTES.Score),
+		kills = readNumber(participant, ATTRIBUTES.Kills),
+		assists = readNumber(participant, ATTRIBUTES.Assists),
+		deaths = readNumber(participant, ATTRIBUTES.Deaths),
+		isBot = ParticipantModule.isBot(participant),
+		isLocal = participant == localPlayer,
 	}
 end
 
@@ -60,14 +66,20 @@ local function ranksAbove(first: Entry, second: Entry): boolean
 	end
 
 	-- DisplayName pode repetir, e a ordem não pode trocar a cada atualização
-	return first.userId < second.userId
+	return first.id < second.id
+end
+
+-- Quem está saindo já deu a linha dele a um jogador
+local function isShown(participant: Participant): boolean
+	return participant:GetAttribute(BotConfig.Attributes.Leaving) ~= true
 end
 
 local function readTeam(name: string, color: Color3): TeamColumn
 	local entries = {}
-	for _, player in Players:GetPlayers() do
-		if player.Team and player.Team.Name == name then
-			table.insert(entries, createEntry(player))
+	for _, participant in ParticipantModule.findAll() do
+		local team = ParticipantModule.getTeam(participant)
+		if team and team.Name == name and isShown(participant) then
+			table.insert(entries, createEntry(participant))
 		end
 	end
 	table.sort(entries, ranksAbove)
@@ -91,7 +103,7 @@ end
 -- Avisa a cada entrada, saída, troca de time ou mudança de número, até a função devolvida rodar.
 -- Mudanças do mesmo instante, como os vários atributos de um ganho, viram um aviso só
 function ScoreboardRoster.observe(onChanged: () -> ()): () -> ()
-	local playerConnections: { [Instance]: { RBXScriptConnection } } = {}
+	local participantConnections: { [Instance]: { RBXScriptConnection } } = {}
 	local pendingNotice: thread? = nil
 
 	local function scheduleNotice()
@@ -107,34 +119,44 @@ function ScoreboardRoster.observe(onChanged: () -> ()): () -> ()
 
 	local function watch(child: Instance)
 		if child:IsA("Player") then
-			playerConnections[child] = {
+			participantConnections[child] = {
 				child:GetPropertyChangedSignal("Team"):Connect(scheduleNotice),
 				child.AttributeChanged:Connect(scheduleNotice),
 			}
+		elseif child:IsA("ObjectValue") then
+			-- O bot não troca de time
+			participantConnections[child] = { child.AttributeChanged:Connect(scheduleNotice) }
 		end
 	end
 
 	local function unwatch(child: Instance)
-		for _, connection in playerConnections[child] or {} do
+		for _, connection in participantConnections[child] or {} do
 			connection:Disconnect()
 		end
-		playerConnections[child] = nil
+		participantConnections[child] = nil
 	end
 
 	-- ChildRemoved, e não PlayerRemoving: quem saiu já não aparece na leitura
-	local listConnections = {
-		Players.ChildAdded:Connect(function(child)
-			watch(child)
-			scheduleNotice()
-		end),
-		Players.ChildRemoved:Connect(function(child)
-			unwatch(child)
-			scheduleNotice()
-		end),
-	}
+	local listConnections: { RBXScriptConnection } = {}
+	for _, container in { Players, ParticipantModule.getBotsFolder() } :: { Instance } do
+		table.insert(
+			listConnections,
+			container.ChildAdded:Connect(function(child)
+				watch(child)
+				scheduleNotice()
+			end)
+		)
+		table.insert(
+			listConnections,
+			container.ChildRemoved:Connect(function(child)
+				unwatch(child)
+				scheduleNotice()
+			end)
+		)
+	end
 
-	for _, player in Players:GetPlayers() do
-		watch(player)
+	for _, participant in ParticipantModule.findAll() do
+		watch(participant)
 	end
 
 	return function()
@@ -145,8 +167,8 @@ function ScoreboardRoster.observe(onChanged: () -> ()): () -> ()
 		for _, connection in listConnections do
 			connection:Disconnect()
 		end
-		for player in table.clone(playerConnections) do
-			unwatch(player)
+		for participant in table.clone(participantConnections) do
+			unwatch(participant)
 		end
 	end
 end

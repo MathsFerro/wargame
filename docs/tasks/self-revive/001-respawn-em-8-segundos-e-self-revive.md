@@ -1,6 +1,6 @@
 # 001 - Respawn em 8 segundos e Self-revive
 
-- **Status:** Test Doing (code)
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -245,13 +245,17 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 - **Não testado:** compra real e preços (20 e 22), troca de time (1 e 9), cenários com outro jogador (5, 10 e 11, e se o personagem pisca na base), dedo no `Fire` em celular real (23) e saída do servidor no instante do revive (19).
 - **Medido:** a busca de ponto livre leva de 0,1 a 0,6 ms no caso normal e de 11 a 22 ms no server com o local todo fechado.
 - **Confirmado em 667x375:** o `LEVEL UP!` cobre os botões da tela de morte por 3,5 s, e o aviso `Self-Revive saved for later` passa por cima da mira por cerca de 4 s.
+- **Reteste, código e Studio (um client):** incompleto. Nenhuma regressão no nascimento e na morte comuns; achado o BUG-5. Fim da partida forçado por script e queda do mapa por teleporte. Falta o revive depois das correções, que precisa de saldo de teste.
+- **2026-12-31, reteste final, Studio (um client):** sucesso, sem bugs novos. Passaram o BUG-5 nas duas resoluções, o revive depois das correções, a queda do mapa, o fim da partida durante o revive e com o botão na tela, o `Edit Loadout`, os pedidos repetidos e o botão em 667x375 e 1920x1080. Morte, queda e fim da partida foram simulados por script.
+- **Continua sem teste:** compra real e preços, fim real da partida, cenários com outros jogadores, saída do servidor durante o revive e celular real. Em 667x375 no simulador, o toque na metade de cima do `Revive` não chegou ao botão; a causa provável, não confirmada, é o painel de estatísticas do Studio. Conferir em um celular.
 
 ## Bugs encontrados
 
-- [x] BUG-1 (alta, anterior a esta task): se a partida acaba no instante em que o personagem está nascendo (`Deploy` ou revive), o jogador recebe `You can't deploy right now` durante toda a partida seguinte. Reproduzido com o fim da partida forçado por script; janela de 11 a 19 ms. `src/server/Team/TeamService.luau`: `onCharacterAdded` desfaz o `isAwaitingDeploy` antes de conferir se o personagem ainda é o atual. Corrigido, ainda sem reteste.
-- [x] BUG-2 (baixa, anterior a esta task): na queda do mapa, o client não abre a tela nem a câmera de morte, e `T` abre a tela de loadout como se o jogador estivesse vivo. O respawn funciona. `LoadoutServiceClientController` e `DeathCamServiceClientController` dependem de `Humanoid.Died`, que não dispara nesse caso. Corrigido, ainda sem reteste.
-- [x] BUG-3 (baixa): em 1920x1080, o texto de `Revive` e `Edit Loadout` não cresce com o botão. `fitText`, em `src/client/Loadout/LoadoutEditButton.luau`, usa um `UITextSizeConstraint` que não acompanha a escala. Corrigido, ainda sem reteste.
-- [x] BUG-4 (baixa): na loja, em 667x375, a borda direita dos blocos é cortada pela barra de rolagem; em 1920x1080, a barra aparece sem nada para rolar. `src/client/Shop/ShopPanel.luau`. Corrigido, ainda sem reteste.
+- [x] BUG-1 (alta, anterior a esta task): se a partida acaba no instante em que o personagem está nascendo (`Deploy` ou revive), o jogador recebe `You can't deploy right now` durante toda a partida seguinte. Reproduzido com o fim da partida forçado por script; janela de 11 a 19 ms. `src/server/Team/TeamService.luau`: `onCharacterAdded` desfaz o `isAwaitingDeploy` antes de conferir se o personagem ainda é o atual. Corrigido e retestado no Studio no `Deploy`, no respawn automático e durante o revive.
+- [x] BUG-2 (baixa, anterior a esta task): na queda do mapa, o client não abre a tela nem a câmera de morte, e `T` abre a tela de loadout como se o jogador estivesse vivo. O respawn funciona. `LoadoutServiceClientController` e `DeathCamServiceClientController` dependem de `Humanoid.Died`, que não dispara nesse caso. Corrigido e retestado no Studio.
+- [x] BUG-3 (baixa): em 1920x1080, o texto de `Revive` e `Edit Loadout` não cresce com o botão. `fitText`, em `src/client/Loadout/LoadoutEditButton.luau`, usa um `UITextSizeConstraint` que não acompanha a escala. Corrigido e retestado no Studio.
+- [x] BUG-4 (baixa): na loja, em 667x375, a borda direita dos blocos é cortada pela barra de rolagem; em 1920x1080, a barra aparece sem nada para rolar. `src/client/Shop/ShopPanel.luau`. Corrigido e retestado em 667x375; em tela grande sobrou o BUG-5.
+- [x] BUG-5 (baixa): na loja, em 1920x1080, sobra um risco vertical de cerca de 1 px na borda direita, porque a barra ainda é desenhada com `ScrollBarThickness = 0`. `fitScrollBar`, em `src/client/Shop/ShopPanel.luau`. Corrigido e retestado no Studio.
 
 ## Pendências e observações
 
@@ -277,7 +281,7 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 **Observações**
 
 - A pedido do usuário, o ícone do Self-revive na loja é uma seringa, e as imagens dos produtos estão em `assets/images/products/`.
-- Depois do QA, por decisão do usuário, o `LEVEL UP!` passou a ficar abaixo dos botões da tela de morte e o aviso `Self-Revive saved for later`, abaixo da mira. Falta retestar.
+- Depois do QA, por decisão do usuário, o `LEVEL UP!` passou a ficar abaixo dos botões da tela de morte e o aviso `Self-Revive saved for later`, abaixo da mira. Retestado no Studio.
 - Na correção do BUG-2, o server passou a publicar o atributo `IsDead`, usado por vários controllers do client. O aviso `Infinite yield possible` em alguns services, quando a partida acaba durante um nascimento, pode continuar; não trava o jogo.
 - Code review aprovado na terceira passada, sem problemas obrigatórios. Sugestões em aberto, para decidir depois de ver no Studio: o `LEVEL UP!` cobre os botões da tela de morte em 667x375; o aviso `Self-Revive saved for later` pode encostar na mira; medir no MicroProfiler o custo do `ReviveSpot.find` com o local todo fechado.
 - O aviso indevido na compra do x1 pela loja também pode aparecer uma vez, mesmo depois dos 2 min, se o fim da janela de compra da tela de morte nunca chegar ao server. O saldo fica certo.

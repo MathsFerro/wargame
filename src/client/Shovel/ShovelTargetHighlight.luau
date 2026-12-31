@@ -1,14 +1,15 @@
 --!strict
 -- Contorno no bloco ou na Caixa de Terra que a pá vai atingir. Blocos ganham as arestas de um
 -- SelectionBox, que não desenha nada nas faces; a caixa, um Highlight.
--- Em uma faixa do monte, o SelectionBox envolve uma peça local invisível na célula mirada.
+-- Em uma faixa do monte e em uma construção de várias peças, o SelectionBox envolve uma peça local
+-- invisível, do tamanho da célula mirada ou da construção.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelTargeting = require(script.Parent.ShovelTargeting)
+local VolumeModule = require(ReplicatedStorage.Shared.Modules.VolumeModule)
 
 local RENDER_STEP_NAME = "ShovelTargetHighlight"
 
@@ -16,7 +17,7 @@ type State = {
 	_folder: Folder,
 	_highlight: Highlight,
 	_selectionBox: SelectionBox,
-	_cellMarker: Part,
+	_volumeMarker: Part,
 }
 
 local ShovelTargetHighlight = {}
@@ -50,8 +51,7 @@ local function createSelectionBox(parent: Instance): SelectionBox
 end
 
 -- Invisível: uma peça opaca mudaria a textura do bloco, que não se alinha com a da faixa
-local function createCellMarker(parent: Instance): Part
-	local margin = ShovelConfig.TargetHighlight.CellMarkerMargin
+local function createVolumeMarker(): Part
 	local marker = Instance.new("Part")
 	marker.Anchored = true
 	marker.CanCollide = false
@@ -59,19 +59,22 @@ local function createCellMarker(parent: Instance): Part
 	marker.CanTouch = false
 	marker.CastShadow = false
 	marker.Transparency = 1
-	marker.Size = Vector3.one * (BlockConfig.BlockSize + margin)
-	marker.Parent = parent
 
 	return marker
 end
 
-local function setTarget(self: ShovelTargetHighlight, target: Instance?, cellPosition: Vector3?)
-	local marker = self._cellMarker
-	if cellPosition then
-		marker.Position = cellPosition
+local function setTarget(
+	self: ShovelTargetHighlight,
+	target: Instance?,
+	volume: VolumeModule.Volume?
+)
+	local marker = self._volumeMarker
+	if volume then
+		marker.Size = volume.size + Vector3.one * ShovelConfig.TargetHighlight.CellMarkerMargin
+		marker.CFrame = volume.cframe
 		target = marker
 	end
-	marker.Parent = if cellPosition then self._folder else nil
+	marker.Parent = if volume then self._folder else nil
 
 	local isBlock = target ~= nil and target:IsA("BasePart")
 	self._selectionBox.Adornee = if isBlock then target :: BasePart else nil
@@ -89,7 +92,7 @@ function ShovelTargetHighlight.new(): ShovelTargetHighlight
 		_folder = folder,
 		_highlight = createHighlight(folder),
 		_selectionBox = createSelectionBox(folder),
-		_cellMarker = createCellMarker(folder),
+		_volumeMarker = createVolumeMarker(),
 	}, ShovelTargetHighlight)
 end
 

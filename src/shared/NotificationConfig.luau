@@ -1,7 +1,7 @@
 --!strict
 -- Avisos curtos em texto, em volta da mira. Tempos em segundos e medidas em pixels.
 
-local SettingsConfig = require(script.Parent.SettingsConfig)
+local UiConfig = require(script.Parent.UiConfig)
 
 export type Style = {
 	VerticalScale: number, -- centro do aviso, em fração da altura da tela
@@ -14,7 +14,7 @@ export type Style = {
 	DisplayOrder: number,
 }
 
-local ERROR_FONT = Font.fromEnum(Enum.Font.GothamBold)
+local ERROR_FONT = UiConfig.Font
 local ERROR_COLOR = Color3.fromRGB(255, 80, 70)
 local ERROR_STROKE_COLOR = Color3.fromRGB(20, 0, 0)
 -- Em 667x375, entre o marcador de acerto (até y 224) e as caveiras de eliminação, e abaixo do
@@ -40,18 +40,19 @@ local NotificationConfig = {
 		VerticalScale = BELOW_CROSSHAIR,
 		Size = Vector2.new(360, 22),
 		Font = ERROR_FONT,
-		TextSize = 20,
+		TextSize = 16,
 		TextColor = ERROR_COLOR,
 		StrokeColor = ERROR_STROKE_COLOR,
 		Duration = 1.8,
 		DisplayOrder = 0,
 	}) :: Style,
-	-- Uma notícia, e não um erro. A largura não chega ao "Crouch" em 667x375
+	-- Uma notícia, e não um erro. A largura não chega ao "Crouch" em 667x375, e o
+	-- texto quebra em duas linhas
 	Info = table.freeze({
 		VerticalScale = BELOW_CROSSHAIR,
-		Size = Vector2.new(190, 22),
-		Font = SettingsConfig.Menu.TitleFont,
-		TextSize = 22,
+		Size = Vector2.new(190, 28),
+		Font = UiConfig.Font,
+		TextSize = 14,
 		TextColor = Color3.fromRGB(240, 240, 240),
 		StrokeColor = Color3.fromRGB(0, 0, 0),
 		Duration = 4,

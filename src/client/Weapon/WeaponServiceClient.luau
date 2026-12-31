@@ -7,6 +7,7 @@ local events = ReplicatedStorage:WaitForChild("Events")
 local fireWeapon = events:WaitForChild("FireWeapon") :: RemoteEvent
 local reloadWeapon = events:WaitForChild("ReloadWeapon") :: RemoteEvent
 local cancelReload = events:WaitForChild("CancelReload") :: RemoteEvent
+local setSpinning = events:WaitForChild("SetSpinning") :: RemoteEvent
 local ammoChanged = events:WaitForChild("AmmoChanged") :: RemoteEvent
 local hitConfirmed = events:WaitForChild("HitConfirmed") :: RemoteEvent
 local eliminationConfirmed = events:WaitForChild("EliminationConfirmed") :: RemoteEvent
@@ -51,6 +52,10 @@ end
 
 function WeaponServiceClient.cancelReload()
 	cancelReload:FireServer()
+end
+
+function WeaponServiceClient.setSpinning(isSpinning: boolean)
+	setSpinning:FireServer(isSpinning)
 end
 
 function WeaponServiceClient.onAmmoChanged(callback: AmmoCallback)

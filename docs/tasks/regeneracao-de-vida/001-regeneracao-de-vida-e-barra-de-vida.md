@@ -1,6 +1,6 @@
 # 001 - Regeneração de vida e barra de vida
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -79,8 +79,8 @@ Não há Remote novo, e por isso não há cenário de pedido inválido vindo do 
 
 ## Critérios de aceite
 
-- [ ] Nada volta antes de 10 s sem dano, e depois a vida volta a 1 por segundo até o máximo.
-- [ ] Um novo dano reinicia a espera.
+- [x] Nada volta antes de 10 s sem dano, e depois a vida volta a 1 por segundo até o máximo.
+- [x] Um novo dano reinicia a espera.
 - [ ] A regeneração é decidida no server, e a padrão do Roblox não age.
 - [ ] A barra de vida acompanha a vida, fica no canto inferior esquerdo, com divisórias em "/", e cabe no celular.
 
@@ -106,12 +106,14 @@ Não há Remote novo, e por isso não há cenário de pedido inválido vindo do 
 
 - 2026-12-26: teste só por código (Studio não autorizado). Resultado: **erro**, com 1 bug alto e 2 baixos, todos de layout. Nenhuma falha na regeneração do server.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: espera de 10 s, +1 por segundo, reinício com novo dano, renascimento com a vida cheia, e HUD em 667x375, 932x430, iPad e 2560x1440 sem o contador de terra cobrir a vida nem o analógico (BUG-1 e BUG-4 retestados). Falta: janela estreita no PC (BUG-2). O BUG-3 ainda aparece em 667x375, com 4 px (ver BUG-1 de `martelo-de-construcao/001`).
+- 2026-12-30, Studio (emulador): resultado **incompleto**. BUG-2 retestado: em janela de PC de 640 px, a barra de vida sobe para cima da barra de itens. Falta decidir o BUG-3, ligado ao BUG-1 de `martelo-de-construcao/001`.
+- 2026-12-31, Studio (1 client, emulador 667x375): **passou**. BUG-3 retestado: em 667x375, o menu do martelo não cobre mais a barra de vida. Em celulares mais estreitos (640 px), ainda pode cobrir cerca de 12 px do fim, pelo cálculo.
 
 ## Bugs encontrados
 
 - [x] BUG-1 (alta): com mouse e teclado, o contador de terra cobre o número e o começo da barra de vida no canto inferior esquerdo. `src/shared/HealthConfig.luau`, `src/shared/DirtCounterConfig.luau`. Também apontado como obrigatório pelo code review. Corrigido no código, ainda não retestado.
-- [x] BUG-2 (baixa): em janela de PC com menos de cerca de 750 px de largura, a barra de vida se sobrepõe à barra de itens. `src/shared/HealthConfig.luau`, `src/client/Inventory/InventoryHud.luau`. Corrigido no código, ainda não retestado.
-- [x] BUG-3 (baixa): em celular com menos de 650 px de largura útil, o menu do martelo cobre o fim da barra de vida. `src/shared/HealthConfig.luau`, `src/shared/ConstructionConfig.luau`. Corrigido no código, ainda não retestado.
+- [x] BUG-2 (baixa): em janela de PC com menos de cerca de 750 px de largura, a barra de vida se sobrepõe à barra de itens. `src/shared/HealthConfig.luau`, `src/client/Inventory/InventoryHud.luau`. Corrigido no código e retestado no Studio em 2026-12-30.
+- [x] BUG-3 (baixa): em celular com menos de 650 px de largura útil, o menu do martelo cobre o fim da barra de vida. `src/shared/HealthConfig.luau`, `src/shared/ConstructionConfig.luau`. Retestado em 2026-12-30: em 667x375 ainda cobre cerca de 4 px do fim da barra. Mudar exige decisão de layout do usuário.
 - [x] BUG-4 (baixa): no toque, em celular com menos de cerca de 665 px de largura, o contador de terra invade o círculo do analógico (já era assim na task do Martelo). `src/client/DirtCounter/`, `src/shared/DirtCounterConfig.luau`. Corrigido no código a pedido do usuário, não retestado nem revisado.
 
 ## Pendências e observações

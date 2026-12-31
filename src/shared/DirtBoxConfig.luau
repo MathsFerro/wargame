@@ -2,6 +2,8 @@
 -- Caixa de Terra: estoque, terra por golpe, visual e reação ao golpe. A queda e a destruição
 -- estão no DeployableBoxConfig. Distâncias em studs.
 
+local UiConfig = require(script.Parent.UiConfig)
+
 local DirtBoxConfig = {
 	Tag = "DirtBox",
 	FolderName = "DirtBoxes",
@@ -38,11 +40,7 @@ local DirtBoxConfig = {
 	StockText = table.freeze({
 		Width = 64,
 		Height = 14,
-		Font = Font.new(
-			"rbxasset://fonts/families/GothamSSm.json",
-			Enum.FontWeight.Heavy,
-			Enum.FontStyle.Normal
-		),
+		Font = UiConfig.Font,
 		Color = Color3.fromRGB(255, 255, 255),
 		StrokeColor = Color3.fromRGB(20, 20, 24),
 		StrokeThickness = 1.5,

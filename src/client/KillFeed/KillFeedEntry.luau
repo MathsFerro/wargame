@@ -3,9 +3,11 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local ROW_HEIGHT = 26
@@ -43,7 +45,7 @@ local function createText(text: string, color: Color3, order: number, parent: In
 	label.Size = UDim2.fromScale(0, 1)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.Text = text
 	label.TextColor3 = color
 	label.TextSize = TEXT_SIZE
@@ -60,6 +62,12 @@ local function createName(name: string, color: Color3, order: number, parent: In
 	local constraint = Instance.new("UISizeConstraint")
 	constraint.MaxSize = Vector2.new(KillFeedConfig.MaxNameWidth, math.huge)
 	constraint.Parent = label
+end
+
+local function createBotTag(order: number, parent: Instance)
+	local style = KillFeedConfig.BotTag
+	local label = createText(BotConfig.Label, style.Color, order, parent)
+	label.TextSize = style.TextSize
 end
 
 local function createWeapon(weaponId: string, order: number, parent: Instance)
@@ -110,8 +118,14 @@ local function createRow(data: KillFeedConfig.Entry, parent: Instance): Frame
 	layout.Parent = row
 
 	createName(data.killerName, data.killerColor, 1, row)
-	createWeapon(data.weaponId, 2, row)
-	createName(data.victimName, data.victimColor, 3, row)
+	if data.isKillerBot then
+		createBotTag(2, row)
+	end
+	createWeapon(data.weaponId, 3, row)
+	createName(data.victimName, data.victimColor, 4, row)
+	if data.isVictimBot then
+		createBotTag(5, row)
+	end
 	row.Parent = parent
 
 	return row

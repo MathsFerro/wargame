@@ -1,0 +1,67 @@
+--!strict
+-- Caveira brava em pixels, no estilo da fonte do jogo, desenhada com poucos retângulos sobrepostos.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
+
+local CONFIG = CombatHudConfig.KillIcon
+local GRID_SIZE = 11
+
+-- Em pixels do desenho, a partir do canto de cima, à esquerda
+type Block = { x: number, y: number, width: number, height: number }
+
+-- Um dentro do outro, e não lado a lado, para não abrir frestas quando a caveira gira ou encolhe
+local SILHOUETTE: { Block } = {
+	{ x = 2, y = 0, width = 7, height = 11 },
+	{ x = 1, y = 1, width = 9, height = 8 },
+	{ x = 0, y = 2, width = 11, height = 5 },
+}
+
+local HOLES: { Block } = {
+	-- Olhos bravos, inclinados para o nariz
+	{ x = 1, y = 3, width = 1, height = 3 },
+	{ x = 1, y = 4, width = 3, height = 2 },
+	{ x = 2, y = 5, width = 3, height = 2 },
+	{ x = 9, y = 3, width = 1, height = 3 },
+	{ x = 7, y = 4, width = 3, height = 2 },
+	{ x = 6, y = 5, width = 3, height = 2 },
+	-- Nariz
+	{ x = 5, y = 7, width = 1, height = 1 },
+	-- Vãos entre os dentes
+	{ x = 3, y = 9, width = 1, height = 2 },
+	{ x = 5, y = 9, width = 1, height = 2 },
+	{ x = 7, y = 9, width = 1, height = 2 },
+}
+
+local SkullIcon = {}
+
+-- margin aumenta cada retângulo para todos os lados, em pixels da tela
+local function drawBlocks(parent: Instance, blocks: { Block }, color: Color3, margin: number)
+	for _, block in blocks do
+		local frame = Instance.new("Frame")
+		-- Em fração do quadro: o Offset só aceita inteiros e entortaria o desenho
+		frame.Position = UDim2.new(block.x / GRID_SIZE, -margin, block.y / GRID_SIZE, -margin)
+		frame.Size =
+			UDim2.new(block.width / GRID_SIZE, margin * 2, block.height / GRID_SIZE, margin * 2)
+		frame.BackgroundColor3 = color
+		frame.BorderSizePixel = 0
+		frame.Parent = parent
+	end
+end
+
+-- Desenha centrado na origem do parent. O contorno vem primeiro, para ficar por baixo
+function SkullIcon.draw(parent: Instance)
+	local canvas = Instance.new("Frame")
+	canvas.Name = "SkullIcon"
+	canvas.AnchorPoint = Vector2.new(0.5, 0.5)
+	canvas.Size = UDim2.fromOffset(CONFIG.Size, CONFIG.Size)
+	canvas.BackgroundTransparency = 1
+	canvas.Parent = parent
+
+	drawBlocks(canvas, SILHOUETTE, CONFIG.OutlineColor, CONFIG.OutlineThickness)
+	drawBlocks(canvas, SILHOUETTE, CONFIG.Color, 0)
+	drawBlocks(canvas, HOLES, CONFIG.HoleColor, 0)
+end
+
+return SkullIcon

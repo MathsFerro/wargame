@@ -10,6 +10,8 @@ export type PartSpec = {
 	Material: Enum.Material?, -- sem ele, SmoothPlastic
 	Shape: Enum.PartType?, -- sem ele, bloco
 	IsViewModelOnly: boolean?, -- fica fora da Tool que os outros veem
+	-- Na Tool, a peça a que esta fica presa, para se mover junto com ela. Sem ele, a empunhadura
+	AttachedTo: string?,
 }
 
 export type Mount = {
@@ -146,10 +148,10 @@ local function addReticle(parts: { PartSpec }, center: CFrame)
 	end
 end
 
--- Encolhe as peças em volta da base, para a mira continuar apoiada na arma
-local function scaleSpec(spec: PartSpec, origin: Vector3)
-	spec.Size *= SCALE
-	spec.Offset = spec.Offset.Rotation + origin + (spec.Offset.Position - origin) * SCALE
+-- Encolhe a peça em volta de origin. Na mira inteira é a base, para continuar apoiada na arma
+local function scaleSpec(spec: PartSpec, origin: Vector3, scale: number)
+	spec.Size *= scale
+	spec.Offset = spec.Offset.Rotation + origin + (spec.Offset.Position - origin) * scale
 end
 
 -- Acrescenta as peças da mira à lista de peças da arma
@@ -159,8 +161,25 @@ function HolographicSightModule.addParts(parts: { PartSpec }, mount: Mount)
 	addWindow(parts, mount)
 	addReticle(parts, CFrame.new(mount.Position + Vector3.new(0, RETICLE_HEIGHT, 0)))
 	for index = first, #parts do
-		scaleSpec(parts[index], mount.Position)
+		scaleSpec(parts[index], mount.Position, SCALE)
 	end
+end
+
+-- Só o anel e o ponto vermelhos, para uma arma com a própria janela. scale 1 é o tamanho das
+-- medidas deste módulo
+function HolographicSightModule.addReticle(parts: { PartSpec }, center: Vector3, scale: number)
+	local first = #parts + 1
+	addReticle(parts, CFrame.new(center))
+	for index = first, #parts do
+		scaleSpec(parts[index], center, scale)
+	end
+end
+
+-- Só o ponto vermelho, para uma arma com a própria janela. size é o lado dele, em studs
+function HolographicSightModule.addDot(parts: { PartSpec }, center: Vector3, size: number)
+	local dotSize = Vector3.new(size, size, RETICLE_THICKNESS)
+	local offset = CFrame.new(center)
+	table.insert(parts, createReticlePart(HolographicSightModule.ReticlePartName, dotSize, offset))
 end
 
 return table.freeze(HolographicSightModule)

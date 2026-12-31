@@ -6,6 +6,7 @@ local CollectionService = game:GetService("CollectionService")
 local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 local ConstructionModule = require(script.Parent.ConstructionModule)
+local ConstructionSiteModule = require(script.Parent.ConstructionSiteModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
 local FlagConfig = require(script.Parent.Parent.FlagConfig)
@@ -99,15 +100,16 @@ function BlockSpaceModule.hasGroundAbove(character: Model, root: BasePart, heigh
 	return hasGroundWithin(character, root, root.Position.Y - height)
 end
 
--- Quem já está com os pés acima da peça não a ocupa. A tolerância só vale no ar
-local function hasCleared(character: Model, top: number, tolerance: number): boolean
+-- Quem já está com os pés acima da peça, ou à altura de um passo do topo, não a ocupa. A tolerância
+-- só vale no ar
+local function hasCleared(character: Model, top: number, step: number, tolerance: number): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
 		return false
 	end
 
 	local feet = BlockSpaceModule.getFeetHeight(character, root)
-	if feet >= top then
+	if feet >= top - step then
 		return true
 	end
 
@@ -132,18 +134,41 @@ local function findAround(volume: Volume): { BasePart }
 	return workspace:GetPartBoundsInBox(search.cframe, search.size)
 end
 
+-- As construções das peças dadas, uma vez cada, com o volume
+local function findConstructions(parts: { BasePart }): { [BasePart]: Volume }
+	local constructions: { [BasePart]: Volume } = {}
+	for _, part in parts do
+		local root = ConstructionModule.findRoot(part)
+		if constructions[root] or not root:HasTag(ConstructionConfig.Tag) then
+			continue
+		end
+
+		local volume = ConstructionModule.findVolume(root)
+		if volume then
+			constructions[root] = volume
+		end
+	end
+
+	return constructions
+end
+
 -- Cenário e terra, pela superfície de verdade. Construções são conferidas pelo volume delas
 local function touchesScenery(part: BasePart, volume: Volume): boolean
 	return isSolid(part)
-		and not part:HasTag(ConstructionConfig.Tag)
+		and not ConstructionModule.isPiece(part)
 		and not BlockSpaceModule.isCharacterPart(part)
 		and VolumeModule.intersects(volume, VolumeModule.fromPart(part))
 		and SlopeModule.touches(part, volume.cframe, volume.size)
 end
 
--- Quanto a peça entra no chão: a baixa, como o arame, no máximo metade dela
-function BlockSpaceModule.getMaxEmbed(size: Vector3): number
+-- Quanto uma peça comum entra no chão: a baixa, como o arame, no máximo metade dela
+function BlockSpaceModule.getCommonEmbed(size: Vector3): number
 	return math.min(BlockPlacementConfig.MaxEmbed, size.Y / 2)
+end
+
+-- Quanto esta peça entra no chão: o limite próprio ou o comum
+function BlockSpaceModule.getMaxEmbed(construction: ConstructionConfig.Construction): number
+	return construction.MaxEmbed or BlockSpaceModule.getCommonEmbed(construction.Size)
 end
 
 export type Builder = {
@@ -151,7 +176,24 @@ export type Builder = {
 	jumpTolerance: number, -- quanto os pés, no ar, podem estar abaixo do topo
 	drift: Vector3, -- quanto pode já ter andado além de onde é visto
 	isIgnored: boolean?, -- a peça pode nascer onde ele está
+	step: number, -- com os pés até isto abaixo do topo, ele sobe na peça
 }
+
+-- O volume acima do trecho que pode ficar enterrado, um pouco menor porque encostar não é ocupar. O
+-- limite próprio de uma peça é exato: o pé não ganha essa folga
+local function getAboveGround(volume: Volume, construction: ConstructionConfig.Construction): Volume
+	local tolerance = BlockPlacementConfig.TouchTolerance
+	local inner = VolumeModule.expand(volume, -tolerance)
+	local embed = BlockSpaceModule.getMaxEmbed(construction)
+	if construction.MaxEmbed then
+		embed -= tolerance
+	end
+
+	return {
+		cframe = inner.cframe * CFrame.new(0, embed / 2, 0),
+		size = (inner.size - Vector3.yAxis * embed):Max(Vector3.zero),
+	}
+end
 
 -- Quem constrói andando para longe já pode ter saído dali
 local function hasWalkedOut(part: BasePart, volume: Volume, builder: Builder): boolean
@@ -166,16 +208,17 @@ end
 
 -- Personagem, caixa solta ou cenário no lugar da peça. O cenário só conta acima do trecho que
 -- pode ficar enterrado
-function BlockSpaceModule.isOccupied(volume: Volume, builder: Builder): boolean
+function BlockSpaceModule.isOccupied(
+	volume: Volume,
+	construction: ConstructionConfig.Construction,
+	builder: Builder
+): boolean
 	local inner = VolumeModule.expand(volume, -BlockPlacementConfig.TouchTolerance)
-	local embed = BlockSpaceModule.getMaxEmbed(volume.size)
-	local aboveGround = {
-		cframe = inner.cframe * CFrame.new(0, embed / 2, 0),
-		size = (inner.size - Vector3.yAxis * embed):Max(Vector3.zero),
-	}
+	local aboveGround = getAboveGround(volume, construction)
 	local top = volume.cframe.Position.Y + volume.size.Y / 2
 	local character = builder.character
-	local isBuilderIgnored = builder.isIgnored or hasCleared(character, top, builder.jumpTolerance)
+	local isBuilderIgnored = builder.isIgnored
+		or hasCleared(character, top, builder.step, builder.jumpTolerance)
 
 	for _, part in findAround(volume) do
 		if isBuilderIgnored and part:IsDescendantOf(character) or isProneArm(part) then
@@ -209,23 +252,31 @@ end
 
 -- Se uma peça atravessa o miolo da outra. Basta uma das duas entrar só com a ponta: é o canto e o
 -- T. O arame não se sobrepõe a nada
-function BlockSpaceModule.crossesConstruction(volume: Volume, isPassable: boolean?): boolean
-	for _, part in findAround(volume) do
-		local other = ConstructionModule.findVolume(part)
-		if not other or not part:HasTag(ConstructionConfig.Tag) then
-			continue
-		end
+local function crosses(volume: Volume, other: Volume, isPassable: boolean?): boolean
+	local endOverlap, heightOverlap =
+		BlockPlacementConfig.EndOverlap, BlockPlacementConfig.HeightOverlap
+	if isPassable then
+		endOverlap = BlockPlacementConfig.TouchTolerance
+		heightOverlap = BlockPlacementConfig.TouchTolerance
+	end
 
-		local endOverlap, heightOverlap =
-			BlockPlacementConfig.EndOverlap, BlockPlacementConfig.HeightOverlap
-		if isPassable or ConstructionModule.isPassable(part) then
-			endOverlap = BlockPlacementConfig.TouchTolerance
-			heightOverlap = BlockPlacementConfig.TouchTolerance
+	return VolumeModule.intersects(getCore(volume, endOverlap, heightOverlap), other)
+		and VolumeModule.intersects(getCore(other, endOverlap, heightOverlap), volume)
+end
+
+-- As obras também reservam o lugar delas
+function BlockSpaceModule.crossesConstruction(volume: Volume, isPassable: boolean?): boolean
+	for root, other in findConstructions(findAround(volume)) do
+		if crosses(volume, other, isPassable or ConstructionModule.isPassable(root)) then
+			return true
 		end
-		if
-			VolumeModule.intersects(getCore(volume, endOverlap, heightOverlap), other)
-			and VolumeModule.intersects(getCore(other, endOverlap, heightOverlap), volume)
-		then
+	end
+
+	for _, site in ConstructionSiteModule.getAll() do
+		local construction = ConstructionSiteModule.find(site)
+		local isSitePassable = construction ~= nil and construction.IsPassable
+		local other = ConstructionSiteModule.getVolume(site)
+		if crosses(volume, other, isPassable or isSitePassable) then
 			return true
 		end
 	end
@@ -236,19 +287,16 @@ end
 -- Encostada no chão, na terra, no cenário ou em outra construção. O arame não sustenta nada
 function BlockSpaceModule.isSupported(volume: Volume): boolean
 	local reach = VolumeModule.expand(volume, BlockPlacementConfig.SupportReach)
+	local around = findAround(volume)
 
-	for _, part in findAround(volume) do
+	for _, part in around do
 		if touchesScenery(part, reach) then
 			return true
 		end
+	end
 
-		local other = ConstructionModule.findVolume(part)
-		if
-			other
-			and part:HasTag(ConstructionConfig.Tag)
-			and not ConstructionModule.isPassable(part)
-			and VolumeModule.intersects(reach, other)
-		then
+	for root, other in findConstructions(around) do
+		if not ConstructionModule.isPassable(root) and VolumeModule.intersects(reach, other) then
 			return true
 		end
 	end

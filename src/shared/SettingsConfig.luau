@@ -1,6 +1,8 @@
 --!strict
 -- Settings do jogador: campos salvos, limites, salvamento e visual do menu.
 
+local UiConfig = require(script.Parent.UiConfig)
+
 -- Número de um controle deslizante ou texto de uma escolha
 export type Value = number | string
 export type Settings = { [string]: Value }
@@ -160,7 +162,7 @@ return table.freeze({
 		DisabledTextTransparency = 0.5,
 		AccentColor = Color3.fromRGB(255, 198, 36),
 		CloseColor = Color3.fromRGB(255, 118, 26),
-		Font = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiBold),
-		TitleFont = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold),
+		Font = UiConfig.Font,
+		TitleFont = UiConfig.Font,
 	}),
 })

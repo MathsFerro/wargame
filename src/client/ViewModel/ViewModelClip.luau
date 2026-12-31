@@ -21,7 +21,9 @@ type State = {
 	_arm: ViewModelConfig.ArmSpec, -- o braço que leva o clipe, em repouso
 	_armParts: { ViewModelParts.Moving },
 	_insertedHand: Vector3, -- onde a mão fica com o clipe já dentro da caixa
+	_raisedHand: Vector3, -- e com o clipe em cima da arma, antes de empurrar
 	_hand: SpringModule.Spring<Vector3>,
+	_target: Vector3, -- o alvo atual da mola da mão
 	_progress: number, -- fração da recarga que já passou; 1 fora dela
 	_duration: number,
 }
@@ -42,6 +44,7 @@ function ViewModelClip.new(item: ViewModelConfig.Item, model: Model): ViewModelC
 	assert(#clipParts == 1, `item "{item.ToolName}" sem a peça do clipe "{clip.PartName}"`)
 
 	local arm = ViewModelParts.findArm(item, clip.ArmLimb)
+	local insertedHand = clipParts[1].base.Position + clip.HandOffset
 	local hand = SpringModule.new(arm.Hand, {
 		Frequency = clip.Spring.Frequency,
 		DampingRatio = clip.Spring.DampingRatio,
@@ -54,8 +57,10 @@ function ViewModelClip.new(item: ViewModelConfig.Item, model: Model): ViewModelC
 		_clipParts = clipParts,
 		_arm = arm,
 		_armParts = ViewModelParts.collect(model, { clip.ArmLimb }),
-		_insertedHand = clipParts[1].base.Position + clip.HandOffset,
+		_insertedHand = insertedHand,
+		_raisedHand = insertedHand + clip.RaisedOffset,
 		_hand = hand,
+		_target = arm.Hand,
 		_progress = 1,
 		_duration = 1,
 	}, ViewModelClip)
@@ -80,7 +85,7 @@ local function findHandTarget(self: ViewModelClip): Vector3
 		return self._insertedHand
 	end
 	if progress >= RAISE_AT then
-		return self._insertedHand + self._clip.RaisedOffset
+		return self._raisedHand
 	end
 
 	return self._clip.PickupHand
@@ -89,7 +94,12 @@ end
 -- Chamado depois de o item ser posicionado
 function ViewModelClip.update(self: ViewModelClip, deltaTime: number)
 	self._progress = math.min(self._progress + deltaTime / self._duration, 1)
-	self._hand:SetTarget(findHandTarget(self))
+	-- Só na troca de fase: a mola aloca a cada alvo novo
+	local target = findHandTarget(self)
+	if target ~= self._target then
+		self._target = target
+		self._hand:SetTarget(target)
+	end
 	self._hand:Step(deltaTime)
 
 	local hand = self._hand:GetPosition()

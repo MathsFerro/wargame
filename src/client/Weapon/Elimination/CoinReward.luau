@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local CONFIG = CombatHudConfig.CoinReward
 local TOTAL_FORMAT = "+%d"
@@ -28,7 +29,7 @@ local function createTotalLabel(parent: Instance): TextLabel
 	label.Position = UDim2.new(0.5, CONFIG.Offset.X, 0.5, CONFIG.Offset.Y)
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
+	label.FontFace = UiConfig.Font
 	label.TextSize = CONFIG.TextSize
 	label.TextColor3 = CONFIG.Color
 	label.Visible = false

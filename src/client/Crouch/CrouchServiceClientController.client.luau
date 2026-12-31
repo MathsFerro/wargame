@@ -11,6 +11,7 @@ local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local CrouchServiceClient = require(script.Parent.CrouchServiceClient)
 local CrouchSpaceModule = require(ReplicatedStorage.Shared.Modules.CrouchSpaceModule)
 local CrouchState = require(script.Parent.CrouchState)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
@@ -68,6 +69,8 @@ local function apply(life: Life, isCrouching: boolean)
 	CrouchState.setCrouching(isCrouching)
 	local drop = if isCrouching then CrouchConfig.Drop else 0
 	life.hipHeight:SetTarget(CrouchConfig.StandingHipHeight - drop)
+	-- Deitado não se sobe em escada
+	life.humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, not isCrouching)
 	if isCrouching then
 		life.canStand = false
 		life.nextHeadroomCheck = 0
@@ -191,7 +194,7 @@ end
 
 -- Agachar vence a corrida
 local function onToggleRequested()
-	if ActionLock.isLocked() then
+	if ActionLock.isLocked() or LadderState.isClimbing() then
 		return
 	end
 
@@ -204,6 +207,13 @@ end
 -- O último comando vence: a corrida levanta
 local function onStandRequested()
 	setToggled(false)
+end
+
+-- Um comando dado no ar, antes de agarrar a escada, faria deitar ao sair dela
+local function onLadderChanged()
+	if LadderState.isClimbing() then
+		setToggled(false)
+	end
 end
 
 local function endLife()
@@ -257,6 +267,7 @@ end)
 
 button:onPressed(onToggleRequested)
 CrouchState.onStandRequested(onStandRequested)
+LadderState.onChanged(onLadderChanged)
 UserInputService.JumpRequest:Connect(onJumpRequest)
 RunService.PreSimulation:Connect(update)
 

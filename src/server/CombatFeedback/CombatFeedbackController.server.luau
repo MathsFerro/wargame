@@ -2,10 +2,10 @@
 -- Envia os avisos de cada acerto e assistência aos clients. Os Remotes são só de ida: nada vem do
 -- client.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFeedbackService = require(script.Parent.CombatFeedbackService)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 
 local events = ReplicatedStorage:WaitForChild("Events")
@@ -14,10 +14,10 @@ local eliminationConfirmed = events:WaitForChild("EliminationConfirmed") :: Remo
 local assistConfirmed = events:WaitForChild("AssistConfirmed") :: RemoteEvent
 local damageTaken = events:WaitForChild("DamageTaken") :: RemoteEvent
 
--- Boneco de teste não é jogador: vale o nome do modelo
+-- Boneco de teste não é participante: vale o nome do modelo
 local function findVictimName(target: Model): string
-	local victim = Players:GetPlayerFromCharacter(target)
-	return if victim then victim.DisplayName else target.Name
+	local victim = ParticipantModule.fromCharacter(target)
+	return if victim then ParticipantModule.getName(victim) else target.Name
 end
 
 local function notifyElimination(attacker: Player, target: Model, isHeadshot: boolean)
@@ -38,5 +38,5 @@ CombatFeedbackService.setObserver({
 })
 
 StatsService.observeAssists(function(assister, victim)
-	assistConfirmed:FireClient(assister, victim.DisplayName)
+	assistConfirmed:FireClient(assister, ParticipantModule.getName(victim))
 end)

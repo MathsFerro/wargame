@@ -47,7 +47,7 @@ return table.freeze({
 
 	Width = 160,
 	LineHeight = 22,
-	TextSize = 18,
+	TextSize = 14,
 	StrokeThickness = 1.5,
 	MarginRight = 12,
 	MarginBottom = 12,

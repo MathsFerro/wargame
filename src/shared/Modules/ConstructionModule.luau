@@ -1,9 +1,10 @@
 --!strict
--- Geometria das construções: o volume de cada peça, com qualquer ângulo, e onde uma se encaixa na
--- outra. O server e o fantasma fazem a mesma conta.
+-- Geometria das construções: a peça principal de cada uma, o volume dela, com qualquer ângulo, e onde
+-- uma se encaixa na outra. O server e o fantasma fazem a mesma conta.
 
 local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
+local FloorSnapModule = require(script.Parent.FloorSnapModule)
 local VolumeModule = require(script.Parent.VolumeModule)
 
 local ConstructionModule = {}
@@ -12,7 +13,44 @@ local ConstructionModule = {}
 export type SnapReach = {
 	pull: number,
 	angle: number,
+	edge: number, -- do ponto mirado até a borda de um chão
 }
+
+-- A peça principal da construção a que part pertence, com as tags, a vida e os atributos. O que não é
+-- de uma construção volta como veio
+function ConstructionModule.findRoot(part: BasePart): BasePart
+	local parent = part.Parent
+	local isPiece = not part:HasTag(ConstructionConfig.Tag)
+		and parent ~= nil
+		and parent:IsA("BasePart")
+		and parent:HasTag(ConstructionConfig.Tag)
+
+	return if isPiece then parent :: BasePart else part
+end
+
+-- Se part é de uma construção: a principal ou outra peça dela
+function ConstructionModule.isPiece(part: BasePart): boolean
+	return ConstructionModule.findRoot(part):HasTag(ConstructionConfig.Tag)
+end
+
+-- O conjunto das peças que colidem, quando a principal é só uma delas. nil se ela é a única
+function ConstructionModule.findSolidVolume(root: BasePart): VolumeModule.Volume?
+	local lowest, highest = -root.Size / 2, root.Size / 2
+	local hasPieces = false
+	for _, piece in root:GetChildren() do
+		if piece:IsA("BasePart") and piece.CanCollide then
+			local center = root.CFrame:PointToObjectSpace(piece.Position)
+			lowest = lowest:Min(center - piece.Size / 2)
+			highest = highest:Max(center + piece.Size / 2)
+			hasPieces = true
+		end
+	end
+	if not hasPieces then
+		return nil
+	end
+
+	return { cframe = root.CFrame * CFrame.new((lowest + highest) / 2), size = highest - lowest }
+end
 
 -- A entrada do catálogo de uma peça construída; nil para o que não é construção
 function ConstructionModule.find(part: Instance): ConstructionConfig.Construction?
@@ -56,11 +94,13 @@ end
 -- Mirar no chão junto ao pé da peça não é mirar nela
 local function isAimedAt(target: VolumeModule.Volume, point: Vector3): boolean
 	local tolerance = BlockPlacementConfig.PointTolerance
+	local footTolerance =
+		math.min(tolerance, target.size.Y * BlockPlacementConfig.FootToleranceRatio)
 	local offset = target.cframe:PointToObjectSpace(point)
 	local limit = target.size / 2 + Vector3.one * tolerance
 
 	return math.abs(offset.X) <= limit.X
-		and offset.Y > tolerance - target.size.Y / 2
+		and offset.Y > footTolerance - target.size.Y / 2
 		and offset.Y <= limit.Y
 		and math.abs(offset.Z) <= limit.Z
 end
@@ -105,8 +145,9 @@ local function findAimedEnd(target: VolumeModule.Volume, point: Vector3): number
 	return if offset.X < 0 then -1 else 1
 end
 
--- Onde a mira em uma peça igual põe a nova: ao lado da ponta mirada, em cima ou no próximo lance
--- da subida. nil se a mira não está nela ou se as duas não se encaixam assim
+-- Onde a mira em uma peça põe a nova. Em uma do mesmo grupo: ao lado da ponta mirada, em cima ou no
+-- próximo lance da subida. O chão sai da peça mirada, e a parede fica em pé na borda dele. nil se a
+-- mira não está nela ou se as duas não se encaixam assim
 function ConstructionModule.findAimSnap(
 	construction: ConstructionConfig.Construction,
 	target: BasePart,
@@ -115,15 +156,28 @@ function ConstructionModule.findAimSnap(
 	reach: SnapReach
 ): CFrame?
 	local volume = ConstructionModule.findVolume(target)
-	local isSame = ConstructionModule.find(target) == construction
-	if not volume or not isSame or not isAimedAt(volume, point) then
+	local aimed = ConstructionModule.find(target)
+	if not volume or not aimed or not isAimedAt(volume, point) then
+		return nil
+	end
+
+	local size = construction.Size
+	local aim = { point = point, yaw = yaw }
+	local anchor = aimed.FloorAnchor
+	if construction.IsFloor then
+		return if anchor then FloorSnapModule.findFloor(anchor, volume, size, aim) else nil
+	end
+	if construction.SnapsToFloorEdge and aimed.IsFloor then
+		return FloorSnapModule.findEdgeWall(volume, size, aim, reach.angle, reach.edge)
+	end
+	if not construction.AimGroup or aimed.AimGroup ~= construction.AimGroup then
 		return nil
 	end
 
 	if construction.UpwardSnap == "Stack" then
 		local side = findAimedEnd(volume, point)
 		if not side then
-			return volume.cframe * CFrame.new(0, construction.Size.Y, 0)
+			return volume.cframe * CFrame.new(0, size.Y, 0)
 		end
 
 		local aligned = findAlignedYaw(construction, volume.cframe, yaw, reach.angle)
@@ -131,7 +185,7 @@ function ConstructionModule.findAimSnap(
 			return nil
 		end
 
-		local center = getBesideCenter(volume, construction.Size, side)
+		local center = getBesideCenter(volume, size, side)
 
 		return ConstructionModule.getCFrame(center, aligned)
 	end
@@ -142,7 +196,15 @@ function ConstructionModule.findAimSnap(
 		return nil
 	end
 
-	return volume.cframe * CFrame.new(0, construction.Size.Y, -construction.Size.Z)
+	return volume.cframe * CFrame.new(0, size.Y, -size.Z)
+end
+
+-- Se a peça mirada decide sozinha: na borda de um chão, um encaixe ocupado não vira uma peça solta
+-- logo atrás
+function ConstructionModule.isExclusiveSnap(target: BasePart): boolean
+	local aimed = ConstructionModule.find(target)
+
+	return aimed ~= nil and aimed.IsFloor == true
 end
 
 -- Uma peça ao lado de uma das pontas de target, no mesmo ângulo e na mesma base, se free (onde ela
@@ -156,8 +218,14 @@ function ConstructionModule.findSideSnap(
 ): (CFrame?, number)
 	local volume = ConstructionModule.findVolume(target)
 	local neighbor = ConstructionModule.find(target)
-	if not volume or not neighbor or neighbor.SideGroup ~= construction.SideGroup then
+	if not volume or not neighbor then
 		return nil, math.huge
+	end
+	if not construction.SideGroup or neighbor.SideGroup ~= construction.SideGroup then
+		return nil, math.huge
+	end
+	if construction.IsFloor then
+		return FloorSnapModule.findBeside(volume, free, reach.angle, reach.pull)
 	end
 
 	local aligned = findAlignedYaw(construction, volume.cframe, getYaw(free), reach.angle)

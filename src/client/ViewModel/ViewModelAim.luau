@@ -1,6 +1,7 @@
 --!strict
 -- A mira pela arma em 1ª pessoa: leva o item do repouso até o centro da tela, com a linha de
--- mira alinhada, e aproxima o campo de visão.
+-- mira alinhada, e aproxima o campo de visão. Com IsHipAim, só o campo de visão, a sensibilidade e o
+-- balanço mudam.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -86,13 +87,15 @@ function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
 		Manual = true,
 	})
 
+	local restCFrame = CFrame.new(item.RestOffset)
+
 	return setmetatable({
 		_tilt = tilt,
 		_fieldOfView = aim.FieldOfView,
 		_zoom = zoom,
 		_aim = aim,
-		_restCFrame = CFrame.new(item.RestOffset),
-		_aimCFrame = getAimCFrame(item, aim),
+		_restCFrame = restCFrame,
+		_aimCFrame = if aim.IsHipAim then restCFrame else getAimCFrame(item, aim),
 		_progress = progress,
 		_target = 0,
 	}, ViewModelAim)
@@ -102,6 +105,11 @@ end
 function ViewModelAim.getProgress(self: ViewModelAim): number
 	-- Trocar de alvo no meio do movimento pode fazer a mola passar um pouco das pontas
 	return math.clamp(self._progress:GetPosition(), 0, 1)
+end
+
+-- Quanto a arma já foi do repouso até o centro da tela, de 0 a 1
+function ViewModelAim.getCenterProgress(self: ViewModelAim): number
+	return if self._aim.IsHipAim then 0 else self:getProgress()
 end
 
 function ViewModelAim.update(
@@ -129,12 +137,12 @@ function ViewModelAim.update(
 end
 
 function ViewModelAim.getBaseCFrame(self: ViewModelAim): CFrame
-	return self._restCFrame:Lerp(self._aimCFrame, self:getProgress())
+	return self._restCFrame:Lerp(self._aimCFrame, self:getCenterProgress())
 end
 
 -- Giro em volta do centro da tela, que aparece conforme a arma entra na mira
 function ViewModelAim.getTilt(self: ViewModelAim): number
-	return self._tilt:GetPosition() * self:getProgress()
+	return self._tilt:GetPosition() * self:getCenterProgress()
 end
 
 function ViewModelAim.canZoom(self: ViewModelAim): boolean

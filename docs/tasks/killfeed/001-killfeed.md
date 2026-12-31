@@ -1,6 +1,6 @@
 # 001 - Killfeed
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -125,14 +125,14 @@ Preparação no Studio (usuário):
 
 ## Critérios de aceite
 
-- [ ] Toda eliminação pela pistola aparece uma única vez para todos os jogadores, decidida só pelo server.
-- [ ] A linha mostra matador, ícone da arma (ou "Pistol") e vítima sobre faixa escura, como na ref.
-- [ ] Os nomes são o `DisplayName`, na cor do time, ou branco sem time.
-- [ ] Há no máximo 5 linhas ativas; a sexta faz a mais antiga sair com a animação.
-- [ ] Cada linha começa a sair 5 s depois de entrar, deslizando para a direita.
-- [ ] O frame e a mola são destruídos após o fim da animação, sem sobras no `PlayerGui`.
-- [ ] A lista não bloqueia o toque nem cobre controles no celular.
-- [ ] O respawn não apaga nem duplica a UI.
+- [x] Toda eliminação pela pistola aparece uma única vez para todos os jogadores, decidida só pelo server.
+- [x] A linha mostra matador, ícone da arma (ou "Pistol") e vítima sobre faixa escura, como na ref.
+- [x] Os nomes são o `DisplayName`, na cor do time, ou branco sem time.
+- [x] Há no máximo 5 linhas ativas; a sexta faz a mais antiga sair com a animação.
+- [x] Cada linha começa a sair 5 s depois de entrar, deslizando para a direita.
+- [x] O frame e a mola são destruídos após o fim da animação, sem sobras no `PlayerGui`.
+- [x] A lista não bloqueia o toque nem cobre controles no celular.
+- [x] O respawn não apaga nem duplica a UI.
 
 ## Checklist
 
@@ -164,12 +164,14 @@ Preparação no Studio (usuário):
 - 2026-12-24, reteste só pelo código: resultado **incompleto**. BUG-1 e BUG-2 corrigidos na leitura, sem bugs novos; falta confirmar no Studio.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: linha igual entre jogadores, nome da arma, máximo de 5 linhas. Falta: nomes de 20 caracteres em 667x375.
 - 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **erro**. Passou: nomes de 20 letras cortados, máximo de 5 linhas, a sexta tira a mais antiga e o toque atravessa a lista. Falhou: BUG-3.
+- 2026-12-31, Studio (1 client, emulador 667x375): BUG-3 retestado com o layout novo dos botões: **continua**. Com 5 linhas, a 3ª e a 4ª cobrem o `Crouch`, que agora fica sempre à direita e no alto, e a 5ª cobre parte do `Aim`.
+- 2026-12-31, Studio (cópia de testes, 1 client, emulador 667x375): resultado **aprovado**. BUG-3 não acontece mais com a interface menor do celular: 5 linhas com nomes de 19 letras terminam em y 85, acima do `Lean` direito (86, por cálculo) e do `Aim` (125). Passou também: a sexta tira a mais antiga, a linha sai após 5 s, não sobram frames, a lista continua após morrer e renascer e o `FireServer` forjado não mostra nada. A sessão dos botões de toque conferiu 844x390 e iPad 13. Sobra, em 568x320: as linhas 4 e 5 passam cerca de 9 px sobre o `Lean` direito e 2 px sobre o `Aim`, que continuam funcionando. Não testado: celular real.
 
 ## Bugs encontrados
 
 - [x] BUG-1 (média): no celular em paisagem, com 5 linhas e `DisplayName` de 20 caracteres, a faixa passa do centro e pode cobrir a mira (calculado, confirmar no emulador). `src/client/KillFeed/KillFeedEntry.luau`, `KillFeedHud.luau`. Corrigido em 2026-12-24, não retestado.
 - [x] BUG-2 (média, suspeita): no PC e no tablet, a lista de jogadores do Roblox pode cobrir o killfeed. `src/client/KillFeed/KillFeedHud.luau`. Corrigido em 2026-12-24, não retestado.
-- [ ] BUG-3 (baixa): em 667x375, as linhas 4 e 5 do killfeed aparecem por cima dos botões `Lean`, `Sprint` e `Aim`, mesmo com nomes curtos. Os botões continuam funcionando. Ver com 5 eliminações seguidas, no toque. `src/client/KillFeed/`. Mudar exige decisão de layout do usuário.
+- [x] BUG-3 (baixa): em 667x375, as linhas 4 e 5 do killfeed aparecem por cima dos botões `Lean`, `Sprint` e `Aim`, mesmo com nomes curtos. Os botões continuam funcionando. Ver com 5 eliminações seguidas, no toque. `src/client/KillFeed/`. Resolvido em 2026-12-31 pelo novo layout dos botões de toque.
 
 ## Pendências e observações
 

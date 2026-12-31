@@ -1,6 +1,6 @@
 --!strict
 -- Identificação dos aliados: um Highlight por aliado, reaproveitado a cada respawn, e um
--- losango novo a cada personagem. O aliado é um jogador ou um fantoche de teste com time.
+-- losango novo a cada personagem. O aliado é um jogador, um bot ou um fantoche de teste com time.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -8,10 +8,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local AllyMarker = require(script.Parent.AllyMarker)
+local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
 
 local localPlayer = Players.LocalPlayer
+
+-- Personagens sem jogador: cada um é um aliado novo, e não o corpo novo do mesmo
+local NPC_TAGS = { TestDummyConfig.TeamTag, BotConfig.CharacterTag }
 
 type State = {
 	_folder: Folder,
@@ -47,10 +52,15 @@ local function getHighlightColor(team: Team): Color3
 	return team.TeamColor.Color
 end
 
--- Time e corpo de um jogador ou de um fantoche de teste
+-- Time e corpo de um jogador ou de um personagem sem jogador
 local function getTeamAndCharacter(subject: Instance): (Team?, Model?)
 	if subject:IsA("Player") then
 		return subject.Team, subject.Character
+	end
+
+	local bot = ParticipantModule.fromCharacter(subject :: Model)
+	if bot then
+		return ParticipantModule.getTeam(bot), subject :: Model
 	end
 
 	local teamName = subject:GetAttribute(TestDummyConfig.TeamAttribute)
@@ -152,8 +162,6 @@ function AllyHighlights.new(): AllyHighlights
 	self._connections = {
 		Players.PlayerAdded:Connect(watchSubject),
 		Players.PlayerRemoving:Connect(unwatchSubject),
-		CollectionService:GetInstanceAddedSignal(TestDummyConfig.TeamTag):Connect(watchSubject),
-		CollectionService:GetInstanceRemovedSignal(TestDummyConfig.TeamTag):Connect(unwatchSubject),
 		localPlayer:GetPropertyChangedSignal("Team"):Connect(function()
 			refreshAll(self)
 		end),
@@ -162,8 +170,14 @@ function AllyHighlights.new(): AllyHighlights
 	for _, player in Players:GetPlayers() do
 		watch(self, player)
 	end
-	for _, dummy in CollectionService:GetTagged(TestDummyConfig.TeamTag) do
-		watch(self, dummy)
+	for _, tag in NPC_TAGS do
+		local added = CollectionService:GetInstanceAddedSignal(tag)
+		local removed = CollectionService:GetInstanceRemovedSignal(tag)
+		table.insert(self._connections, added:Connect(watchSubject))
+		table.insert(self._connections, removed:Connect(unwatchSubject))
+		for _, character in CollectionService:GetTagged(tag) do
+			watch(self, character)
+		end
 	end
 
 	return self

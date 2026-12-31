@@ -110,8 +110,8 @@ local function createPool(
 	})
 end
 
-function GearPool.init(dummyCount: number)
-	local size = TeamConfig.MaxPlayersPerTeam * #TeamConfig.Teams + dummyCount
+function GearPool.init(npcCount: number)
+	local size = TeamConfig.MaxPlayersPerTeam * #TeamConfig.Teams + npcCount
 	for _, piece in GearConfig.Pieces do
 		pools[piece] = createPool(piece, size)
 	end

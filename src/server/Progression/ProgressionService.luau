@@ -11,9 +11,12 @@ local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
 local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+local XpBoostService = require(script.Parent.XpBoostService)
 
 local ATTRIBUTES = ProgressionConfig.Attributes
 
@@ -36,19 +39,23 @@ local function publish(player: Player)
 	player:SetAttribute(ATTRIBUTES.Xp, xp)
 end
 
-local function addXp(player: Player, xp: number)
-	DataService.addXp(player.UserId, xp)
+-- Único crédito de XP do jogador, e por isso onde o boost se aplica. Devolve a XP creditada
+local function addXp(player: Player, xp: number): number
+	local creditedXp = xp * XpBoostService.getMultiplier(player)
+	DataService.addXp(player.UserId, creditedXp)
 	publish(player)
+
+	return creditedXp
 end
 
-local function onPoints(player: Player, points: number)
-	addXp(player, math.floor(points * ProgressionConfig.XpPerPoint))
+local function onPoints(player: Player, points: number, xpScale: number)
+	addXp(player, math.floor(points * ProgressionConfig.XpPerPoint * xpScale))
 end
 
 local function addListedXp(player: Player, source: RewardSource, xp: number)
-	addXp(player, xp)
+	local creditedXp = addXp(player, xp)
 	for _, observer in supportObservers do
-		observer(player, source, xp)
+		observer(player, source, creditedXp)
 	end
 end
 
@@ -74,8 +81,28 @@ end
 -- Boneco não pontua no placar, então a XP das ações contra ele não vem por observePoints
 function ProgressionService.rewardDummy(player: Player, points: number)
 	if ProgressionConfig.DoDummiesGiveXp then
-		onPoints(player, points)
+		onPoints(player, points, 1)
 	end
+end
+
+-- XP da arma do tiro final, só salva: nada é publicado ao client. Pá, granada e arame farpado não
+-- estão no catálogo de armas de fogo. Eliminar um bot não conta
+local function onKill(
+	killer: Player,
+	victim: ParticipantModule.Participant,
+	isHeadshot: boolean,
+	weaponId: string
+)
+	if ParticipantModule.isBot(victim) or not WeaponConfig.Weapons[weaponId] then
+		return
+	end
+
+	local points = ScoreService.getKillPoints(isHeadshot)
+	DataService.addWeaponXp(
+		killer.UserId,
+		weaponId,
+		math.floor(points * ProgressionConfig.WeaponXpPerPoint)
+	)
 end
 
 local function onDummyKill(killer: Player, isHeadshot: boolean)
@@ -84,11 +111,10 @@ end
 
 -- XP do fim da partida. O atributo é o que a tela de resultado mostra
 function ProgressionService.rewardMatch(player: Player, result: MatchResult)
-	local xp = ProgressionConfig.MatchXp[result]
-	addXp(player, xp)
+	local creditedXp = addXp(player, ProgressionConfig.MatchXp[result])
 	-- Sem sessão de dados a XP pode não ser salva, e não é anunciada
 	if DataService.getXp(player.UserId) then
-		player:SetAttribute(MatchConfig.XpRewardAttribute, xp)
+		player:SetAttribute(MatchConfig.XpRewardAttribute, creditedXp)
 	end
 end
 
@@ -117,6 +143,7 @@ end
 
 function ProgressionService.init()
 	ScoreService.observePoints(onPoints)
+	StatsService.observeKills(onKill)
 	StatsService.observeDummyKills(onDummyKill)
 	DataService.observeSession(onSessionChanged)
 	DestructibleBlockService.observeDestroyed(onBlockDestroyed)

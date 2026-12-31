@@ -98,9 +98,9 @@ local function removePlayer(player: Player)
 	playerConnections[player] = nil
 end
 
--- dummyCount: os personagens sem jogador, que também precisam de equipamento no aquecimento do pool
-function GearService.init(dummyCount: number)
-	GearPool.init(dummyCount)
+-- npcCount: os personagens sem jogador, que também precisam de equipamento no aquecimento do pool
+function GearService.init(npcCount: number)
+	GearPool.init(npcCount)
 
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)

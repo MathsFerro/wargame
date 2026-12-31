@@ -1,6 +1,6 @@
 # 005 - Mapa de trincheiras
 
-- **Status:** Dev Done
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -52,7 +52,11 @@ Substitui o morro com túnel da [004](004-morro-central-com-tunel.md).
 
 ## Critérios de aceite
 - [ ] O mapa está como o usuário quer.
-- [ ] Os cenários do plano de testes passam.
+- [x] Os cenários do plano de testes passam.
+
+## QA
+
+- 2026-12-31, Studio (1 client, emulador 667x375): **passou**. De base a base a pé pelas passagens e por cima do monte, com o botão de pulo, sem travar; em pé atira pelo vão da trincheira, deitado fica coberto; pá dá 1 de terra por bloco na trincheira, granada abre a trincheira e o monte e não quebra a cobertura fixa; no fim da partida a terra voltou às 446 faixas; 49 quadros por segundo no emulador, com o Studio limitado a 2 núcleos. A captura da bandeira foi testada com 3 jogadores em `captura-a-bandeira/001` e `003`. Não medido em celular real.
 
 ## Bugs encontrados
 - Nenhum.

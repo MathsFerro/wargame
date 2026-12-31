@@ -141,6 +141,9 @@ local InventoryConfig = {
 	SlotGap = 10,
 	MarginBottom = MARGIN_BOTTOM,
 	CornerRadius = 8,
+	-- Barra inteira em tela de celular, no lugar do fator do HUD
+	PhoneScale = 0.83,
+	MinTextSize = 11, -- em pixels da tela
 	SizeSpring = table.freeze({ Frequency = 5, DampingRatio = 0.7 }),
 
 	BackgroundColor = Color3.fromRGB(12, 12, 16),

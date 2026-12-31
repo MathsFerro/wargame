@@ -39,6 +39,37 @@ local CombatHudConfig = {
 		PostLength = 0.28, -- fração do visor que cada ponta grossa ocupa, a partir da borda
 		DotSize = 4,
 		DotColor = Color3.fromRGB(255, 45, 45),
+		-- Retículo da VSS. Medidas em fração do visor, a partir do centro, com o Y para baixo
+		Pso1 = table.freeze({
+			LineThickness = 0.007,
+			-- A seta do centro, com a cor do ponto acima
+			CenterThickness = 0.011,
+			CenterArmLength = 0.055,
+			LowerArrows = { 0.075, 0.13, 0.185 }, -- altura da ponta de cada uma
+			LowerArmLength = 0.045,
+			Post = { Top = 0.225, Bottom = 0.4 }, -- linha abaixo das setas
+			SideScale = {
+				TickCount = 10, -- de cada lado
+				TickSpacing = 0.033,
+				TickHeight = 0.022,
+				LongTickEvery = 5,
+				LongTickHeight = 0.036,
+				BarStart = 0.385,
+				BarEnd = 0.5,
+				BarThickness = 0.012,
+			},
+			Rangefinder = {
+				BaseStart = Vector2.new(-0.36, 0.32),
+				BaseEnd = Vector2.new(-0.06, 0.32),
+				Curve = {
+					Vector2.new(-0.36, 0.29),
+					Vector2.new(-0.26, 0.28),
+					Vector2.new(-0.19, 0.26),
+					Vector2.new(-0.12, 0.215),
+					Vector2.new(-0.07, 0.15),
+				},
+			},
+		}),
 	}),
 	EliminationStreak = table.freeze({
 		Window = 4, -- segundos sem eliminar até a sequência sumir
@@ -46,19 +77,18 @@ local CombatHudConfig = {
 	}),
 	KillIcon = table.freeze({
 		OffsetY = 80, -- abaixo do centro da tela, abaixo da barra de recarga
-		Spacing = 42, -- distância entre os centros de duas caveiras
+		Spacing = 39, -- distância entre os centros de duas caveiras
 		MergeAbove = 3, -- passando disso, viram uma só com o contador (x4, x5...)
 		CounterGap = 2, -- entre a caveira e o contador
 		CounterWidth = 38,
-		CounterTextSize = 24,
+		CounterTextSize = 20,
 		StartScale = 2.6,
 		StartRotation = -25, -- em graus, desfeita ao assentar
-		Image = "rbxassetid://92250776853682",
-		Size = 35,
+		Size = 28, -- lado da caveira, em pixels
 		Color = Color3.new(1, 1, 1),
-		-- Contorno: cópias da imagem por baixo, deslocadas em volta
+		HoleColor = Color3.fromRGB(35, 15, 20), -- olhos, nariz e vãos dos dentes
 		OutlineColor = Color3.fromRGB(230, 30, 30),
-		OutlineThickness = 1.6,
+		OutlineThickness = 2,
 		Spring = table.freeze({
 			Frequency = 7,
 			DampingRatio = 0.7,
@@ -70,11 +100,11 @@ local CombatHudConfig = {
 		PerElimination = ScoreConfig.Points.Kill,
 		PerAssist = ScoreConfig.Points.Assist,
 		PerHeadshot = ScoreConfig.Points.HeadshotBonus, -- bônus somado ao da eliminação
-		Offset = Vector2.new(125, -28), -- do centro da tela até o canto inferior esquerdo do total
-		TextSize = 26,
+		Offset = Vector2.new(74, -28), -- do centro da tela até o canto inferior esquerdo do total
+		TextSize = 32,
 		Color = Color3.fromRGB(255, 205, 60),
 		OutlineColor = Color3.new(0, 0, 0),
-		OutlineThickness = 2,
+		OutlineThickness = 2.5,
 		StartScale = 2,
 		BumpScale = 1.6, -- tamanho do total a cada nova eliminação
 		PopSpring = table.freeze({
@@ -88,22 +118,22 @@ local CombatHudConfig = {
 	}),
 	-- Tempo que falta para a sequência sumir, na cor do total
 	ExpiryBar = table.freeze({
-		GapBelowTotal = 3, -- em pixels
-		Width = 90,
-		Height = 4,
+		GapBelowTotal = 4, -- em pixels
+		Width = 112,
+		Height = 5,
 		TrackColor = Color3.fromRGB(50, 50, 55),
 		TrackTransparency = 0.4,
 	}),
 	-- Linhas do que rendeu o total, abaixo da barra de tempo
 	RewardList = table.freeze({
-		GapBelowTotal = 11, -- em pixels
-		NameColor = Color3.fromRGB(200, 200, 200),
-		HeadshotColor = Color3.fromRGB(255, 145, 135),
+		GapBelowTotal = 14, -- em pixels
+		NameColor = Color3.fromRGB(235, 235, 235),
+		HeadshotColor = Color3.fromRGB(255, 120, 105),
 		FadeDuration = 0.5, -- segundos finais em que a linha esmaece
-		LineHeight = 22,
+		LineHeight = 26,
 		TextSize = 18,
 		Color = Color3.new(1, 1, 1),
-		OutlineThickness = 1.5,
+		OutlineThickness = 2,
 		MaxLines = 5, -- passando disso, a mais antiga sai
 		-- XP de apoio das caixas e de tempo jogado: uma linha por origem, somando só o mesmo tipo
 		SupportText = "+%d %s",

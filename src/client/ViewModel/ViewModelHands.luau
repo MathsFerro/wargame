@@ -50,6 +50,11 @@ function ViewModelHands.getAimSensitivityScale(): number
 	return if current then current:getAimSensitivityScale() else 1
 end
 
+-- true com um item cuja mira é só um zoom leve, sem levar a arma ao centro da tela
+function ViewModelHands.hasHipAim(): boolean
+	return current ~= nil and current:hasHipAim()
+end
+
 -- true mirando com um item de zoom ajustável, quando o scroll e a pinça são do zoom
 function ViewModelHands.canZoom(): boolean
 	return current ~= nil and current:canZoom()

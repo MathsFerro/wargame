@@ -5,13 +5,19 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
+local Pso1Reticle = require(script.Parent.Pso1Reticle)
+local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 local SCOPE = CombatHudConfig.Scope
+
+-- layer é a camada inteira, e lines, os traços dela
+type Reticle = { layer: Frame, lines: { Frame } }
 
 type State = {
 	_screen: ScreenGui,
 	_mask: UIStroke,
-	_lines: { Frame },
+	_reticles: { [ViewModelConfig.ScopeReticle]: Reticle },
+	_activeReticle: Reticle?, -- nil até a primeira arma com luneta
 	_opacity: number,
 }
 
@@ -59,7 +65,7 @@ local function createLens(parent: Instance): (Frame, UIStroke)
 end
 
 -- Duas linhas finas de borda a borda, as pontas grossas nos lados e embaixo e o ponto no centro
-local function createReticle(lens: Frame): { Frame }
+local function createCrosshair(lens: Instance): { Frame }
 	local color = SCOPE.ReticleColor
 	local line = SCOPE.LineThickness
 	local post = SCOPE.PostThickness
@@ -85,6 +91,23 @@ local function createReticle(lens: Frame): { Frame }
 	}
 end
 
+local RETICLES: { [ViewModelConfig.ScopeReticle]: (parent: Instance) -> { Frame } } = {
+	Crosshair = createCrosshair,
+	PSO1 = Pso1Reticle.create,
+}
+
+-- Uma camada do tamanho do visor por retículo, para trocar de um para o outro de uma vez
+local function createLayer(name: string, lens: Frame): Frame
+	local layer = Instance.new("Frame")
+	layer.Name = name
+	layer.Size = UDim2.fromScale(1, 1)
+	layer.BackgroundTransparency = 1
+	layer.Visible = false
+	layer.Parent = lens
+
+	return layer
+end
+
 function ScopeOverlay.new(playerGui: Instance): ScopeOverlay
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "ScopeOverlay"
@@ -96,15 +119,42 @@ function ScopeOverlay.new(playerGui: Instance): ScopeOverlay
 	screen.Enabled = false
 
 	local lens, mask = createLens(screen)
-	local lines = createReticle(lens)
+	local reticles: { [ViewModelConfig.ScopeReticle]: Reticle } = {}
+	for name, createReticle in RETICLES do
+		local layer = createLayer(name, lens)
+		reticles[name] = { layer = layer, lines = createReticle(layer) }
+	end
 	screen.Parent = playerGui
 
 	return setmetatable({
 		_screen = screen,
 		_mask = mask,
-		_lines = lines,
+		_reticles = reticles,
+		_activeReticle = nil :: Reticle?,
 		_opacity = 0,
 	}, ScopeOverlay)
+end
+
+local function setReticleOpacity(reticle: Reticle, opacity: number)
+	for _, line in reticle.lines do
+		line.BackgroundTransparency = 1 - opacity
+	end
+end
+
+function ScopeOverlay.setReticle(self: ScopeOverlay, reticle: ViewModelConfig.ScopeReticle)
+	local current = self._activeReticle
+	local chosen = self._reticles[reticle]
+	if current == chosen then
+		return
+	end
+
+	if current then
+		current.layer.Visible = false
+	end
+	-- O que estava escondido não acompanhou as mudanças de opacidade
+	setReticleOpacity(chosen, self._opacity)
+	chosen.layer.Visible = true
+	self._activeReticle = chosen
 end
 
 -- De 0 (escondida) a 1 (opaca)
@@ -116,10 +166,9 @@ function ScopeOverlay.setOpacity(self: ScopeOverlay, opacity: number)
 	self._opacity = opacity
 	self._screen.Enabled = opacity > 0
 
-	local transparency = 1 - opacity
-	self._mask.Transparency = transparency
-	for _, line in self._lines do
-		line.BackgroundTransparency = transparency
+	self._mask.Transparency = 1 - opacity
+	if self._activeReticle then
+		setReticleOpacity(self._activeReticle, opacity)
 	end
 end
 

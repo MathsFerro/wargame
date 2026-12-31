@@ -1,6 +1,6 @@
 # 001 - Botões de toque mais limpos no Mobile
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (code)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -50,10 +50,11 @@ No celular, os 7 botões à direita com uma arma na mão (`Fire`, `Reload`, `Aim
 
 | Botão | Posição |
 | --- | --- |
-| `Fire`, `Reload`, `Aim`, `Zoom` | como hoje |
-| `Crouch` | (-187, -100) |
-| `Lean` direita | (-94, -166) |
-| `Lean` esquerda | (-150, -166) |
+| `Fire` | (-97, -92); antes, (-97, -80), que encostaria na barra com o fator menor |
+| `Reload`, `Aim`, `Zoom` | como hoje |
+| `Crouch` | (-192, -156), no lugar que era do `Lean` esquerdo (BUG-3; antes, (-187, -100)) |
+| `Lean` direita | (-194, -248) |
+| `Lean` esquerda | (-262, -248) |
 
 **Comportamentos**
 - Os botões de `Lean` aparecem com o jogador vivo, não deitado e: mirando pela arma, ou com a inclinação ativa, ou com o botão ligado. O zoom do Binóculo não os faz aparecer. A regra de começar a inclinar só com arma na mão não muda, e `Q` e `E` funcionam como hoje.
@@ -131,9 +132,22 @@ Não há Remote novo, então não há cenário de pedido inválido; a validaçã
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-31, análise de código: **incompleto**. Nenhum bug de código comprovado; `stylua --check`, `selene src` e `rojo build` passaram. A parte no Studio ainda não foi feita (Studio em uso por outra sessão).
+- Suspeita a confirmar no Studio: no toque, o `Activated` do martelo parece sair só ao soltar o dedo. Se valer para a pá, o "segurar para cavar" e o bloqueio da corrida com o dedo segurado não funcionam no celular.
+- Divergência de documentação (baixa): o GDD diz que o `View` fica acima do `Crouch` no celular, e a config o põe acima do `Lean` direito (botão desativado).
+- 2026-12-31, Studio (War Game, emulador, um client): **erro**, com os bugs abaixo. Passaram: `MoveAction` encontrada, limites e sentidos do analógico (simulado), `Fire` segurado, `Aim` e `Lean`, Settings, arame e água (por atributo), morte, PC (`Shift`, `Q`, `C`, dicas) e 667x375 e 568x320. Falta: Binóculo, gadget, granada, recarga, `Kar98k`, `AWM`, `M870`, tiro automático, loadout, Scoreboard, telas grandes e com notch, `Lean` no tablet e celular real.
+- 2026-12-31, reteste no Studio (emulador): **erro** só pelo BUG-4. BUG-1, 2 e 3 confirmados (BUG-3 até cerca de 640 px de largura); UI menor e barras no canto passaram em 568x320, 667x375, 844x390 e iPad 13. Falta: celular real (dois dedos, arrastar ao tocar, sair do app segurando), `Revive` com preço, Binóculo.
+
+- **31/12/2026, reteste (só código):** BUG-4 e botões de menu na lateral sem bug na análise; `stylua`, `selene` e build passaram. Falta o teste no Studio desses dois pontos (Studio ocupado por outra sessão).
+
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (alta): no toque, segurar o dedo com a pá não golpeia nem repete ("segurar para cavar"); o `Activated` só sai ao soltar um toque curto. `src/client/Shovel/ShovelServiceClientController.client.luau`. Anterior a esta task. Visto só no emulador. Corrigido e conferido pelo desenvolvedor no emulador; sem reteste do QA.
+- [x] BUG-2 (média): no toque, o dedo segurado com pá ou martelo não bloqueia a corrida pelo analógico. Mesma causa do BUG-1; arquivos da pá e `src/client/BlockPlacement/BlockPlacementServiceClientController.client.luau`. Corrigido (conferido só com a pá no emulador); sem reteste do QA.
+- [x] BUG-3 (média): em 667x375, o `Crouch` cobre a seta direita do menu do martelo, e tocar nela agacha. `src/shared/TouchButtonConfig.luau`. Corrigido (conferido no iPhone XR, não em 667x375); sem reteste do QA.
+- [ ] BUG-4 (média): em 568x320, o `Crouch` cobre a seta direita do menu do martelo, e tocar nela deita o personagem. `src/shared/TouchButtonConfig.luau` e `src/shared/ConstructionConfig.luau`. Em aberto.
 
 ## Pendências e observações
 
@@ -143,4 +157,15 @@ Não há Remote novo, então não há cenário de pedido inválido; a validaçã
 - Tablet: os botões de `Lean` ficam lado a lado acima do `Aim`, no lugar que era do `Sprint` (a task só definia o celular).
 - Conferido em playtest no War Game com o emulador de iPhone XR (2026-12-30), com o analógico simulado: limites de 95% e 80%, sentidos, mira, inclinação, agachado, `Fire` segurado, recarga, menu de Settings e visibilidade do `Lean`. Não conferido: pá, Binóculo, água, arame, morte, PC, tablet e celular real.
 - Valores iniciais a calibrar no Studio e no celular: limites do analógico, transparência, tamanhos e posições.
-- O botão `View` (3ª pessoa desativada, oculto) não tem ícone definido; ao usar o componente unificado, mantém o texto e o tamanho atuais.
+- O botão `View` (3ª pessoa desativada, oculto) não tem ícone definido; ao usar o componente unificado, mantém o texto e o tamanho atuais. No celular, fica acima do `Aim` (`(-22, -232)`), sob o killfeed.
+- Depois do code review (2026-12-30), a pedido do usuário: o botão ou o dedo do martelo segurado também bloqueia a corrida pelo analógico, como o `Fire` e a pá. Depende de `Activated` e `Deactivated` no celular; não conferido em jogo.
+- Correção dos BUG-1 e 2 (2026-12-31): no toque, o dedo segurado é lido por `src/client/Input/WorldTouchHold.luau` (0,2 s parado, até 12 px; fora dos botões, do pulo e do analógico). Depende do nome interno `DynamicThumbstickFrame` dos PlayerScripts: se mudar, um polegar parado no analógico passa a contar como dedo segurado.
+- Decisão do usuário (2026-12-31): subir os `Lean` e dar ao `Crouch` o lugar do `Lean` esquerdo, um pouco mais à esquerda e abaixo para não ficar sob o killfeed. Calculado para 667x375 e 568x320; não conferido em playtest.
+- Pedido do usuário (2026-12-31), que amplia a task: "As UIs no mobile estão gigantes; Ajuste para ficar responsivo de acordo com a resolução usando scale; A barra de vida, shield e blocos, devem ficar menores e no canto inferior esquerdo sempre (no mobile)". No celular por toque o fator é `altura / 500`, entre 0,7 e 1, com piso de 44 px por alvo; vida, escudo e terra têm ainda 70% do tamanho e ficam no canto, sobre o analógico. As posições da tabela valem no fator 1: no celular elas encolhem junto, mantendo a distância até o pulo.
+- Decisão do usuário (2026-12-31): as barras de vida e escudo ficam no tamanho atual, e no tablet a vida e o escudo ficam no canto.
+- BUG-4 (568x320, `Crouch` sobre a seta do menu do martelo): em tela estreita, o menu desliza para a esquerda até ficar 4 px antes do `Crouch`; nas demais continua centralizado.
+- Pedido do usuário (2026-12-31), que amplia o escopo: "Os botões de settings, loadout e leaderboard do mobile, devem ficar menores e no canto esquerdo centralizado; Devem ficar menos chamativo e com background transparency". Decisões: vale só no toque (celular e tablet); coluna no meio da borda esquerda, desenho de 36 px no fator 1 e área de toque de 44 px, fundo a 0,65 e sem borda; com loadout ou Scoreboard abertos voltam ao topo e, com só o Settings, fica a engrenagem no topo. A segunda linha de botões (`TopbarSecondRow`) deu lugar ao `MenuButtons`.
+- Critérios: os três botões não cobrem vida, terra, placar, pulo, barra nem janelas; tocar e arrastar neles não move o personagem; PC e teclado não mudam.
+- O `Aim` fica sob a 4ª e a 5ª linhas do killfeed cheio; não foi movido.
+- Pedido do usuário (2026-12-31), que amplia o escopo: "Em todas telas, principalmente mobile, a vida, shield e o 60/60 das terras devem ficar no canto inferior esquerdo, nem que precise diminuir para encaixar; Diminua um pouquinho o tamanho da UI do inventário nos mobiles". Decisões: a vida deixa de subir acima da barra com mouse e teclado e encolhe até 45% para caber ao lado dela; tela de celular usa 70% na vida e na terra e 83% na barra de itens com qualquer entrada, com área de toque de 44 px por slot.
+- Critérios: vida, escudo e terra no canto em 568x320, 667x375 (toque e teclado), 844x390, tablet e PC, sem cobrir a barra; tela grande de PC não muda; números da barra legíveis. Conferido só por cálculo, `stylua`, `selene` e build; falta o Studio.

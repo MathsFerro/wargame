@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local createRingSegments = require(script.Parent.Parent.Ring.createRingSegments)
 
 type State = {
@@ -48,7 +49,7 @@ local function createLabel(parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.TextColor3 = InventoryConfig.TextColor
 	label.TextSize = InventoryConfig.Cooldown.TextSize
 	label.TextStrokeTransparency = InventoryConfig.TextStrokeTransparency

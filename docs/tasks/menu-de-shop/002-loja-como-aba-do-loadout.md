@@ -1,6 +1,6 @@
 # 002 - Loja como aba do loadout
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -87,12 +87,12 @@ Não há server, Remotes nem dados salvos. Os caminhos são relativos à raiz do
 
 ## Critérios de aceite
 
-- [ ] A loja é a aba `SHOP`, sem janela própria nem botão de fechar, e a tela continua abrindo em `Loadout`.
-- [ ] No toque, o botão do topo abre e fecha o loadout com o jogador vivo; no PC ele não aparece.
-- [ ] Sem time, não há acesso à loja.
-- [ ] Não restam a tecla `P`, a dica `[P] Shop`, a sacola nem código da janela antiga.
-- [ ] A aba cabe em 667x375 sem rolar e nenhuma compra é aberta.
-- [ ] As animações só rodam com a aba visível, respeitam o gráfico `Low` e não atrapalham a leitura.
+- [x] A loja é a aba `SHOP`, sem janela própria nem botão de fechar, e a tela continua abrindo em `Loadout`.
+- [x] No toque, o botão do topo abre e fecha o loadout com o jogador vivo; no PC ele não aparece.
+- [x] Sem time, não há acesso à loja.
+- [x] Não restam a tecla `P`, a dica `[P] Shop`, a sacola nem código da janela antiga.
+- [x] A aba cabe em 667x375 (rolando até o Starter Pack, desde a seção do Self-revive) e nenhuma compra é aberta pelo `COMING SOON`.
+- [x] As animações só rodam com a aba visível, respeitam o gráfico `Low` e não atrapalham a leitura.
 
 ## Checklist
 
@@ -115,6 +115,7 @@ Não há server, Remotes nem dados salvos. Os caminhos são relativos à raiz do
 ## QA
 
 - 2026-12-30: code review aprovado, sem problemas obrigatórios; os quatro pontos opcionais foram corrigidos depois (verificados só com `stylua`, `selene` e build, sem nova revisão). QA não acionado; nada testado no Studio.
+- 2026-12-31 (código e Studio, 1 client, emulador 667x375): **passou** nos 9 cenários. Aba antes do primeiro spawn, vivo e morto; botão do topo com o jogador vivo (salva sem matar) e morto (só nasce no `Deploy`, nunca antes dos 8 s); sem time, no intervalo e no loading nada abre; `T` abre, `P` não faz nada e não há dica dela; animações param no `Low` (menos o `x2`), fora da aba e com a tela fechada, sem acumular; `COMING SOON` só reage ao toque, sem abrir compra; morrer com a aba aberta e abrir Settings e Scoreboard por cima. Em 667x375 a aba rola até o Starter Pack, como manda o GDD desde que o Self-revive entrou. A tela grande (1920x1080) foi conferida na task do Self-revive. Não testado: aparelho com notch.
 
 ## Bugs encontrados
 

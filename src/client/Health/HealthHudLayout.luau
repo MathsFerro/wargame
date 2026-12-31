@@ -1,11 +1,11 @@
 --!strict
--- A que altura a vida fica, conforme a entrada e o tamanho da tela. Quem se empilha sobre ela usa
--- a mesma conta. A tela entra em pixels reais; a altura sai na unidade do contêiner escalado.
+-- De que tamanho a vida fica no canto, conforme a tela. A terra, empilhada sobre ela, usa a mesma
+-- conta.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
-local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local InventoryHudLayout = require(script.Parent.Parent.Inventory.InventoryHudLayout)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
 local CONFIG = HealthConfig.Hud
@@ -15,26 +15,13 @@ local HealthHudLayout = {}
 HealthHudLayout.WIDTH = CONFIG.BarWidth
 HealthHudLayout.HEIGHT = CONFIG.ShieldBarHeight + CONFIG.BarGap + CONFIG.HealthBarHeight
 
--- No toque sobe, para não cobrir o analógico
-local function computeTouch(screenSize: Vector2): number
-	local isPhone = math.min(screenSize.X, screenSize.Y) <= CONFIG.PhoneMaxAxis
+-- Reduz o necessário para não passar por cima da barra de itens. A tela entra em pixels reais
+function HealthHudLayout.computeOwnScale(screenSize: Vector2): number
+	local preferred = if ScreenScaleModule.isPhone() then CONFIG.PhoneScale else 1
+	local space = (screenSize.X - InventoryHudLayout.getWidth()) / 2
+	local available = space / ScreenScaleModule.getScale() - CONFIG.LeftMargin - CONFIG.ObstacleGap
 
-	local offset = if isPhone then CONFIG.PhoneBottomOffset else CONFIG.BigTouchBottomOffset
-
-	-- O analógico não cresce com a tela
-	return offset / ScreenScaleModule.getScale()
-end
-
--- Com mouse e teclado fica ao lado da barra de itens; sem espaço para isso, acima dela
-local function computeKeyboard(screenSize: Vector2): number
-	local space = (screenSize.X / ScreenScaleModule.getScale() - InventoryConfig.BarWidth) / 2
-	local needed = CONFIG.LeftMargin + HealthHudLayout.WIDTH + CONFIG.ObstacleGap
-
-	return if space >= needed then CONFIG.BottomOffset else CONFIG.RaisedBottomOffset
-end
-
-function HealthHudLayout.computeBottomOffset(isTouch: boolean, screenSize: Vector2): number
-	return if isTouch then computeTouch(screenSize) else computeKeyboard(screenSize)
+	return math.clamp(available / HealthHudLayout.WIDTH, CONFIG.MinScale, preferred)
 end
 
 return table.freeze(HealthHudLayout)

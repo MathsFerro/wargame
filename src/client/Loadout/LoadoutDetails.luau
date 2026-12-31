@@ -24,12 +24,14 @@ local NAME_INSET = 8
 local EQUIP_TEXT = "EQUIP"
 local EQUIPPED_TEXT = "\u{2714} EQUIPPED"
 local LOCKED_TEXT = "Reach level {level}"
+local PACK_TEXT = "In {pack}"
 local BUY_TEXT = "BUY\n{price} ROBUX"
 local BUY_TEXT_SIZE = 14
-local SHARED_TEXT_SIZE = 14 -- do "Reach level" quando divide a linha com a compra
+local SHARED_TEXT_SIZE = 12 -- máximo do texto de bloqueio quando divide a linha com a compra
 local DESCRIPTION_TEXT_SIZE = 15
-local EQUIP_TEXT_SIZE = 26
+local EQUIP_TEXT_SIZE = 22
 local INNER_GAP = 6
+local SHARED_WIDTH = (config.DetailColumnWidth - INNER_GAP) / 2 -- de cada botão dessa linha
 
 type State = {
 	_preview: Frame,
@@ -47,6 +49,7 @@ type State = {
 	_isEquipped: boolean,
 	_isLocked: boolean,
 	_requiredLevel: number,
+	_packName: string?, -- com ele, o item bloqueado não depende do nível
 	_isDeploying: boolean,
 	_connections: { RBXScriptConnection },
 }
@@ -179,6 +182,7 @@ function LoadoutDetails.new(parent: Instance): LoadoutDetails
 		_isEquipped = false,
 		_isLocked = false,
 		_requiredLevel = 0,
+		_packName = nil :: string?,
 		_isDeploying = false,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutDetails) :: LoadoutDetails
@@ -209,6 +213,9 @@ local function getButtonText(self: LoadoutDetails): string
 	if self._isEquipped then
 		return EQUIPPED_TEXT
 	end
+	if self._isLocked and self._packName then
+		return (string.gsub(PACK_TEXT, "{pack}", self._packName))
+	end
 	if self._isLocked then
 		return (string.gsub(LOCKED_TEXT, "{level}", tostring(self._requiredLevel)))
 	end
@@ -234,7 +241,11 @@ local function refreshBuyButton(self: LoadoutDetails)
 		0,
 		config.EquipHeight
 	)
-	equipButton.TextSize = if isShared then SHARED_TEXT_SIZE else EQUIP_TEXT_SIZE
+	equipButton.TextSize = SettingsElements.getFittingTextSize(
+		getButtonText(self),
+		if isShared then SHARED_TEXT_SIZE else EQUIP_TEXT_SIZE,
+		if isShared then SHARED_WIDTH else config.DetailColumnWidth
+	)
 
 	self._buyButton.Visible = isShared
 	self._buyButton.Active = not self._isDeploying
@@ -303,6 +314,7 @@ function LoadoutDetails.show(
 	self._isEquipped = isEquipped
 	self._isLocked = isLocked
 	self._requiredLevel = item.RequiredLevel
+	self._packName = item.PackName
 	self._price = price
 	refreshButtons(self)
 end

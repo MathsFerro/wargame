@@ -1,6 +1,6 @@
 --!strict
 -- Resultado da partida, por cima do jogo e da tela de loadout: vitória, derrota ou empate e o
--- placar final, com o azul à esquerda como no placar do topo.
+-- placar final, com o próprio time à esquerda como no placar do topo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,11 +16,13 @@ local menu = SettingsConfig.Menu
 
 export type Outcome = "Victory" | "Defeat" | "Draw"
 
+type Score = { box: Frame, number: TextLabel }
+
 type State = {
 	_screen: ScreenGui,
 	_footer: Frame,
 	_title: TextLabel,
-	_scores: { [string]: TextLabel },
+	_scores: { [string]: Score },
 	_reward: TextLabel,
 	_connection: RBXScriptConnection,
 }
@@ -69,28 +71,24 @@ local function createBackdrop(parent: Instance): TextButton
 	return backdrop
 end
 
-local function createScoreBox(x: number, color: Color3, parent: Instance): TextLabel
+local function createScore(color: Color3, parent: Instance): Score
 	local box = SettingsElements.createCard(color:Lerp(Color3.new(), config.BoxShade), parent)
 	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.new(0.5, x, 0, 0)
 	box.Size = UDim2.fromOffset(config.BoxSize.X, config.BoxSize.Y)
 
-	return createText(config.ScoreTextSize, box)
+	return { box = box, number = createText(config.ScoreTextSize, box) }
 end
 
-local function createScores(window: Frame): { [string]: TextLabel }
+local function createScores(window: Frame): { [string]: Score }
 	local row = createRow(config.TitleHeight, config.BoxSize.Y, window)
 	createText(config.LabelTextSize, row).Text = config.ScoreLabel
 
-	local colors: { [string]: Color3 } = {}
+	local scores: { [string]: Score } = {}
 	for _, settings in TeamConfig.Teams do
-		colors[settings.Name] = settings.HighlightColor
+		scores[settings.Name] = createScore(settings.HighlightColor, row)
 	end
 
-	return {
-		Blue = createScoreBox(-config.BoxOffset, colors.Blue, row),
-		Red = createScoreBox(config.BoxOffset, colors.Red, row),
-	}
+	return scores
 end
 
 -- Nasce escondida: quem decide quando aparece é o controller
@@ -146,7 +144,7 @@ function MatchResultScreen.setReward(self: MatchResultScreen, xp: number?)
 	self._reward.Text = if xp then (string.gsub(config.XpText, "{xp}", tostring(xp))) else ""
 end
 
--- O número do próprio time vai entre colchetes
+-- O próprio time fica à esquerda, com o número entre colchetes
 function MatchResultScreen.show(
 	self: MatchResultScreen,
 	outcome: Outcome,
@@ -157,9 +155,12 @@ function MatchResultScreen.show(
 	self._title.Text = appearance.Text
 	self._title.TextColor3 = appearance.Color
 
-	for teamName, label in self._scores do
+	for teamName, score in self._scores do
+		local isOwn = teamName == ownTeam
 		local count = captures[teamName]
-		label.Text = if teamName == ownTeam then `[{count}]` else tostring(count)
+		score.box.Position =
+			UDim2.new(0.5, if isOwn then -config.BoxOffset else config.BoxOffset, 0, 0)
+		score.number.Text = if isOwn then `[{count}]` else tostring(count)
 	end
 
 	self._screen.Enabled = true

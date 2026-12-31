@@ -152,6 +152,21 @@ local function breakStripBlocks(blast: Blast, strip: BasePart)
 	end
 end
 
+-- Uma construção pode ter várias peças que colidem, e leva o dano uma vez só
+local function findStructures(parts: { BasePart }): { BasePart }
+	local structures: { BasePart } = {}
+	local checked: { [BasePart]: boolean } = {}
+	for _, part in parts do
+		local structure = ConstructionModule.findRoot(part)
+		if not checked[structure] then
+			checked[structure] = true
+			table.insert(structures, structure)
+		end
+	end
+
+	return structures
+end
+
 local function damageStructure(blast: Blast, part: BasePart)
 	if DirtStripModule.isStrip(part) then
 		breakStripBlocks(blast, part)
@@ -239,8 +254,8 @@ function ExplosionResolver.explode(blast: Blast)
 	local boxes = findExposedBoxes(parts, blast.position)
 
 	DestructibleBlockService.groupBreaks(function()
-		for _, part in parts do
-			damageStructure(blast, part)
+		for _, structure in findStructures(parts) do
+			damageStructure(blast, structure)
 		end
 	end)
 

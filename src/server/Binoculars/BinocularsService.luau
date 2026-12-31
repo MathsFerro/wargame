@@ -12,6 +12,7 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 
@@ -77,11 +78,11 @@ local function saveMark(teamName: string, target: Model)
 	teamMarks[target] = now + BinocularsConfig.MarkDuration
 end
 
--- O mesmo alvo mesmo depois de morrer: o jogador pela conta, o boneco pelo lugar onde fica
+-- O mesmo alvo mesmo depois de morrer: o jogador pela conta, o bot pelo id da vaga e o boneco pelo lugar onde fica
 local function getTargetKey(target: Model): string
-	local player = Players:GetPlayerFromCharacter(target)
-	if player then
-		return tostring(player.UserId)
+	local participant = ParticipantModule.fromCharacter(target)
+	if participant then
+		return tostring(ParticipantModule.getId(participant))
 	end
 
 	local position = target:GetPivot().Position
@@ -100,8 +101,9 @@ local function reward(marker: Player, target: Model)
 	end
 
 	times[key] = now
-	if Players:GetPlayerFromCharacter(target) then
-		ScoreService.reward(marker, BinocularsConfig.Points)
+	local participant = ParticipantModule.fromCharacter(target)
+	if participant then
+		ScoreService.reward(marker, BinocularsConfig.Points, participant)
 	else
 		ProgressionService.rewardDummy(marker, BinocularsConfig.Points)
 	end

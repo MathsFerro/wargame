@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MedKitConfig = require(ReplicatedStorage.Shared.MedKitConfig)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local CONFIG = MedKitConfig.Plus
 
@@ -29,7 +30,7 @@ local function createSign(): Sign
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
+	label.FontFace = UiConfig.Font
 	label.Text = "+"
 	label.TextColor3 = CONFIG.Color
 	label.TextScaled = true

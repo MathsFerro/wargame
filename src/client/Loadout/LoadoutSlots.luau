@@ -29,8 +29,9 @@ local BAR_WIDTH = 5
 local ICON_SIZE = 44 -- cabe na altura da seção no celular
 local TEXT_INSET = 10
 local TEXT_HEIGHT = 20 -- de cada uma das duas linhas, juntas no meio da seção
-local TITLE_SIZE = 13
-local NAME_SIZE = 17
+local TITLE_SIZE = 11
+local NAME_SIZE = 14 -- nomes longos diminuem para caber
+local NAME_WIDTH = 83
 local EMPTY_TEXT = "NONE"
 
 type Entry = {
@@ -107,7 +108,9 @@ local function setItem(entry: Entry, itemId: string, displayName: string)
 	entry.itemId = itemId
 	entry.iconHolder.BackgroundTransparency = 0
 	entry.icon = ItemIcon.new(itemId, ViewModelConfig.Items[itemId], entry.iconHolder)
-	entry.nameLabel.Text = string.upper(displayName)
+	local name = string.upper(displayName)
+	entry.nameLabel.Text = name
+	entry.nameLabel.TextSize = SettingsElements.getFittingTextSize(name, NAME_SIZE, NAME_WIDTH)
 end
 
 local function clearItem(entry: Entry)

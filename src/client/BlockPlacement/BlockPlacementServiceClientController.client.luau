@@ -13,13 +13,18 @@ local BlockTargeting = require(script.Parent.BlockTargeting)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionMenu = require(script.Parent.Parent.Construction.ConstructionMenu)
 local ConstructionSelection = require(script.Parent.Parent.Construction.ConstructionSelection)
+local ConstructionSiteConfig = require(ReplicatedStorage.Shared.ConstructionSiteConfig)
+local ConstructionSiteModule = require(ReplicatedStorage.Shared.Modules.ConstructionSiteModule)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
 local PromptState = require(script.Parent.Parent.Input.PromptState)
+local SiteHammer = require(script.Parent.Parent.ConstructionSite.SiteHammer)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
+local WorldTouchHold = require(script.Parent.Parent.Input.WorldTouchHold)
 
 local player = Players.LocalPlayer
 local ghost = BlockGhost.new()
@@ -49,12 +54,24 @@ local function warnIfMissingDirt()
 	notification:show(BlockPlacementConfig.MissingDirtMessage)
 end
 
--- O server recusa tudo com o teto de construções cheio
+-- O server recusa tudo com o teto de construções cheio ou com obras demais do jogador
 local function isLimitReached(): boolean
 	return workspace:GetAttribute(BlockPlacementConfig.LimitReachedAttribute) == true
+		or ConstructionSiteModule.countOwned(player.UserId)
+			>= ConstructionSiteConfig.MaxPerPlayer
+end
+
+local function canStrike(): boolean
+	return not ActionLock.isLocked() and os.clock() >= drawEndTime and not LadderState.isClimbing()
 end
 
 local function findPlacement(character: Model): BlockGhost.Placement?
+	-- Batendo em uma obra, não há fantasma nem outra peça a posicionar
+	if SiteHammer.update(character, canStrike()) then
+		target = nil
+		return nil
+	end
+
 	local construction = ConstructionSelection.get()
 	local held = if target then target.snap else nil
 	target = BlockTargeting.find(character, construction, held)
@@ -75,6 +92,9 @@ local function refreshMenu()
 end
 
 local function place()
+	if SiteHammer.isHammering() then
+		return
+	end
 	if not canAfford() then
 		warnIfMissingDirt()
 		return
@@ -96,16 +116,36 @@ local function place()
 			current.yaw,
 			current.snap
 		)
+		SiteHammer.notePlacement()
 		ViewModelHands.swing()
 	end
 end
 
 -- Uma peça por toque: segurar não repete
 local function onActivated()
-	if not ActionLock.isLocked() then
-		place()
+	if ActionLock.isLocked() then
+		return
 	end
+
+	-- Enquanto o botão não solta, a corrida pelo analógico espera
+	SprintState.setActionHeld("Hammer", true)
+	place()
 end
+
+local function stopHolding()
+	SprintState.setActionHeld("Hammer", false)
+end
+
+local function stopTouchHolding()
+	SprintState.setActionHeld("HammerTouch", false)
+end
+
+-- No toque, o dedo segurado não passa pela Tool. Não coloca peça, só segura a corrida
+WorldTouchHold.new(function()
+	if next(toolConnections) ~= nil then
+		SprintState.setActionHeld("HammerTouch", true)
+	end
+end, stopTouchHolding)
 
 local function watchTool(character: Model, child: Instance)
 	local isBlockTool = child:IsA("Tool") and child.Name == BlockPlacementConfig.ToolName
@@ -120,6 +160,7 @@ local function watchTool(character: Model, child: Instance)
 	local tool = child :: Tool
 	toolConnections[child] = {
 		tool.Activated:Connect(onActivated),
+		tool.Deactivated:Connect(stopHolding),
 	}
 	refreshMenu()
 	warnIfMissingDirt()
@@ -131,11 +172,14 @@ local function unwatchTool(child: Instance)
 		return
 	end
 
+	stopHolding()
+	stopTouchHolding()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
 	toolConnections[child] = nil
 	ghost:stop()
+	SiteHammer.stop()
 	target = nil
 	notification:hide()
 	refreshMenu()
@@ -196,7 +240,11 @@ end)
 
 BlockPlacementServiceClient.onBlockPlaced(PlaceSmoke.play)
 
+-- Fora da janela, o soltar do clique não chega
+UserInputService.WindowFocusReleased:Connect(stopHolding)
+
 ActionLock.onLocked(function()
+	stopHolding()
 	notification:hide()
 end)
 ActionLock.onChanged(refreshMenu)

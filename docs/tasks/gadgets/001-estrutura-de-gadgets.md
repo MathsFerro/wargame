@@ -1,6 +1,6 @@
 # 001 - Estrutura de gadgets
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -137,6 +137,7 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`.
 
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: escolha, slot 4, uso, anel e aviso de recarga, bloqueio por nível no server e recarga zerada na partida nova. Falta: gadget visto por outro jogador e recarga mantida após morte e reconexão.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: Caixa médica na mão vista por outro jogador e recarga mantida após a morte. Ainda falta: recarga mantida ao sair e voltar ao mesmo servidor.
+- 2026-12-30, Studio (2 clients locais): resultado **passou**. Passou o que faltava: ao sair e voltar ao mesmo servidor, o item vem escondido, o uso é recusado com `Still recharging` e volta a funcionar no fim do tempo. Como o teste local troca o `UserId` de quem volta, a mesma identidade foi simulada em uma cópia do service.
 
 ## Bugs encontrados
 

@@ -21,6 +21,18 @@ export type Pellets = {
 	RingAngle: number, -- graus entre o centro e o anel
 }
 
+-- Cada aperto do gatilho solta Count tiros na cadência da arma, e segurar repete as rajadas
+export type Burst = {
+	Count: number,
+	Rate: number, -- rajadas por segundo, de um começo ao outro
+}
+
+-- Canos que precisam girar por completo antes do tiro. Durações em segundos (ver SpinModule)
+export type Spin = {
+	UpDuration: number, -- do repouso até poder atirar
+	DownDuration: number, -- do giro completo até parar
+}
+
 export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,
@@ -33,6 +45,8 @@ export type Weapon = {
 	DamageFalloff: DamageFalloff?, -- sem ele, o dano não muda com a distância
 	Pellets: Pellets?, -- sem ele, o tiro é um projétil só
 	FireRate: number, -- tiros por segundo
+	Burst: Burst?, -- sem ela, segurar o gatilho atira sem parar
+	Spin: Spin?, -- sem ele, o tiro sai na hora
 	MagazineSize: number,
 	ReloadDuration: number,
 	-- Recarga de uma bala por vez: ReloadDuration é o tempo de cada uma, e o gatilho a interrompe
@@ -45,6 +59,8 @@ export type Weapon = {
 	-- Velocidade de andar mirando. Sem ela a arma não mira, no server e no client;
 	-- com ela, o item precisa do bloco Aim no ViewModelConfig
 	AimWalkSpeed: number?,
+	-- Velocidade máxima de andar com a arma na mão, mirando ou não. Com ela, não se corre
+	HeldWalkSpeed: number?,
 	-- Até onde se ouve o tiro. Sem ela, o alcance de todas as armas (ver WeaponSoundConfig)
 	ShootSoundMaxDistance: number?,
 	-- Só quem atira vê o clarão e o rastro; o impacto e o som dele continuam para todos
@@ -209,6 +225,171 @@ local KAR98K: Weapon = {
 	DrawDuration = 0.5,
 	AimWalkSpeed = 10,
 	-- Provisórios, iguais aos do rifle: a precisão da Kar98k ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local M14: Weapon = {
+	Id = "M14",
+	DisplayName = "M14",
+	Slot = "Primary",
+	MenuOrder = 8,
+	SoundName = "M14",
+	BodyDamage = 24,
+	HeadDamage = 48,
+	BlockDamage = 20,
+	FireRate = 3,
+	MagazineSize = 15,
+	ReloadDuration = 1.9,
+	Range = 1800,
+	DrawDuration = 0.4,
+	AimWalkSpeed = 11,
+	-- Provisórios, iguais aos do rifle: a precisão da M14 ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local P90: Weapon = {
+	Id = "P90",
+	DisplayName = "P90",
+	Slot = "Primary",
+	MenuOrder = 9,
+	SoundName = "P90",
+	BodyDamage = 7.5,
+	HeadDamage = 15,
+	BlockDamage = 8,
+	DamageFalloff = table.freeze({ StartDistance = 40, EndDistance = 100, MinScale = 0.5 }),
+	FireRate = 10,
+	MagazineSize = 50,
+	ReloadDuration = 2.2,
+	Range = 1800,
+	DrawDuration = 0.3,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos do rifle: a precisão da P90 ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local FAMAS: Weapon = {
+	Id = "FAMAS",
+	DisplayName = "FAMAS",
+	Slot = "Primary",
+	MenuOrder = 10,
+	SoundName = "FAMAS",
+	BodyDamage = 13,
+	HeadDamage = 26,
+	BlockDamage = 15,
+	FireRate = 12, -- dentro da rajada
+	Burst = table.freeze({ Count = 3, Rate = 2.2 }),
+	MagazineSize = 30,
+	ReloadDuration = 1.9,
+	Range = 1800,
+	DrawDuration = 0.35,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos do rifle: a precisão da FAMAS ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local AA12: Weapon = {
+	Id = "AA12",
+	DisplayName = "AA-12",
+	Slot = "Primary",
+	MenuOrder = 11,
+	SoundName = "AA12",
+	BodyDamage = 5,
+	HeadDamage = 7.5,
+	BlockDamage = 4,
+	DamageFalloff = table.freeze({ StartDistance = 15, EndDistance = 45, MinScale = 0.25 }),
+	Pellets = table.freeze({ Count = 8, RingAngle = 5 }),
+	FireRate = 2.2,
+	MagazineSize = 8,
+	ReloadDuration = 2.4,
+	Range = 80,
+	DrawDuration = 0.45,
+	AimWalkSpeed = 11,
+	-- Provisórios, iguais aos do rifle: a precisão da AA-12 ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local VSS: Weapon = {
+	Id = "VSS",
+	DisplayName = "VSS",
+	Slot = "Primary",
+	MenuOrder = 12,
+	SoundName = "VSS",
+	BodyDamage = 18,
+	HeadDamage = 36,
+	BlockDamage = 15,
+	DamageFalloff = table.freeze({ StartDistance = 120, EndDistance = 250, MinScale = 0.6 }),
+	FireRate = 5,
+	MagazineSize = 15,
+	ReloadDuration = 2,
+	Range = 1800,
+	DrawDuration = 0.4,
+	AimWalkSpeed = 10,
+	ShootSoundMaxDistance = 60,
+	HidesShotFromOthers = true,
+	-- Provisórios, iguais aos do rifle: a precisão da VSS ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local MINIGUN: Weapon = {
+	Id = "Minigun",
+	DisplayName = "Minigun",
+	Slot = "Primary",
+	MenuOrder = 13,
+	SoundName = "Minigun",
+	BodyDamage = 9,
+	HeadDamage = 18,
+	BlockDamage = 15,
+	DamageFalloff = table.freeze({ StartDistance = 80, EndDistance = 200, MinScale = 0.6 }),
+	FireRate = 12,
+	Spin = table.freeze({ UpDuration = 0.8, DownDuration = 1.2 }),
+	MagazineSize = 200,
+	ReloadDuration = 7,
+	Range = 1800,
+	DrawDuration = 0.8,
+	AimWalkSpeed = 10,
+	HeldWalkSpeed = 10,
+	-- Provisórios, iguais aos do rifle: a precisão da Minigun ainda não foi definida
+	WalkSpread = 1,
+	AirSpread = 2,
+	BloomPerShot = 0.15,
+	MaxBloom = 1.5,
+}
+
+local VECTOR: Weapon = {
+	Id = "Vector",
+	DisplayName = "Vector",
+	Slot = "Primary",
+	MenuOrder = 14,
+	SoundName = "Vector",
+	BodyDamage = 6,
+	HeadDamage = 12,
+	BlockDamage = 6,
+	DamageFalloff = table.freeze({ StartDistance = 25, EndDistance = 70, MinScale = 0.4 }),
+	FireRate = 12,
+	MagazineSize = 30,
+	ReloadDuration = 1.5,
+	Range = 1800,
+	DrawDuration = 0.3,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos do rifle: a precisão da Vector ainda não foi definida
 	WalkSpread = 1,
 	AirSpread = 2,
 	BloomPerShot = 0.15,
@@ -405,6 +586,13 @@ local WEAPONS: { [string]: Weapon } = {
 	[M249.Id] = M249,
 	[AWM.Id] = AWM,
 	[KAR98K.Id] = KAR98K,
+	[M14.Id] = M14,
+	[P90.Id] = P90,
+	[FAMAS.Id] = FAMAS,
+	[AA12.Id] = AA12,
+	[VSS.Id] = VSS,
+	[MINIGUN.Id] = MINIGUN,
+	[VECTOR.Id] = VECTOR,
 	[PISTOL.Id] = PISTOL,
 	[GLOCK18.Id] = GLOCK18,
 	[M1911.Id] = M1911,
@@ -429,6 +617,9 @@ local WeaponConfig = {
 		Secondary = PISTOL.Id,
 	}),
 
+	-- No personagem de quem gira os canos: o server avisa os outros, que só desenham e tocam o som
+	SpinningAttribute = "IsWeaponSpinning",
+
 	-- Precisão, igual para todas as armas. Ângulos em graus
 	Spread = table.freeze({
 		IsEnabled = false, -- desligado: crosshair fixo e todo tiro no centro
@@ -447,8 +638,10 @@ local WeaponConfig = {
 		FireRateTolerance = 0.1, -- adiantamento aceito em um tiro
 		DirectionTolerance = 0.01, -- desvio aceito no tamanho do vetor unitário
 		DrawTolerance = 0.05, -- adiantamento aceito no fim do saque
+		SpinTolerance = 0.1, -- adiantamento aceito no fim do giro dos canos
 		MinReloadCancelInterval = 0.2, -- entre dois cancelamentos de recarga
 		MinAimInterval = 0.1, -- entre dois pedidos para começar a mirar
+		MinSpinPublishInterval = 0.1, -- entre dois avisos do giro aos outros jogadores
 	}),
 }
 

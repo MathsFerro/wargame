@@ -1,12 +1,12 @@
 --!strict
--- Botão do quadro para quem joga por toque, na barra do topo, ao lado do do loadout. O ícone é um
+-- Botão do quadro para quem joga por toque, junto do do loadout (ver MenuButtons). O ícone é um
 -- pódio desenhado por código.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
-local TopbarSecondRow = require(script.Parent.Parent.Hud.TopbarSecondRow)
 
 local menu = SettingsConfig.Menu
 
@@ -49,9 +49,9 @@ function ScoreboardButton.new(playerGui: Instance): ScoreboardButton
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local button = SettingsElements.createTopbarButton("Scoreboard", TOPBAR_SLOT, screen)
-	drawPodium(button)
-	TopbarSecondRow.add(button, TOPBAR_SLOT, screen)
+	local button, face = SettingsElements.createTopbarButton("Scoreboard", TOPBAR_SLOT, screen)
+	drawPodium(face)
+	MenuButtons.add(button, face, TOPBAR_SLOT, screen)
 
 	return setmetatable({
 		_screen = screen,

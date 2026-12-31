@@ -14,11 +14,13 @@ local config = UnlockConfig.Server
 
 -- Consultas que faltam depois de uma janela de compra; "step" escolhe o intervalo até a próxima
 type CheckCycle = { checksLeft: number, step: number }
+type OwnershipObserver = (player: Player, itemId: string) -> ()
 
 -- Só o que foi confirmado. O "não tem" não é guardado: o Roblox já faz cache, e a compra pode
 -- ser feita fora do jogo ou uma consulta pode ter falhado
 local ownedItems: { [Player]: { [string]: boolean } } = {}
 local checkCycles: { [Player]: { [string]: CheckCycle } } = {}
+local ownershipObservers: { OwnershipObserver } = {}
 
 local PlayerPremiumItemsService = {}
 
@@ -52,8 +54,23 @@ local function queryOwnership(player: Player, itemId: string): boolean?
 	owned[itemId] = true
 	ownedItems[player] = owned
 	player:SetAttribute(UnlockModule.getOwnedAttribute(itemId), true)
+	for _, observer in ownershipObservers do
+		task.spawn(observer, player, itemId)
+	end
 
 	return true
+end
+
+-- Só o que já foi confirmado, sem consultar o Roblox nem pausar a thread
+function PlayerPremiumItemsService.isConfirmed(player: Player, itemId: string): boolean
+	local owned = ownedItems[player]
+
+	return owned ~= nil and owned[itemId] == true
+end
+
+-- Avisa cada posse confirmada. Pode repetir, se duas consultas do mesmo item terminarem juntas
+function PlayerPremiumItemsService.observeOwnership(observer: OwnershipObserver)
+	table.insert(ownershipObservers, observer)
 end
 
 -- Uma falha na consulta conta como "não tem"

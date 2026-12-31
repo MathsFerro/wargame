@@ -105,6 +105,11 @@ Entradas inválidas (tipo não suportado ou diferente do inicial, `NaN`, infinit
 - Código simples, legível, fácil de manter e seguro.
 - Nunca confiar no client.
 
+## Participantes
+- Um participante é um jogador ou um bot: `Participant` em `src/shared/Modules/ParticipantModule.luau` (`Player` ou o `ObjectValue` do bot em `ReplicatedStorage.Bots`, que dura enquanto ele ocupa a vaga).
+- Regra que vale para os dois usa o módulo (`fromCharacter`, `getTeam`, `getName`, `getId`) em vez de `Players:GetPlayerFromCharacter`. O que é salvo, comprado ou enviado por Remote continua só com `Player`.
+- Quem guarda estado por participante o libera quando o bot sai (ver `Bot.Destroy`).
+
 ## Comunicação client/server
 - Usar os objetos nativos do Roblox: `RemoteEvent`, `RemoteFunction`, `BindableEvent`, `BindableFunction`.
 - Os Remotes ficam em `ReplicatedStorage.Events` e são declarados no `default.project.json` (`"$className": "RemoteEvent"` ou `"RemoteFunction"`), nunca criados à mão no Studio.

@@ -6,12 +6,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
+local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
+
+local CROUCH_BUTTON = "Crouch"
 
 local settings = ConstructionConfig.Menu
 
 type State = {
 	_screen: ScreenGui,
 	_bar: Frame,
+	_isTouch: boolean,
 	_previous: TextButton,
 	_name: TextLabel,
 	_next: TextButton,
@@ -25,7 +30,7 @@ export type ConstructionMenu = typeof(setmetatable({} :: State, ConstructionMenu
 
 local function setupText(label: TextLabel | TextButton, parent: Instance)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.TextColor3 = settings.TextColor
 	label.TextStrokeTransparency = 0.5
 	label.Parent = parent
@@ -45,6 +50,20 @@ local function createBar(parent: Instance): Frame
 	return bar
 end
 
+-- Centralizado. No toque, em tela estreita, desliza para a esquerda até não passar sob o "Crouch"
+local function placeBar(screen: ScreenGui, bar: Frame, isTouch: boolean)
+	local shift = 0
+	if isTouch then
+		local style = settings.Touch
+		local scale = ScreenScaleModule.getTouchScale(style.Height)
+		local width = screen.AbsoluteSize.X
+		local limit = width - TouchButtonLayout.getReach(CROUCH_BUTTON) - style.ButtonGap
+		shift = math.min(limit - (width + style.Width * scale) / 2, 0) / scale
+	end
+
+	bar.Position = UDim2.new(0.5, shift, 1, -settings.BottomOffset)
+end
+
 -- onStep recebe -1 para a anterior e 1 para a próxima
 function ConstructionMenu.new(
 	playerGui: Instance,
@@ -57,7 +76,7 @@ function ConstructionMenu.new(
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local bar = createBar(ScreenScaleModule.createRoot(screen))
+	local bar = createBar(ScreenScaleModule.createRoot(screen, settings.Touch.Height))
 	local previous, name, nextButton =
 		Instance.new("TextButton"), Instance.new("TextLabel"), Instance.new("TextButton")
 	setupText(previous, bar)
@@ -75,14 +94,23 @@ function ConstructionMenu.new(
 		end),
 	}
 
-	return setmetatable({
+	local self = setmetatable({
 		_screen = screen,
 		_bar = bar,
+		_isTouch = false,
 		_previous = previous,
 		_name = name,
 		_next = nextButton,
 		_connections = connections,
 	}, ConstructionMenu)
+
+	local function place()
+		placeBar(screen, bar, self._isTouch)
+	end
+	table.insert(connections, screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
+	table.insert(connections, ScreenScaleModule.observe(place))
+
+	return self
 end
 
 function ConstructionMenu.setStyle(self: ConstructionMenu, isTouch: boolean)
@@ -105,6 +133,8 @@ function ConstructionMenu.setStyle(self: ConstructionMenu, isTouch: boolean)
 	local arrowColor = if isTouch then settings.AccentColor else settings.TextColor
 	self._previous.TextColor3 = arrowColor
 	self._next.TextColor3 = arrowColor
+	self._isTouch = isTouch
+	placeBar(self._screen, self._bar, isTouch)
 end
 
 function ConstructionMenu.show(

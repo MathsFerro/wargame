@@ -12,32 +12,19 @@ local DirtCounterHud = require(script.Parent.DirtCounterHud)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.Parent.Health.HealthHudLayout)
 local HudVisibility = require(script.Parent.Parent.Hud.HudVisibility)
-local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local player = Players.LocalPlayer
 local hud = DirtCounterHud.new(player:WaitForChild("PlayerGui"))
 
-local isTouchInput = false
 local previousCount: number? = nil
 
-local function isPhone(screenSize: Vector2): boolean
-	return math.min(screenSize.X, screenSize.Y) <= HealthConfig.Hud.PhoneMaxAxis
-end
-
--- No tablet por toque vai para o canto, que fica livre; no resto o canto é da vida ou do
--- analógico, e a terra fica logo acima da vida
+-- Logo acima da vida, e do mesmo tamanho relativo que ela
 local function applyPosition()
-	local screenSize = hud:getScreenSize()
-	if isTouchInput and not isPhone(screenSize) then
-		-- Sem crescer, para não subir sobre o analógico
-		local margin = DirtCounterConfig.CornerBottomMargin / ScreenScaleModule.getScale()
-		hud:setBottomOffset(margin)
-		return
-	end
-
-	local healthBottom = HealthHudLayout.computeBottomOffset(isTouchInput, screenSize)
-	hud:setBottomOffset(healthBottom + HealthHudLayout.HEIGHT + DirtCounterConfig.HealthGap)
+	local ownScale = HealthHudLayout.computeOwnScale(hud:getScreenSize())
+	local bottomOffset = HealthConfig.Hud.BottomOffset
+		+ HealthHudLayout.HEIGHT * ownScale
+		+ DirtCounterConfig.HealthGap
+	hud:place(bottomOffset, ownScale)
 end
 
 local function onCountChanged(count: number, limit: number, isReset: boolean)
@@ -54,10 +41,6 @@ local function onCountChanged(count: number, limit: number, isReset: boolean)
 	end
 end
 
-TouchInput.observe(function(isTouch)
-	isTouchInput = isTouch
-	applyPosition()
-end)
 hud:onScreenSizeChanged(applyPosition)
 
 BlockPlacementServiceClient.onCountChanged(onCountChanged)

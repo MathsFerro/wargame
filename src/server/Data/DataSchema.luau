@@ -24,11 +24,20 @@ export type Stats = {
 
 export type Progress = {
 	Xp: number, -- total; o nível é derivado dela
+	WeaponXp: { [string]: number }, -- total por arma, pelo Id do WeaponConfig
+}
+
+export type XpBoost = {
+	SecondsLeft: number,
+	HasStarted: boolean, -- o tempo só corre depois do primeiro nascimento
 }
 
 export type Purchases = {
 	SelfRevives: number, -- saldo
 	ReceiptIds: { string }, -- os últimos PurchaseId creditados, do mais antigo para o mais novo
+	-- Os Self-revive e o boost do Starter Pack já foram entregues. Não é a posse do passe
+	IsStarterPackGranted: boolean,
+	XpBoost: XpBoost,
 }
 
 export type Data = {
@@ -66,8 +75,13 @@ function DataSchema.getDefaults(): Data
 			FlagsCaptured = 0,
 			PlayTimeSeconds = 0,
 		},
-		Progress = { Xp = 0 },
-		Purchases = { SelfRevives = 0, ReceiptIds = {} },
+		Progress = { Xp = 0, WeaponXp = {} },
+		Purchases = {
+			SelfRevives = 0,
+			ReceiptIds = {},
+			IsStarterPackGranted = false,
+			XpBoost = { SecondsLeft = 0, HasStarted = false },
+		},
 		Meta = { FirstLoginAt = 0, LastLoginAt = 0 },
 	}
 end
@@ -110,14 +124,31 @@ function DataSchema.mergeStats(target: Stats, pending: Stats)
 end
 
 -- Recusa negativos, NaN e infinito
-function DataSchema.isProgressReadable(progress: any): boolean
-	return typeof(progress) == "table"
-		and typeof(progress.Xp) == "number"
-		and progress.Xp >= 0
-		and progress.Xp < math.huge
+local function isAmountReadable(amount: any): boolean
+	return typeof(amount) == "number" and amount >= 0 and amount < math.huge
 end
 
--- Recusa saldo negativo, fracionário, NaN e infinito
+function DataSchema.isProgressReadable(progress: any): boolean
+	if typeof(progress) ~= "table" or typeof(progress.WeaponXp) ~= "table" then
+		return false
+	end
+
+	for _, xp in progress.WeaponXp do
+		if not isAmountReadable(xp) then
+			return false
+		end
+	end
+
+	return isAmountReadable(progress.Xp)
+end
+
+local function isXpBoostReadable(boost: any): boolean
+	return typeof(boost) == "table"
+		and typeof(boost.HasStarted) == "boolean"
+		and isAmountReadable(boost.SecondsLeft)
+end
+
+-- Recusa também saldo fracionário
 function DataSchema.isPurchasesReadable(purchases: any): boolean
 	if typeof(purchases) ~= "table" or typeof(purchases.ReceiptIds) ~= "table" then
 		return false
@@ -129,9 +160,10 @@ function DataSchema.isPurchasesReadable(purchases: any): boolean
 		end
 	end
 
-	local balance = purchases.SelfRevives
-
-	return typeof(balance) == "number" and balance >= 0 and balance < math.huge and balance % 1 == 0
+	return isAmountReadable(purchases.SelfRevives)
+		and purchases.SelfRevives % 1 == 0
+		and typeof(purchases.IsStarterPackGranted) == "boolean"
+		and isXpBoostReadable(purchases.XpBoost)
 end
 
 -- Soma o saldo e guarda o recibo juntos, para uma gravação nunca levar só um dos dois. false se a
@@ -154,9 +186,31 @@ function DataSchema.creditSelfRevives(
 	return true
 end
 
+-- Marca, saldo e boost mudam juntos, para uma gravação nunca levar só uma parte. false se já tinha
+-- sido entregue
+function DataSchema.grantStarterPack(
+	purchases: Purchases,
+	selfRevives: number,
+	xpBoostSeconds: number
+): boolean
+	if purchases.IsStarterPackGranted then
+		return false
+	end
+
+	purchases.IsStarterPackGranted = true
+	purchases.SelfRevives += selfRevives
+	purchases.XpBoost.SecondsLeft = xpBoostSeconds
+	purchases.XpBoost.HasStarted = false
+
+	return true
+end
+
 -- Soma em target o que foi ganho antes de o registro salvo chegar
 function DataSchema.mergeProgress(target: Progress, pending: Progress)
 	target.Xp += pending.Xp
+	for weaponId, xp in pending.WeaponXp do
+		target.WeaponXp[weaponId] = (target.WeaponXp[weaponId] or 0) + xp
+	end
 end
 
 return table.freeze(DataSchema)

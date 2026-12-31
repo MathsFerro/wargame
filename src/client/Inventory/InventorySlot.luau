@@ -7,6 +7,7 @@ local CooldownRing = require(script.Parent.CooldownRing)
 local Elements = require(script.Parent.InventorySlotElements)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ItemIcon = require(script.Parent.ItemIcon)
+local ScreenScaleConfig = require(ReplicatedStorage.Shared.ScreenScaleConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
@@ -14,6 +15,8 @@ local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 type State = {
 	_button: TextButton,
 	_stroke: UIStroke,
+	_hitArea: TextButton,
+	_hitSize: UISizeConstraint,
 	_badge: TextLabel,
 	_nameLabel: TextLabel,
 	_countLabel: TextLabel,
@@ -45,10 +48,13 @@ function InventorySlot.new(
 	parent: Instance
 ): InventorySlot
 	local button = Elements.createButton(order, parent)
+	local hitArea, hitSize = Elements.createHitArea(button)
 
 	return setmetatable({
 		_button = button,
 		_stroke = Elements.createStroke(button),
+		_hitArea = hitArea,
+		_hitSize = hitSize,
 		_badge = Elements.createBadge(slot.KeyLabel, button),
 		_nameLabel = Elements.createNameLabel(button),
 		_countLabel = Elements.createCountLabel(button),
@@ -61,10 +67,27 @@ function InventorySlot.new(
 	}, InventorySlot)
 end
 
-function InventorySlot.onPressed(self: InventorySlot, callback: () -> ()): RBXScriptConnection
-	return self._button.Activated:Connect(function()
-		callback()
-	end)
+-- A área de toque pode passar do desenho, e um toque chega só a um dos dois botões
+function InventorySlot.onPressed(self: InventorySlot, callback: () -> ()): { RBXScriptConnection }
+	return {
+		self._button.Activated:Connect(function()
+			callback()
+		end),
+		self._hitArea.Activated:Connect(function()
+			callback()
+		end),
+	}
+end
+
+-- Com a barra reduzida, a área de toque e o texto não encolhem além do mínimo
+function InventorySlot.applyScale(self: InventorySlot, scale: number)
+	local minTouch = ScreenScaleConfig.MinTouchSize / scale
+	self._hitSize.MinSize = Vector2.new(minTouch, minTouch)
+
+	local minText = InventoryConfig.MinTextSize / scale
+	self._badge.TextSize = math.max(InventoryConfig.Badge.TextSize, minText)
+	self._nameLabel.TextSize = math.max(InventoryConfig.Name.TextSize, minText)
+	self._countLabel.TextSize = math.max(InventoryConfig.CountTextSize, minText)
 end
 
 function InventorySlot.getToolName(self: InventorySlot): string?

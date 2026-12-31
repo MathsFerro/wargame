@@ -1,6 +1,6 @@
 # 004 - Morro central com túnel
 
-- **Status:** Dev Done
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -47,6 +47,10 @@ Substitui o monte reto da [002](002-monte-central-escavavel.md) e os túneis da 
 ## Critérios de aceite
 - [ ] O formato está como o usuário pediu.
 - [ ] Os cenários do plano de testes passam.
+
+## QA
+
+- 2026-12-31: encerrada como **substituída** pela [005](005-mapa-de-trincheiras.md), com a aprovação do usuário. Não teve teste próprio no Studio; o que vale hoje foi testado na task que a substituiu.
 
 ## Bugs encontrados
 - Nenhum.

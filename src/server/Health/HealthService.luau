@@ -1,13 +1,16 @@
 --!strict
--- Regeneração de vida dos jogadores. A padrão do Roblox é substituída por um Script "Health"
+-- Regeneração de vida dos jogadores e dos bots. A padrão do Roblox é substituída por um Script "Health"
 -- vazio em StarterCharacterScripts (default.project.json).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 
 local REGENERATION = HealthConfig.Regeneration
+
+type Participant = ParticipantModule.Participant
 
 -- O que só existe enquanto o personagem está vivo
 type Life = {
@@ -19,7 +22,7 @@ type Life = {
 	connections: { RBXScriptConnection },
 }
 
-local lives: { [Player]: Life } = {}
+local lives: { [Participant]: Life } = {}
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
 
 local HealthService = {}
@@ -60,17 +63,40 @@ local function onHealthChanged(life: Life, health: number)
 	end
 end
 
-local function endLife(player: Player)
-	local life = lives[player]
+local function endLife(participant: Participant)
+	local life = lives[participant]
 	if not life then
 		return
 	end
 
-	lives[player] = nil
+	lives[participant] = nil
 	stopRegeneration(life)
 	for _, connection in life.connections do
 		connection:Disconnect()
 	end
+end
+
+local function watchLife(participant: Participant, humanoid: Humanoid)
+	local life: Life = {
+		humanoid = humanoid,
+		health = humanoid.Health,
+		isRegenerationSuspended = false,
+		connections = {},
+	}
+	lives[participant] = life
+
+	table.insert(
+		life.connections,
+		humanoid.HealthChanged:Connect(function(health)
+			onHealthChanged(life, health)
+		end)
+	)
+	table.insert(
+		life.connections,
+		humanoid.Died:Connect(function()
+			endLife(participant)
+		end)
+	)
 end
 
 local function startLife(player: Player, character: Model)
@@ -82,26 +108,7 @@ local function startLife(player: Player, character: Model)
 		return
 	end
 
-	local life: Life = {
-		humanoid = humanoid,
-		health = humanoid.Health,
-		isRegenerationSuspended = false,
-		connections = {},
-	}
-	lives[player] = life
-
-	table.insert(
-		life.connections,
-		humanoid.HealthChanged:Connect(function(health)
-			onHealthChanged(life, health)
-		end)
-	)
-	table.insert(
-		life.connections,
-		humanoid.Died:Connect(function()
-			endLife(player)
-		end)
-	)
+	watchLife(player, humanoid)
 end
 
 local function addPlayer(player: Player)
@@ -141,9 +148,19 @@ function HealthService.init()
 	end
 end
 
+-- Um bot que acabou de nascer. Quem o criou avisa também a saída dele
+function HealthService.watchBot(bot: Participant, humanoid: Humanoid)
+	endLife(bot)
+	watchLife(bot, humanoid)
+end
+
+function HealthService.unwatchBot(bot: Participant)
+	endLife(bot)
+end
+
 -- Para o dano que não mexe na vida, como o absorvido pelo escudo
-function HealthService.registerDamage(player: Player)
-	local life = lives[player]
+function HealthService.registerDamage(participant: Participant)
+	local life = lives[participant]
 	if life then
 		restartRegeneration(life)
 	end

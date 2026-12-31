@@ -11,6 +11,7 @@ local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local VectorModule = require(script.Parent.Parent.Modules.VectorModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponService = require(script.Parent.WeaponService)
+local WeaponSoundConfig = require(ReplicatedStorage.Shared.WeaponSoundConfig)
 
 local events = ReplicatedStorage:WaitForChild("Events")
 local fireWeapon = events:WaitForChild("FireWeapon") :: RemoteEvent
@@ -27,6 +28,28 @@ local EFFECT_REACH = math.max(
 	ShotEffectConfig.Impact.MaxDistance
 ) + ShotEffectConfig.ServerReachMargin
 
+-- nil sem personagem ou com o corpo destruído, como na queda do mapa. O de quem morreu fica parado
+-- no local da morte, onde está a câmera dele
+local function findBodyPosition(player: Player): Vector3?
+	local character = player.Character
+	local rootPart = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if not rootPart or not rootPart:IsA("BasePart") or not rootPart:IsDescendantOf(workspace) then
+		return nil
+	end
+
+	return rootPart.Position
+end
+
+-- Sem o corpo não se sabe onde está a câmera (a aérea, por exemplo), e o alcance do Sound decide
+local function canHearShot(player: Player, source: Vector3?, reach: number): boolean
+	local position = findBodyPosition(player)
+	if not source or not position then
+		return true
+	end
+
+	return (position - source).Magnitude <= reach
+end
+
 -- Quem atirou já ouviu o próprio tiro no client, sem esperar o server
 local function broadcastShot(shooter: Player)
 	local character = shooter.Character
@@ -35,8 +58,11 @@ local function broadcastShot(shooter: Player)
 		return
 	end
 
+	local source = findBodyPosition(shooter)
+	local maxDistance = weapon.ShootSoundMaxDistance or WeaponSoundConfig.Kinds.Shoot.MaxDistance
+	local reach = maxDistance + WeaponSoundConfig.ServerReachMargin
 	for _, player in Players:GetPlayers() do
-		if player ~= shooter then
+		if player ~= shooter and canHearShot(player, source, reach) then
 			weaponSound:FireClient(player, character, weapon.Id, "Shoot")
 		end
 	end

@@ -201,7 +201,7 @@ Não há Remote novo, portanto não há cenário de pedido inválido do client a
 
 - Implementação: `DeathCamServiceClientController` passou a alinhar a câmera ao spawn também no primeiro nascimento (fora do plano; o time Azul nascia olhando para a barreira).
 - `ImpactDirt`, `ImpactHard` e `LevelUpSound` não foram encontrados em `ReplicatedStorage.Sounds` no playtest.
-- Os bonecos de teste ficam 1,5 stud enterrados (já era assim).
+- Os bonecos de teste ficavam 1,5 stud enterrados. Corrigido em 2026-12-31 (`src/server/TestDummy/TestDummyService.luau`): o modelo era posicionado pela cabeça, e não pela raiz. Conferido em jogo: os 14 bonecos ficam com os pés no chão.
 - O mapa vive só no place: mudanças nele não aparecem no git.
 - Pedido posterior do usuário (2026-12-29): muro de concreto visível no limite, em `Workspace.Map.Walls` (8 studs de altura, 2 de espessura, face interna em X = ±150 e Z = ±399, `Persistent`). As quatro barreiras laterais passaram a ir de Y = 8 a 200, começando no topo do muro. `Workspace.Map` ficou com 516 Parts (172 do muro), acima do teto de 400 do critério de aceite. Não testado em jogo.
 - Pedido posterior do usuário (2026-12-29): muro na altura máxima do jogo. `Workspace.Map.Walls` passou a ir de Y = 0 a 200, sem sombra, e as quatro barreiras laterais de `Map.Barriers` foram removidas (só o `Ceiling` fica). Vale no lugar das barreiras laterais descritas acima. Conferido só no editor, não testado em jogo.

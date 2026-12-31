@@ -79,26 +79,33 @@ function SettingsElements.getTopbarSlotX(slot: number): number
 	return TOPBAR_GAP + slot * (menu.ButtonSize + TOPBAR_GAP)
 end
 
--- Botão quadrado na barra do topo, sem conteúdo. slot 0 é o mais à esquerda
+-- Botão quadrado da barra do topo. O botão é só a área de toque; o desenho vai na face, sem
+-- conteúdo, que o MenuButtons pinta e encolhe. slot 0 é o mais à esquerda
 function SettingsElements.createTopbarButton(
 	name: string,
 	slot: number,
 	parent: Instance
-): TextButton
+): (TextButton, Frame)
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.AnchorPoint = Vector2.new(0, 0.5)
 	button.Position = UDim2.new(0, SettingsElements.getTopbarSlotX(slot), 0.5, 0)
 	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
-	button.BackgroundColor3 = ui.HeaderColor
-	button.BorderSizePixel = 0
+	button.BackgroundTransparency = 1
 	button.Selectable = false
 	button.Text = ""
 	button.Parent = parent
-	SettingsElements.addCorner(button)
-	SettingsElements.addBorder(ui.BorderColor, button)
 
-	return button
+	local face = SettingsElements.createFrame(ui.HeaderColor, 0, button)
+	face.Name = "Face"
+	face.AnchorPoint = Vector2.one / 2
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
+	SettingsElements.addCorner(face)
+	SettingsElements.addBorder(ui.BorderColor, face)
+	Instance.new("UIScale").Parent = face
+
+	return button, face
 end
 
 -- Fechar no canto direito do header de uma janela
@@ -172,6 +179,17 @@ function SettingsElements.createLabel(text: string, textSize: number, parent: In
 	label.Parent = parent
 
 	return label
+end
+
+-- O maior tamanho, até maxTextSize, em que o texto cabe em uma linha da largura dada
+function SettingsElements.getFittingTextSize(
+	text: string,
+	maxTextSize: number,
+	width: number
+): number
+	local characterCount = math.max(utf8.len(text) or #text, 1)
+
+	return math.min(maxTextSize, math.floor(width / (characterCount * ui.FontCharacterWidth)))
 end
 
 return table.freeze(SettingsElements)

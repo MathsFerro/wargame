@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig)
 local DroppedWeaponGround = require(script.Parent.DroppedWeaponGround)
+local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
 local ReachModule = require(script.Parent.Parent.Modules.ReachModule)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
@@ -125,6 +126,10 @@ function DroppedWeaponService.pickUp(player: Player, part: BasePart): Response
 	local oldAmmo = if oldWeaponId then WeaponService.getAmmo(player, oldWeaponId) else nil
 	if not character or not head or not oldWeaponId or not oldAmmo then
 		return reject("You can't pick up a weapon right now")
+	end
+	-- Pegar saca a arma nova
+	if character:GetAttribute(LadderConfig.CharacterAttribute) then
+		return reject("You can't pick up a weapon on a ladder")
 	end
 
 	local promptPosition = found.position + Vector3.yAxis * DroppedWeaponConfig.Prompt.Height

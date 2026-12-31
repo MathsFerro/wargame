@@ -14,19 +14,27 @@ export type Item = {
 	Id: string,
 	DisplayName: string,
 	Slot: LoadoutConfig.Slot,
-	SortOrder: number, -- posição na seção: pelo nível exigido e, no empate, pelo MenuOrder
+	-- Posição na seção: pelo nível exigido e, no empate, pelo MenuOrder. Os de pacote vêm no fim
+	SortOrder: number,
 	RequiredLevel: number,
+	PackName: string?, -- com ele, só o passe do pacote libera o item, e o nível não conta
 	Weapon: WeaponConfig.Weapon?, -- com ele, o painel mostra os atributos
 	Description: string?, -- sem atributos, o painel mostra este texto
 }
 
 -- Maior que qualquer MenuOrder, para o nível sempre pesar mais
 local LEVEL_WEIGHT = 1000
+-- No lugar do nível dos itens de pacote: maior que qualquer nível exigido
+local PACK_SORT_LEVEL = 1000
 
 local items: { [string]: Item } = {}
 
 local function getSortOrder(itemId: string, menuOrder: number): number
-	return UnlockModule.getRequiredLevel(itemId) * LEVEL_WEIGHT + menuOrder
+	local level = if UnlockModule.getPackName(itemId)
+		then PACK_SORT_LEVEL
+		else UnlockModule.getRequiredLevel(itemId)
+
+	return level * LEVEL_WEIGHT + menuOrder
 end
 
 for id, weapon in WeaponConfig.Weapons do
@@ -36,6 +44,7 @@ for id, weapon in WeaponConfig.Weapons do
 		Slot = weapon.Slot :: LoadoutConfig.Slot,
 		SortOrder = getSortOrder(id, weapon.MenuOrder),
 		RequiredLevel = UnlockModule.getRequiredLevel(id),
+		PackName = UnlockModule.getPackName(id),
 		Weapon = weapon,
 	})
 end
@@ -47,6 +56,7 @@ for id, gadget in GadgetConfig.Gadgets do
 		Slot = "Gadget" :: LoadoutConfig.Slot,
 		SortOrder = getSortOrder(id, gadget.MenuOrder),
 		RequiredLevel = UnlockModule.getRequiredLevel(id),
+		PackName = UnlockModule.getPackName(id),
 		Description = gadget.Description,
 	})
 end
@@ -58,6 +68,7 @@ for id, throwable in ThrowableConfig.Throwables do
 		Slot = "Throwable" :: LoadoutConfig.Slot,
 		SortOrder = getSortOrder(id, throwable.MenuOrder),
 		RequiredLevel = UnlockModule.getRequiredLevel(id),
+		PackName = UnlockModule.getPackName(id),
 		Description = throwable.Description,
 	})
 end

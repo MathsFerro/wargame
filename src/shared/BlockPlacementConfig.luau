@@ -38,6 +38,8 @@ local BlockPlacementConfig = {
 	-- Mirando uma peça igual, a esta distância da ponta a nova vai ao lado; o resto empilha
 	EndAimBand = 1.5,
 	EndAimMaxRatio = 0.25, -- da largura, em cada ponta
+	FloorEdgeReach = 1.5, -- do ponto mirado em um chão até a borda em que a parede se alinha
+	WallTopTolerance = 0.1, -- abaixo do topo da chapa, ainda é mirar o topo da parede
 	-- Atributo do workspace, escrito pelo server, para o client esconder o fantasma no teto
 	LimitReachedAttribute = "IsBlockLimitReached",
 
@@ -55,6 +57,9 @@ local BlockPlacementConfig = {
 	-- Consultas de espaço
 	FeetBelowRoot = 3, -- do HumanoidRootPart até a sola, no R6
 	PointTolerance = 0.5, -- folga entre o ponto mirado e a superfície em que ele está
+	-- No pé da peça mirada, a folga acima não passa desta fração da altura dela: sem isso, uma peça
+	-- fina nunca seria mirada
+	FootToleranceRatio = 0.2,
 	-- Sonda sob quem constrói. Mais estreita que o tronco, para uma parede encostada não contar
 	GroundProbeSize = Vector3.new(1.8, 0.2, 0.8),
 	GroundProbeDepth = 0.5, -- quanto abaixo da sola ainda conta como apoiado

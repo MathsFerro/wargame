@@ -15,6 +15,7 @@ local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
@@ -137,7 +138,8 @@ local function selectSlot(index: number)
 	if not life or life.humanoid.Health <= 0 then
 		return
 	end
-	if ActionLock.isLocked() then
+	-- Na escada, o server guarda e devolve o item
+	if ActionLock.isLocked() or LadderState.isClimbing() then
 		return
 	end
 
@@ -223,7 +225,7 @@ local function onThrowableCountChanged(throwableId: string, hasThrown: boolean)
 		if not previous or isUnavailable(previous.Name) then
 			previous = findTool(life, InventoryConfig.Slots[PRIMARY_SLOT].ToolNames)
 		end
-		if previous then
+		if previous and not LadderState.isClimbing() then
 			life.humanoid:EquipTool(previous)
 		end
 	end

@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
+local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
+local VolumeModule = require(ReplicatedStorage.Shared.Modules.VolumeModule)
 
 export type Response = { Success: boolean, Message: string, HasBroken: boolean? }
 export type BreakObserver = (brokenBlocks: { BlockConfig.BrokenBlock }) -> ()
@@ -32,9 +34,10 @@ end
 
 local function breakBlock(block: BasePart, isDug: boolean, attacker: Player?)
 	if breakObserver then
+		local volume = ConstructionModule.findSolidVolume(block) or VolumeModule.fromPart(block)
 		local brokenBlock: BlockConfig.BrokenBlock = {
-			cframe = block.CFrame,
-			size = block.Size,
+			cframe = volume.cframe,
+			size = volume.size,
 			color = block.Color,
 			material = block.Material,
 			isHollow = block.Transparency >= 1,

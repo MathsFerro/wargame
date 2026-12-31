@@ -89,7 +89,7 @@ local function createVoices(
 	local sounds = {}
 	for _ = 1, settings.Voices do
 		local sound = template:Clone()
-		sound.Looped = false
+		sound.Looped = settings.IsLooped == true
 		sound.RollOffMode = Enum.RollOffMode.Linear
 		sound.RollOffMinDistance = settings.MinDistance
 		sound.RollOffMaxDistance = settings.MaxDistance
@@ -233,20 +233,28 @@ function WeaponSounds.playDamageTaken()
 	playFlat(WeaponSoundConfig.DamageSoundName)
 end
 
--- Interrompe a recarga de qualquer arma do personagem
-function WeaponSounds.stopReload(character: Model)
+-- Para os sons de um tipo, de qualquer arma do personagem
+local function stopKind(character: Model, kind: WeaponSoundConfig.Kind)
 	local characterSounds = characters[character]
 	if not characterSounds then
 		return
 	end
 
 	for soundName, voices in characterSounds.voices do
-		if string.match(soundName, "Reload$") then
+		if string.match(soundName, `{kind}$`) then
 			for _, sound in voices.sounds do
 				sound:Stop()
 			end
 		end
 	end
+end
+
+function WeaponSounds.stopReload(character: Model)
+	stopKind(character, "Reload")
+end
+
+function WeaponSounds.stopSpin(character: Model)
+	stopKind(character, "Spin")
 end
 
 function WeaponSounds.release(character: Model)

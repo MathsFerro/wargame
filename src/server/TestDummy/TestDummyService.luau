@@ -1,6 +1,6 @@
 --!strict
 -- Cria os fantoches parados para testar o dano e a identificação dos times: um não morre, os
--- outros morrem e renascem. Só no Studio.
+-- outros morrem e renascem. Só no Studio e sem os bots, que já servem de alvo.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local AppearanceService = require(script.Parent.Parent.Appearance.AppearanceService)
+local BotService = require(script.Parent.Parent.Bot.BotService)
 local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedWeaponService)
 local GearConfig = require(ReplicatedStorage.Shared.GearConfig)
 local GearService = require(script.Parent.Parent.Gear.GearService)
@@ -15,6 +16,7 @@ local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 local ShieldService = require(script.Parent.Parent.Shield.ShieldService)
 local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 type Settings = {
 	Name: string,
@@ -31,7 +33,7 @@ local SINGLE_DUMMIES: { Settings } = { TestDummyConfig.Immortal, TestDummyConfig
 local TestDummyService = {}
 
 local function isEnabled(): boolean
-	return TestDummyConfig.IsEnabled and RunService:IsStudio()
+	return TestDummyConfig.IsEnabled and RunService:IsStudio() and not BotService.isEnabled()
 end
 
 local function createLabel(head: BasePart): TextLabel
@@ -44,7 +46,7 @@ local function createLabel(head: BasePart): TextLabel
 	label.BackgroundTransparency = 1
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.TextSize = 18
 	label.Parent = billboard
 
@@ -124,7 +126,8 @@ local function createDummy(settings: Settings)
 	-- O script de vida padrão não vem junto, então a vida só volta pelo que está aqui
 	local root = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
 	root.Anchored = true
-	dummy:PivotTo(settings.CFrame)
+	-- O pivô do modelo é a cabeça, e o CFrame da config é o da raiz
+	dummy:PivotTo(settings.CFrame * root.CFrame:ToObjectSpace(dummy:GetPivot()))
 
 	local label = createLabel(dummy:FindFirstChild("Head") :: BasePart)
 	grantShield(dummy)

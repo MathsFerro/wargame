@@ -8,6 +8,7 @@ local DeathButtonsState = require(script.Parent.DeathButtonsState)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = LoadoutConfig.DeathButtons
 
@@ -80,7 +81,7 @@ function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local row = createRow(ScreenScaleModule.createRoot(screen))
+	local row = createRow(ScreenScaleModule.createRoot(screen, config.Touch.Size.Y))
 
 	local button = Instance.new("TextButton")
 	button.Name = "EditLoadout"
@@ -89,7 +90,7 @@ function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
 	button.Size = LoadoutEditButton.SLOT_SIZE
 	button.BackgroundColor3 = BUTTON_COLOR
 	button.BackgroundTransparency = BUTTON_TRANSPARENCY
-	button.Font = Enum.Font.GothamBold
+	button.FontFace = UiConfig.Font
 	button.Text = BUTTON_TEXT
 	button.TextColor3 = TEXT_COLOR
 	-- Solta o cursor preso pela 1ª pessoa

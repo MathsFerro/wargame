@@ -23,13 +23,22 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
-
-
-
+- [001 - Ração](tasks/racao/001-racao.md) · Release 1.0.0
 
 ## Dev Doing
 
-- [001 - Botões de toque mais limpos no Mobile](tasks/botoes-de-toque/001-botoes-de-toque-mais-limpos.md) · Release 1.0.0
+- [006 - Construção com hits do martelo](tasks/martelo-de-construcao/006-construcao-com-hits-do-martelo.md) · Release 1.0.0
+- [001 - Starter Pack](tasks/starter-pack/001-starter-pack.md) · Release 1.0.0
+
+- [005 - Parede com porta e Escada vertical](tasks/martelo-de-construcao/005-parede-com-porta-e-escada-vertical.md) · Release 1.0.0
+
+
+
+
+
+
+
+
 
 
 
@@ -82,17 +91,24 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Dev Done
 
 
-- [006 - Mapa Desfiladeiro, votação de mapa e tela de loading](tasks/mapa/006-mapa-desfiladeiro-e-votacao.md) · Release 1.0.0
-- [004 - Morro central com túnel](tasks/mapa/004-morro-central-com-tunel.md) · Release 1.0.0
 
-- [005 - Mapa de trincheiras](tasks/mapa/005-mapa-de-trincheiras.md) · Release 1.0.0
 
-- [002 - Monte central escavável](tasks/mapa/002-monte-central-escavavel.md) · Release 1.0.0
+
+
+
+
+
 
 
 
 
 ## Test Pending (code)
+
+
+
+
+- [001 - Botões de toque mais limpos no Mobile](tasks/botoes-de-toque/001-botoes-de-toque-mais-limpos.md) · Release 1.0.0
+
 
 
 
@@ -111,9 +127,17 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Doing (code)
 
-- [001 - Respawn em 8 segundos e Self-revive](tasks/self-revive/001-respawn-em-8-segundos-e-self-revive.md) · Release 1.0.0
+- [001 - Participantes e preenchimento](tasks/bots/001-participantes-e-preenchimento.md) · Release 1.0.0
 
-- [006 - Novas armas secundárias](tasks/novas-armas/006-novas-armas-secundarias.md) · Release 1.0.0
+
+- [004 - Chão de madeira e Parede com janela](tasks/martelo-de-construcao/004-chao-de-madeira-e-parede-com-janela.md) · Release 1.0.0
+
+
+
+
+
+
+
 
 
 
@@ -165,16 +189,21 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
-- [007 - Mapa de floresta](tasks/mapa/007-mapa-de-floresta.md) · Release 1.0.0
-- [002 - Loja como aba do loadout](tasks/menu-de-shop/002-loja-como-aba-do-loadout.md) · Release 1.0.0
+- [008 - Arma Vector](tasks/novas-armas/008-arma-vector.md) · Release 1.0.0
 
-- [003 - Construção livre com encaixe](tasks/martelo-de-construcao/003-construcao-livre-com-encaixe.md) · Release 1.0.0
+- [007 - Novas armas primárias](tasks/novas-armas/007-novas-armas-primarias.md) · Release 1.0.0
+
+- [001 - Aim assist e tiro automático no Mobile](tasks/assistencia-de-mira/001-aim-assist-e-tiro-automatico.md) · Release 1.0.0
+- [002 - XP por arma (só salvamento)](tasks/xp-e-level/002-xp-por-arma.md) · Release 1.0.0
+
+- [006 - Novas armas secundárias](tasks/novas-armas/006-novas-armas-secundarias.md) · Release 1.0.0
+
+- [001 - Respawn em 8 segundos e Self-revive](tasks/self-revive/001-respawn-em-8-segundos-e-self-revive.md) · Release 1.0.0
+
 
 - [005 - Rifle de ferrolho Kar98k](tasks/novas-armas/005-kar98k.md) · Release 1.0.0
-- [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
 
 
-- [001 - Janela da loja](tasks/menu-de-shop/001-janela-da-loja.md) · Release 1.0.0
 
 - [004 - Rifle de precisão AWM](tasks/novas-armas/004-awm.md) · Release 1.0.0
 
@@ -184,15 +213,12 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 - [001 - MP5 e novos níveis das primárias](tasks/novas-armas/001-mp5-e-novos-niveis.md) · Release 1.0.0
 
-- [003 - Reinício do mapa](tasks/captura-a-bandeira/003-reinicio-do-mapa.md) · Release 1.0.0
-- [002 - Partida e resultado](tasks/captura-a-bandeira/002-partida-e-resultado.md) · Release 1.0.0
 
 
 
 - [002 - Liberação de itens com Robux](tasks/desbloqueio-de-itens/002-liberacao-com-robux.md) · Release 1.0.0
 
 
-- [001 - Granada de fumaça](tasks/granada-de-fumaca/001-granada-de-fumaca.md) · Release 1.0.0
 
 - [001 - XP e Level](tasks/xp-e-level/001-xp-e-level.md) · Release 1.0.0
 
@@ -200,15 +226,26 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [001 - Granada](tasks/granada/001-granada.md) · Release 1.0.0
 
 
-- [001 - Regeneração de vida e barra de vida](tasks/regeneracao-de-vida/001-regeneracao-de-vida-e-barra-de-vida.md) · Release 1.0.0
-- [001 - Estrutura de gadgets](tasks/gadgets/001-estrutura-de-gadgets.md) · Release 1.0.0
-- [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0
 
 ## Test Done (studio)
 
 ## Done
 
-- [001 - Aim assist e tiro automático no Mobile](tasks/assistencia-de-mira/001-aim-assist-e-tiro-automatico.md) · Release 1.0.0 · Concluída em 31/12/2026 14:15
+- [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0 · Concluída em 31/12/2026 14:29
+- [002 - Monte central escavável](tasks/mapa/002-monte-central-escavavel.md) · Release 1.0.0 · Concluída em 31/12/2026 14:14
+- [004 - Morro central com túnel](tasks/mapa/004-morro-central-com-tunel.md) · Release 1.0.0 · Concluída em 31/12/2026 14:14
+- [001 - Janela da loja](tasks/menu-de-shop/001-janela-da-loja.md) · Release 1.0.0 · Concluída em 31/12/2026 14:14
+- [001 - Regeneração de vida e barra de vida](tasks/regeneracao-de-vida/001-regeneracao-de-vida-e-barra-de-vida.md) · Release 1.0.0 · Concluída em 31/12/2026 13:57
+- [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0 · Concluída em 31/12/2026 13:57
+- [006 - Mapa Desfiladeiro, votação de mapa e tela de loading](tasks/mapa/006-mapa-desfiladeiro-e-votacao.md) · Release 1.0.0 · Concluída em 31/12/2026 13:57
+- [005 - Mapa de trincheiras](tasks/mapa/005-mapa-de-trincheiras.md) · Release 1.0.0 · Concluída em 31/12/2026 13:57
+- [007 - Mapa de floresta](tasks/mapa/007-mapa-de-floresta.md) · Release 1.0.0 · Concluída em 31/12/2026 07:16
+- [002 - Loja como aba do loadout](tasks/menu-de-shop/002-loja-como-aba-do-loadout.md) · Release 1.0.0 · Concluída em 31/12/2026 07:16
+- [003 - Construção livre com encaixe](tasks/martelo-de-construcao/003-construcao-livre-com-encaixe.md) · Release 1.0.0 · Concluída em 31/12/2026 07:16
+- [001 - Granada de fumaça](tasks/granada-de-fumaca/001-granada-de-fumaca.md) · Release 1.0.0 · Concluída em 30/12/2026 23:44
+- [001 - Estrutura de gadgets](tasks/gadgets/001-estrutura-de-gadgets.md) · Release 1.0.0 · Concluída em 30/12/2026 23:42
+- [003 - Reinício do mapa](tasks/captura-a-bandeira/003-reinicio-do-mapa.md) · Release 1.0.0 · Concluída em 30/12/2026 23:42
+- [002 - Partida e resultado](tasks/captura-a-bandeira/002-partida-e-resultado.md) · Release 1.0.0 · Concluída em 30/12/2026 23:42
 - [001 - Mapa plano com barreiras, bases e decoração](tasks/mapa/001-mapa-plano-com-barreiras-bases-e-decoracao.md) · Release 1.0.0 · Concluída em 30/12/2026 23:22
 - [001 - Escala base e HUD](tasks/responsividade/001-escala-base-e-hud.md) · Release 1.0.0 · Concluída em 30/12/2026 23:22
 - [001 - Scoreboard](tasks/scoreboard/001-scoreboard.md) · Release 1.0.0 · Concluída em 30/12/2026 23:22

@@ -75,7 +75,7 @@ return table.freeze({
 	OfferPreviewSize = Vector2.new(56, 52),
 	OfferNameTextSize = 26,
 	ButtonHeight = 44,
-	ButtonTextSize = 18,
+	ButtonTextSize = 16,
 
 	Animation = table.freeze({
 		-- Entrada: os blocos surgem um depois do outro, crescendo a partir da própria base, para

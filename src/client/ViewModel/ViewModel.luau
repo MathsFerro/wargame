@@ -14,6 +14,7 @@ local ViewModelClip = require(script.Parent.ViewModelClip)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHinge = require(script.Parent.ViewModelHinge)
 local ViewModelPump = require(script.Parent.ViewModelPump)
+local ViewModelSpin = require(script.Parent.ViewModelSpin)
 local ViewModelSprint = require(script.Parent.ViewModelSprint)
 
 -- O que o item precisa saber do jogador a cada frame
@@ -23,6 +24,7 @@ export type Frame = {
 	isAiming: boolean,
 	isSprinting: boolean,
 	isCrouching: boolean,
+	barrelSpin: number, -- de 0 (canos parados) a 1
 }
 
 type Springs = {
@@ -44,6 +46,7 @@ type State = {
 	_bolt: ViewModelBolt.ViewModelBolt?,
 	_hinge: ViewModelHinge.ViewModelHinge?,
 	_clip: ViewModelClip.ViewModelClip?,
+	_spin: ViewModelSpin.ViewModelSpin?,
 	_random: Random,
 	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
@@ -106,6 +109,7 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_bolt = ViewModelBolt.new(item, model),
 		_hinge = ViewModelHinge.new(item, model),
 		_clip = ViewModelClip.new(item, model),
+		_spin = ViewModelSpin.new(item, model),
 		_random = Random.new(),
 		_springs = springs,
 		_lastCameraCFrame = nil :: CFrame?,
@@ -152,6 +156,11 @@ end
 function ViewModel.getAimSensitivityScale(self: ViewModel): number
 	local aim = self._aim
 	return if aim then aim:getSensitivityScale() else 1
+end
+
+function ViewModel.hasHipAim(self: ViewModel): boolean
+	local aim = self._item.Aim
+	return aim ~= nil and aim.IsHipAim == true
 end
 
 function ViewModel.canZoom(self: ViewModel): boolean
@@ -242,13 +251,13 @@ local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame, isCrouching:
 	local recoil = ViewModelConfig.Recoil
 	local baseCFrame = CFrame.new(self._item.RestOffset)
 	local recoilScale, swayScale, tilt = 1, 1, 0
-	local aimProgress = 0
+	local centerProgress = 0
 	local aim = self._aim
 	if aim then
 		baseCFrame = aim:getBaseCFrame()
 		recoilScale, swayScale = aim:getScales()
 		tilt = aim:getTilt()
-		aimProgress = aim:getProgress()
+		centerProgress = aim:getCenterProgress()
 	end
 	if isCrouching then
 		recoilScale *= CrouchConfig.RecoilScale
@@ -262,7 +271,7 @@ local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame, isCrouching:
 
 	local sprintOffset, sprintRotation = self._sprint:getPose()
 
-	local crouch = self._crouch:GetPosition() * (1 - aimProgress)
+	local crouch = self._crouch:GetPosition() * (1 - centerProgress)
 
 	return cameraCFrame
 		* CFrame.Angles(0, 0, tilt)
@@ -318,6 +327,9 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 	end
 	if self._clip then
 		self._clip:update(deltaTime)
+	end
+	if self._spin then
+		self._spin:update(deltaTime, frame.barrelSpin)
 	end
 	local parent = if self._isScoped then nil else camera
 	if self._model.Parent ~= parent then

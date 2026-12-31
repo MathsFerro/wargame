@@ -4,14 +4,15 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 
 local CharacterModule = {}
 
 CharacterModule.findAll = CharacterLookupModule.findAll
 
--- Retorna o personagem vivo e a cabeça dele, ou nil se o jogador não puder agir
-function CharacterModule.findAlive(player: Player): (Model?, BasePart?)
-	local character = player.Character
+-- Retorna o personagem vivo e a cabeça dele, ou nil se o participante não puder agir
+function CharacterModule.findAlive(participant: ParticipantModule.Participant): (Model?, BasePart?)
+	local character = ParticipantModule.getCharacter(participant)
 	if not character or not character:IsDescendantOf(workspace) then
 		return nil, nil
 	end

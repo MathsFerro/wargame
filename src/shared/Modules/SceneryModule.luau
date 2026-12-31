@@ -26,13 +26,16 @@ local function castScenery(cast: () -> RaycastResult?): RaycastResult?
 	end
 end
 
+-- O primeiro cenário ou bloco em que um raio bate
+function SceneryModule.castRay(from: Vector3, displacement: Vector3): RaycastResult?
+	return castScenery(function()
+		return workspace:Raycast(from, displacement, raycastParams)
+	end)
+end
+
 -- Se não há cenário nem bloco entre os dois pontos
 function SceneryModule.isVisible(from: Vector3, to: Vector3): boolean
-	local obstacle = castScenery(function()
-		return workspace:Raycast(from, to - from, raycastParams)
-	end)
-
-	return obstacle == nil
+	return SceneryModule.castRay(from, to - from) == nil
 end
 
 -- O primeiro cenário ou bloco em que uma caixa bate ao se mover. O que já começa dentro dela

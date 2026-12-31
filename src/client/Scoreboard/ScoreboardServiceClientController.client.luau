@@ -7,12 +7,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local LoadoutScreenState = require(script.Parent.Parent.Loadout.LoadoutScreenState)
+local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local ScoreboardBoard = require(script.Parent.ScoreboardBoard)
 local ScoreboardButton = require(script.Parent.ScoreboardButton)
 local ScoreboardConfig = require(ReplicatedStorage.Shared.ScoreboardConfig)
 local ScoreboardRoster = require(script.Parent.ScoreboardRoster)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
-local TopbarSecondRow = require(script.Parent.Parent.Hud.TopbarSecondRow)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -39,7 +39,7 @@ local function setOpen(value: boolean)
 
 	isOpen = value
 	board:setVisible(value)
-	TopbarSecondRow.setScoreboardOpen(value)
+	MenuButtons.setScoreboardOpen(value)
 	-- Só no toque: no PC o quadro não bloqueia nada
 	ActionLock.set("Scoreboard", value and isTouch)
 	refreshTouchBlock()

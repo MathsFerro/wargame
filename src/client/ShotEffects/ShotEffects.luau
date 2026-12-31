@@ -74,14 +74,20 @@ end
 
 -- O clarão do próprio tiro é separado porque sai mesmo quando não há previsão do impacto
 function ShotEffects.playOwnFlash(weaponId: string)
-	local isAiming = AimDownSightsState.isAiming()
 	local item = ViewModelConfig.Items[weaponId]
+	local aim = if item and AimDownSightsState.isAiming() then item.Aim else nil
 	-- Na luneta a arma não é desenhada, e o clarão ficaria solto no visor
-	if isAiming and item and item.Aim and item.Aim.HasScope then
+	if aim and aim.HasScope then
 		return
 	end
 
-	playFlash(localPlayer, weaponId, if isAiming then ShotEffectConfig.MuzzleFlash.AimScale else 1)
+	-- No zoom leve a arma não vai ao centro, e o clarão não cobre a mira
+	local isCentered = aim ~= nil and not aim.IsHipAim
+	playFlash(
+		localPlayer,
+		weaponId,
+		if isCentered then ShotEffectConfig.MuzzleFlash.AimScale else 1
+	)
 end
 
 -- false para o clarão e o rastro de uma arma que os esconde de quem não atirou

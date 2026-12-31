@@ -1,6 +1,6 @@
 # 001 - Granada de fumaça (Smoke)
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-28
 - **Release:** 1.0.0
 - **Depende de:** [granada/001](../granada/001-granada.md) em **Done** e commitada
@@ -148,6 +148,7 @@ Não há Remote novo de pedido: o arremesso usa `ThrowItem` e suas validações.
 
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: teto de 12 nuvens, cor do time, cobertura igual em `Low` e `High`, tela coberta por dentro com o HUD visível, e no fim da partida a fumaça no ar não abre. Falta: elementos vistos através dela, dono que morre ou sai, e celular real.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: abre com o dono morto; se ele sai, a do ar some e a já aberta fica. Ainda falta: elementos vistos através dela e celular real.
+- 2026-12-30, Studio (1 client): resultado **passou**. Passou o que faltava: com a câmera fora e olhando através da nuvem, somem o aliado com o contorno, a bandeira e o ícone, o estoque e a barra da Caixa de Terra; o número de dano também some, e o tiro atravessa. De dentro, a tela fica coberta e o HUD continua visível. O losango dos aliados foi conferido só pela propriedade `AlwaysOnTop`, porque a captura do Studio não mostra ícones por cima de tudo. Não testado em celular real.
 
 ## Bugs encontrados
 

@@ -10,6 +10,7 @@ local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig)
 local DroppedWeaponServiceClient = require(script.Parent.DroppedWeaponServiceClient)
 local DroppedWeaponView = require(script.Parent.DroppedWeaponView)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 
 type Entry = { view: DroppedWeaponView.DroppedWeaponView, connection: RBXScriptConnection }
 
@@ -21,7 +22,10 @@ local function canPickUp(): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 
-	return humanoid ~= nil and humanoid.Health > 0 and not ActionLock.isLocked()
+	return humanoid ~= nil
+		and humanoid.Health > 0
+		and not ActionLock.isLocked()
+		and not LadderState.isClimbing()
 end
 
 local function refreshAll()
@@ -84,6 +88,7 @@ local function watchCharacter(character: Model)
 end
 
 ActionLock.onChanged(refreshAll)
+LadderState.onChanged(refreshAll)
 
 CollectionService:GetInstanceAddedSignal(DroppedWeaponConfig.Tag):Connect(addDrop)
 CollectionService:GetInstanceRemovedSignal(DroppedWeaponConfig.Tag):Connect(removeDrop)

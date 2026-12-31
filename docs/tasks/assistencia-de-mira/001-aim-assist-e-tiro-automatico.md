@@ -1,6 +1,6 @@
 # 001 - Aim assist e tiro automático no Mobile
 
-- **Status:** Done
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -185,4 +185,4 @@ Não há Remote novo nem mudança em `src/server`: os ajustes usam o salvamento 
 - Suspeita S-1 (QA, não provada): se o celular não emitir `WindowFocused` ao voltar ao jogo, as ajudas ficariam desligadas. Prevenção em `AimAssistAccess.luau`: um toque novo também as religa. Aprovada no code review de 31/12/2026, sem teste em jogo.
 - Validada pelo usuário em 31/12/2026, ciente do que não foi testado. Os critérios desmarcados não têm teste completo em jogo.
 - A conferir no celular: teste técnico do passo 1; giro e acompanhamento sem tremor; trocar de app, puxar as notificações ou usar o chat e tocar de novo; ajustes mantidos ao sair e voltar; FPS; e a força das duas ajudas juntas.
-- Com `Auto Fire` ligado e um inimigo na mira, a arma pode atirar enquanto o jogador digita no chat. O GDD só pede bloqueio com menu aberto.
+- Pedido do usuário em 31/12/2026, depois da conclusão: o tiro automático para enquanto o jogador digita no chat (`ChatInputBarConfiguration.IsFocused`, em `AutoFire.luau`). O aim assist e o `Fire` não mudam. Falta testar em jogo: tocar no chat com um inimigo na mira e, ao enviar ou fechar o teclado, o tiro voltar.

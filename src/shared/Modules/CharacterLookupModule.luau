@@ -5,13 +5,18 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 
+local BotConfig = require(script.Parent.Parent.BotConfig)
+local ParticipantModule = require(script.Parent.ParticipantModule)
 local TestDummyConfig = require(script.Parent.Parent.TestDummyConfig)
 
 local CharacterLookupModule = {}
 
--- Os personagens dos jogadores e os bonecos de teste, vivos ou não
+-- Os personagens dos jogadores e dos bots e os bonecos de teste, vivos ou não
 function CharacterLookupModule.findAll(): { Model }
 	local characters = CollectionService:GetTagged(TestDummyConfig.Tag) :: { any }
+	for _, character in CollectionService:GetTagged(BotConfig.CharacterTag) do
+		table.insert(characters, character)
+	end
 	for _, player in Players:GetPlayers() do
 		if player.Character then
 			table.insert(characters, player.Character)
@@ -23,12 +28,12 @@ end
 
 -- Os fantoches de teste com time valem como aliados de quem é do mesmo time
 function CharacterLookupModule.getTeamName(character: Model): string?
-	local player = Players:GetPlayerFromCharacter(character)
-	if not player then
+	local participant = ParticipantModule.fromCharacter(character)
+	if not participant then
 		return character:GetAttribute(TestDummyConfig.TeamAttribute)
 	end
 
-	local team = player.Team
+	local team = ParticipantModule.getTeam(participant)
 
 	return if team then team.Name else nil
 end

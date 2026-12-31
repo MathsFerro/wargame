@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CrouchPoseModule = require(ReplicatedStorage.Shared.Modules.CrouchPoseModule)
 local CrouchService = require(script.Parent.Parent.Crouch.CrouchService)
+local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
 local LeanConfig = require(ReplicatedStorage.Shared.LeanConfig)
 local LeanPoseModule = require(ReplicatedStorage.Shared.Modules.LeanPoseModule)
 local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
@@ -152,6 +153,9 @@ function LeanService.setLean(player: Player, side: number): Response
 
 	if CrouchService.isCrouching(player) then
 		return reject("Crouching")
+	end
+	if character:GetAttribute(LadderConfig.CharacterAttribute) then
+		return reject("You can't lean on a ladder")
 	end
 
 	local lean = leans[player]

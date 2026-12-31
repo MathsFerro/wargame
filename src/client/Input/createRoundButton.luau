@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local TouchButtonConfig = require(ReplicatedStorage.Shared.TouchButtonConfig)
 local TouchIcons = require(script.Parent.TouchIcons)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local function createRoundButton(name: string, parent: Instance): (TextButton, (boolean) -> ())
 	local settings = TouchButtonConfig.Buttons[name]
@@ -16,7 +17,7 @@ local function createRoundButton(name: string, parent: Instance): (TextButton, (
 	button.Position = settings.Position
 	button.Size = UDim2.fromOffset(settings.Size, settings.Size)
 	button.BackgroundTransparency = TouchButtonConfig.BackgroundTransparency
-	button.Font = Enum.Font.GothamBold
+	button.FontFace = UiConfig.Font
 	button.TextSize = TouchButtonConfig.TextSize
 
 	local corner = Instance.new("UICorner")

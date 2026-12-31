@@ -1,13 +1,13 @@
 --!strict
--- Dano em personagens (jogadores e bonecos), comum às armas e à pá.
+-- Dano em personagens (jogadores, bots e bonecos), comum às armas e à pá.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HealthService = require(script.Parent.Parent.Health.HealthService)
 local ShieldService = require(script.Parent.Parent.Shield.ShieldService)
 
 local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 
 export type DamageResult = {
@@ -50,9 +50,9 @@ end
 
 -- Dano absorvido pelo escudo também é dano tomado: reinicia a regeneração e pausa a cura
 local function registerShieldDamage(character: Model)
-	local player = Players:GetPlayerFromCharacter(character)
-	if player then
-		HealthService.registerDamage(player)
+	local participant = ParticipantModule.fromCharacter(character)
+	if participant then
+		HealthService.registerDamage(participant)
 	end
 end
 

@@ -44,10 +44,11 @@ local function getReach(aim: Aim, snap: BasePart?): ConstructionModule.SnapReach
 	return {
 		pull = BlockPlacementConfig.SnapPull + BlockPlacementConfig.SnapRelease * release,
 		angle = BlockPlacementConfig.SnapAngle + BlockPlacementConfig.SnapAngleRelease * release,
+		edge = BlockPlacementConfig.FloorEdgeReach + BlockPlacementConfig.SnapRelease * release,
 	}
 end
 
--- nil só quando o encaixe pedido não existe: sem encaixe, há sempre um alvo
+-- nil só quando o encaixe pedido ou a face não existe: sem os dois, há sempre um alvo
 local function try(aim: Aim, point: Vector3, snap: BasePart?): Target?
 	local cframe, problem = BlockPlacementModule.evaluate({
 		character = aim.character,
@@ -115,7 +116,8 @@ local function getClearance(aim: Aim, hit: RaycastResult): number
 	local frame = ConstructionModule.getCFrame(Vector3.zero, aim.yaw)
 	local clearance = getHalfExtent(frame, aim.construction.Size, hit.Normal)
 		+ BlockPlacementConfig.TouchTolerance
-	local volume = ConstructionModule.findVolume(hit.Instance)
+	local volume =
+		ConstructionModule.findVolume(ConstructionModule.findRoot(hit.Instance :: BasePart))
 	if not volume then
 		return clearance
 	end
@@ -181,13 +183,15 @@ local function findFooting(character: Model): RaycastResult?
 	end
 	local below = workspace:Raycast(root.Position, -Vector3.yAxis * FEET_REACH, raycastParams)
 
-	return if below and below.Instance:HasTag(ConstructionConfig.Tag) then below else nil
+	return if below and ConstructionModule.isPiece(below.Instance :: BasePart) then below else nil
 end
 
 -- Encaixada na peça mirada; olhando para o vazio, na que está sob os pés
 local function findAimed(aim: Aim, hit: RaycastResult?): Target?
 	local aimed = hit or findFooting(aim.character)
-	if not aimed or not aimed.Instance:HasTag(ConstructionConfig.Tag) then
+	-- O server só aceita a peça principal como encaixe
+	local root = if aimed then ConstructionModule.findRoot(aimed.Instance :: BasePart) else nil
+	if not aimed or not root or not root:HasTag(ConstructionConfig.Tag) then
 		return nil
 	end
 	-- Fora do alcance não há encaixe: o fantasma fica preso nele
@@ -197,13 +201,13 @@ local function findAimed(aim: Aim, hit: RaycastResult?): Target?
 
 	local snapped = ConstructionModule.findAimSnap(
 		aim.construction,
-		aimed.Instance,
+		root,
 		aimed.Position,
 		aim.yaw,
-		getReach(aim, aimed.Instance)
+		getReach(aim, root)
 	)
 
-	return if snapped then try(aim, aimed.Position, aimed.Instance) else nil
+	return if snapped then try(aim, aimed.Position, root) else nil
 end
 
 -- A vizinha cuja ponta está mais perto. A do frame anterior tem preferência
@@ -215,25 +219,46 @@ local function findBeside(aim: Aim, point: Vector3): Target?
 	local best: BasePart? = nil
 	local bestDistance = math.huge
 	for _, part in workspace:GetPartBoundsInBox(free, Vector3.one * search) do
-		if not part:HasTag(ConstructionConfig.Tag) then
+		local root = ConstructionModule.findRoot(part)
+		if not root:HasTag(ConstructionConfig.Tag) then
 			continue
 		end
 
 		local cframe, distance =
-			ConstructionModule.findSideSnap(aim.construction, part, free, getReach(aim, part))
-		local weight = if part == aim.held
+			ConstructionModule.findSideSnap(aim.construction, root, free, getReach(aim, root))
+		local weight = if root == aim.held
 			then distance - BlockPlacementConfig.SnapRelease
 			else distance
 		if cframe and weight < bestDistance then
-			best, bestDistance = part, weight
+			best, bestDistance = root, weight
 		end
 	end
 
 	return if best then try(aim, point, best) else nil
 end
 
+-- A escada: na face mirada, que o encaixe procura a partir do ponto. Sem face, em pé no lugar mirado,
+-- inválida, para o fantasma não sumir
+local function findMounted(aim: Aim, direction: Vector3, hit: RaycastResult?): Target
+	local mounted = if hit then try(aim, hit.Position, nil) else nil
+	if mounted then
+		return mounted
+	end
+
+	local point = findFreePoint(aim, direction, hit)
+	local center = point + Vector3.yAxis * aim.construction.Size.Y / 2
+
+	return {
+		cframe = ConstructionModule.getCFrame(center, aim.yaw),
+		point = point,
+		yaw = aim.yaw,
+		isValid = false,
+	}
+end
+
 -- O primeiro lugar válido, nesta ordem: encaixada na peça mirada, ao lado de uma vizinha e solta
--- no ponto. Sem nenhum, o que se está mirando (a peça ou o ponto), inválido. nil sem quem construa
+-- no ponto. Sem nenhum, o que se está mirando (a peça ou o ponto), inválido. Um chão mirado não passa
+-- a vez, mesmo com a borda ocupada. nil sem quem construa
 function BlockTargeting.find(
 	character: Model,
 	construction: ConstructionConfig.Construction,
@@ -263,8 +288,17 @@ function BlockTargeting.find(
 		held = held,
 	}
 
+	if construction.NeedsFace then
+		return findMounted(aim, direction, hit)
+	end
+
 	local aimed = findAimed(aim, hit)
-	if aimed and aimed.isValid then
+	local isDecided = aimed ~= nil
+		and (
+			aimed.isValid
+			or (aimed.snap ~= nil and ConstructionModule.isExclusiveSnap(aimed.snap))
+		)
+	if isDecided then
 		return aimed
 	end
 

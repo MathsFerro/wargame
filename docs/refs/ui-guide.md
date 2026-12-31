@@ -13,30 +13,30 @@ Padrão visual das UIs do jogo. Use como base ao criar ou redesenhar uma tela, s
 
 ## Escala em telas grandes
 
-As medidas do HUD são em pixels e valem até 1280x720. Acima disso, o HUD e os botões de toque crescem pelo fator do `ScreenScaleModule` (ver [architecture.md](../architecture.md#ui)). Não crie escala própria em um elemento novo do HUD. Janelas e telas continuam com o ajuste próprio delas.
+As medidas do HUD são em pixels, no fator 1 do `ScreenScaleModule` (ver [architecture.md](../architecture.md#ui)): acima de 1280x720 o HUD e os botões de toque crescem, e no celular por toque encolhem, sem nenhum alvo de toque abaixo de 44 px (`createRoot` recebe o lado do menor botão da tela). Não crie escala própria em um elemento novo do HUD. Janelas e telas continuam com o ajuste próprio delas.
 
 ## Tipografia
 
-Fontes em `SettingsConfig.Menu`: `TitleFont` (Oswald Bold) e `Font` (Oswald SemiBold). Tamanhos em pixels, na medida de referência da tela.
+Todos os textos do jogo usam uma só fonte, a Press Start 2P, em `UiConfig.Font` (`Font` e `TitleFont` de `SettingsConfig.Menu` são ela). Ela não tem negrito e é larga: cada letra ocupa até 0,6 do `TextSize`, então confira se o texto cabe em 667x375. Tamanhos em pixels, na medida de referência da tela.
 
 | Uso | Fonte | Tamanho |
 | --- | --- | --- |
 | Botão principal da tela | `TitleFont` | 28 |
-| Ação em destaque do painel | `TitleFont` | 26 |
+| Ação em destaque do painel | `TitleFont` | 22 |
 | Título da janela, nome do item no painel | `TitleFont` | 22 |
-| Faixa de bloqueio | `TitleFont` | 20 |
-| Nome no card | `Font` | 18 |
-| Nome do item em uma lista | `Font` | 17 |
+| Faixa de bloqueio | `TitleFont` | 13 |
+| Nome no card | `Font` | 14 (até 10 em nomes longos) |
+| Nome do item em uma lista | `Font` | 14 (até 11 em nomes longos) |
 | Título de seção do conteúdo | `Font` | 16 |
 | Descrição | `Font` | 15 |
 | Atributos | `Font` | 14 |
-| Rótulo secundário e selo | `Font` | 13 |
+| Rótulo secundário e selo | `Font` | 11 a 13 |
 
-Nada menor que 13. Texto sobre fundo claro ou sobre miniatura leva `TextStrokeTransparency` de 0,4 a 0,5.
+Nada menor que 11, menos um nome longo no card (10). Texto sobre fundo claro ou sobre miniatura leva `TextStrokeTransparency` de 0,4 a 0,5.
 
 ## Cores
 
-As cores comuns às janelas ficam em `src/shared/UiConfig.luau`. O texto branco, o amarelo de destaque e as fontes vêm de `SettingsConfig.Menu`, que o HUD também usa. As cores de uso de uma só tela ficam na config dela (as da tabela abaixo que não estão no `UiConfig` estão em `LoadoutConfig.Screen`, e `CloseColor` em `SettingsConfig.Menu`).
+As cores comuns às janelas ficam em `src/shared/UiConfig.luau`. A fonte também está lá. O texto branco e o amarelo de destaque vêm de `SettingsConfig.Menu`, que o HUD também usa. As cores de uso de uma só tela ficam na config dela (as da tabela abaixo que não estão no `UiConfig` estão em `LoadoutConfig.Screen`, e `CloseColor` em `SettingsConfig.Menu`).
 
 | Papel | Chave | RGB | Transparência |
 | --- | --- | --- | --- |
@@ -104,7 +104,7 @@ O botão que pulsa é ancorado no centro, para crescer sem sair do lugar, e o tw
 - Miniatura no centro, nome embaixo à esquerda.
 - **Visto:** fundo `SelectedCardColor` e contorno amarelo de 3 px.
 - **Ativo:** selo verde no canto superior esquerdo (ex.: `EQUIPPED`).
-- **Bloqueado:** miniatura escurecida (`LockedShadeColor`, transparência 0,65) e faixa vermelha de 32 px em toda a largura, logo acima do nome, com cadeado e o requisito (ex.: `LEVEL 8`). A faixa não cobre o item nem o nome.
+- **Bloqueado:** miniatura escurecida (`LockedShadeColor`, transparência 0,65) e faixa vermelha de 32 px em toda a largura, logo acima do nome, com cadeado e o requisito (ex.: `LEVEL 8`). O nome de um pacote vai com uma palavra por linha (ex.: `STARTER` / `PACK`). A faixa não cobre o item nem o nome.
 
 A lista que corta o conteúdo (`ScrollingFrame`) precisa de `UIPadding` da espessura do maior contorno.
 
@@ -142,9 +142,17 @@ Tela cheia, com o texto e o nome do item no centro e, abaixo, uma barra em cáps
 
 Redondo, com fundo preto a 0,65 de transparência e ícone branco desenhado por código (`src/client/Input/TouchIcons.luau`), ocupando 60% do botão. Ligado, o fundo fica branco e o ícone preto. O tamanho segue a importância da ação (80, 60 ou 50 px) e nunca fica abaixo de 44. Valores em `src/shared/TouchButtonConfig.luau`; botão novo usa `createRoundButton`.
 
+## Botões de menu no toque
+
+Settings, loadout e Scoreboard: coluna no meio da borda esquerda, desenho de 36 px no fator 1 em uma área de toque de pelo menos 44, fundo preto a 0,65 de transparência, sem borda. Com uma janela aberta, vão para a barra do topo, no visual de janela (44 px, opaco, com borda). Botão novo entra por `SettingsElements.createTopbarButton` e `src/client/Hud/MenuButtons.luau`; valores em `src/shared/UiConfig.luau`.
+
 ## Blocos do HUD no topo
 
-Placar e widget de XP (`src/client/Hud/HudBox.luau`, medidas em `UiConfig.HudBox`): blocos retos, sem contorno, com 30 px de altura, 3 px entre eles e transparência 0,2, número em `TitleFont` 22 e legenda de 13 embaixo. O bloco neutro é `BorderColor`; o de um número leva a cor dele (time ou nível) escurecida em 30%.
+Placar e widget de XP (`src/client/Hud/HudBox.luau`, medidas em `UiConfig.HudBox`): blocos retos, sem contorno, com 30 px de altura, 3 px entre eles e transparência 0,2, número em `TitleFont` 22 e legenda de 13 embaixo, que pode passar da largura dos blocos. O bloco neutro é `BorderColor`; o de um número leva a cor dele (time ou nível) escurecida em 30%.
+
+## HUD embaixo
+
+Vida, escudo e terra ficam sempre no canto inferior esquerdo, em qualquer tela e entrada: falta de espaço se resolve diminuindo, nunca subindo. Em tela de celular, a barra de itens é desenhada menor que a área de toque dos slots (pelo menos 44 px).
 
 ## Referências por elemento
 

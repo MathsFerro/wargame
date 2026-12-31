@@ -17,6 +17,7 @@ local ShovelTargeting = require(script.Parent.ShovelTargeting)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponSounds = require(script.Parent.Parent.WeaponSound.WeaponSounds)
+local WorldTouchHold = require(script.Parent.Parent.Input.WorldTouchHold)
 
 local player = Players.LocalPlayer
 local targetHighlight = ShovelTargetHighlight.new()
@@ -76,6 +77,14 @@ local function startDigging(character: Model)
 	end)
 end
 
+-- No toque, segurar não passa pela Tool
+local touchHold = WorldTouchHold.new(function()
+	local character = player.Character
+	if character and next(toolConnections) ~= nil then
+		startDigging(character)
+	end
+end, stopDigging)
+
 local function watchTool(character: Model, child: Instance)
 	if not child:IsA("Tool") or child.Name ~= ShovelConfig.ToolName or toolConnections[child] then
 		return
@@ -89,9 +98,16 @@ local function watchTool(character: Model, child: Instance)
 	targetHighlight:start(character)
 	toolConnections[child] = {
 		tool.Activated:Connect(function()
-			startDigging(character)
+			if not touchHold:isHandlingTouch() then
+				startDigging(character)
+			end
 		end),
-		tool.Deactivated:Connect(stopDigging),
+		-- Outro dedo que toca e solta não para o que está segurando
+		tool.Deactivated:Connect(function()
+			if not touchHold:isHolding() then
+				stopDigging()
+			end
+		end),
 	}
 end
 

@@ -16,6 +16,7 @@ local ScopeOverlay = require(script.Parent.Parent.Weapon.ScopeOverlay)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.ViewModelHands)
+local WeaponSpin = require(script.Parent.Parent.Weapon.WeaponSpin)
 
 local RENDER_STEP_NAME = "ViewModel"
 -- Fora do R6 os braços não existem, e a espera não pode travar o item
@@ -80,6 +81,9 @@ local function refreshItem(character: Model)
 
 	updateToolVisibility(tool)
 	ViewModelHands.show(item, character)
+	if item.Aim and item.Aim.HasScope then
+		scopeOverlay:setReticle(item.Aim.ScopeReticle or "Crosshair")
+	end
 end
 
 local function findArmLimbs(): { [string]: boolean }
@@ -147,6 +151,7 @@ local function update(deltaTime: number)
 		isAiming = AimDownSightsState.isAiming(),
 		isSprinting = SprintState.isSprinting(),
 		isCrouching = CrouchState.isCrouching(),
+		barrelSpin = WeaponSpin.getProgress(),
 	})
 	scopeOverlay:setOpacity(ViewModelHands.getScopeOpacity())
 end

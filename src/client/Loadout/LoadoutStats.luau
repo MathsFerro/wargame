@@ -53,7 +53,8 @@ local function createRow(stat: LoadoutConfig.Stat, order: number, parent: Instan
 	return { value = value, fill = SettingsElements.createFrame(menu.TextColor, 0, track) }
 end
 
--- Com vários projéteis, o dano é o do tiro inteiro; na recarga por bala, o tempo é o do pente todo
+-- Com vários projéteis, o dano é o do tiro inteiro; na recarga por bala, o tempo é o do pente todo;
+-- na rajada, a cadência conta a pausa
 local function findValue(weapon: WeaponConfig.Weapon, attribute: string): number?
 	local value: number? = (weapon :: any)[attribute]
 	if not value then
@@ -65,6 +66,10 @@ local function findValue(weapon: WeaponConfig.Weapon, attribute: string): number
 	end
 	if attribute == "ReloadDuration" and weapon.ReloadsPerShell then
 		return value * weapon.MagazineSize
+	end
+
+	if attribute == "FireRate" and weapon.Burst then
+		return weapon.Burst.Count * weapon.Burst.Rate
 	end
 
 	return value

@@ -8,7 +8,6 @@ local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.HealthHudLayout)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local CONFIG = HealthConfig.Hud
@@ -32,9 +31,14 @@ local function createContainer(parent: Instance): Frame
 	local container = Instance.new("Frame")
 	container.Name = "Container"
 	container.AnchorPoint = Vector2.new(0, 1)
+	container.Position = UDim2.new(0, CONFIG.LeftMargin, 1, -CONFIG.BottomOffset)
 	container.Size = UDim2.fromOffset(HealthHudLayout.WIDTH, HealthHudLayout.HEIGHT)
 	container.BackgroundTransparency = 1
 	container.Parent = parent
+
+	local scale = Instance.new("UIScale")
+	scale.Name = "OwnScale"
+	scale.Parent = container
 
 	return container
 end
@@ -95,21 +99,16 @@ local function watchPlacement(
 	screen: ScreenGui,
 	container: Frame
 ): (() -> (), { RBXScriptConnection })
-	local isTouch = false
+	local ownScale = container:FindFirstChild("OwnScale") :: UIScale
 
 	local function place()
-		local bottomOffset = HealthHudLayout.computeBottomOffset(isTouch, screen.AbsoluteSize)
-		container.Position = UDim2.new(0, CONFIG.LeftMargin, 1, -bottomOffset)
+		ownScale.Scale = HealthHudLayout.computeOwnScale(screen.AbsoluteSize)
 	end
 
 	local connections = {
 		screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(place),
-		-- A altura depende também do fator, e a ordem entre os dois avisos não é garantida
+		-- O tamanho depende também do fator, e a ordem entre os dois avisos não é garantida
 		ScreenScaleModule.observe(place),
-		TouchInput.observe(function(value: boolean)
-			isTouch = value
-			place()
-		end),
 	}
 
 	return place, connections

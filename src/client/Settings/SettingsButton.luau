@@ -1,17 +1,17 @@
 --!strict
--- Botão do menu, na barra do topo: engrenagem desenhada por código. Com mouse e
+-- Botão do menu (ver MenuButtons): engrenagem desenhada por código. Com mouse e
 -- teclado fica escondido, e o menu abre só pela tecla.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KeyboardInput = require(script.Parent.Parent.Input.KeyboardInput)
+local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
-local TOPBAR_SLOT = 0
 local GEAR_SIZE = 24
 local TOOTH_WIDTH = 5
 local TOOTH_COUNT = 4 -- cada barra cruza o centro e forma dois dentes
@@ -65,12 +65,13 @@ function SettingsButton.new(playerGui: Instance): SettingsButton
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = menu.ButtonDisplayOrder
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	-- A faixa livre da barra do topo, ao lado dos botões do Roblox
-	screen.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+	screen.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets -- o MenuButtons troca no toque
 	screen.Parent = playerGui
 
-	local button = SettingsElements.createTopbarButton("Settings", TOPBAR_SLOT, screen)
-	drawGear(button)
+	local slot = ui.MenuButtons.SettingsSlot
+	local button, face = SettingsElements.createTopbarButton("Settings", slot, screen)
+	drawGear(face)
+	MenuButtons.add(button, face, slot, screen)
 	local keyboardConnection = KeyboardInput.observe(function(isKeyboard)
 		screen.Enabled = not isKeyboard
 	end)

@@ -9,7 +9,17 @@ function UnlockModule.getRequiredLevel(itemId: string): number
 	return UnlockConfig.RequiredLevels[itemId] or UnlockConfig.BaseLevel
 end
 
+-- Nome do pacote que libera o item; nil se ele é livre ou liberado pelo nível
+function UnlockModule.getPackName(itemId: string): string?
+	return UnlockConfig.PackNames[itemId]
+end
+
+-- Só pelo nível: a posse do passe é conferida à parte
 function UnlockModule.isUnlocked(itemId: string, level: number): boolean
+	if UnlockModule.getPackName(itemId) then
+		return false
+	end
+
 	return level >= UnlockModule.getRequiredLevel(itemId)
 end
 

@@ -10,11 +10,13 @@ local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockGridModule = require(ReplicatedStorage.Shared.Modules.BlockGridModule)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
+local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
 local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
 local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
 local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local MeleeRayModule = require(ReplicatedStorage.Shared.Modules.MeleeRayModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
+local VolumeModule = require(ReplicatedStorage.Shared.Modules.VolumeModule)
 
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -38,10 +40,11 @@ local function canSee(head: BasePart, point: Vector3, part: Instance): boolean
 			and (result.Position - point).Magnitude <= ShovelConfig.HitPointTolerance
 	end
 
-	-- Nas caixas, vale qualquer peça delas, como no server
+	-- Nas caixas e construções, vale qualquer peça delas, como no server
 	local box = DeployableBoxModule.find(part)
+	local root = ConstructionModule.findRoot(part :: BasePart)
 
-	return result.Instance == part
+	return ConstructionModule.findRoot(result.Instance :: BasePart) == root
 		or (box ~= nil and DeployableBoxModule.find(result.Instance) == box)
 end
 
@@ -76,16 +79,19 @@ function ShovelTargeting.findTarget(character: Model): (BasePart?, Vector3?, Vec
 	return part, result.Position, result.Normal
 end
 
--- O que ganha contorno: o bloco, ou a Caixa de Terra inteira do próprio time. Em uma
--- faixa do monte não há peça por bloco: retorna o centro da célula mirada
-function ShovelTargeting.findHighlightTarget(character: Model): (Instance?, Vector3?)
+-- O que ganha contorno: o bloco, ou a Caixa de Terra inteira do próprio time. Quando nenhuma peça
+-- sozinha tem o tamanho certo, retorna o volume: o da célula mirada em uma faixa do monte e o da
+-- construção feita de várias peças
+function ShovelTargeting.findHighlightTarget(character: Model): (Instance?, VolumeModule.Volume?)
 	local part, point, normal = ShovelTargeting.findTarget(character)
 	if not part or not point or not normal then
 		return nil
 	end
 
 	if DirtStripModule.isStrip(part) then
-		return nil, BlockGridModule.toPosition(BlockGridModule.toStruckCell(point, normal))
+		local center = BlockGridModule.toPosition(BlockGridModule.toStruckCell(point, normal))
+
+		return nil, { cframe = CFrame.new(center), size = Vector3.one * BlockConfig.BlockSize }
 	end
 
 	local box = DirtBoxModule.findTeamBox(Players.LocalPlayer, part)
@@ -93,11 +99,17 @@ function ShovelTargeting.findHighlightTarget(character: Model): (Instance?, Vect
 		return box
 	end
 
-	if not part:HasTag(BlockConfig.Tag) or BlockHealthModule.getHealth(part) <= 0 then
+	local block = ConstructionModule.findRoot(part)
+	if not block:HasTag(BlockConfig.Tag) or BlockHealthModule.getHealth(block) <= 0 then
 		return nil
 	end
 
-	return part
+	local volume = ConstructionModule.findSolidVolume(block)
+	if volume then
+		return nil, volume
+	end
+
+	return block
 end
 
 return table.freeze(ShovelTargeting)

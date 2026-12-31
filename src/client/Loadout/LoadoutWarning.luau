@@ -8,6 +8,7 @@ local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
@@ -57,7 +58,7 @@ local function createTopbarScreen(playerGui: Instance): ScreenGui
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local left = SettingsElements.getTopbarSlotX(config.TouchTopbarButtonCount)
+	local left = SettingsElements.getTopbarSlotX(UiConfig.MenuButtons.Count)
 	local label = createLabel(screen)
 	label.AnchorPoint = Vector2.new(0, 0.5)
 	label.Position = UDim2.new(0, left, 0.5, 0)

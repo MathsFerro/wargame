@@ -132,11 +132,10 @@ local LoadoutConfig = {
 		-- No toque o aviso fica na barra do topo, depois dos botões, e encolhe para caber
 		WarningMinTextSize = 13,
 		WarningRightMargin = 8,
-		TouchTopbarButtonCount = 3, -- Settings, loadout e Scoreboard
 		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
 		EquipColor = Color3.fromRGB(255, 204, 0),
 		EquipBorderColor = Color3.new(1, 1, 1),
-		LockedColor = Color3.fromRGB(216, 58, 48), -- faixa do nível exigido
+		LockedColor = Color3.fromRGB(216, 58, 48), -- faixa do que libera o item: o nível ou o pacote
 		LockedShadeColor = Color3.fromRGB(20, 22, 30),
 		LockedShadeTransparency = 0.65,
 	}),

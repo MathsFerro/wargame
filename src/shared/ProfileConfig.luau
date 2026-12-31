@@ -99,12 +99,12 @@ local ProfileConfig = {
 		PlayerWidth = 150,
 		TextGap = 4, -- entre a foto, os textos e a barra
 		NameHeight = 22,
-		NameTextSize = 22,
+		NameTextSize = 16,
 		LevelHeight = 20,
 		LevelTextSize = 17,
 		BarHeight = 10,
 		XpHeight = 16,
-		XpTextSize = 14,
+		XpTextSize = 12,
 
 		CombatHeightFraction = 0.53, -- o resto é das listas "Match" e "Build"
 		CombatColumns = 3,
@@ -117,7 +117,7 @@ local ProfileConfig = {
 		ValueMaxTextSize = 30,
 		CombatCellMaxHeight = 49, -- rótulo e número ficam juntos em telas altas
 
-		RowTextSize = 14,
+		RowTextSize = 11,
 		RowNameFraction = 0.58, -- o resto da linha é do valor
 		RowMaxHeight = 34,
 	}),

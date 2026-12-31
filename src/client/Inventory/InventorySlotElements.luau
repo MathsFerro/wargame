@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local InventorySlotElements = {}
 
@@ -16,7 +17,7 @@ end
 local function createText(textSize: number, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.Text = ""
 	label.TextColor3 = InventoryConfig.TextColor
 	label.TextSize = textSize
@@ -41,6 +42,23 @@ function InventorySlotElements.createButton(order: number, parent: Instance): Te
 	addCorner(button, InventoryConfig.CornerRadius)
 
 	return button
+end
+
+-- Botão invisível sobre o slot, para o alvo de toque continuar grande quando o desenho encolhe
+function InventorySlotElements.createHitArea(parent: Instance): (TextButton, UISizeConstraint)
+	local hitArea = Instance.new("TextButton")
+	hitArea.Name = "HitArea"
+	hitArea.AnchorPoint = Vector2.one / 2
+	hitArea.Position = UDim2.fromScale(0.5, 0.5)
+	hitArea.Size = UDim2.fromScale(1, 1)
+	hitArea.BackgroundTransparency = 1
+	hitArea.Text = ""
+	hitArea.Parent = parent
+
+	local constraint = Instance.new("UISizeConstraint")
+	constraint.Parent = hitArea
+
+	return hitArea, constraint
 end
 
 function InventorySlotElements.createStroke(parent: Instance): UIStroke

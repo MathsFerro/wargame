@@ -1,6 +1,6 @@
 # 006 - Novas armas secundárias
 
-- **Status:** Test Doing (code)
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-30
 
 ## Descrição
@@ -180,8 +180,16 @@ Para testar sem o nível, baixar temporariamente os `RequiredLevels`: secundári
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] `rojo build` sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+**31/12/2026 - código e Studio: incompleto, sem bugs.** Testado em um lugar local com o código atual e um mapa mínimo, não no mapa do jogo.
+
+- **Passou no Studio:** valores no server, cadência e recarga, mira alinhada, ferrolhos, tambor, canos e clipe, recarga interrompida por troca de item, corrida, morte e Self-revive (cada caso em parte das armas), dano e queda por distância, tiros para eliminar (revólver, Desert Eagle e cano serrado), dano em construção, bloqueio no `Deploy` e no `Confirm`, loadout com 8 cards, `LEVEL UP!` com Sawed-Off e Desert Eagle, pedidos inválidos, MK23 vista por outro jogador, pose vista de fora, killfeed, `Best Weapon`, só a primária cai, e regressão da pistola, M870, Kar98k e AWM.
+- **Só no código:** dano em bloco de terra e velocidade mirando das armas além do revólver.
+- **Não testado:** uso por toque em celular real, sons reais e sincronia da recarga, compra com Game Pass e as armas no mapa real.
 
 ## Bugs encontrados
 
@@ -212,3 +220,10 @@ Para testar sem o nível, baixar temporariamente os `RequiredLevels`: secundári
 - Sem escudo e até cerca de 64 studs, a Desert Eagle elimina no corpo em 1,18 s, contra 1,29 s da MP5. O valor fica como pedido.
 - Com os IDs cadastrados, as consultas de passe na entrada vão de 9 para 16 por jogador (`src/server/Player/PlayerPremiumItemsService.luau:79`). Conferir o limite do Roblox antes de cadastrá-los.
 - `DESERT EAGLE` é o nome com mais risco de ser cortado no cartão de 80 px do `LEVEL UP!`.
+
+**Ajustes depois do code review (escolhidos pelo usuário)**
+- `ViewModelPump` passou a usar o `ViewModelParts`, e o `ViewModelClip` só muda o alvo da mola na troca de fase.
+- O tambor do revólver não reabre mais com o aviso de bala atrasado, depois do tiro que interrompe a recarga (`WeaponServiceClientController`, prazo de 0,5 s). Vale também para a M870 e a Kar98k. Com ping acima de 500 ms, ainda pode reabrir por um instante. Revisado e retestado com 204 ms.
+
+**Observações do QA**
+- Na recarga da Mauser C96, a mão esquerda cobre boa parte da área logo abaixo da mira. É só estética, para o usuário avaliar.

@@ -12,6 +12,7 @@ local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDama
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
+local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
 local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
@@ -96,9 +97,12 @@ local function findSeenPart(character: Model, from: Vector3, point: Vector3): Ba
 	return if result then result.Instance else nil
 end
 
--- Só vale se o raio chegar ao próprio bloco: nada na frente e nenhum golpe no ar
+-- Só vale se o raio chegar ao próprio bloco: nada na frente e nenhum golpe no ar. Na construção, a
+-- qualquer peça dela, porque o ponto pode cair na divisa de duas
 local function canSee(character: Model, from: Vector3, point: Vector3, block: BasePart): boolean
-	return findSeenPart(character, from, point) == block
+	local seen = findSeenPart(character, from, point)
+
+	return seen ~= nil and ConstructionModule.findRoot(seen) == block
 end
 
 local function isPointInReach(head: BasePart, part: BasePart, point: Vector3): boolean
@@ -173,19 +177,21 @@ local function strikeBlock(player: Player, block: BasePart): Response
 	return response
 end
 
+-- O ponto é conferido na peça golpeada; a visão, a vida e o dano são da construção inteira
 local function hitBlock(
 	player: Player,
 	character: Model,
 	head: BasePart,
-	block: BasePart,
+	part: BasePart,
 	point: Vector3
 ): Response
+	local block = ConstructionModule.findRoot(part)
 	if not DestructibleBlockService.canBeDamaged(block) then
 		return { Success = false, Message = "This block can't be damaged" }
 	end
 
 	if
-		not isPointInReach(head, block, point)
+		not isPointInReach(head, part, point)
 		or not canSee(character, head.Position, point, block)
 	then
 		return { Success = false, Message = "Block out of reach" }
@@ -214,7 +220,7 @@ local function hitMound(player: Player, character: Model, head: BasePart, point:
 		return strikeBlock(player, block)
 	end
 
-	if BlockHealthModule.isConstruction(part) then
+	if ConstructionModule.isPiece(part) then
 		return { Success = false, Message = "Nothing to hit" }
 	end
 

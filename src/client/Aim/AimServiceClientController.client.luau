@@ -1,12 +1,14 @@
 --!strict
 -- Entrada da mira no client: envia a própria inclinação e posa os personagens de todos.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local AimPose = require(script.Parent.AimPose)
 local AimServiceClient = require(script.Parent.AimServiceClient)
+local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 
 local settings = CameraConfig.AimPitch
@@ -18,6 +20,8 @@ type Watched = {
 
 local localPlayer = Players.LocalPlayer
 local watchedPlayers: { [Player]: Watched } = {}
+-- Pelo personagem: cada vida de um bot tem um novo
+local watchedBots: { [Instance]: Watched } = {}
 
 local function clearPose(watched: Watched)
 	if watched.pose then
@@ -77,6 +81,30 @@ local function unwatchPlayer(player: Player)
 	clearPose(watched)
 end
 
+local function watchBot(character: Instance)
+	if watchedBots[character] then
+		return
+	end
+
+	local watched: Watched = { connections = {} }
+	watchedBots[character] = watched
+	local pose = AimPose.new(character :: Model)
+	-- O corpo pode ter sido retirado durante a espera
+	if pose and watchedBots[character] ~= watched then
+		pose:Destroy()
+		return
+	end
+	watched.pose = pose
+end
+
+local function unwatchBot(character: Instance)
+	local watched = watchedBots[character]
+	if watched then
+		watchedBots[character] = nil
+		clearPose(watched)
+	end
+end
+
 local function getCameraPitch(): number
 	local camera = workspace.CurrentCamera
 	if not camera then
@@ -88,8 +116,7 @@ local function getCameraPitch(): number
 	return math.clamp(pitch, -settings.MaxAngle, settings.MaxAngle)
 end
 
-local function getPublishedPitch(player: Player): number
-	local character = player.Character
+local function getPublishedPitch(character: Instance?): number
 	local pitch = if character then character:GetAttribute(settings.AttributeName) else nil
 
 	return if typeof(pitch) == "number" then pitch else 0
@@ -111,8 +138,15 @@ local function update(deltaTime: number)
 
 	for player, watched in watchedPlayers do
 		if watched.pose then
-			local pitch = if player == localPlayer then localPitch else getPublishedPitch(player)
+			local pitch = if player == localPlayer
+				then localPitch
+				else getPublishedPitch(player.Character)
 			watched.pose:update(pitch, deltaTime)
+		end
+	end
+	for character, watched in watchedBots do
+		if watched.pose then
+			watched.pose:update(getPublishedPitch(character), deltaTime)
 		end
 	end
 end
@@ -121,6 +155,12 @@ Players.PlayerAdded:Connect(watchPlayer)
 Players.PlayerRemoving:Connect(unwatchPlayer)
 for _, player in Players:GetPlayers() do
 	watchPlayer(player)
+end
+
+CollectionService:GetInstanceAddedSignal(BotConfig.CharacterTag):Connect(watchBot)
+CollectionService:GetInstanceRemovedSignal(BotConfig.CharacterTag):Connect(unwatchBot)
+for _, character in CollectionService:GetTagged(BotConfig.CharacterTag) do
+	task.spawn(watchBot, character)
 end
 
 RunService.PreSimulation:Connect(update)

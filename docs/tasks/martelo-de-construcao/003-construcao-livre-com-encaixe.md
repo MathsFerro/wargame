@@ -1,6 +1,6 @@
 # 003 - Construção livre com encaixe
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -129,14 +129,14 @@ Três etapas, cada uma testável no Studio. Nomes de Remote e da ferramenta (`Pl
 
 ## Critérios de aceite
 
-- [ ] Cada construção é colocada em qualquer ângulo com um toque, dentro de 10 studs.
-- [ ] O encaixe lateral, o empilhamento e a subida de rampas funcionam sem botão extra, e dá para fechar um canto.
-- [ ] Sobreposição além de cerca de 1 stud e atravessar outra peça são recusados.
-- [ ] Encostar no chão, na terra, no cenário ou em outra construção basta como apoio.
-- [ ] O martelo não oferece bloco de terra, e a pá continua juntando terra.
-- [ ] Bandeira, spawns, altura, jogadores e caixas continuam protegidos com peças giradas.
-- [ ] O server recusa pedidos fora de alcance, sem apoio, ocupados ou sem terra.
-- [ ] O Profile mostra `Structures Built` com o número anterior preservado.
+- [x] Cada construção é colocada em qualquer ângulo com um toque, dentro de 10 studs.
+- [x] O encaixe lateral, o empilhamento e a subida de rampas funcionam sem botão extra, e dá para fechar um canto.
+- [x] Sobreposição além de cerca de 1 stud e atravessar outra peça são recusados.
+- [x] Encostar no chão, na terra, no cenário ou em outra construção basta como apoio.
+- [x] O martelo não oferece bloco de terra, e a pá continua juntando terra.
+- [x] Bandeira, spawns, altura, jogadores e caixas continuam protegidos com peças giradas.
+- [x] O server recusa pedidos fora de alcance, sem apoio, ocupados ou sem terra.
+- [x] O Profile mostra `Structures Built` com o número anterior preservado.
 
 ## Checklist
 
@@ -162,6 +162,7 @@ Três etapas, cada uma testável no Studio. Nomes de Remote e da ferramenta (`Pl
 ## QA
 
 - 2026-12-30 (código e Studio): **erro**. BUG-1 confirmado corrigido com o jogador parado; BUG-2 encontrado. Passaram: quatro peças em ângulo livre pelo Remote, fantasma igual à peça criada, alcance, bandeira, spawn, altura, sem terra e `Structures Built`. Não testados no Studio: encaixes (lado, empilhar, rampas, emenda), sobreposição, terreno e apoio, arame com contato, caixas e agachar a 45 graus, pedidos inválidos, 2 jogadores e Mobile.
+- 2026-12-31 (código e Studio, 1 client, emulador 667x375): **passou**. BUG-1 e BUG-2 retestados e corrigidos: o fantasma não some em nenhum ângulo de olhar, e 6 de 6 toques andando a 22 studs/s construíram, uma peça por toque. Passaram também: encaixes e sobreposição (até 1 stud, cantos e T), 4 rampas subidas a pé, bandeira com três peças em 5 ângulos, spawn, altura, terreno, apoio, jogador em pé e deitado, caixa solta, arame a 45 graus (contato, dano, tiro através, pá e granada), 17 pedidos inválidos, sem terra e rajada sem criar nem gastar, menu sem bloco de terra, fantasma sem oscilar no limite do encaixe, pá juntando terra e `Structures Built`. Não testados: 2 jogadores construindo ao mesmo tempo, muitas peças no mapa e atraso de rede real.
 
 ## Bugs encontrados
 

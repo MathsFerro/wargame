@@ -1,6 +1,6 @@
 # 007 - Mapa de floresta
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -50,7 +50,11 @@
 
 ## Critérios de aceite
 - [ ] O mapa está como o usuário quer.
-- [ ] Os cenários do plano de testes passam.
+- [x] Os cenários do plano de testes passam.
+
+## QA
+
+- 2026-12-31 (Studio, 1 client, emulador 667x375): **passou** no que faltava. Cenário 3: 1 de terra por bloco quebrado no morro. Cenário 7: `Shift` e `W` reais em arame inimigo, 22 vira 8 e a corrida só volta depois de sair. Cenário 8: o tronco para o tiro, e a copa não. Cenário 9: o Forest saiu na votação e carregou por troca. Cenário 10: 47 quadros por segundo no emulador, com o Studio limitado a 2 núcleos; em aparelho real não foi medido.
 
 ## Bugs encontrados
 - [x] (code review, 30/12/2026) Pular sem parar anulava quase toda a lentidão da água e permitia correr nela. Corrigido em `WaterService.luau` e `BlockSpaceModule.luau`: também conta como na água quem está no ar sobre ela, sem nenhum apoio entre os pés e a superfície. Testado em jogo, por script: 10 travessias (7 correndo e pulando, 2 andando e pulando, 1 andando), todas a 10 depois da entrada; a 16 na grama do canto e em cima de uma barricada, parado ou pulando. Em uma rodada anterior, as medidas do canto e da barricada saíram com o personagem abaixo do chão, sem causa achada; na repetição limpa, não aconteceu.

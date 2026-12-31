@@ -1,14 +1,20 @@
 --!strict
 -- Nível que cada item do loadout exige, pelo Id do catálogo, e o Game Pass que o libera antes.
--- Item sem entrada é livre.
+-- Item sem nível é livre, menos os de PACK_NAMES, que nenhum nível libera.
 
 local REQUIRED_LEVELS: { [string]: number } = {
 	Binoculars = 2,
 	Rifle = 2,
+	Kar98k = 3,
 	M870 = 4,
+	P90 = 4,
 	AK47 = 7,
+	FAMAS = 9,
 	M249 = 10,
 	AWM = 13,
+	AA12 = 14,
+	VSS = 16,
+	Minigun = 20,
 	Glock18 = 3,
 	M1911 = 6,
 	MauserC96 = 9,
@@ -21,6 +27,11 @@ local REQUIRED_LEVELS: { [string]: number } = {
 	ShieldBox = 8,
 }
 
+-- Itens liberados só pelo Game Pass de um pacote, com o nome dele. Não entram em REQUIRED_LEVELS
+local PACK_NAMES: { [string]: string } = {
+	Vector = "Starter Pack",
+}
+
 -- Id do Game Pass no Creator Hub. 0 enquanto não existir: nada é consultado no Roblox e o botão
 -- de compra não aparece. O preço não fica aqui: é o do Roblox
 local PASS_IDS: { [string]: number } = {
@@ -29,6 +40,12 @@ local PASS_IDS: { [string]: number } = {
 	AK47 = 0,
 	M249 = 0,
 	AWM = 0,
+	Kar98k = 0,
+	P90 = 0,
+	FAMAS = 0,
+	AA12 = 0,
+	VSS = 0,
+	Minigun = 0,
 	Glock18 = 0,
 	M1911 = 0,
 	MauserC96 = 0,
@@ -40,11 +57,14 @@ local PASS_IDS: { [string]: number } = {
 	Smoke = 0,
 	ShieldBox = 0,
 	Binoculars = 0,
+	-- O do Starter Pack. Só cadastrar com o pacote pronto: a venda abre sozinha com o Id
+	Vector = 0,
 }
 
 local UnlockConfig = {
 	BaseLevel = 1, -- o de quem não tem dados carregados
 	RequiredLevels = table.freeze(REQUIRED_LEVELS),
+	PackNames = table.freeze(PACK_NAMES),
 	LockedMessage = "Item is locked", -- resposta do server a um pedido com item bloqueado
 
 	NoPassId = 0,

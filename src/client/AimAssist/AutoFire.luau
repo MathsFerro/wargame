@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextChatService = game:GetService("TextChatService")
 
 local AimAssistAccess = require(script.Parent.AimAssistAccess)
 local AimAssistConfig = require(ReplicatedStorage.Shared.AimAssistConfig)
@@ -50,10 +51,17 @@ local function getMaxDistance(weapon: WeaponConfig.Weapon): number
 	return if falloff then math.min(distance, falloff.EndDistance) else distance
 end
 
+local function isTypingInChat(): boolean
+	local inputBar = TextChatService:FindFirstChildOfClass("ChatInputBarConfiguration")
+
+	return inputBar ~= nil and inputBar.IsFocused
+end
+
 -- Vale antes de procurar alvo. A própria proteção ao nascer não é gasta por um tiro automático
 function AutoFire.canUse(character: Model, weapon: WeaponConfig.Weapon): boolean
 	return config.IsEnabled
 		and AimAssistAccess.canUse(SETTING_NAME)
+		and not isTypingInChat()
 		and isScopeReady(weapon)
 		and not character:FindFirstChildOfClass("ForceField")
 end

@@ -72,6 +72,9 @@
         "BlockPlaced": {
           "$className": "RemoteEvent"
         },
+        "SetHammering": {
+          "$className": "RemoteEvent"
+        },
         "DirtBoxDug": {
           "$className": "UnreliableRemoteEvent"
         },
@@ -88,6 +91,9 @@
           "$className": "RemoteEvent"
         },
         "SetSprinting": {
+          "$className": "RemoteEvent"
+        },
+        "SetSpinning": {
           "$className": "RemoteEvent"
         },
         "SetCrouching": {
@@ -165,6 +171,9 @@
         "SupportXpGained": {
           "$className": "RemoteEvent"
         }
+      },
+      "Bots": {
+        "$className": "Folder"
       },
       "Shared": {
         "$path": "src/shared"

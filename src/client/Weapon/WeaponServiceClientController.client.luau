@@ -17,6 +17,7 @@ local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local ReloadState = require(script.Parent.ReloadState)
 local ShotEffects = require(script.Parent.Parent.ShotEffects.ShotEffects)
 local ShotPrediction = require(script.Parent.Parent.ShotEffects.ShotPrediction)
+local ShotScheduleModule = require(ReplicatedStorage.Shared.Modules.ShotScheduleModule)
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
@@ -26,10 +27,14 @@ local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponHud = require(script.Parent.WeaponHud)
 local WeaponServiceClient = require(script.Parent.WeaponServiceClient)
 local WeaponSounds = require(script.Parent.Parent.WeaponSound.WeaponSounds)
+local WeaponSpin = require(script.Parent.WeaponSpin)
 
 -- Atraso que o próximo tiro pode compensar. Usa só metade da tolerância do server,
 -- e a outra metade fica para a variação de rede
 local MAX_CATCH_UP = WeaponConfig.Server.FireRateTolerance / 2
+-- Em segundos: cobre a ida do tiro e a volta da resposta. Perto do tempo de uma bala da recarga,
+-- para ela logo reaparecer se o server recusar o tiro e continuar recarregando
+local RELOAD_INTERRUPT_TIMEOUT = 0.5
 local RENDER_STEP_NAME = "Weapon"
 
 -- O que só existe enquanto o personagem está vivo
@@ -54,11 +59,20 @@ local crosshair = Crosshair.new(playerGui)
 local currentLife: Life? = nil
 local triggerInput: InputObject? = nil
 local nextShotTime = 0
+-- Os últimos tiros da arma de rajada (ver ShotScheduleModule)
+local shotTimes: { number } = {}
+-- Tiros que ainda faltam na rajada em andamento: saem mesmo com o gatilho já solto
+local burstShotsLeft = 0
 local lastShotAt = 0
 -- O aperto atual do gatilho veio durante uma recarga por bala, com bala no pente
 local isInterruptingReload = false
+-- Recarga interrompida aqui e ainda sem a confirmação do server: até lá, as balas que ele inseriu
+-- antes de receber o tiro ainda chegam como recarga em andamento
+local reloadInterruptDeadline = 0
 -- A arma está atirando sozinha, ou esperando a cadência com o inimigo ainda na mira
 local isAutoFiring = false
+-- O tiro automático tem um inimigo na mira, mesmo que o tiro ainda não possa sair
+local hasAutoTarget = false
 -- Recarga pedida e ainda sem resposta do server: até lá, o tiro automático a interromperia
 local reloadResponseDeadline = 0
 -- nil com as mãos vazias ou com uma ferramenta que não é arma
@@ -85,13 +99,17 @@ end
 -- Zera também a espera antes do primeiro tiro
 local function stopAutoFire()
 	AutoFire.reset()
+	hasAutoTarget = false
 	setAutoFiring(false)
 end
 
 local function endLife()
 	setTrigger(nil)
 	stopAutoFire()
+	burstShotsLeft = 0
 	heldWeapon = nil
+	WeaponSpin.setOn(false)
+	WeaponSpin.setWeapon(nil)
 	ReloadState.setReloading(false)
 	hud:setAlive(false)
 	crosshair:setAlive(false)
@@ -120,8 +138,11 @@ end
 
 local function refreshHeldWeapon(character: Model)
 	heldWeapon = HeldItemModule.findWeapon(character)
+	WeaponSpin.setWeapon(heldWeapon)
 	isInterruptingReload = false
+	reloadInterruptDeadline = 0
 	reloadResponseDeadline = 0
+	burstShotsLeft = 0
 	stopAutoFire()
 	hud:setStowed(heldWeapon == nil)
 	-- Trocar de item zera a rajada, como no server
@@ -205,16 +226,43 @@ local function stopLocalReload(weapon: WeaponConfig.Weapon)
 		return
 	end
 
+	reloadInterruptDeadline = os.clock() + RELOAD_INTERRUPT_TIMEOUT
 	state.isReloading = false
 	state.reloadStartedAt = nil
 	ReloadState.setReloading(false)
 	ViewModelHands.setReload(nil)
 end
 
+-- O primeiro tiro começa a rajada, e com menos balas ela sai mais curta
+local function countBurstShot(weapon: WeaponConfig.Weapon)
+	local burst = weapon.Burst
+	if not burst then
+		return
+	end
+
+	if burstShotsLeft == 0 then
+		burstShotsLeft = math.min(burst.Count, getAmmoState(weapon).ammo)
+	end
+	burstShotsLeft -= 1
+end
+
+-- O gatilho, o zoom ou o alvo do tiro automático giram os canos; a recarga os para
+local function updateSpin()
+	local weapon = heldWeapon
+	if not currentLife or not weapon or not weapon.Spin then
+		WeaponSpin.setOn(false)
+		return
+	end
+
+	local state = getAmmoState(weapon)
+	local isWanted = triggerInput ~= nil or AimDownSightsState.isAiming() or hasAutoTarget
+	WeaponSpin.setOn(isWanted and state.ammo > 0 and not state.isReloading)
+end
+
 local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 	local camera = workspace.CurrentCamera
 	local now = os.clock()
-	if not camera or now < nextShotTime or not canShoot(weapon) then
+	if not camera or now < nextShotTime or not canShoot(weapon) or not WeaponSpin.isReady() then
 		return
 	end
 
@@ -229,7 +277,9 @@ local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 
 	-- Soma ao horário previsto para o arredondamento dos frames não reduzir a cadência
 	local isLate = now - nextShotTime > MAX_CATCH_UP
-	nextShotTime = (if isLate then now else nextShotTime) + 1 / weapon.FireRate
+	local shotTime = if isLate then now else nextShotTime
+	nextShotTime = ShotScheduleModule.addShot(weapon, shotTimes, shotTime)
+	countBurstShot(weapon)
 
 	lastShotAt = now
 	WeaponServiceClient.fire(origin, direction)
@@ -273,7 +323,7 @@ local function updateAutoFire(life: Life, weapon: WeaponConfig.Weapon)
 		return
 	end
 
-	local isOnTarget = AutoFire.update({
+	hasAutoTarget = AutoFire.update({
 		character = life.character,
 		weapon = weapon,
 		origin = origin,
@@ -281,7 +331,7 @@ local function updateAutoFire(life: Life, weapon: WeaponConfig.Weapon)
 	})
 	local now = os.clock()
 	-- No saque o jogador continua correndo: a rajada só começa quando o tiro pode sair
-	if not isOnTarget or (not isAutoFiring and now < nextShotTime) then
+	if not hasAutoTarget or (not isAutoFiring and now < nextShotTime) then
 		setAutoFiring(false)
 		return
 	end
@@ -294,15 +344,21 @@ local function updateAutoFire(life: Life, weapon: WeaponConfig.Weapon)
 	tryFire(life, weapon)
 end
 
--- nil sem tracinhos para desenhar: sem arma, mirando ou correndo, quando nem vale ler o chão
+-- nil sem tracinhos para desenhar: sem arma, com ela no centro da tela ou correndo, quando nem vale
+-- ler o chão
 local function findSpreadAngle(character: Model): number?
 	local weapon = heldWeapon
-	if not weapon or AimDownSightsState.isAiming() or SprintState.isSprinting() then
+	if not weapon or SprintState.isSprinting() then
+		return nil
+	end
+
+	local isAiming = AimDownSightsState.isAiming()
+	if isAiming and not ViewModelHands.hasHipAim() then
 		return nil
 	end
 
 	local bloomAngle = SpreadModule.getBloomAngle(weapon, bloom, os.clock())
-	local stance = StanceModule.read(character, false)
+	local stance = StanceModule.read(character, isAiming)
 
 	return SpreadModule.getAngle(weapon, bloomAngle, stance)
 end
@@ -358,7 +414,8 @@ local function update(deltaTime: number)
 	end
 
 	hud:setReloadProgress(findReloadProgress())
-	if heldWeapon and triggerInput then
+	updateSpin()
+	if heldWeapon and (triggerInput or burstShotsLeft > 0) then
 		tryFire(life, heldWeapon)
 	end
 	if heldWeapon then
@@ -381,6 +438,7 @@ local function requestReload()
 
 	-- A corrida para já no pedido, sem esperar a resposta do server
 	SprintState.interrupt()
+	burstShotsLeft = 0
 	reloadResponseDeadline = os.clock() + AimAssistConfig.AutoFire.ReloadResponseTimeout
 	WeaponServiceClient.reload()
 end
@@ -418,6 +476,12 @@ local function releaseTrigger(input: InputObject)
 	end
 end
 
+-- Soltar o gatilho deixa a rajada terminar; isto não
+local function stopFiring()
+	setTrigger(nil)
+	burstShotsLeft = 0
+end
+
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
 	if isGameProcessed then
 		return
@@ -432,12 +496,8 @@ end)
 
 -- Sem filtrar isGameProcessed: o dedo pode ser solto sobre qualquer elemento
 UserInputService.InputEnded:Connect(releaseTrigger)
-UserInputService.WindowFocusReleased:Connect(function()
-	setTrigger(nil)
-end)
-ActionLock.onLocked(function()
-	setTrigger(nil)
-end)
+UserInputService.WindowFocusReleased:Connect(stopFiring)
+ActionLock.onLocked(stopFiring)
 
 hud:onFirePressed(pressTrigger)
 hud:onReloadPressed(requestReload)
@@ -446,7 +506,23 @@ AimDownSightsState.onChanged(function()
 	hud:setAiming(AimDownSightsState.isAiming())
 end)
 
+-- O aviso de uma bala que entrou antes de o server receber o tiro que interrompeu a recarga. Ao
+-- aceitar o tiro ele sempre avisa o fim dela, então nem a recarga automática nem uma pedida logo
+-- depois caem aqui
+local function isLateReloadNotice(weaponId: string, ammo: number, isReloading: boolean): boolean
+	return heldWeapon ~= nil
+		and heldWeapon.Id == weaponId
+		and isReloading
+		and ammo > 0
+		and os.clock() < reloadInterruptDeadline
+end
+
 WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
+	if isLateReloadNotice(weaponId, ammo, isReloading) then
+		ammoStates[weaponId] = { ammo = ammo, isReloading = false }
+		return
+	end
+
 	local previous = ammoStates[weaponId]
 	local wasReloading = previous ~= nil and previous.isReloading
 	-- Na recarga por bala, cada uma que entra recomeça a barra e a animação
@@ -465,8 +541,15 @@ WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 		return
 	end
 
+	-- Já aqui, e não só no próximo frame: o server desligou o giro no começo da recarga, e o pedido
+	-- de ligar no fim dela só sai depois de um de desligar
+	updateSpin()
+	reloadInterruptDeadline = 0
 	if isReloading then
 		reloadResponseDeadline = 0
+	end
+	if isReloading or ammo == 0 then
+		burstShotsLeft = 0
 	end
 	if isNewCycle then
 		ViewModelHands.setReload(weapon.ReloadDuration)

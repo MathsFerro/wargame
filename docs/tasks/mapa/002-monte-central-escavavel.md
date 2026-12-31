@@ -1,6 +1,6 @@
 # 002 - Monte central escavável
 
-- **Status:** Dev Done
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -175,6 +175,10 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - [x] `selene src` sem avisos novos
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-31: encerrada como **substituída** pela [005](005-mapa-de-trincheiras.md), com a aprovação do usuário. Não teve teste próprio no Studio; o que vale hoje foi testado na task que a substituiu. O desempenho em celular real (cenários 9 e 10) continua sem medição.
 
 ## Bugs encontrados
 

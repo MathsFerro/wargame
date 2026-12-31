@@ -1,6 +1,6 @@
 --!strict
 -- Cartão de um item: miniatura, nome, marca de equipada, destaque do cartão visto e o estado
--- bloqueado, escurecido e com uma faixa do nível exigido.
+-- bloqueado, escurecido e com uma faixa do que o libera: o nível ou o pacote.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,14 +18,15 @@ local config = LoadoutConfig.Screen
 
 local ICON_SIZE = 86
 local NAME_HEIGHT = 24
-local NAME_SIZE = 18
+local NAME_SIZE = 14 -- nomes longos diminuem para caber
+local NAME_MIN_WIDTH = 77 -- do nome, na menor tela
 local TEXT_INSET = 8
 local MARK_TEXT = "EQUIPPED"
 local MARK_SIZE = Vector2.new(74, 19)
 local MARK_TEXT_SIZE = 13
 local BAND_HEIGHT = 32
 local BAND_GAP = 4 -- até o nome, para a faixa não cobrir o item
-local BAND_TEXT_SIZE = 20
+local BAND_TEXT_SIZE = 13
 local LOCK_BODY_SIZE = Vector2.new(14, 11)
 local LOCK_SHACKLE_SIZE = 9
 local LOCK_SHACKLE_THICKNESS = 2
@@ -37,7 +38,7 @@ type State = {
 	_stroke: UIStroke,
 	_mark: TextLabel,
 	_icon: ItemIcon.ItemIcon,
-	_requiredLevel: number,
+	_lockText: string,
 	_lockParts: { GuiObject }?, -- criadas no primeiro bloqueio
 	_connections: { RBXScriptConnection },
 }
@@ -59,7 +60,8 @@ local function createIconHolder(parent: Instance): Frame
 end
 
 local function createName(text: string, parent: Instance)
-	local label = SettingsElements.createLabel(text, NAME_SIZE, parent)
+	local textSize = SettingsElements.getFittingTextSize(text, NAME_SIZE, NAME_MIN_WIDTH)
+	local label = SettingsElements.createLabel(text, textSize, parent)
 	label.Position = UDim2.new(0, TEXT_INSET, 1, -NAME_HEIGHT)
 	label.Size = UDim2.new(1, -TEXT_INSET * 2, 0, NAME_HEIGHT)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -119,10 +121,19 @@ local function createShade(parent: Instance): Frame
 	return shade
 end
 
--- Atravessa o cartão, acima do nome, com o cadeado e o nível exigido
-local function createLevelBand(level: number, parent: Instance): Frame
+-- O nome do pacote vai com uma palavra por linha, para caber na menor tela
+local function getLockText(item: LoadoutCatalog.Item): string
+	if item.PackName then
+		return (string.gsub(string.upper(item.PackName), " ", "\n"))
+	end
+
+	return (string.gsub(LEVEL_TEXT, "{level}", tostring(item.RequiredLevel)))
+end
+
+-- Atravessa o cartão, acima do nome, com o cadeado e o que libera o item
+local function createLockBand(text: string, parent: Instance): Frame
 	local band = SettingsElements.createFrame(config.LockedColor, 0, parent)
-	band.Name = "LevelBand"
+	band.Name = "LockBand"
 	band.AnchorPoint = Vector2.new(0, 1)
 	band.Position = UDim2.new(0, 0, 1, -(NAME_HEIGHT + BAND_GAP))
 	band.Size = UDim2.new(1, 0, 0, BAND_HEIGHT)
@@ -130,7 +141,6 @@ local function createLevelBand(level: number, parent: Instance): Frame
 	SettingsElements.addBorder(ui.BorderColor, band)
 	createLock(band)
 
-	local text = string.gsub(LEVEL_TEXT, "{level}", tostring(level))
 	local label = SettingsElements.createLabel(text, BAND_TEXT_SIZE, band)
 	label.FontFace = menu.TitleFont
 	label.Position = UDim2.fromOffset(LOCK_CENTER_X * 2, 0)
@@ -153,7 +163,7 @@ function LoadoutCard.new(item: LoadoutCatalog.Item, parent: Instance): LoadoutCa
 		_stroke = stroke,
 		_mark = createEquippedMark(button),
 		_icon = ItemIcon.new(item.Id, viewModelItem, createIconHolder(button)),
-		_requiredLevel = item.RequiredLevel,
+		_lockText = getLockText(item),
 		_lockParts = nil :: { GuiObject }?,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutCard)
@@ -182,7 +192,7 @@ function LoadoutCard.setEquipped(self: LoadoutCard, isEquipped: boolean)
 	self._mark.Visible = isEquipped
 end
 
--- Miniatura escurecida e faixa do nível exigido
+-- Miniatura escurecida e faixa do que libera o item
 function LoadoutCard.setLocked(self: LoadoutCard, isLocked: boolean)
 	local parts = self._lockParts
 	if not parts then
@@ -191,7 +201,7 @@ function LoadoutCard.setLocked(self: LoadoutCard, isLocked: boolean)
 		end
 		self._lockParts = {
 			createShade(self._button),
-			createLevelBand(self._requiredLevel, self._button),
+			createLockBand(self._lockText, self._button),
 		}
 		return
 	end

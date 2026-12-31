@@ -1,6 +1,6 @@
 # 003 - Reinício do mapa
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -75,7 +75,7 @@ Não há Remote novo previsto nem dado salvo. Se a limpeza das marcas precisar a
 - [ ] As recargas dos gadgets zeram.
 - [ ] A limpeza não dá terra, pontos, XP nem estatísticas.
 - [ ] O monte restaurado continua cavável.
-- [ ] A medição do cenário 7 está registrada nesta task.
+- [x] A medição do cenário 7 está registrada nesta task.
 - [ ] O GDD registra o reinício.
 - [ ] Não há erros nem avisos novos no Output.
 
@@ -85,7 +85,7 @@ Não há Remote novo previsto nem dado salvo. Se a limpeza das marcas precisar a
 - [x] Funções de limpeza nos services
 - [x] Cópia e restauração do monte
 - [x] Limpeza chamada em ordem pelo `MatchService`
-- [ ] Medição de desempenho registrada
+- [x] Medição de desempenho registrada
 - [x] `docs/game-design.md` e task `mapa/002` atualizados
 
 ### Verificação
@@ -98,6 +98,7 @@ Não há Remote novo previsto nem dado salvo. Se a limpeza das marcas precisar a
 
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: com 3 jogadores: construções, caixas, armas e fumaça no ar removidas, monte inteiro de volta, recargas zeradas, sem mortes nem pontos, bandeira funcionando no mapa novo. Falta: teto de 600 depois do reinício e a medição de desempenho.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: o teto de construções volta a zero na partida nova (testado com o teto reduzido para 4). Ainda falta: a medição de desempenho.
+- 2026-12-30, Studio (1 client local no PC, 5 partidas seguidas no Trenches): resultado **passou**. Pior quadro no fim da partida, com a tela de resultado já aberta: monte intacto, 31 ms no server e 142 ms no client; bem cavado (cerca de 8 mil blocos, 2,3 a 2,6 mil objetos), 237 a 450 ms no server e 164 a 352 ms no client; pior caso artificial (25 mil peças), 1.422 ms no server e 1.217 ms no client. O monte voltou aos 446 objetos em todas. A memória do server ficou em 1.755, 1.789, 1.788, 1.844 e 1.828 MB: subiu na partida das 25 mil peças e não cresceu nas duas partidas cavadas seguidas. Não medido em celular real.
 
 ## Bugs encontrados
 
@@ -106,7 +107,7 @@ Não há Remote novo previsto nem dado salvo. Se a limpeza das marcas precisar a
 ## Pendências e observações
 
 - A dependência `mapa/002` já entrega o monte pré-montado no place; a restauração copia `Workspace.DirtMound` quando o server sobe.
-- **Medição do cenário 7 pendente:** nada foi medido, porque o jogo não foi executado no Studio. Restaurar o monte muito cavado pode travar no celular.
+- **Medição do cenário 7:** feita no Studio em 2026-12-30 (ver QA). Em celular real, fica para o item **Teste de Performance** do backlog.
 - Como medir: publicar o place (ou usar Test > Start Server com o emulador), baixar `MatchConfig.Duration` só durante o teste e, antes do fim da partida, cavar e explodir o monte. Para simular o pior caso no Studio, sem salvar, rodar na Command Bar do server o script abaixo, que põe 25 mil peças no monte. A restauração só troca o monte se ele foi cavado: cave pelo menos um bloco na mesma partida, para ela remover as peças.
 - Anotar, com o monte intacto, com 10 mil e com 25 mil peças: a duração do pico no fim da partida (MicroProfiler, no server e no client), a memória (F9 > Memory) antes e depois, e repetir por 5 partidas para ver se ela cresce.
 

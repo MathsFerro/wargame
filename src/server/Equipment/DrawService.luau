@@ -2,9 +2,13 @@
 -- Tempo de saque: registra quando o item atual de cada jogador apareceu na mão.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
 
 type PlayerState = {
 	character: Model?,
+	heldTool: Tool?, -- a que estava na mão em drawnAt; nil com as mãos vazias
 	drawnAt: number,
 	characterConnection: RBXScriptConnection?,
 	itemConnections: { RBXScriptConnection },
@@ -21,15 +25,20 @@ local function disconnectItems(state: PlayerState)
 	table.clear(state.itemConnections)
 end
 
+local function registerDraw(state: PlayerState, character: Model)
+	state.heldTool = character:FindFirstChildWhichIsA("Tool")
+	state.drawnAt = os.clock()
+end
+
 -- Nascer, equipar e guardar uma Tool trocam o item na mão, e cada troca reinicia o saque
 local function watchCharacter(state: PlayerState, character: Model)
 	disconnectItems(state)
 	state.character = character
-	state.drawnAt = os.clock()
+	registerDraw(state, character)
 
 	local function onChildChanged(child: Instance)
 		if child:IsA("Tool") then
-			state.drawnAt = os.clock()
+			registerDraw(state, character)
 		end
 	end
 
@@ -76,10 +85,18 @@ function DrawService.init()
 	end
 end
 
--- Um personagem ainda não registrado conta como não sacado
+-- Um personagem ainda não registrado conta como não sacado. O item também: o aviso da troca chega
+-- depois dela, e um pedido no meio usaria o item novo com o horário do anterior. Em uma escada, nada
+-- está sacado: é o que recusa todas as ações com item
 function DrawService.isDrawn(player: Player, character: Model, minimumAge: number): boolean
 	local state = states[player]
 	if not state or state.character ~= character then
+		return false
+	end
+	if character:GetAttribute(LadderConfig.CharacterAttribute) then
+		return false
+	end
+	if state.heldTool ~= character:FindFirstChildWhichIsA("Tool") then
 		return false
 	end
 

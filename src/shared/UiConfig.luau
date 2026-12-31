@@ -1,8 +1,12 @@
 --!strict
--- Cores das janelas do padrão de UI (docs/refs/ui-guide.md). Texto branco, amarelo de destaque e
--- fontes ficam no SettingsConfig.Menu, que o HUD também usa.
+-- Fonte do jogo e cores das janelas do padrão de UI (docs/refs/ui-guide.md). Texto branco e amarelo
+-- de destaque ficam no SettingsConfig.Menu, que o HUD também usa.
 
 return table.freeze({
+	-- De todos os textos. É larga e só tem um peso
+	Font = Font.new("rbxasset://fonts/families/PressStart2P.json"),
+	FontCharacterWidth = 0.6, -- maior largura de uma letra, em fração do TextSize
+
 	BackdropColor = Color3.fromRGB(38, 44, 60), -- fundo de tela cheia
 	BackdropTransparency = 0.35,
 	HeaderColor = Color3.fromRGB(72, 80, 102),
@@ -33,10 +37,15 @@ return table.freeze({
 		TextStrokeTransparency = 0.4,
 	}),
 
-	-- Botões do topo que descem quando a fila encosta no placar (celular estreito)
-	TopbarSecondRow = table.freeze({
-		Left = 8, -- da borda da área segura
-		Gap = 4, -- entre os botões e até a linha de cima
-		ScoreMargin = 4, -- folga mínima entre o último botão do topo e o placar
+	-- Settings, loadout e Scoreboard. No toque, coluna no meio da borda esquerda. Os slots são de 0
+	-- a Count - 1
+	MenuButtons = table.freeze({
+		Count = 3,
+		SettingsSlot = 0,
+		Left = 4, -- da borda da área segura
+		Gap = 6,
+		VisualSize = 36, -- do desenho, no fator 1; a área de toque não passa de 44 para baixo
+		BackgroundColor = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.65,
 	}),
 })

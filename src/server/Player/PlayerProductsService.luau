@@ -17,7 +17,8 @@ local creditObservers: { CreditObserver } = {}
 
 local PlayerProductsService = {}
 
-local function publish(player: Player)
+-- Para quem muda o saldo sem ser uma compra daqui: não avisa os observadores de crédito
+function PlayerProductsService.publishSelfRevives(player: Player)
 	player:SetAttribute(
 		ProductConfig.SelfRevivesAttribute,
 		DataService.getSelfRevives(player.UserId)
@@ -57,7 +58,7 @@ local function grantReceipt(receipt: Receipt): boolean
 	end
 
 	if credit == "Credited" then
-		publish(player)
+		PlayerProductsService.publishSelfRevives(player)
 		notifyCredit(player, product.Id)
 	end
 
@@ -90,7 +91,7 @@ function PlayerProductsService.init()
 	DataService.observeSession(function(userId)
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
-			publish(player)
+			PlayerProductsService.publishSelfRevives(player)
 		end
 	end)
 	bindReceipts()
@@ -104,7 +105,7 @@ end
 -- Não pausa a thread. false, sem gastar nada, se não houver saldo ou dados
 function PlayerProductsService.spendSelfRevive(player: Player): boolean
 	local isSpent = DataService.spendSelfRevive(player.UserId)
-	publish(player)
+	PlayerProductsService.publishSelfRevives(player)
 
 	return isSpent
 end

@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
+local InventoryHudLayout = require(script.Parent.InventoryHudLayout)
 local InventorySlot = require(script.Parent.InventorySlot)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 
@@ -50,17 +51,27 @@ function InventoryHud.new(playerGui: Instance, onSlotPressed: (index: number) ->
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local bar = createBar(ScreenScaleModule.createRoot(screen))
+	local root = ScreenScaleModule.createScaledRoot(screen, InventoryHudLayout.getScale)
+	local bar = createBar(root)
 	local slots = {}
 	local connections = {}
 	for index, config in InventoryConfig.Slots do
 		local slot = InventorySlot.new(index, config, bar)
 		slots[index] = slot
-		local connection = slot:onPressed(function()
+		local pressed = slot:onPressed(function()
 			onSlotPressed(index)
 		end)
-		table.insert(connections, connection)
+		for _, connection in pressed do
+			table.insert(connections, connection)
+		end
 	end
+
+	local scaleConnection = ScreenScaleModule.observe(function()
+		for _, slot in slots do
+			slot:applyScale(InventoryHudLayout.getScale())
+		end
+	end)
+	table.insert(connections, scaleConnection)
 
 	return setmetatable(
 		{ _screen = screen, _slots = slots, _connections = connections },

@@ -10,7 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local TouchButtonConfig = require(ReplicatedStorage.Shared.TouchButtonConfig)
 
 local ACTION_PATH = { "PlayerModule", "InputContexts", "CharacterContext", "MoveAction" }
-local WAIT_TIMEOUT = 10 -- por nível do caminho, em segundos
+local WARN_DELAY = 10 -- em segundos
 
 local moveAction: InputAction? = nil
 local isEngaged = false
@@ -19,22 +19,25 @@ local needsRelease = false
 local function findMoveAction()
 	local current: Instance = StarterPlayer
 	for _, name in ACTION_PATH do
-		local child = current:WaitForChild(name, WAIT_TIMEOUT)
-		if not child then
-			break
-		end
-		current = child
+		-- Sem desistir: se os PlayerScripts demorarem, a corrida passa a valer quando chegarem
+		current = current:WaitForChild(name)
 	end
 
-	if current:IsA("InputAction") then
+	-- De outro tipo, o GetState não devolveria um Vector2
+	if current:IsA("InputAction") and current.Type == Enum.InputActionType.Direction2D then
 		moveAction = current
-		return
 	end
-	warn(`SprintStick: {table.concat(ACTION_PATH, ".")} não existe; sem corrida pelo analógico`)
 end
 
 -- Sem segurar quem carrega o módulo
 task.spawn(findMoveAction)
+
+task.delay(WARN_DELAY, function()
+	if not moveAction then
+		local path = table.concat(ACTION_PATH, ".")
+		warn(`SprintStick: {path} (Direction2D) não encontrada; sem corrida pelo analógico`)
+	end
+end)
 
 local function readDeflection(): number
 	if not moveAction or UserInputService.PreferredInput ~= Enum.PreferredInput.Touch then

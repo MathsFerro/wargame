@@ -82,7 +82,12 @@ Custo: bloco 12 triângulos; cilindro de `n` lados `4n - 4`; perfil extrudado de
 3. **Em Parts (padrão atual):** nova entrada em `Items` de `src/shared/ViewModelConfig.luau`, com a chave igual ao `Id` do `WeaponConfig`.
    - Peça: `Name`, `Size`, `Offset` (a partir da mão), `Color`. Só blocos; cunha ou cilindro exige mudar o código. As cores da paleta estão em `src/shared/Modules/WeaponPartModule.luau`.
    - Prisma de 6 ou 8 lados (tambor, silenciador): `createPrism`, do mesmo módulo, com blocos cruzados (3 ou 4 peças).
+   - Aro (alça de abertura, proteção da massa): `createRingSegment`, do mesmo módulo, com um bloco por segmento (8 lados).
    - A peça `Grip` é obrigatória (vira o `Handle` da Tool).
+   - O limite de 15 peças vale para a arma vista pelos outros. O que passar disso só pode ser detalhe de mira ou de recarga, com `IsViewModelOnly = true`: existe só na 1ª pessoa, fora da Tool e da arma no chão.
+   - Peças que se movem juntas na arma vista pelos outros (como os canos da Minigun): dê a elas `AttachedTo` com o `Name` de uma delas, e o código move só essa. Sem o campo, a peça fica presa ao `Handle`. A peça indicada precisa ir para a Tool (sem `IsViewModelOnly`), ou a criação da arma dá erro. O `Offset` continua a partir da mão, e a 1ª pessoa ignora o campo.
+   - Miras prontas, também só da 1ª pessoa: `src/shared/Modules/IronSightModule.luau` (`addAperture`, o aro perto do olho, e `addGuardedPost`, a massa entre duas abas) e, para uma arma com a própria janela, `src/shared/Modules/HolographicSightModule.luau` (`addReticle`, anel e ponto vermelhos, e `addDot`, só o ponto). A base da mira é da arma.
+   - Não comece o nome de uma peça por `SightRing`, `RedDot`, `SightTopKnob` ou `SightSideKnob`: ela sumiria da arma no chão (`src/shared/DroppedWeaponConfig.luau`).
    - Frente `-Z`, cima `+Y`, direita `+X`.
    - Ajuste também `Arms`, `RestOffset` e as animações.
 4. **Em malha `.obj`:** pivô na empunhadura, frente `-Z`, arquivos em `docs/3d/models/<nome>/`. O código atual não monta armas com malha, e o arquivo precisa ser importado no Studio.

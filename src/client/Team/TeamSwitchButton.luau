@@ -7,6 +7,7 @@ local Teams = game:GetService("Teams")
 
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local LABEL = "Switch Team"
 local MESSAGE_DURATION = 2
@@ -36,7 +37,7 @@ local function createButton(parent: Instance): TextButton
 	button.Size = BUTTON_SIZE
 	button.BackgroundColor3 = BUTTON_COLOR
 	button.BackgroundTransparency = BUTTON_TRANSPARENCY
-	button.Font = Enum.Font.GothamBold
+	button.FontFace = UiConfig.Font
 	button.Text = LABEL
 	button.TextColor3 = TEXT_COLOR
 	button.TextSize = 14

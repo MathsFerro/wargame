@@ -1,6 +1,6 @@
 --!strict
--- Placar de capturas no topo da tela: azul à esquerda, vermelho à direita e o cronômetro da
--- partida no meio, com a legenda do modo embaixo. O número do próprio time ganha um contorno.
+-- Placar de capturas no topo da tela: o próprio time à esquerda, o adversário à direita e o
+-- cronômetro da partida no meio, com a legenda do modo embaixo. O próprio time ganha um contorno.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,15 +9,16 @@ local HudBox = require(script.Parent.Parent.Hud.HudBox)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
-local TopbarSecondRow = require(script.Parent.Parent.Hud.TopbarSecondRow)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local HUD = FlagConfig.Hud
 local box = UiConfig.HudBox
 
 local WIDTH = box.Width * 2 + HUD.TimerWidth + box.Gap * 2
+local LEFT_X = 0
+local RIGHT_X = WIDTH - box.Width
 
-type Side = { number: TextLabel, border: UIStroke }
+type Side = { frame: Frame, number: TextLabel, border: UIStroke }
 
 type State = {
 	_screen: ScreenGui,
@@ -31,8 +32,8 @@ FlagHud.__index = FlagHud
 
 export type FlagHud = typeof(setmetatable({} :: State, FlagHud))
 
-local function createSide(x: number, color: Color3, parent: Instance): Side
-	local frame = HudBox.createBox(parent, x, box.Width, color:Lerp(Color3.new(), box.Shade))
+local function createSide(color: Color3, parent: Instance): Side
+	local frame = HudBox.createBox(parent, LEFT_X, box.Width, color:Lerp(Color3.new(), box.Shade))
 
 	local border = Instance.new("UIStroke")
 	border.Color = HUD.OwnBorderColor
@@ -41,7 +42,11 @@ local function createSide(x: number, color: Color3, parent: Instance): Side
 	border.Enabled = false
 	border.Parent = frame
 
-	return { number = HudBox.createText(frame, box.NumberTextSize), border = border }
+	return {
+		frame = frame,
+		number = HudBox.createText(frame, box.NumberTextSize),
+		border = border,
+	}
 end
 
 -- Nasce escondido: quem decide quando aparece é o controller
@@ -63,9 +68,8 @@ function FlagHud.new(playerGui: Instance): FlagHud
 	local scale = Instance.new("UIScale")
 	scale.Parent = container
 
-	local timerX = box.Width + box.Gap
 	local timer = HudBox.createText(
-		HudBox.createBox(container, timerX, HUD.TimerWidth, box.Color),
+		HudBox.createBox(container, box.Width + box.Gap, HUD.TimerWidth, box.Color),
 		box.NumberTextSize
 	)
 
@@ -73,45 +77,46 @@ function FlagHud.new(playerGui: Instance): FlagHud
 	local caption = HudBox.createCaption(container, WIDTH)
 	caption.Text = (HUD.Caption:gsub("{limit}", tostring(MatchConfig.CaptureLimit)))
 
-	local colors: { [string]: Color3 } = {}
+	local sides: { [string]: Side } = {}
 	for _, settings in TeamConfig.Teams do
-		colors[settings.Name] = settings.HighlightColor
+		sides[settings.Name] = createSide(settings.HighlightColor, container)
 	end
-	local sides = {
-		Blue = createSide(0, colors.Blue, container),
-		Red = createSide(timerX + HUD.TimerWidth + box.Gap, colors.Red, container),
-	}
 
-	-- O maior entre a escala própria e a do HUD. A folga do topo acompanha a do HUD
+	-- A escala própria combinada com a do HUD. A folga do topo acompanha a do HUD
 	local function applyScale()
 		local hudScale = ScreenScaleModule.getScale()
 		local ownScale = math.clamp(screen.AbsoluteSize.Y / HUD.ReferenceHeight, 1, HUD.MaxScale)
-		scale.Scale = math.max(ownScale, hudScale)
+		scale.Scale = ScreenScaleModule.combine(ownScale)
 		container.Position = UDim2.new(0.5, 0, 0, box.Top * hudScale)
-
-		local left = screen.AbsolutePosition.X
-		local halfWidth = WIDTH * scale.Scale / 2
-		TopbarSecondRow.setScoreArea(left, left + screen.AbsoluteSize.X / 2 - halfWidth)
 	end
 	screen.Parent = playerGui
 	local connections = {
 		screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale),
-		screen:GetPropertyChangedSignal("AbsolutePosition"):Connect(applyScale),
 		ScreenScaleModule.observe(applyScale),
 	}
 
-	return setmetatable({
+	local self = setmetatable({
 		_screen = screen,
 		_sides = sides,
 		_timer = timer,
 		_connections = connections,
 	}, FlagHud)
+	self:setOwnTeam(nil)
+
+	return self
 end
 
-function FlagHud.setCaptures(self: FlagHud, teamName: string, captures: number, isOwn: boolean)
-	local side = self._sides[teamName]
-	side.number.Text = tostring(captures)
-	side.border.Enabled = isOwn
+-- Sem time, vale a ordem do TeamConfig e nenhum lado ganha contorno
+function FlagHud.setOwnTeam(self: FlagHud, ownTeam: string?)
+	local leftTeam = ownTeam or TeamConfig.Teams[1].Name
+	for teamName, side in self._sides do
+		side.frame.Position = UDim2.fromOffset(if teamName == leftTeam then LEFT_X else RIGHT_X, 0)
+		side.border.Enabled = teamName == ownTeam
+	end
+end
+
+function FlagHud.setCaptures(self: FlagHud, teamName: string, captures: number)
+	self._sides[teamName].number.Text = tostring(captures)
 end
 
 function FlagHud.setTime(self: FlagHud, seconds: number)

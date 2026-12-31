@@ -14,6 +14,7 @@ local LeanState = require(script.Parent.Parent.Lean.LeanState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ReloadState = require(script.Parent.Parent.Weapon.ReloadState)
+local SiteHammer = require(script.Parent.Parent.ConstructionSite.SiteHammer)
 local SprintBlockModule = require(ReplicatedStorage.Shared.Modules.SprintBlockModule)
 local SprintServiceClient = require(script.Parent.SprintServiceClient)
 local SprintState = require(script.Parent.SprintState)
@@ -72,6 +73,12 @@ end
 -- O último comando vence: pedir corrida levanta o personagem, endireita quem está inclinado e
 -- desfaz a mira, inclusive a que aguarda a recarga
 local function requestSprint()
+	-- Com uma arma pesada na mão, o pedido não faz nada disso
+	local character = player.Character
+	if character and SprintBlockModule.isBlockedByWeapon(character) then
+		return
+	end
+
 	if CrouchState.isCrouching() or CrouchState.isCommanded() then
 		resumeTime = 0
 		CrouchState.requestStand()
@@ -109,6 +116,25 @@ local function isSprintBlocked(humanoid: Humanoid): boolean
 	return character ~= nil and SprintBlockModule.isBlocked(character)
 end
 
+-- O que impede a corrida por agora: a retomada conta a partir do fim disto
+local function isResumeHeld(isStickPushed: boolean): boolean
+	-- Mirando não se corre
+	if AimDownSightsState.isAiming() then
+		return true
+	end
+	if ReloadState.isReloading() and not isOverridingReload then
+		return true
+	end
+	-- Nem com o comando de agachar, nem inclinado
+	if CrouchState.isCommanded() or LeanState.isLeaning() then
+		return true
+	end
+
+	-- O zoom do Binóculo conta como mirar, e o botão de uma ação segurado também espera. O Shift
+	-- não passa por aqui: ele tira o zoom
+	return isStickPushed and (BinocularsState.isZoomed() or SprintState.isActionHeld())
+end
+
 local function update()
 	-- Fechar o menu não retoma a corrida: o analógico precisa recuar
 	if ActionLock.isLocked() then
@@ -121,30 +147,14 @@ local function update()
 		return
 	end
 
-	-- Dentro do arame ou da água a corrida para
-	if isSprintBlocked(life.humanoid) then
+	-- Dentro do arame ou da água, com uma arma pesada na mão ou batendo em uma obra, a corrida para. A
+	-- batida é conferida também aqui, sem esperar o server
+	if isSprintBlocked(life.humanoid) or SiteHammer.isHammering() then
 		interrupt()
 		return
 	end
 
-	-- Mirando não se corre, e a retomada conta a partir do fim da mira
-	if AimDownSightsState.isAiming() then
-		resumeTime = os.clock() + MovementConfig.ResumeDelay
-	end
-	if ReloadState.isReloading() and not isOverridingReload then
-		resumeTime = os.clock() + MovementConfig.ResumeDelay
-	end
-	-- Com o comando de agachar não se corre, e a retomada conta a partir do fim dele
-	if CrouchState.isCommanded() then
-		resumeTime = os.clock() + MovementConfig.ResumeDelay
-	end
-	-- Inclinado não se corre, e a retomada conta a partir do fim da inclinação
-	if LeanState.isLeaning() then
-		resumeTime = os.clock() + MovementConfig.ResumeDelay
-	end
-	-- O zoom do Binóculo conta como mirar, e o botão de uma ação segurado também espera. O Shift
-	-- não passa por aqui: ele tira o zoom
-	if isStickPushed and (BinocularsState.isZoomed() or SprintState.isActionHeld()) then
+	if isResumeHeld(isStickPushed) then
 		resumeTime = os.clock() + MovementConfig.ResumeDelay
 	end
 

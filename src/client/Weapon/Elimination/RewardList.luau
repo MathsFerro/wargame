@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local COINS = CombatHudConfig.CoinReward
 local CONFIG = CombatHudConfig.RewardList
@@ -52,7 +53,7 @@ local function createLine(text: string, parent: Instance): TextLabel
 	label.Size = UDim2.fromOffset(0, CONFIG.LineHeight)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
+	label.FontFace = UiConfig.Font
 	label.TextSize = CONFIG.TextSize
 	label.TextColor3 = CONFIG.Color
 	label.TextXAlignment = Enum.TextXAlignment.Left

@@ -7,8 +7,10 @@ local ThrowableConfig = require(script.Parent.ThrowableConfig)
 export type Entry = {
 	killerName: string,
 	killerColor: Color3,
+	isKillerBot: boolean,
 	victimName: string,
 	victimColor: Color3,
+	isVictimBot: boolean,
 	weaponId: string,
 }
 
@@ -19,6 +21,11 @@ local KillFeedConfig = {
 	-- Largura de cada nome, em pixels; o excesso vira reticências. Com 90, a linha não passa do
 	-- centro em um celular de 568 px de largura
 	MaxNameWidth = 90,
+	-- Rótulo à parte ao lado do nome de um bot, para não ser cortado junto com ele
+	BotTag = table.freeze({
+		TextSize = 10,
+		Color = Color3.fromRGB(190, 200, 215),
+	}),
 	NeutralColor = Color3.new(1, 1, 1), -- quem não tem time, inclusive bonecos
 	ExitSpring = table.freeze({
 		Frequency = 4,
@@ -46,6 +53,27 @@ local KillFeedConfig = {
 			IconId = "",
 		}),
 		Kar98k = table.freeze({
+			IconId = "",
+		}),
+		M14 = table.freeze({
+			IconId = "",
+		}),
+		P90 = table.freeze({
+			IconId = "",
+		}),
+		FAMAS = table.freeze({
+			IconId = "",
+		}),
+		AA12 = table.freeze({
+			IconId = "",
+		}),
+		VSS = table.freeze({
+			IconId = "",
+		}),
+		Minigun = table.freeze({
+			IconId = "",
+		}),
+		Vector = table.freeze({
 			IconId = "",
 		}),
 		Pistol = table.freeze({

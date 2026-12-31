@@ -15,6 +15,7 @@ local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule
 local Magazine = require(script.Parent.Magazine)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
+local ShotScheduleModule = require(ReplicatedStorage.Shared.Modules.ShotScheduleModule)
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
 local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
@@ -41,10 +42,12 @@ export type AmmoObserver = (
 export type ReloadObserver = (player: Player, weaponId: string) -> ()
 export type ShotObserver = (player: Player) -> ()
 export type AimQuery = (player: Player) -> boolean
+export type SpinQuery = (player: Player) -> boolean
 
 type WeaponState = {
 	magazine: Magazine.Magazine,
 	nextShotTime: number,
+	shotTimes: { number }, -- os últimos tiros da arma de rajada (ver ShotScheduleModule)
 	bloom: SpreadModule.Bloom,
 }
 
@@ -62,6 +65,8 @@ local reloadInterruptObservers: { ReloadObserver } = {}
 local shotObservers: { ShotObserver } = {}
 -- A mira pela arma depende deste service, e por isso é ela que registra a consulta
 local aimQuery: AimQuery? = nil
+-- O giro dos canos também a registra, pelo mesmo motivo
+local spinQuery: SpinQuery? = nil
 local spreadRandom = Random.new()
 
 local WeaponService = {}
@@ -162,7 +167,12 @@ local function createWeaponState(player: Player, weapon: WeaponConfig.Weapon): W
 		end
 	)
 
-	return { magazine = magazine, nextShotTime = 0, bloom = SpreadModule.NO_BLOOM }
+	return {
+		magazine = magazine,
+		nextShotTime = 0,
+		shotTimes = {},
+		bloom = SpreadModule.NO_BLOOM,
+	}
 end
 
 local function addPlayer(player: Player)
@@ -247,6 +257,12 @@ function WeaponService.setAimQuery(query: AimQuery)
 	aimQuery = query
 end
 
+-- Diz se os canos da arma na mão já giraram o bastante. Sem consulta registrada, a arma que gira
+-- não atira
+function WeaponService.setSpinQuery(query: SpinQuery)
+	spinQuery = query
+end
+
 -- Retorna o desvio deste tiro e já soma o próprio tiro à rajada
 local function takeSpreadAngle(
 	weapon: WeaponConfig.Weapon,
@@ -295,6 +311,10 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 		return rejectShot("Still drawing your weapon")
 	end
 
+	if weapon.Spin and not (spinQuery and spinQuery(player)) then
+		return rejectShot("Barrels still spinning up")
+	end
+
 	if not weaponState.magazine:canFire() then
 		return rejectShot("No ammo loaded")
 	end
@@ -313,7 +333,8 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 	end
 
 	-- Somar ao horário previsto impede que a tolerância aumente a cadência média
-	weaponState.nextShotTime = math.max(weaponState.nextShotTime, now) + 1 / weapon.FireRate
+	local shotTime = math.max(weaponState.nextShotTime, now)
+	weaponState.nextShotTime = ShotScheduleModule.addShot(weapon, weaponState.shotTimes, shotTime)
 	-- Antes de gastar a bala: a última inicia a recarga automática, que desfaz a mira
 	local isAiming = aimQuery ~= nil and aimQuery(player)
 	local stance = StanceModule.read(character, isAiming)

@@ -1,6 +1,6 @@
 # 006 - Mapa Desfiladeiro, votação de mapa e tela de loading
 
-- **Status:** Dev Done
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -60,17 +60,21 @@ Junta os itens do backlog **Múltiplos mapas e tela de loading** e **Votação d
 | 8 | Resultado, votação e loading em 667x375 | Cabem na tela e respondem ao toque |
 
 ## Critérios de aceite
-- [ ] O mapa de trincheiras continua igual.
+- [x] O mapa de trincheiras continua igual.
 - [ ] O Desfiladeiro está como o usuário quer.
-- [ ] Os cenários do plano de testes passam.
+- [x] Os cenários do plano de testes passam.
+
+## QA
+
+- 2026-12-31, Studio (1 client, emulador 667x375): **passou**. Canyon completo ao iniciar (474 faixas, 20 spawns, 2 bandeiras); campo inteiro e encosta de ponta a ponta a pé, sem travar; pá e granada quebram a encosta, com 1 de terra por golpe de pá; voto por toque, troca de voto, contagem ao vivo, votos inválidos, fora das opções e em excesso recusados; o mais votado carregou, sem voto o mapa foi sorteado, e o mapa atual, votado de novo, voltou inteiro; resultado, votação e loading (2,9 s, com barra e foto) cabem na tela. Entrar no servidor durante o resultado e a bandeira no mapa carregado foram testados em `captura-a-bandeira/002` e `003`. Não testado: entrar durante os 3 s do loading, tablet 4:3, as fotos com outra conta e celular real.
 
 ## Bugs encontrados
-- As fotos não apareciam: `rbxassetid://` não carregava no client. Trocado pela miniatura (`rbxthumb`, 420 px) no `MapConfig`. Falta conferir na votação e no loading, também em tablet 4:3 (podem sobrar faixas lisas) e com outra conta.
+- As fotos não apareciam: `rbxassetid://` não carregava no client. Trocado pela miniatura (`rbxthumb`, 420 px) no `MapConfig`. Conferido em 2026-12-31: aparecem na votação e no loading em 667x375. Falta ver em tablet 4:3 (podem sobrar faixas lisas) e com outra conta.
 
 ## Pendências e observações
 - Os mapas vivem só no place, fora do git.
 - Conferido em Edit: Canyon com topo em 45 studs, simétrico, sem terra sobre árvores, bases, spawns e pedestais; contagem de votos e módulos das telas sem erro.
 - O console dos playtests do usuário com o código novo não mostra erros nem avisos de mapa. Não testado: o visual das telas, o Canyon novo em jogo e o plano de testes.
 - Fotos: Trenches `rbxassetid://81481921961102` e Canyon `rbxassetid://127666180072229`. Ao mudar um mapa, refazer a foto dele. Falta conferir se carregam em jogo (moderação).
-- `MatchConfig.Duration` está em 60 s para teste: voltar a `45 * 60` antes de publicar.
+- `MatchConfig.Duration` já voltou a `45 * 60`.
 - Desempenho no celular a medir (Canyon: 474 faixas de terra e cerca de 830 peças).

@@ -75,12 +75,12 @@ local function createRow(top: number, parent: Instance): Frame
 	return row
 end
 
--- Cresce com a tela e fica acima da mira ou, se fosse cobrir os botões da tela de morte, abaixo deles
+-- Acompanha o tamanho da tela e fica acima da mira ou, se fosse cobrir os botões da tela de morte, abaixo deles
 local function fitToScreen(screen: ScreenGui, block: Frame, scale: UIScale)
 	local height = screen.AbsoluteSize.Y
 	local hudScale = ScreenScaleModule.getScale()
 	local ownScale = math.clamp(height / config.ReferenceHeight, 1, config.MaxScale)
-	scale.Scale = math.max(ownScale, hudScale)
+	scale.Scale = ScreenScaleModule.combine(ownScale)
 	local blockHeight = BLOCK_HEIGHT * scale.Scale
 	-- O widget de XP cresce com o HUD, e o limite do topo acompanha
 	local top = math.max(config.MinTop * hudScale, height * config.BottomScale - blockHeight)

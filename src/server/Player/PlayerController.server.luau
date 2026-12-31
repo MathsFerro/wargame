@@ -15,6 +15,7 @@ Players.PlayerRemoving:Connect(function(player)
 	-- Permite conferir a contagem enquanto não há tela
 	if RunService:IsStudio() then
 		print(`[Stats] {player.Name}:`, DataService.getStats(player.UserId))
+		print(`[WeaponXp] {player.Name}:`, DataService.getWeaponXp(player.UserId))
 	end
 	DataService.release(player.UserId)
 end)

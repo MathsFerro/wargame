@@ -1,13 +1,13 @@
 --!strict
--- Botão da tela de loadout para quem joga por toque, na barra do topo, ao lado do de Settings. O
+-- Botão da tela de loadout para quem joga por toque, junto do de Settings (ver MenuButtons). O
 -- ícone é uma mochila desenhada por código.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
+local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
-local TopbarSecondRow = require(script.Parent.Parent.Hud.TopbarSecondRow)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
@@ -70,9 +70,9 @@ function LoadoutTopbarButton.new(playerGui: Instance): LoadoutTopbarButton
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local button = SettingsElements.createTopbarButton("Loadout", config.Slot, screen)
-	drawBackpack(button)
-	TopbarSecondRow.add(button, config.Slot, screen)
+	local button, face = SettingsElements.createTopbarButton("Loadout", config.Slot, screen)
+	drawBackpack(face)
+	MenuButtons.add(button, face, config.Slot, screen)
 
 	return setmetatable({
 		_screen = screen,

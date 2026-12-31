@@ -10,6 +10,7 @@ local LineOfSight = require(script.Parent.LineOfSight)
 local ShieldBadge = require(script.Parent.ShieldBadge)
 local ShieldModule = require(ReplicatedStorage.Shared.Modules.ShieldModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
 
 local COLORS = CombatFeedbackConfig.HitColors
@@ -46,7 +47,7 @@ local function createLabel(billboard: BillboardGui): (TextLabel, UIStroke, UISca
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Size = UDim2.fromOffset(CONFIG.BillboardSize.X, CONFIG.HeadshotTextSize)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBlack
+	label.FontFace = UiConfig.Font
 	label.Parent = billboard
 
 	local outline = Instance.new("UIStroke")

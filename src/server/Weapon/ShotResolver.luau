@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
+local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
 local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableBoxModule)
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
@@ -91,8 +92,9 @@ local function addCharacterDamage(shot: Shot, tally: Tally, part: BasePart, posi
 end
 
 local function addToTally(shot: Shot, tally: Tally, part: BasePart, position: Vector3)
-	if DestructibleBlockService.canBeDamaged(part) then
-		tally.blocks[part] = (tally.blocks[part] or 0) + shot.weapon.BlockDamage
+	local block = ConstructionModule.findRoot(part)
+	if DestructibleBlockService.canBeDamaged(block) then
+		tally.blocks[block] = (tally.blocks[block] or 0) + shot.weapon.BlockDamage
 		return
 	end
 

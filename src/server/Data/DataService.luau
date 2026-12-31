@@ -317,6 +317,21 @@ function DataService.getXp(userId: number): number?
 	return record.data.Progress.Xp
 end
 
+function DataService.addWeaponXp(userId: number, weaponId: string, amount: number)
+	local record = records[userId]
+	if record then
+		local weaponXp = record.data.Progress.WeaponXp
+		weaponXp[weaponId] = (weaponXp[weaponId] or 0) + amount
+	end
+end
+
+-- Cópia, sem esperar o carregamento. nil se o jogador não está em memória
+function DataService.getWeaponXp(userId: number): { [string]: number }?
+	local record = records[userId]
+
+	return if record then table.clone(record.data.Progress.WeaponXp) else nil
+end
+
 -- As compras só mudam com a sessão ativa: fora dela, a mudança não seria gravada
 local function findPurchases(userId: number): DataSchema.Purchases?
 	local record = records[userId]
@@ -344,6 +359,54 @@ function DataService.spendSelfRevive(userId: number): boolean
 	purchases.SelfRevives -= 1
 
 	return true
+end
+
+-- Não pausa a thread. false sem sessão ou se o pacote já tinha sido entregue
+function DataService.grantStarterPack(
+	userId: number,
+	selfRevives: number,
+	xpBoostSeconds: number
+): boolean
+	local purchases = findPurchases(userId)
+	if
+		not purchases or not DataSchema.grantStarterPack(purchases, selfRevives, xpBoostSeconds)
+	then
+		return false
+	end
+
+	records[userId].profile:Save() -- grava em outra thread
+
+	return true
+end
+
+-- true só na vez em que o boost começa
+function DataService.startXpBoost(userId: number): boolean
+	local purchases = findPurchases(userId)
+	if not purchases or purchases.XpBoost.HasStarted or purchases.XpBoost.SecondsLeft <= 0 then
+		return false
+	end
+
+	purchases.XpBoost.HasStarted = true
+
+	return true
+end
+
+-- 0 sem sessão, antes de o boost começar e depois de ele acabar
+function DataService.getXpBoostSeconds(userId: number): number
+	local purchases = findPurchases(userId)
+	if not purchases or not purchases.XpBoost.HasStarted then
+		return 0
+	end
+
+	return purchases.XpBoost.SecondsLeft
+end
+
+function DataService.spendXpBoost(userId: number, seconds: number)
+	local purchases = findPurchases(userId)
+	if purchases then
+		local boost = purchases.XpBoost
+		boost.SecondsLeft = math.max(0, boost.SecondsLeft - seconds)
+	end
 end
 
 -- Pausa a thread enquanto os dados carregam: na entrada, um recibo pendente pode chegar antes deles

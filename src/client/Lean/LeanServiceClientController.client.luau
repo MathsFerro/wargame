@@ -9,6 +9,7 @@ local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LeanCamera = require(script.Parent.LeanCamera)
 local LeanConfig = require(ReplicatedStorage.Shared.LeanConfig)
 local LeanInput = require(script.Parent.LeanInput)
@@ -97,7 +98,9 @@ end
 local function updateRequest(life: Life)
 	-- Deitar desliga já no comando, mesmo dado no ar
 	local isCrouched = CrouchState.isCrouching() or CrouchState.isCommanded()
-	if isCrouched then
+	-- Na escada também não se inclina
+	local isBlocked = isCrouched or LadderState.isClimbing()
+	if isBlocked then
 		input:clearToggle()
 	end
 
@@ -107,14 +110,14 @@ local function updateRequest(life: Life)
 		input:clearToggle()
 	end
 	-- A arma só é exigida para começar
-	local canLean = not isCrouched and not ActionLock.isLocked() and (activeSide ~= 0 or hasWeapon)
+	local canLean = not isBlocked and not ActionLock.isLocked() and (activeSide ~= 0 or hasWeapon)
 	local side = if canLean then input:getSide() else 0
 	if side ~= activeSide and canRequest(side) then
 		changeSide(life, side)
 	end
 
 	local isNeeded = AimDownSightsState.isAiming() or activeSide ~= 0 or input:hasToggle()
-	input:setButtonsShown(not isCrouched and isNeeded)
+	input:setButtonsShown(not isBlocked and isNeeded)
 end
 
 local function updateOffset(life: Life, deltaTime: number)

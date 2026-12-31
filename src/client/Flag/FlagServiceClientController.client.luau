@@ -44,12 +44,9 @@ end
 local function refreshHud()
 	for _, team in teams do
 		local captures = team:GetAttribute(FlagConfig.ScoreAttribute)
-		hud:setCaptures(
-			team.Name,
-			if type(captures) == "number" then captures else 0,
-			player.Team == team
-		)
+		hud:setCaptures(team.Name, if type(captures) == "number" then captures else 0)
 	end
+	hud:setOwnTeam(if player.Team then player.Team.Name else nil)
 	-- O aviso de subida de nível ocupa o mesmo lugar
 	hud:setVisible(not LoadoutScreenState.isOpen() and not LevelUpState.isVisible())
 end

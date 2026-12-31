@@ -3,9 +3,7 @@
 
 local DirtCounterConfig = {
 	LeftMargin = 12, -- a mesma da vida
-	-- Do rodapé, no tablet por toque. No resto, a terra fica logo acima da vida
-	CornerBottomMargin = 12,
-	HealthGap = 8,
+	HealthGap = 8, -- a terra fica logo acima da vida
 
 	-- Cubo de terra à esquerda da quantidade
 	Icon = table.freeze({

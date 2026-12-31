@@ -9,6 +9,7 @@ local Teams = game:GetService("Teams")
 
 local BinocularsService = require(script.Parent.Parent.Binoculars.BinocularsService)
 local BlockPlacementService = require(script.Parent.Parent.BlockPlacement.BlockPlacementService)
+local BotService = require(script.Parent.Parent.Bot.BotService)
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoundService)
 local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedWeaponService)
@@ -124,6 +125,7 @@ local function endMatch()
 	recordResults(winner)
 	FlagService.lock()
 	TeamService.endRound()
+	BotService.endRound()
 	-- Agendada antes da limpeza, para um erro nela não prender a partida no resultado
 	task.delay(MatchConfig.IntermissionDuration, beginLoading)
 	-- Depois de recolher os personagens, para ninguém agir sobre o mapa já limpo
@@ -161,6 +163,8 @@ function startMatch()
 	-- O estado antes dos personagens, que o client já recebe jogando
 	startClock()
 	TeamService.startRound()
+	-- Depois de os times serem desfeitos: todas as vagas voltam a ser dos bots
+	BotService.startRound()
 end
 
 local function onCapture(player: Player, captures: number)

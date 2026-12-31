@@ -1,15 +1,21 @@
 --!strict
 -- Entrada dos sons de arma: o saque é percebido pela Tool que aparece no personagem,
--- e o server avisa o tiro dos outros jogadores e o início das recargas.
+-- e o server avisa o tiro dos outros jogadores e o início das recargas. O giro dos canos, com o
+-- som dele, vem do atributo do personagem e, no jogador local, do próprio pedido, sem esperar o server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BarrelSpinEffects = require(script.Parent.Parent.Weapon.BarrelSpinEffects)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponSounds = require(script.Parent.WeaponSounds)
+local WeaponSpin = require(script.Parent.Parent.Weapon.WeaponSpin)
 
 local events = ReplicatedStorage:WaitForChild("Events")
 local weaponSound = events:WaitForChild("WeaponSound") :: RemoteEvent
 
+local localPlayer = Players.LocalPlayer
 local characterConnections: { [Model]: { RBXScriptConnection } } = {}
 
 local function playEquip(character: Model, child: Instance)
@@ -18,7 +24,7 @@ local function playEquip(character: Model, child: Instance)
 	end
 end
 
-local function stopReloadOnDeath(character: Model, connections: { RBXScriptConnection })
+local function stopOnDeath(character: Model, connections: { RBXScriptConnection })
 	local humanoid = character:WaitForChild("Humanoid", math.huge) :: Humanoid
 	-- O personagem pode ter saído durante a espera
 	if characterConnections[character] ~= connections then
@@ -29,8 +35,16 @@ local function stopReloadOnDeath(character: Model, connections: { RBXScriptConne
 		connections,
 		humanoid.Died:Connect(function()
 			WeaponSounds.stopReload(character)
+			BarrelSpinEffects.stop(character)
 		end)
 	)
+end
+
+local function updateSpin(character: Model)
+	if character ~= localPlayer.Character then
+		local isOn = character:GetAttribute(WeaponConfig.SpinningAttribute) == true
+		BarrelSpinEffects.setSpinning(character, isOn)
+	end
 end
 
 local function watchCharacter(character: Model)
@@ -44,9 +58,14 @@ local function watchCharacter(character: Model)
 				WeaponSounds.stopReload(character)
 			end
 		end),
+		character:GetAttributeChangedSignal(WeaponConfig.SpinningAttribute):Connect(function()
+			updateSpin(character)
+		end),
 	}
 	characterConnections[character] = connections
-	task.spawn(stopReloadOnDeath, character, connections)
+	task.spawn(stopOnDeath, character, connections)
+	-- Quem entra no meio da partida encontra canos já girando
+	updateSpin(character)
 end
 
 local function unwatchCharacter(character: Model)
@@ -59,6 +78,7 @@ local function unwatchCharacter(character: Model)
 	for _, connection in connections do
 		connection:Disconnect()
 	end
+	BarrelSpinEffects.stop(character)
 	WeaponSounds.release(character)
 end
 
@@ -105,6 +125,21 @@ weaponSound.OnClientEvent:Connect(
 		WeaponSounds.play(character, weaponId, kind)
 	end
 )
+
+WeaponSpin.onChanged(function()
+	local character = localPlayer.Character
+	if character then
+		BarrelSpinEffects.setSpinning(character, WeaponSpin.isOn())
+	end
+end)
+
+-- A queda do mapa não dispara o Humanoid.Died aqui
+LocalDeath.observe(function()
+	local character = localPlayer.Character
+	if character then
+		BarrelSpinEffects.stop(character)
+	end
+end)
 
 Players.PlayerAdded:Connect(watchPlayer)
 Players.PlayerRemoving:Connect(unwatchPlayer)

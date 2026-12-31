@@ -16,24 +16,31 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Aa12ModelModule = require(ReplicatedStorage.Shared.Modules.Aa12ModelModule)
 local AwmModelModule = require(ReplicatedStorage.Shared.Modules.AwmModelModule)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
 local DesertEagleModelModule = require(ReplicatedStorage.Shared.Modules.DesertEagleModelModule)
+local FamasModelModule = require(ReplicatedStorage.Shared.Modules.FamasModelModule)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local Glock18ModelModule = require(ReplicatedStorage.Shared.Modules.Glock18ModelModule)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
 local Kar98kModelModule = require(ReplicatedStorage.Shared.Modules.Kar98kModelModule)
+local M14ModelModule = require(ReplicatedStorage.Shared.Modules.M14ModelModule)
 local M1911ModelModule = require(ReplicatedStorage.Shared.Modules.M1911ModelModule)
 local M249ModelModule = require(ReplicatedStorage.Shared.Modules.M249ModelModule)
 local M870ModelModule = require(ReplicatedStorage.Shared.Modules.M870ModelModule)
 local MauserC96ModelModule = require(ReplicatedStorage.Shared.Modules.MauserC96ModelModule)
+local MinigunModelModule = require(ReplicatedStorage.Shared.Modules.MinigunModelModule)
 local Mk23ModelModule = require(ReplicatedStorage.Shared.Modules.Mk23ModelModule)
 local Mp5ModelModule = require(ReplicatedStorage.Shared.Modules.Mp5ModelModule)
+local P90ModelModule = require(ReplicatedStorage.Shared.Modules.P90ModelModule)
 local RevolverModelModule = require(ReplicatedStorage.Shared.Modules.RevolverModelModule)
 local SawedOffModelModule = require(ReplicatedStorage.Shared.Modules.SawedOffModelModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
+local VectorModelModule = require(ReplicatedStorage.Shared.Modules.VectorModelModule)
+local VssModelModule = require(ReplicatedStorage.Shared.Modules.VssModelModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponPartModule = require(ReplicatedStorage.Shared.Modules.WeaponPartModule)
 
@@ -65,6 +72,8 @@ export type Animations = {
 	Swing: Swing?, -- golpe
 	Reload: Reload?, -- pose mantida durante a recarga
 }
+-- Desenho dentro da luneta (ver ScopeOverlay)
+export type ScopeReticle = "Crosshair" | "PSO1"
 export type Aim = {
 	FieldOfView: number, -- campo de visão mirando
 	Spring: SpringSettings,
@@ -73,8 +82,12 @@ export type Aim = {
 	ReticlePart: string?,
 	RecoilScale: number, -- de 0 (sem recuo) a 1 (recuo normal)
 	SwayScale: number,
+	-- Zoom leve: muda só o campo de visão, a sensibilidade e o balanço. A arma fica onde está, sem
+	-- alça nem massa, e os tracinhos continuam na tela
+	IsHipAim: boolean?,
 	-- Completada a mira, arma e braços saem da tela e entra a luneta (ver ScopeThreshold)
 	HasScope: boolean?,
+	ScopeReticle: ScopeReticle?, -- só com HasScope; sem ele, a cruz fina
 	-- Multiplica o Aim Speed enquanto se mira com este item, para o zoom forte não ficar arisco
 	SensitivityScale: number?,
 	-- Limites do zoom ajustável pelo jogador; FieldOfView é o ponto de partida. Quanto mais zoom,
@@ -130,6 +143,13 @@ export type Clip = {
 	RaisedOffset: Vector3, -- da posição dentro da arma até a de cima, de onde ele desce
 	Spring: SpringSettings, -- rapidez com que a mão vai de um ponto ao outro
 }
+-- Canos que giram sem parar enquanto a arma está em giro (ver Spin do WeaponConfig)
+export type BarrelSpin = {
+	PartNames: { string },
+	RootPartName: string, -- na Tool, a peça que leva as outras (ver AttachedTo do PartSpec)
+	Center: Vector3, -- ponto do eixo (paralelo ao Z)
+	Speed: number, -- com o giro completo, em radianos por segundo
+}
 export type Item = {
 	ToolName: string, -- Tool que põe o item na mão
 	RestOffset: Vector3, -- onde o item fica parado na tela
@@ -141,6 +161,7 @@ export type Item = {
 	Bolt: Bolt?, -- só nas armas de ferrolho puxado à mão
 	Hinge: Hinge?, -- só no revólver e no cano serrado
 	Clip: Clip?, -- só na Mauser C96
+	BarrelSpin: BarrelSpin?, -- só na Minigun
 	Aim: Aim?, -- só nas armas que miram; exige o ReticlePart ou as peças de ViewModelConfig.Sight
 	MuzzlePoint: Vector3?, -- só nas armas: ponta do cano, de onde saem o clarão e o rastro
 	RecoilYawScale: number?, -- fração do desvio lateral de Recoil.YawImpulse; sem ela, 1
@@ -1019,6 +1040,300 @@ local KAR98K: Item = {
 	},
 }
 
+local M14: Item = {
+	ToolName = WeaponConfig.Weapons.M14.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.78, -1.5),
+	MuzzlePoint = M14ModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = M14ModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.16, 0.24),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.07, -0.78),
+			Elbow = Vector3.new(-1, -0.95, 0.35),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da M14 durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.4, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.3,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 48,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4, DampingRatio = 1 },
+		EyeDistance = 0.62, -- do olho até o aro, em studs: perto, como na arma real
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+local P90: Item = {
+	ToolName = WeaponConfig.Weapons.P90.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.5, -0.78, -1.5),
+	MuzzlePoint = P90ModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = P90ModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.18),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.2, -0.24),
+			Elbow = Vector3.new(-1, -0.95, 0.85),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da P90 durante a recarga: menos tombada, para o carregador de cima aparecer
+		Reload = {
+			Spring = { Frequency = 2.4, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.15, -0.2, 0.1),
+			Rotation = Vector3.new(0.3, 0.35, 0.45),
+			ReturnDuration = 0.35,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 55,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4.5, DampingRatio = 1 },
+		EyeDistance = 0.8, -- do olho até a janela, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+		ReticlePart = HolographicSightModule.ReticlePartName,
+	},
+}
+
+local FAMAS: Item = {
+	ToolName = WeaponConfig.Weapons.FAMAS.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.82, -1.5),
+	MuzzlePoint = FamasModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = FamasModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.12, -0.5),
+			Elbow = Vector3.new(-1, -0.95, 0.6),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da FAMAS durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.4, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.3,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 50,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4, DampingRatio = 1 },
+		EyeDistance = 0.62, -- do olho até o aro, em studs: perto, como na arma real
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+local AA12: Item = {
+	ToolName = WeaponConfig.Weapons.AA12.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.84, -1.5),
+	MuzzlePoint = Aa12ModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = Aa12ModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.06, -0.78),
+			Elbow = Vector3.new(-1, -0.95, 0.4),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da AA-12 durante a recarga
+		Reload = {
+			Spring = { Frequency = 2, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.25, 0.15),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.4,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 60,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 3.6, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a alça, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+	},
+}
+
+local VSS: Item = {
+	ToolName = WeaponConfig.Weapons.VSS.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.55, -0.8, -1.5),
+	MuzzlePoint = VssModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = VssModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.04, -0.56),
+			Elbow = Vector3.new(-1, -0.95, 0.5),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da VSS durante a recarga
+		Reload = {
+			Spring = { Frequency = 2.3, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.2, 0.15),
+			Rotation = Vector3.new(0.3, 0.4, 0.6),
+			ReturnDuration = 0.35,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	-- Zoom fixo, sem o bloco Zoom: o scroll continua trocando de item
+	Aim = {
+		FieldOfView = 30,
+		Spring = { Frequency = 5, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a ocular, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+		ReticlePart = VssModelModule.EyepiecePartName,
+		HasScope = true,
+		ScopeReticle = "PSO1",
+		SensitivityScale = 0.6,
+	},
+}
+
+local MINIGUN: Item = {
+	ToolName = WeaponConfig.Weapons.Minigun.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.65, -0.88, -1.4),
+	MuzzlePoint = MinigunModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	Parts = MinigunModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.24, 0.24),
+			Elbow = Vector3.new(0.25, -0.95, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.24, 0.05, -0.6),
+			Elbow = Vector3.new(-1.1, -0.85, 0.45),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da Minigun durante a recarga, a mais lenta de todas
+		Reload = {
+			Spring = { Frequency = 1.6, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.25, 0.1),
+			Rotation = Vector3.new(0.25, 0.35, 0.5),
+			ReturnDuration = 0.6,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	BarrelSpin = {
+		PartNames = MinigunModelModule.SpinningPartNames,
+		RootPartName = MinigunModelModule.SpinRootName,
+		Center = MinigunModelModule.BarrelCenter,
+		Speed = 14,
+	},
+	Aim = {
+		FieldOfView = 60,
+		-- Rapidez com que o campo de visão fecha e abre
+		Spring = { Frequency = 3, DampingRatio = 1 },
+		EyeDistance = 1, -- sem efeito: a arma não vai ao centro
+		RecoilScale = 1, -- o recuo não muda com o zoom
+		SwayScale = 0.5, -- quanto do balanço da passada e do atraso de giro sobra com o zoom
+		IsHipAim = true,
+	},
+}
+
+local VECTOR: Item = {
+	ToolName = WeaponConfig.Weapons.Vector.Id,
+	-- Posição na tela: direita, altura e distância
+	RestOffset = Vector3.new(0.5, -0.74, -1.5),
+	MuzzlePoint = VectorModelModule.MuzzlePoint,
+	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
+	RecoilImpulseScale = 0.7, -- mais leve por tiro, pela cadência alta
+	Parts = VectorModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.2, 0.2),
+			Elbow = Vector3.new(0.2, -0.9, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.2, -0.52),
+			Elbow = Vector3.new(-1, -0.95, 0.6),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Pose da Vector durante a recarga, curta como ela
+		Reload = {
+			Spring = { Frequency = 2.6, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.15, 0.1),
+			Rotation = Vector3.new(0.35, 0.4, 0.6),
+			ReturnDuration = 0.3,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	Aim = {
+		FieldOfView = 55,
+		-- Rapidez com que a arma vai até o centro e volta
+		Spring = { Frequency = 4.5, DampingRatio = 1 },
+		EyeDistance = 1, -- do olho até a janela, em studs
+		RecoilScale = 0.12, -- quanto do recuo sobra mirando
+		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
+		ReticlePart = HolographicSightModule.ReticlePartName,
+	},
+}
+
 -- Inclinação da pá parada: o primeiro ângulo é o do cabo (0 = em pé, -90 = deitado
 -- para a frente, abaixo de -90 = lâmina para baixo); o segundo aponta a lâmina para o centro
 local SHOVEL_TILT = CFrame.Angles(0, 0, math.rad(12))
@@ -1345,6 +1660,13 @@ local ITEMS: { [string]: Item } = {
 	[M249.ToolName] = M249,
 	[AWM.ToolName] = AWM,
 	[KAR98K.ToolName] = KAR98K,
+	[M14.ToolName] = M14,
+	[P90.ToolName] = P90,
+	[FAMAS.ToolName] = FAMAS,
+	[AA12.ToolName] = AA12,
+	[VSS.ToolName] = VSS,
+	[MINIGUN.ToolName] = MINIGUN,
+	[VECTOR.ToolName] = VECTOR,
 	[PISTOL.ToolName] = PISTOL,
 	[GLOCK18.ToolName] = GLOCK18,
 	[M1911.ToolName] = M1911,
@@ -1365,6 +1687,10 @@ local ITEMS: { [string]: Item } = {
 
 local ViewModelConfig = {
 	Items = table.freeze(ITEMS),
+
+	-- Até onde se veem girar os canos das armas dos outros jogadores (ver BarrelSpin), em studs da
+	-- câmera
+	BarrelSpinMaxDistance = 100,
 
 	-- Campo de visão fora da mira
 	NormalFieldOfView = 70,
@@ -1416,11 +1742,11 @@ local ViewModelConfig = {
 	-- Recuo do tiro (só visual, não desloca a mira)
 	Recoil = {
 		Spring = { Frequency = 5, DampingRatio = 0.6 }, -- como o item volta após o coice
-		KickImpulse = Vector3.new(0, 1.5, 12), -- empurrão a cada tiro (cima e para trás)
+		KickImpulse = Vector3.new(0, 1.5, 22), -- empurrão a cada tiro (cima e para trás)
 		PitchImpulse = 9, -- força com que o cano levanta
 		YawImpulse = 2, -- força do desvio lateral, sorteado para os dois lados
 		RollImpulse = 3, -- força do tombo, sorteado para os dois lados
-		MaxKick = 0.35, -- deslocamento máximo, em studs
+		MaxKick = 0.6, -- deslocamento máximo, em studs; a Desert Eagle chega a 0,52
 		MaxRotation = 0.25, -- giro máximo, em radianos
 	},
 

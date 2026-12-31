@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
-local ConstructionModelModule = require(ReplicatedStorage.Shared.Modules.ConstructionModelModule)
+local TransparentModel = require(script.Parent.TransparentModel)
 
 local RENDER_STEP_NAME = "BlockGhost"
 
@@ -16,11 +16,8 @@ export type Placement = {
 	isValid: boolean, -- se daria para construir agora; senão, fica vermelho
 }
 
--- offset corrige o giro próprio de cada modelo em relação ao volume
-type Model = { part: BasePart, offset: CFrame }
-
 type State = {
-	_models: { [string]: Model },
+	_models: { [string]: TransparentModel.TransparentModel },
 	_shown: BasePart?,
 	-- O que o fantasma mostrado tem agora
 	_cframe: CFrame?,
@@ -32,51 +29,35 @@ BlockGhost.__index = BlockGhost
 
 export type BlockGhost = typeof(setmetatable({} :: State, BlockGhost))
 
-local function paint(part: BasePart, isValid: boolean)
+local function paint(model: TransparentModel.TransparentModel, isValid: boolean)
 	local ghost = BlockPlacementConfig.Ghost
 	local color = if isValid then ghost.Color else ghost.InvalidColor
-	part.Color = color
-	for _, child in part:GetChildren() do
-		if child:IsA("BasePart") then
-			child.Color = color
-		end
+	for _, piece in model.pieces do
+		piece.Color = color
 	end
 end
 
-local function makeGhostly(part: BasePart)
-	-- O volume invisível do arame continua invisível: só os anéis aparecem
-	if part.Transparency < 1 then
-		part.Transparency = BlockPlacementConfig.Ghost.Transparency
-	end
-	part.Material = Enum.Material.SmoothPlastic
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.CastShadow = false
-end
-
-local function createModel(construction: ConstructionConfig.Construction): Model
-	local part = ConstructionModelModule.build(construction, CFrame.identity)
-	part.Name = "BlockGhost"
-	makeGhostly(part)
-	for _, child in part:GetChildren() do
-		if child:IsA("BasePart") then
-			makeGhostly(child)
-		end
+local function createModel(
+	construction: ConstructionConfig.Construction
+): TransparentModel.TransparentModel
+	local model = TransparentModel.create(construction, "BlockGhost")
+	for _, piece in model.pieces do
+		piece.Transparency = BlockPlacementConfig.Ghost.Transparency
 	end
 
-	return { part = part, offset = part.CFrame }
+	return model
 end
 
 local function setPlacement(self: BlockGhost, placement: Placement?)
-	local model: Model? = nil
+	local model: TransparentModel.TransparentModel? = nil
 	if placement then
 		local id = placement.construction.Id
-		model = self._models[id] or createModel(placement.construction)
-		self._models[id] = model :: Model
+		local found = self._models[id] or createModel(placement.construction)
+		self._models[id] = found
+		model = found
 	end
 
-	local part = if model then model.part else nil
+	local part = if model then model.main else nil
 	local isNewModel = self._shown ~= part
 	if self._shown and isNewModel then
 		self._shown.Parent = nil
@@ -96,9 +77,9 @@ local function setPlacement(self: BlockGhost, placement: Placement?)
 
 	self._cframe = placement.cframe
 	self._isValid = placement.isValid
-	paint(model.part, placement.isValid)
-	model.part:PivotTo(placement.cframe * model.offset)
-	model.part.Parent = workspace
+	paint(model, placement.isValid)
+	model.main:PivotTo(placement.cframe * model.offset)
+	model.main.Parent = workspace
 end
 
 function BlockGhost.new(): BlockGhost
@@ -121,7 +102,7 @@ end
 function BlockGhost.Destroy(self: BlockGhost)
 	self:stop()
 	for _, model in self._models do
-		model.part:Destroy()
+		model.main:Destroy()
 	end
 	table.clear(self._models)
 end

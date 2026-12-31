@@ -31,8 +31,8 @@ return table.freeze({
 	Margin = 4, -- folga mínima até as bordas da área segura
 	MaxScale = 1.5, -- em telas grandes a janela cresce até este fator
 
-	TextSize = 14,
-	HeadingTextSize = 13,
+	TextSize = 12,
+	HeadingTextSize = 11,
 	TitleTextSize = 18,
 	NameInset = 4,
 

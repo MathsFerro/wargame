@@ -1,25 +1,23 @@
 --!strict
--- Modelos das construções, em Parts. A peça principal é a que colide e leva dano; os detalhes são
--- filhos dela, sem colisão nem raios, e somem junto. O server cria a construção e o client usa o
--- mesmo desenho no fantasma.
+-- Modelos das construções, em Parts, montados como diz o ConstructionPartModule. O server cria a
+-- construção e o client usa o mesmo desenho no fantasma.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
+local ConstructionPartModule = require(script.Parent.ConstructionPartModule)
+local FloorModelModule = require(script.Parent.FloorModelModule)
+local LadderModelModule = require(script.Parent.LadderModelModule)
+local WallModelModule = require(script.Parent.WallModelModule)
 
-local RUSTY_METAL = Color3.fromRGB(176, 164, 156)
+local setup = ConstructionPartModule.setup
+local addPiece = ConstructionPartModule.addPiece
+local addDetail = ConstructionPartModule.addDetail
+
 local WOOD = Color3.fromRGB(143, 101, 62)
 local DARK_WOOD = Color3.fromRGB(105, 72, 44)
 
-local SHEET_THICKNESS = 0.3 -- os postes e a travessa passam dela, dentro do volume da parede
--- Quanto o metal e a travessa ficam para dentro da madeira: faces no mesmo plano piscam
-local INSET = 0.15
-local RIB_INSET = INSET * 2 -- para dentro também da chapa, pelo mesmo motivo
-local RIB_WIDTH = 0.5
-local RIB_DEPTH = 0.6
-local RIB_COUNT = 5
-local POST = Vector3.new(0.5, 0, 0.9) -- a altura é a da parede
-local BEAM = Vector3.new(0, 0.45, 0.35) -- a largura é a da parede
+local INSET = 0.15 -- para dentro do volume: faces no mesmo plano piscam
 
 local PLANK_THICKNESS = 0.4
 local SIDE_BEAM = Vector3.new(0.45, 0.6, 0) -- o comprimento é o da rampa
@@ -54,74 +52,6 @@ local STAKE_HEIGHT = 2.3 -- passa um pouco do rolo
 local STRAND_HEIGHTS = { -0.35, 0.85 } -- dos fios presos nas estacas, a partir do centro do rolo
 
 local ConstructionModelModule = {}
-
-local function setup(part: BasePart, size: Vector3, color: Color3, material: Enum.Material)
-	part.Size = size
-	part.Color = color
-	part.Material = material
-	part.Anchored = true
-	part.CanTouch = false
-end
-
--- offset é relativo ao centro da peça principal
-local function addPiece(
-	main: BasePart,
-	detail: BasePart,
-	size: Vector3,
-	offset: CFrame,
-	color: Color3,
-	material: Enum.Material
-)
-	setup(detail, size, color, material)
-	detail.Name = "Detail"
-	detail.CFrame = main.CFrame * offset
-	detail.CanCollide = false
-	detail.CanQuery = false
-	detail.CastShadow = false
-	detail.Parent = main
-end
-
-local function addDetail(
-	main: BasePart,
-	size: Vector3,
-	offset: CFrame,
-	color: Color3,
-	material: Enum.Material
-): Part
-	local detail = Instance.new("Part")
-	addPiece(main, detail, size, offset, color, material)
-
-	return detail
-end
-
--- Chapa ondulada entre dois postes de madeira, com uma travessa do lado de quem construiu
-local function buildWall(size: Vector3, cframe: CFrame): BasePart
-	local width, height = size.X, size.Y
-	local main = Instance.new("Part")
-	local sheet = Vector3.new(width - INSET * 2, height - INSET * 2, SHEET_THICKNESS)
-	setup(main, sheet, RUSTY_METAL, Enum.Material.CorrodedMetal)
-	main.CFrame = cframe
-
-	local rib = Vector3.new(RIB_WIDTH, height - RIB_INSET * 2, RIB_DEPTH)
-	local span = width - POST.X * 2
-	for index = 1, RIB_COUNT do
-		local x = ((index - 0.5) / RIB_COUNT - 0.5) * span
-		addDetail(main, rib, CFrame.new(x, 0, 0), RUSTY_METAL, Enum.Material.CorrodedMetal)
-	end
-
-	local post = Vector3.new(POST.X, height, POST.Z)
-	for _, side in { -1, 1 } do
-		local x = side * (width - POST.X) / 2
-		addDetail(main, post, CFrame.new(x, 0, 0), WOOD, Enum.Material.Wood)
-	end
-
-	-- O +Z da construção é o lado de quem a ergueu
-	local beam = Vector3.new(width - INSET * 2, BEAM.Y, BEAM.Z)
-	local behind = (RIB_DEPTH + BEAM.Z) / 2
-	addDetail(main, beam, CFrame.new(0, -height / 8, behind), DARK_WOOD, Enum.Material.Wood)
-
-	return main
-end
 
 -- Tábua inclinada, vazada por baixo, com vigas nas bordas e ripas para os pés
 local function buildRamp(size: Vector3, cframe: CFrame): BasePart
@@ -298,8 +228,12 @@ local function buildBarbedWire(volume: Vector3, cframe: CFrame): BasePart
 end
 
 local BUILDERS: { [string]: (Vector3, CFrame) -> BasePart } = {
-	Wall = buildWall,
+	Wall = WallModelModule.buildWall,
+	WindowWall = WallModelModule.buildWindowWall,
+	DoorWall = WallModelModule.buildDoorWall,
 	Ramp = buildRamp,
+	Floor = FloorModelModule.build,
+	Ladder = LadderModelModule.build,
 	Sandbags = buildSandbags,
 	BarbedWire = buildBarbedWire,
 }

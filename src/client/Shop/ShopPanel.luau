@@ -78,6 +78,8 @@ local function fitScrollBar(list: ScrollingFrame, holder: Frame)
 
 	list.ScrollingEnabled = canScroll
 	list.ScrollBarThickness = if canScroll then ShopConfig.ScrollBarThickness else 0
+	-- Mesmo com espessura 0, o Roblox ainda desenha um risco de 1 px
+	list.ScrollBarImageTransparency = if canScroll then 0 else 1
 	holder.Size = UDim2.new(1, -reserved, 1, 0)
 end
 

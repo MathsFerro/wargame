@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
+type Piece = { spec: ViewModelConfig.PartSpec, part: Part }
+
 local WeaponToolFactory = {}
 
 local function findGripSpec(parts: { ViewModelConfig.PartSpec }): ViewModelConfig.PartSpec?
@@ -35,12 +37,30 @@ local function createPart(spec: ViewModelConfig.PartSpec): Part
 	return part
 end
 
-local function weldToHandle(part: Part, handle: Part, offset: CFrame)
+local function weldTo(base: Part, part: Part, offset: CFrame)
 	local weld = Instance.new("Weld")
-	weld.Part0 = handle
+	weld.Part0 = base
 	weld.Part1 = part
 	weld.C0 = offset
 	weld.Parent = part
+end
+
+-- Só depois de todas as peças criadas, porque a base pode vir depois no modelo
+local function weldPieces(itemId: string, pieces: { Piece }, grip: Piece)
+	local piecesByName: { [string]: Piece } = {}
+	for _, piece in pieces do
+		piecesByName[piece.spec.Name] = piece
+	end
+
+	for _, piece in pieces do
+		local baseName = piece.spec.AttachedTo
+		local base = if baseName then piecesByName[baseName] else grip
+		assert(
+			base,
+			`item "{itemId}": a peça "{piece.spec.Name}" está presa a uma que não existe`
+		)
+		weldTo(base.part, piece.part, base.spec.Offset:ToObjectSpace(piece.spec.Offset))
+	end
 end
 
 function WeaponToolFactory.create(itemId: string): Tool
@@ -59,13 +79,15 @@ function WeaponToolFactory.create(itemId: string): Tool
 	handle.Name = "Handle"
 	handle.Parent = tool
 
+	local pieces: { Piece } = {}
 	for _, spec in item.Parts do
 		if spec ~= gripSpec and not spec.IsViewModelOnly then
 			local part = createPart(spec)
-			weldToHandle(part, handle, gripSpec.Offset:ToObjectSpace(spec.Offset))
 			part.Parent = tool
+			table.insert(pieces, { spec = spec, part = part })
 		end
 	end
+	weldPieces(itemId, pieces, { spec = gripSpec, part = handle })
 
 	return tool
 end
