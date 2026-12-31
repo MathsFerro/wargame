@@ -8,7 +8,7 @@ local WeaponPartModule = require(script.Parent.WeaponPartModule)
 local part = WeaponPartModule.create
 local METAL = WeaponPartModule.Metal
 local DARK = WeaponPartModule.DarkMetal
-local WOOD = Color3.fromRGB(86, 72, 63)
+local WOOD = WeaponPartModule.Wood
 
 local BOLT = "Bolt"
 local BOLT_HANDLE = "BoltHandle"

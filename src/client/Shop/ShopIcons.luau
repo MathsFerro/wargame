@@ -1,5 +1,5 @@
 --!strict
--- Ícones da loja, desenhados por código: a lata de ração, a submetralhadora e o coração do
+-- Ícones da loja, desenhados por código: a lata de ração, a submetralhadora e a seringa do
 -- Self-revive.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,13 +10,13 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local RATION_SIZE = Vector2.new(64, 64)
 local SMG_SIZE = Vector2.new(96, 48)
-local HEART_SIZE = Vector2.new(44, 34)
+local SYRINGE_SIZE = Vector2.new(48, 28)
 
 type Piece = {
 	position: Vector2,
 	size: Vector2,
 	color: Color3,
-	isBorderless: boolean?, -- para peças que formam uma só figura
+	isBorderless: boolean?, -- para detalhes dentro de outra peça
 }
 
 -- De trás para a frente, em pixels do canto do ícone
@@ -57,40 +57,66 @@ local SMG: { Piece } = {
 	},
 }
 
--- Em degraus. O contorno é a mesma figura, 2 px maior, por trás
-local HEART_ROWS: { { position: Vector2, size: Vector2 } } = {
-	{ position = Vector2.new(7, 2), size = Vector2.new(10, 5) },
-	{ position = Vector2.new(27, 2), size = Vector2.new(10, 5) },
-	{ position = Vector2.new(2, 7), size = Vector2.new(40, 10) },
-	{ position = Vector2.new(7, 17), size = Vector2.new(30, 5) },
-	{ position = Vector2.new(12, 22), size = Vector2.new(20, 5) },
-	{ position = Vector2.new(17, 27), size = Vector2.new(10, 5) },
+-- Deitada, com a agulha para a direita, pelo mesmo motivo dos degraus da submetralhadora
+local SYRINGE: { Piece } = {
+	-- Apoio do polegar, haste e aba
+	{
+		position = Vector2.new(2, 6),
+		size = Vector2.new(4, 16),
+		color = ShopConfig.SyringeMetalColor,
+	},
+	{
+		position = Vector2.new(6, 12),
+		size = Vector2.new(10, 4),
+		color = ShopConfig.SyringeMetalColor,
+	},
+	{
+		position = Vector2.new(14, 3),
+		size = Vector2.new(4, 22),
+		color = ShopConfig.SyringeMetalColor,
+	},
+	-- Agulha e o encaixe dela
+	{
+		position = Vector2.new(37, 13),
+		size = Vector2.new(9, 2),
+		color = ShopConfig.SyringeMetalColor,
+	},
+	{
+		position = Vector2.new(33, 10),
+		size = Vector2.new(4, 8),
+		color = ShopConfig.SyringeMetalColor,
+	},
+	-- Tubo, êmbolo, líquido e as marcas de medida
+	{
+		position = Vector2.new(18, 6),
+		size = Vector2.new(15, 16),
+		color = ShopConfig.SyringeGlassColor,
+	},
+	{
+		position = Vector2.new(22, 6),
+		size = Vector2.new(3, 16),
+		color = ShopConfig.GunColor,
+		isBorderless = true,
+	},
+	{
+		position = Vector2.new(25, 6),
+		size = Vector2.new(8, 16),
+		color = ShopConfig.SyringeLiquidColor,
+		isBorderless = true,
+	},
+	{
+		position = Vector2.new(27, 6),
+		size = Vector2.new(2, 5),
+		color = ShopConfig.GunColor,
+		isBorderless = true,
+	},
+	{
+		position = Vector2.new(30, 6),
+		size = Vector2.new(2, 5),
+		color = ShopConfig.GunColor,
+		isBorderless = true,
+	},
 }
-local HEART_BORDER = Vector2.new(2, 2)
-
-local function createHeart(): { Piece }
-	local pieces: { Piece } = {}
-	for _, row in HEART_ROWS do
-		table.insert(pieces, {
-			position = row.position - HEART_BORDER,
-			size = row.size + HEART_BORDER * 2,
-			color = ui.BorderColor,
-			isBorderless = true,
-		})
-	end
-	for _, row in HEART_ROWS do
-		table.insert(pieces, {
-			position = row.position,
-			size = row.size,
-			color = ShopConfig.HeartColor,
-			isBorderless = true,
-		})
-	end
-
-	return pieces
-end
-
-local HEART = createHeart()
 
 local ShopIcons = {}
 
@@ -125,8 +151,8 @@ function ShopIcons.createSmg(parent: Instance): Frame
 	return draw(SMG, SMG_SIZE, parent)
 end
 
-function ShopIcons.createHeart(parent: Instance): Frame
-	return draw(HEART, HEART_SIZE, parent)
+function ShopIcons.createSyringe(parent: Instance): Frame
+	return draw(SYRINGE, SYRINGE_SIZE, parent)
 end
 
 return table.freeze(ShopIcons)

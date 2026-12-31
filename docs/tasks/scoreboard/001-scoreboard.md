@@ -1,6 +1,6 @@
 # 001 - Scoreboard
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-27
 
 ## Descrição
@@ -132,6 +132,7 @@ No Studio, servidor local com 3 ou mais clients, depois de `stylua`, `selene` e 
 - Ajustes pedidos pelo usuário após o code review, incluídos no QA: no toque, o quadro aberto barra o toque na tela de loadout; o desempate termina no `UserId`.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: +50, +25 e +20, mortes, `Tab`, toque em 667x375, trocar de time, zerar na partida nova. Falta: 15 linhas por time, chat em uso e desempate.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: desempate por kills, deaths e nome; sem sessão, o nível fica vazio. Ainda falta: 15 linhas por time e chat em uso.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. Em 667x375 cabem 15 linhas por coluna com nomes de 20 letras; o `Tab` abre e fecha e não age com o chat em uso.
 
 ## Pendências e observações
 

@@ -195,33 +195,6 @@ local InventoryConfig = {
 		DimTransparency = 0.4,
 		TextSize = 14,
 	}),
-
-	-- No celular os botões de toque têm posições próprias, para não cobrir a mira, a barra, a
-	-- munição nem o pulo. O limite do menor lado da tela é o mesmo do botão de pulo do Roblox
-	TouchButtons = table.freeze({
-		PhoneMaxAxis = 500,
-		-- Quanto o pulo do Roblox ocupa em tela grande, a partir da borda direita, e a folga até ele
-		JumpReach = 170,
-		JumpGap = 10,
-		-- "Fire" da arma e do Binóculo no tablet, a partir do canto inferior direito
-		FireSize = 80,
-		FirePosition = UDim2.new(1, -110, 1, -8),
-		-- Os de inclinar no tablet: empilhados na coluna do "View", acima do "Crouch"
-		LeanLeftPosition = UDim2.new(1, -274, 1, -144),
-		LeanRightPosition = UDim2.new(1, -274, 1, -212),
-		-- Pelo nome do botão, a partir do canto inferior direito
-		PhonePositions = table.freeze({
-			Fire = UDim2.new(1, -97, 1, -80),
-			Reload = UDim2.new(1, -22, 1, -98),
-			Aim = UDim2.new(1, -22, 1, -166),
-			Zoom = UDim2.new(1, -22, 1, -166), -- o do Binóculo, no lugar do "Aim"
-			Sprint = UDim2.new(1, -100, 1, -166),
-			Crouch = UDim2.new(1, -185, 1, -122),
-			View = UDim2.new(1, -185, 1, -190),
-			["◀ Lean"] = UDim2.new(1, -185, 1, -190), -- na vaga do "View"
-			["Lean ▶"] = UDim2.new(1, -185, 1, -258),
-		}),
-	}),
 }
 
 -- Largura da barra com um slot equipado, que é sempre no máximo um

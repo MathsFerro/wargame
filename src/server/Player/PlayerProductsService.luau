@@ -9,7 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataService = require(script.Parent.Parent.Data.DataService)
 local ProductConfig = require(ReplicatedStorage.Shared.ProductConfig)
 
-export type CreditObserver = (player: Player) -> ()
+export type CreditObserver = (player: Player, productId: number) -> ()
 
 type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string }
 
@@ -24,10 +24,10 @@ local function publish(player: Player)
 	)
 end
 
-local function notifyCredit(player: Player)
+local function notifyCredit(player: Player, productId: number)
 	for _, observer in creditObservers do
 		-- Quem observa pode pausar, e a confirmação do recibo não pode esperar por ele
-		task.spawn(observer, player)
+		task.spawn(observer, player, productId)
 	end
 end
 
@@ -58,7 +58,7 @@ local function grantReceipt(receipt: Receipt): boolean
 
 	if credit == "Credited" then
 		publish(player)
-		notifyCredit(player)
+		notifyCredit(player, product.Id)
 	end
 
 	return DataService.waitForPurchaseSave(userId, receipt.PurchaseId)
@@ -107,12 +107,6 @@ function PlayerProductsService.spendSelfRevive(player: Player): boolean
 	publish(player)
 
 	return isSpent
-end
-
--- Devolve o que foi gasto em um revive que não aconteceu
-function PlayerProductsService.refundSelfRevive(player: Player)
-	DataService.refundSelfRevive(player.UserId)
-	publish(player)
 end
 
 -- Avisa cada compra que entrou no saldo, uma vez por compra

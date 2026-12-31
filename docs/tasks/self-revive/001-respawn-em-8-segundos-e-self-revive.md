@@ -67,7 +67,9 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 
 **Botão na tela de morte**
 
-- Ao lado do `Edit Loadout`, em inglês. Um toque usa, sem confirmação.
+- À esquerda do `Edit Loadout`, em inglês. Um toque usa, sem confirmação.
+- Toques nos primeiros 0,5 s depois que ele aparece são ignorados (valor inicial), para quem morre atirando não gastar sem querer.
+- No toque, os dois ficam no terço de cima da tela, fora do analógico, do pulo e dos botões de ação. O `Edit Loadout` fica sempre no mesmo lugar, com ou sem o `Revive`.
 - Com saldo, mostra a quantidade (`REVIVE x2`). Sem saldo, mostra o preço do x1 lido do Roblox, e o toque abre a compra.
 
 **Compra na tela de morte**
@@ -75,7 +77,8 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 - Enquanto a janela está aberta, o respawn espera até 30 s (valor inicial).
 - Confirmada, o jogador revive sozinho. Cancelada, segue o respawn normal: o tempo que falta para os 8 s ou, se já passaram, na hora.
 - Se a janela fechar com a compra feita, o respawn espera até mais 10 s (valor inicial) pelo recibo, 40 s no total.
-- Compra que não chega a tempo, partida encerrada ou revive recusado: o item fica no saldo.
+- Compra que não chega a tempo, partida encerrada ou revive recusado: o item fica no saldo, e quem comprou vê uma vez `Self-Revive saved for later`, em branco, também se já tiver nascido ou estiver na tela de loadout. A compra da loja e o revive que deu certo não mostram o aviso. Quem decide é o server.
+- Sem ponto livre, a compra nem abre.
 
 **Loja**
 
@@ -104,14 +107,20 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 | Janela fecha com compra antes do recibo | O respawn continua preso pela folga de 10 s, sem nascer entre os dois |
 | `Edit Loadout` com a janela aberta | Encerra a espera; o jogador nasce só no `Deploy`. A compra, se confirmada, vai para o saldo |
 | Fim da partida com a janela aberta | `endRound` encerra a espera. A compra, se confirmada, vai para o saldo |
-| Recibo depois do limite | Só credita. A espera pertence àquela morte, então o recibo não age em outra |
-| Revive automático recusado (sem ponto livre) | O item fica no saldo e o respawn segue |
+| Recibo depois do limite | Credita e mostra o aviso. A espera pertence àquela morte, então o recibo não age em outra |
+| Revive automático recusado (sem ponto livre) | O item fica no saldo, o aviso aparece e o respawn segue |
+| Recibo atrasado de uma morte com a compra da morte atual pendente | O recibo que chegar primeiro revive na morte atual; o seguinte vira saldo, com o aviso. Um recibo nunca revive em uma morte sem compra pendente |
+| Recibo que não chega depois de a janela fechar com a compra | A compra é lembrada por 2 min (valor inicial) e depois esquecida. Ela não atrapalha a compra de outra morte |
+| Recibo de uma compra já esquecida | Só soma ao saldo, sem aviso |
+| Compra do x1 na loja nos 2 min seguintes a um recibo que não chegou | O recibo da loja não se distingue do atrasado, e o aviso pode aparecer. O saldo fica certo |
 | Arma expirada (20 s) durante a espera | Volta com a arma e as balas guardadas na morte |
 | Marcador da arma reaproveitado pelo pool | Comparar o `Drop` da morte, e não o `Part`, para não apagar a arma de outro jogador |
 | Primária pega do chão antes de morrer | Volta com ela; na morte seguinte vale o loadout |
 | Primária trocada em vida pelo `T`/`Confirm` | Volta com a daquela vida; a escolha nova vale na morte seguinte |
 | Pente vazio na morte | As balas são aplicadas antes de sacar, para a recarga automática começar |
-| Falha ao criar o personagem, ou partida encerrada durante o nascimento | O item é devolvido ao saldo |
+| Falha ao criar o personagem, ou partida encerrada durante o nascimento | Nada é gasto: o item só sai do saldo depois de o jogador voltar. Se veio de uma compra na tela de morte, aparece o aviso |
+| Jogador sai do servidor durante o nascimento | Nada é gasto |
+| Sessão de dados perdida durante o nascimento | O jogador volta sem gastar; o erro o favorece |
 | Dois pedidos quase juntos, ou pedido no limite dos 8 s | Um só nascimento e no máximo 1 item gasto |
 | Jogador sai do servidor durante a compra | O recibo não é confirmado sem a gravação, e o Roblox o entrega de novo |
 
@@ -119,14 +128,14 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 
 1. **Respawn:** `RespawnDelay = 8`. O valor já alimenta `scheduleRespawn`, `checkDeploy` e a contagem da tela de loadout (`src/shared/TeamConfig.luau`).
 2. **Schema:** seção de compras com o saldo de Self-revive e os últimos 100 `PurchaseId`, valores padrão e validação do que está salvo. O `Reconcile` completa os registros antigos (`src/server/Data/DataSchema.luau`).
-3. **Dados:** consultar (nil sem sessão), gastar, devolver e registrar uma compra. Saldo e `PurchaseId` são gravados juntos, e o registro só responde sucesso quando o ID aparece em `LastSavedData`. Um `PurchaseId` já registrado não credita de novo (`src/server/Data/DataService.luau`).
+3. **Dados:** consultar (nil sem sessão), gastar e registrar uma compra. Saldo e `PurchaseId` são gravados juntos, e o registro só responde sucesso quando o ID aparece em `LastSavedData`. Um `PurchaseId` já registrado não credita de novo (`src/server/Data/DataService.luau`).
 4. **Produtos:** config com os IDs (0 enquanto não existirem) e a quantidade de cada pacote. Service com o tratamento dos recibos, que responde `NotProcessedYet` sem sessão ou sem gravação confirmada, publica o saldo em um atributo do `Player` só para exibição e avisa quando uma compra é creditada (`src/shared/ProductConfig.luau`, `src/server/Player/PlayerProductsService.luau`).
 5. **Itens da vida:** guardar o que foi entregue no nascimento e a primária atual, e permitir uma entrega a partir deles. Ler e restaurar a terra, e ler as unidades do arremessável e aceitar a quantidade inicial (`src/server/Equipment/StarterToolService.luau`, `src/server/BlockPlacement/BlockInventoryService.luau`, `src/server/Throwable/ThrowableService.luau`).
 6. **Arma no chão:** `add` devolve o `Drop`, e o service guarda o de cada morte e permite retirá-lo (`src/server/DroppedWeapon/DroppedWeaponGround.luau`, `src/server/DroppedWeapon/DroppedWeaponService.luau`).
 7. **Ponto livre:** config do revive (raio de busca, esperas e intervalo entre pedidos) e módulo que acha onde cabe um personagem em pé (`src/shared/ReviveConfig.luau`, `src/server/Revive/ReviveSpot.luau`).
 8. **Nascimento no local:** caminho de revive no `TeamService`, com o local, a direção e o time da morte, e a espera da compra ligada àquela morte. `holdRespawn`, `switchTeam`, `endRound` e a saída do jogador encerram a espera (`src/server/Team/TeamService.luau`).
-9. **Revive:** service que valida, acha o ponto, cancela o respawn, gasta, nasce, restaura e devolve o item se algo falhar. Entre conferir e gastar não pode haver pausa. Controller com o Remote `Revive` (`RemoteFunction`, sem argumentos), limite de pedidos e abertura da compra do x1 pelo server quando não há saldo (`src/server/Revive/ReviveService.luau`, `src/server/Revive/ReviveController.server.luau`, `src/server/init.server.luau`, `default.project.json`).
-10. **Botão:** `Revive` ao lado do `Edit Loadout`, visível só quando o revive é possível, com quantidade ou preço (`src/client/Revive/`, `src/client/Loadout/LoadoutEditButton.luau`, `src/client/Loadout/LoadoutServiceClientController.client.luau`).
+9. **Revive:** service que valida, confere o saldo, acha o ponto, cancela o respawn, nasce, gasta e restaura. O gasto só vem com o jogador de volta, então uma falha não custa nada. Entre conferir o saldo e encerrar a morte (`TeamService.revive`) não pode haver pausa, nem entre gastar e entregar os itens: é o que impede dois revives com um item. Avisa, por um segundo Remote (`SelfReviveSaved`), a compra que ficou no saldo. Controller com o Remote `Revive` (`RemoteFunction`, sem argumentos), limite de pedidos e abertura da compra do x1 pelo server quando não há saldo (`src/server/Revive/ReviveService.luau`, `src/server/Revive/ReviveController.server.luau`, `src/server/init.server.luau`, `default.project.json`).
+10. **Botão:** `Revive` à esquerda do `Edit Loadout`, visível só quando o revive é possível, com quantidade ou preço (`src/client/Revive/`, `src/client/Loadout/LoadoutEditButton.luau`, `src/client/Loadout/LoadoutServiceClientController.client.luau`).
 11. **Câmera:** no revive, usar a direção de antes da morte (`src/client/DeathCam/DeathCamServiceClientController.client.luau`).
 12. **Loja:** seção `SELF-REVIVE` com os dois cards, preços e compra (`src/shared/ShopConfig.luau`, `src/client/Shop/ShopContent.luau`, `src/client/Shop/ShopPanel.luau`, `src/client/Loadout/LoadoutScreen.luau`).
 13. **Documentação:** no GDD, o respawn de 8 s, o Self-revive, a direção do nascimento, a loja (que passa a vender e a rolar no celular) e a monetização. No `architecture.md`, os Developer Products no `PlayerProductsService`, com o `PlayerPremiumItemsService` só para Game Passes (`docs/game-design.md`, `docs/architecture.md`).
@@ -155,7 +164,7 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 ### Riscos
 
 - **Recibo perdido ou entregue duas vezes:** gravar saldo e `PurchaseId` juntos e só confirmar ao Roblox depois da gravação.
-- **Disputa entre revive, respawn e fim da partida:** conferir, cancelar o respawn e gastar sem pausa no meio, com devolução se o nascimento falhar.
+- **Disputa entre revive, respawn e fim da partida:** conferir o saldo e encerrar a morte sem pausa no meio, e gastar só depois de o jogador voltar.
 - **Restauração sobrescrita:** pentes e terra são repostos no `CharacterAdded`. A restauração precisa vir depois.
 - **Aparição na base:** o personagem nasce no `SpawnLocation` e é movido. Não criar um `SpawnLocation` temporário no local: ele bloquearia construções em volta.
 - **API de recibos:** a documentação oferece `ProcessReceipt` (um por jogo) e `BindReceiptHandler` (por produto). Preferir a segunda, que deixa a Ração registrar o próprio tratamento, se funcionar no Studio.
@@ -182,10 +191,13 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 | 16 | Recibo repetido | Entregar o mesmo `PurchaseId` duas vezes | Credita uma vez |
 | 17 | Sem dados carregados | Simular a falha de sessão | Sem compra e sem uso; o recibo não é confirmado |
 | 18 | Pedido inválido do client | Chamar `Revive` vivo, sem time, no intervalo, com argumentos e muitas vezes seguidas, inclusive no limite dos 8 s | Recusado sem erro; no máximo 1 item gasto e um só personagem |
-| 19 | Fim da partida no revive | Encerrar a partida no instante do uso | O personagem é recolhido e o item volta ao saldo |
+| 19 | Fim da partida no revive | Encerrar a partida no instante do uso; repetir saindo do servidor | O personagem é recolhido e nada é gasto |
 | 20 | Loja | Abrir `Shop` com e sem IDs, em 667x375 e em tela grande | x1 e x3 lado a lado, com o preço do Roblox ou `COMING SOON`; a rolagem alcança o Starter Pack |
 | 21 | Tela de morte | Morrer em 667x375 e em tela grande, com e sem saldo | `Revive` e `Edit Loadout` sem sobreposição e sem cobrir a mira nem os controles |
 | 22 | Compra real | No jogo publicado, comprar cada pacote, sair e voltar | Saldo correto, creditado uma vez |
+| 23 | Toque acidental | No celular, morrer com o dedo no `Fire` e tocar repetidamente; tocar no `Revive` assim que ele aparece | Nada é gasto nem comprado nos primeiros 0,5 s; o `Edit Loadout` não se move |
+| 24 | Aviso de compra guardada | Comprar pela tela de morte e, antes do recibo, tocar em `Edit Loadout`; repetir com o fim da partida, sem ponto livre e com o recibo depois do limite; comprar pela loja; comprar e reviver | `Self-Revive saved for later` uma vez por compra nos quatro primeiros, visível também na tela de loadout e já nascido; nenhum aviso nos dois últimos |
+| 25 | Recibo atrasado ou perdido | Simular a janela fechada com compra e sem recibo na morte A; morrer de novo e comprar na morte B. Repetir entregando o recibo de A com a compra de B pendente; repetir comprando o x1 na loja antes e depois de 2 min | Na morte B, o primeiro recibo revive; o segundo, se chegar, vira saldo com um aviso. Na loja, depois de 2 min, nenhum aviso |
 
 ## Critérios de aceite
 
@@ -223,13 +235,23 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] `rojo build` sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 - [ ] Compra real testada no jogo publicado
 
+## QA
+
+- **2026-12-30, código e Studio (um jogador):** erro. O revive, o saldo e as recusas funcionaram; compras só por simulação, com Marketplace falso, porque os IDs são 0. Ficaram 1 bug alto, anterior a esta task, e 3 baixos.
+- **Não testado:** compra real e preços (20 e 22), troca de time (1 e 9), cenários com outro jogador (5, 10 e 11, e se o personagem pisca na base), dedo no `Fire` em celular real (23) e saída do servidor no instante do revive (19).
+- **Medido:** a busca de ponto livre leva de 0,1 a 0,6 ms no caso normal e de 11 a 22 ms no server com o local todo fechado.
+- **Confirmado em 667x375:** o `LEVEL UP!` cobre os botões da tela de morte por 3,5 s, e o aviso `Self-Revive saved for later` passa por cima da mira por cerca de 4 s.
+
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (alta, anterior a esta task): se a partida acaba no instante em que o personagem está nascendo (`Deploy` ou revive), o jogador recebe `You can't deploy right now` durante toda a partida seguinte. Reproduzido com o fim da partida forçado por script; janela de 11 a 19 ms. `src/server/Team/TeamService.luau`: `onCharacterAdded` desfaz o `isAwaitingDeploy` antes de conferir se o personagem ainda é o atual. Corrigido, ainda sem reteste.
+- [x] BUG-2 (baixa, anterior a esta task): na queda do mapa, o client não abre a tela nem a câmera de morte, e `T` abre a tela de loadout como se o jogador estivesse vivo. O respawn funciona. `LoadoutServiceClientController` e `DeathCamServiceClientController` dependem de `Humanoid.Died`, que não dispara nesse caso. Corrigido, ainda sem reteste.
+- [x] BUG-3 (baixa): em 1920x1080, o texto de `Revive` e `Edit Loadout` não cresce com o botão. `fitText`, em `src/client/Loadout/LoadoutEditButton.luau`, usa um `UITextSizeConstraint` que não acompanha a escala. Corrigido, ainda sem reteste.
+- [x] BUG-4 (baixa): na loja, em 667x375, a borda direita dos blocos é cortada pela barra de rolagem; em 1920x1080, a barra aparece sem nada para rolar. `src/client/Shop/ShopPanel.luau`. Corrigido, ainda sem reteste.
 
 ## Pendências e observações
 
@@ -254,6 +276,11 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 
 **Observações**
 
+- A pedido do usuário, o ícone do Self-revive na loja é uma seringa, e as imagens dos produtos estão em `assets/images/products/`.
+- Depois do QA, por decisão do usuário, o `LEVEL UP!` passou a ficar abaixo dos botões da tela de morte e o aviso `Self-Revive saved for later`, abaixo da mira. Falta retestar.
+- Na correção do BUG-2, o server passou a publicar o atributo `IsDead`, usado por vários controllers do client. O aviso `Infinite yield possible` em alguns services, quando a partida acaba durante um nascimento, pode continuar; não trava o jogo.
+- Code review aprovado na terceira passada, sem problemas obrigatórios. Sugestões em aberto, para decidir depois de ver no Studio: o `LEVEL UP!` cobre os botões da tela de morte em 667x375; o aviso `Self-Revive saved for later` pode encostar na mira; medir no MicroProfiler o custo do `ReviveSpot.find` com o local todo fechado.
+- O aviso indevido na compra do x1 pela loja também pode aparecer uma vez, mesmo depois dos 2 min, se o fim da janela de compra da tela de morte nunca chegar ao server. O saldo fica certo.
 - O `backlog.md` continua com os preços 25 e 59; valem os desta task.
 - Se o servidor cair entre o uso e a gravação, o item gasto pode voltar ao saldo. O erro favorece o jogador.
 

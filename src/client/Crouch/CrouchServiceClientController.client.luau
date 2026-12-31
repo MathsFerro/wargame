@@ -11,6 +11,7 @@ local CrouchConfig = require(ReplicatedStorage.Shared.CrouchConfig)
 local CrouchServiceClient = require(script.Parent.CrouchServiceClient)
 local CrouchSpaceModule = require(ReplicatedStorage.Shared.Modules.CrouchSpaceModule)
 local CrouchState = require(script.Parent.CrouchState)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ToggleButton = require(script.Parent.Parent.Input.ToggleButton)
@@ -34,11 +35,9 @@ type Life = {
 }
 
 local player = Players.LocalPlayer
--- À esquerda do botão Aim
 local button = ToggleButton.new(player:WaitForChild("PlayerGui"), {
-	text = "Crouch",
+	name = "Crouch",
 	screenName = "CrouchControls",
-	position = UDim2.new(1, -274, 1, -76),
 })
 
 local currentLife: Life? = nil
@@ -263,6 +262,7 @@ RunService.PreSimulation:Connect(update)
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

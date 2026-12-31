@@ -11,9 +11,9 @@ local LeanConfig = {
 	WalkSpeed = 12,
 	LeftKey = Enum.KeyCode.Q,
 	RightKey = Enum.KeyCode.E,
-	-- Pelo nome o TouchButtonLayout acha a posição no celular (InventoryConfig)
-	LeftButtonText = "◀ Lean",
-	RightButtonText = "Lean ▶",
+	-- Pelo nome se acham o tamanho, a posição (TouchButtonConfig) e o ícone dos botões de toque
+	LeftButtonName = "◀ Lean",
+	RightButtonName = "Lean ▶",
 	-- Atributos publicados no personagem, para os clients posarem os outros
 	SideAttribute = "LeanSide",
 	AmountAttribute = "LeanAmount", -- de 0 a 1: quanto cabe para o lado

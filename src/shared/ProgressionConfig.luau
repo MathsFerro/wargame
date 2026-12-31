@@ -57,6 +57,7 @@ local ProgressionConfig = {
 		MaxScale = 2.4,
 		BottomScale = 0.38, -- onde o aviso termina, em fração da altura da tela
 		MinTop = 56, -- em tela baixa, o topo não sobe sobre o widget de XP
+		DeathButtonsGap = 2, -- abaixo dos botões da tela de morte, quando iria cobri-los
 		TitleHeight = 30,
 		TitleTextSize = 28,
 		TitleColor = Color3.fromRGB(255, 200, 40),

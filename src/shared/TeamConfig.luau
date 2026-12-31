@@ -24,6 +24,7 @@ local TeamConfig = {
 	MinSwitchDifference = 2,
 	SpawnProtectionDuration = 3, -- segundos
 	RespawnDelay = 8, -- segundos, contados da morte
+	DeadAttribute = "IsDead", -- no Player, da morte até o personagem seguinte
 	SwitchRequestCooldown = 1, -- segundos entre pedidos de troca
 	ChooseRequestCooldown = 0.5, -- segundos entre pedidos de escolha
 	IsSwitchButtonVisible = false,

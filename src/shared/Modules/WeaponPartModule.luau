@@ -1,5 +1,5 @@
 --!strict
--- O que os modelos de arma em Parts têm em comum: os dois metais do guia 3D
+-- O que os modelos de arma em Parts têm em comum: as cores do guia 3D
 -- (docs/refs/3d/armas-3d-ref.md) e o formato curto de uma peça. Cada arma tem o próprio módulo
 -- de peças, registrado no ViewModelConfig.
 
@@ -17,8 +17,19 @@ export type Ring = {
 	OuterRadius: number,
 	Depth: number,
 }
+-- Prisma deitado no eixo Z, com uma face virada para cima
+export type Prism = {
+	Name: string, -- seguido do número do bloco
+	Color: Color3,
+	Sides: number, -- par: cada bloco cobre duas faces opostas
+	Apothem: number, -- do eixo até o meio de cada face
+	Length: number,
+	Center: Vector3,
+}
 
 local WeaponPartModule = {
+	Wood = Color3.fromRGB(86, 72, 63),
+	LightMetal = Color3.fromRGB(122, 126, 130),
 	Metal = Color3.fromRGB(55, 58, 60),
 	DarkMetal = Color3.fromRGB(32, 34, 36),
 }
@@ -59,6 +70,25 @@ function WeaponPartModule.createRingSegment(
 		Offset = offset,
 		Color = WeaponPartModule.DarkMetal,
 	}
+end
+
+-- Blocos cruzados que, juntos, formam o prisma. Girá-lo de uma face não muda o desenho
+function WeaponPartModule.createPrism(prism: Prism): { PartSpec }
+	local step = math.pi * 2 / prism.Sides
+	local faceWidth = 2 * prism.Apothem * math.tan(step / 2)
+	local size = Vector3.new(faceWidth, prism.Apothem * 2, prism.Length)
+
+	local parts: { PartSpec } = {}
+	for index = 1, prism.Sides / 2 do
+		table.insert(parts, {
+			Name = `{prism.Name}{index}`,
+			Size = size,
+			Offset = CFrame.new(prism.Center) * CFrame.Angles(0, 0, step * (index - 1)),
+			Color = prism.Color,
+		})
+	end
+
+	return parts
 end
 
 return table.freeze(WeaponPartModule)

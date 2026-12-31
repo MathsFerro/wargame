@@ -1,6 +1,6 @@
 # 004 - Menu amigável para crianças no mobile
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -78,10 +78,11 @@ Uma criança no celular entende e ajusta as settings sem precisar de precisão n
 ## QA
 
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **erro**. Passou: cabe em 667x375 sem cobrir os botões de ação, `−` e `+`, arrastar, deslizar na vertical sem mudar o valor, `Reset` salvo, tiro bloqueado com o menu aberto. Falta: tocar até os limites.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. Em 667x375, `RESET` fica inteiro e tocável (BUG-1 retestado); `−` e `+` andam 10 e param em 0% e 100%.
 
 ## Bugs encontrados
 
-- [ ] BUG-1 (baixa): em 667x375, com o botão de chat do Roblox visível, os botões do topo cobrem metade do `RESET`. `src/client/Settings/`.
+- [x] BUG-1 (baixa): em 667x375, com o botão de chat do Roblox visível, os botões do topo cobrem metade do `RESET`. `src/client/Settings/`.
 
 ## Pendências e observações
 

@@ -10,6 +10,7 @@ local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSig
 local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local MovementTracker = require(script.Parent.Parent.Camera.MovementTracker)
 local ScopeOverlay = require(script.Parent.Parent.Weapon.ScopeOverlay)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
@@ -169,6 +170,7 @@ RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value +
 CameraMode.onChanged(onCameraModeChanged)
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

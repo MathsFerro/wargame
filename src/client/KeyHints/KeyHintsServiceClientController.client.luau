@@ -8,6 +8,7 @@ local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local KeyHintsConfig = require(ReplicatedStorage.Shared.KeyHintsConfig)
 local KeyHintsHud = require(script.Parent.KeyHintsHud)
 local KeyboardInput = require(script.Parent.Parent.Input.KeyboardInput)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 
 local player = Players.LocalPlayer
 local hud = KeyHintsHud.new(player:WaitForChild("PlayerGui"))
@@ -72,6 +73,9 @@ KeyboardInput.observe(function(value: boolean)
 end)
 ActionLock.onChanged(refresh)
 
+LocalDeath.observe(function()
+	setAlive(false)
+end)
 player.CharacterAdded:Connect(onCharacterAdded)
 if player.Character then
 	onCharacterAdded(player.Character)

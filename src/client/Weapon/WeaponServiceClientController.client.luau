@@ -7,10 +7,13 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local AimAssistConfig = require(ReplicatedStorage.Shared.AimAssistConfig)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local AutoFire = require(script.Parent.Parent.AimAssist.AutoFire)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local Crosshair = require(script.Parent.Crosshair)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local ReloadState = require(script.Parent.ReloadState)
 local ShotEffects = require(script.Parent.Parent.ShotEffects.ShotEffects)
 local ShotPrediction = require(script.Parent.Parent.ShotEffects.ShotPrediction)
@@ -54,6 +57,10 @@ local nextShotTime = 0
 local lastShotAt = 0
 -- O aperto atual do gatilho veio durante uma recarga por bala, com bala no pente
 local isInterruptingReload = false
+-- A arma está atirando sozinha, ou esperando a cadência com o inimigo ainda na mira
+local isAutoFiring = false
+-- Recarga pedida e ainda sem resposta do server: até lá, o tiro automático a interromperia
+local reloadResponseDeadline = 0
 -- nil com as mãos vazias ou com uma ferramenta que não é arma
 local heldWeapon: WeaponConfig.Weapon? = nil
 -- Cópia do estado do server por arma, usada para a recarga e para não pedir tiro sem bala
@@ -61,8 +68,29 @@ local ammoStates: { [string]: AmmoState } = {}
 -- Cópia da rajada da arma na mão, só para desenhar a mira: quem desvia o tiro é o server
 local bloom: SpreadModule.Bloom = SpreadModule.NO_BLOOM
 
+-- O gatilho segurado segura a corrida do analógico
+local function setTrigger(input: InputObject?)
+	triggerInput = input
+	SprintState.setActionHeld("Weapon", input ~= nil)
+end
+
+-- Conta como o gatilho segurado: sem isso, o jogador correria entre um tiro e outro
+local function setAutoFiring(value: boolean)
+	if value ~= isAutoFiring then
+		isAutoFiring = value
+		SprintState.setActionHeld("AutoFire", value)
+	end
+end
+
+-- Zera também a espera antes do primeiro tiro
+local function stopAutoFire()
+	AutoFire.reset()
+	setAutoFiring(false)
+end
+
 local function endLife()
-	triggerInput = nil
+	setTrigger(nil)
+	stopAutoFire()
 	heldWeapon = nil
 	ReloadState.setReloading(false)
 	hud:setAlive(false)
@@ -93,6 +121,8 @@ end
 local function refreshHeldWeapon(character: Model)
 	heldWeapon = HeldItemModule.findWeapon(character)
 	isInterruptingReload = false
+	reloadResponseDeadline = 0
+	stopAutoFire()
 	hud:setStowed(heldWeapon == nil)
 	-- Trocar de item zera a rajada, como no server
 	bloom = SpreadModule.NO_BLOOM
@@ -116,7 +146,7 @@ local function watchHeldWeapon(character: Model): { RBXScriptConnection }
 		refreshHeldWeapon(character)
 		-- Só uma ferramenta solta o gatilho; na troca entre armas ele continua apertado
 		if not heldWeapon then
-			triggerInput = nil
+			setTrigger(nil)
 		end
 	end
 
@@ -218,6 +248,52 @@ local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
 	crosshair:kick()
 end
 
+-- O gatilho manual tem prioridade, e a recarga nunca é interrompida nem recomeçada
+local function canAutoFire(life: Life, weapon: WeaponConfig.Weapon): boolean
+	local state = getAmmoState(weapon)
+
+	return not triggerInput
+		and life.humanoid.Health > 0
+		and state.ammo > 0
+		and not state.isReloading
+		and os.clock() >= reloadResponseDeadline
+		and AutoFire.canUse(life.character, weapon)
+end
+
+local function updateAutoFire(life: Life, weapon: WeaponConfig.Weapon)
+	local camera = workspace.CurrentCamera
+	if not camera or not canAutoFire(life, weapon) then
+		stopAutoFire()
+		return
+	end
+
+	local origin, direction = getShot(camera, life.character, weapon.Range)
+	if not origin or not direction then
+		stopAutoFire()
+		return
+	end
+
+	local isOnTarget = AutoFire.update({
+		character = life.character,
+		weapon = weapon,
+		origin = origin,
+		direction = direction,
+	})
+	local now = os.clock()
+	-- No saque o jogador continua correndo: a rajada só começa quando o tiro pode sair
+	if not isOnTarget or (not isAutoFiring and now < nextShotTime) then
+		setAutoFiring(false)
+		return
+	end
+
+	if not isAutoFiring then
+		setAutoFiring(true)
+		-- Como em um novo aperto do gatilho, para o segundo tiro não sair cedo demais
+		nextShotTime = math.max(nextShotTime, now)
+	end
+	tryFire(life, weapon)
+end
+
 -- nil sem tracinhos para desenhar: sem arma, mirando ou correndo, quando nem vale ler o chão
 local function findSpreadAngle(character: Model): number?
 	local weapon = heldWeapon
@@ -285,6 +361,9 @@ local function update(deltaTime: number)
 	if heldWeapon and triggerInput then
 		tryFire(life, heldWeapon)
 	end
+	if heldWeapon then
+		updateAutoFire(life, heldWeapon)
+	end
 	updateCrosshair(life.character, deltaTime)
 	updateAmmo()
 end
@@ -302,6 +381,7 @@ local function requestReload()
 
 	-- A corrida para já no pedido, sem esperar a resposta do server
 	SprintState.interrupt()
+	reloadResponseDeadline = os.clock() + AimAssistConfig.AutoFire.ReloadResponseTimeout
 	WeaponServiceClient.reload()
 end
 
@@ -310,7 +390,7 @@ local function pressTrigger(input: InputObject)
 		return
 	end
 
-	triggerInput = input
+	setTrigger(input)
 	-- Um novo aperto não herda o horário antigo, senão o segundo tiro sai cedo demais
 	nextShotTime = math.max(nextShotTime, os.clock())
 	-- Só um novo aperto interrompe: o gatilho já segurado espera a recarga acabar
@@ -334,7 +414,7 @@ local function releaseTrigger(input: InputObject)
 		and pressed.UserInputType == Enum.UserInputType.MouseButton1
 
 	if input == pressed or isMouseRelease then
-		triggerInput = nil
+		setTrigger(nil)
 	end
 end
 
@@ -353,15 +433,18 @@ end)
 -- Sem filtrar isGameProcessed: o dedo pode ser solto sobre qualquer elemento
 UserInputService.InputEnded:Connect(releaseTrigger)
 UserInputService.WindowFocusReleased:Connect(function()
-	triggerInput = nil
+	setTrigger(nil)
 end)
 ActionLock.onLocked(function()
-	triggerInput = nil
+	setTrigger(nil)
 end)
 
 hud:onFirePressed(pressTrigger)
 hud:onReloadPressed(requestReload)
 hud:onAimPressed(AimDownSightsState.requestToggle)
+AimDownSightsState.onChanged(function()
+	hud:setAiming(AimDownSightsState.isAiming())
+end)
 
 WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 	local previous = ammoStates[weaponId]
@@ -382,6 +465,9 @@ WeaponServiceClient.onAmmoChanged(function(weaponId, ammo, isReloading)
 		return
 	end
 
+	if isReloading then
+		reloadResponseDeadline = 0
+	end
 	if isNewCycle then
 		ViewModelHands.setReload(weapon.ReloadDuration)
 		-- Cobre a recarga automática, que o client não pede
@@ -417,6 +503,7 @@ RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value +
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

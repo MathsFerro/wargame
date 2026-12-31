@@ -19,15 +19,23 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AwmModelModule = require(ReplicatedStorage.Shared.Modules.AwmModelModule)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
+local DesertEagleModelModule = require(ReplicatedStorage.Shared.Modules.DesertEagleModelModule)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
+local Glock18ModelModule = require(ReplicatedStorage.Shared.Modules.Glock18ModelModule)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
 local Kar98kModelModule = require(ReplicatedStorage.Shared.Modules.Kar98kModelModule)
+local M1911ModelModule = require(ReplicatedStorage.Shared.Modules.M1911ModelModule)
 local M249ModelModule = require(ReplicatedStorage.Shared.Modules.M249ModelModule)
 local M870ModelModule = require(ReplicatedStorage.Shared.Modules.M870ModelModule)
+local MauserC96ModelModule = require(ReplicatedStorage.Shared.Modules.MauserC96ModelModule)
+local Mk23ModelModule = require(ReplicatedStorage.Shared.Modules.Mk23ModelModule)
 local Mp5ModelModule = require(ReplicatedStorage.Shared.Modules.Mp5ModelModule)
+local RevolverModelModule = require(ReplicatedStorage.Shared.Modules.RevolverModelModule)
+local SawedOffModelModule = require(ReplicatedStorage.Shared.Modules.SawedOffModelModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
+local WeaponPartModule = require(ReplicatedStorage.Shared.Modules.WeaponPartModule)
 
 export type PartSpec = HolographicSightModule.PartSpec
 export type ArmSpec = {
@@ -73,7 +81,8 @@ export type Aim = {
 	-- mais pesada a mira, na proporção do campo de visão
 	Zoom: { MinFieldOfView: number, MaxFieldOfView: number }?,
 }
--- Peças que recuam e voltam depois de cada tiro, junto com os braços da lista
+-- Peças que recuam e voltam depois de cada tiro, junto com os braços da lista: a bomba da escopeta e
+-- o ferrolho das pistolas
 export type Pump = {
 	PartNames: { string }, -- peças do item e braços (pelo Limb)
 	Travel: number, -- quanto recua, em studs
@@ -92,6 +101,35 @@ export type Bolt = {
 	Delay: number, -- segundos entre o tiro e o começo do movimento
 	Duration: number, -- ciclo completo, em segundos
 }
+-- Giro das peças da dobradiça a cada tiro. O ângulo precisa levar o desenho a uma posição igual à
+-- de repouso, porque depois dele o giro volta a zero
+export type Spin = {
+	Center: Vector3, -- ponto do eixo (paralelo ao Z)
+	Angle: number, -- em radianos
+	Duration: number, -- em segundos; precisa terminar antes do tiro seguinte
+}
+-- Peças que abrem em volta de um eixo no começo da recarga. Não podem estar também no Pump
+export type Hinge = {
+	PartNames: { string },
+	Pivot: Vector3, -- ponto do eixo da dobradiça
+	Rotation: Vector3, -- giro com tudo aberto, em radianos
+	Spring: SpringSettings, -- rapidez com que abre e fecha
+	Spin: Spin?,
+	ArmLimb: string?, -- braço que acompanha as peças, com o cotovelo parado
+	-- Quantos segundos antes do fim da recarga começa a fechar. Sem ele, fica aberto até ela
+	-- terminar ou ser interrompida, como a recarga por bala precisa
+	CloseBefore: number?,
+}
+-- Clipe de balas que a mão leva até a arma na recarga. Em repouso, a peça fica escondida dentro
+-- da arma
+export type Clip = {
+	PartName: string, -- peça IsViewModelOnly
+	ArmLimb: string, -- braço que o leva
+	HandOffset: Vector3, -- do clipe até a mão
+	PickupHand: Vector3, -- onde a mão pega o clipe, fora da tela
+	RaisedOffset: Vector3, -- da posição dentro da arma até a de cima, de onde ele desce
+	Spring: SpringSettings, -- rapidez com que a mão vai de um ponto ao outro
+}
 export type Item = {
 	ToolName: string, -- Tool que põe o item na mão
 	RestOffset: Vector3, -- onde o item fica parado na tela
@@ -99,11 +137,14 @@ export type Item = {
 	Arms: { ArmSpec }, -- braços que o seguram
 	Animations: Animations,
 	Sprint: Pose, -- pose abaixada mantida durante a corrida
-	Pump: Pump?, -- só nas armas de bomba
-	Bolt: Bolt?, -- só nas armas de ferrolho
+	Pump: Pump?, -- só nas armas de bomba e nas pistolas com ferrolho
+	Bolt: Bolt?, -- só nas armas de ferrolho puxado à mão
+	Hinge: Hinge?, -- só no revólver e no cano serrado
+	Clip: Clip?, -- só na Mauser C96
 	Aim: Aim?, -- só nas armas que miram; exige o ReticlePart ou as peças de ViewModelConfig.Sight
 	MuzzlePoint: Vector3?, -- só nas armas: ponta do cano, de onde saem o clarão e o rastro
 	RecoilYawScale: number?, -- fração do desvio lateral de Recoil.YawImpulse; sem ela, 1
+	RecoilImpulseScale: number?, -- multiplica todos os impulsos do recuo; sem ela, 1
 }
 
 -- Animação de sacar, usada por todos os itens: sobe de baixo da tela
@@ -205,6 +246,205 @@ local PISTOL: Item = {
 		RecoilScale = 0.12, -- quanto do recuo sobra mirando
 		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
 	},
+}
+
+-- Mira das armas secundárias, igual à da pistola menos no campo de visão
+local function createSecondaryAim(fieldOfView: number): Aim
+	local aim = table.clone(PISTOL.Aim :: Aim)
+	aim.FieldOfView = fieldOfView
+
+	return aim
+end
+
+local GLOCK18: Item = {
+	ToolName = WeaponConfig.Weapons.Glock18.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = Glock18ModelModule.MuzzlePoint,
+	Parts = Glock18ModelModule.Parts,
+	Arms = PISTOL.Arms,
+	Animations = PISTOL.Animations,
+	Sprint = WEAPON_SPRINT,
+	-- Ferrolho. O intervalo entre tiros é de 0,1 s: precisa terminar antes do seguinte
+	Pump = {
+		PartNames = Glock18ModelModule.SlidePartNames,
+		Travel = 0.14,
+		Delay = 0,
+		Duration = 0.08,
+	},
+	Aim = createSecondaryAim(58),
+}
+
+local M1911: Item = {
+	ToolName = WeaponConfig.Weapons.M1911.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = M1911ModelModule.MuzzlePoint,
+	Parts = M1911ModelModule.Parts,
+	Arms = PISTOL.Arms,
+	Animations = PISTOL.Animations,
+	Sprint = WEAPON_SPRINT,
+	-- Ferrolho
+	Pump = {
+		PartNames = M1911ModelModule.SlidePartNames,
+		Travel = 0.16,
+		Delay = 0,
+		Duration = 0.12,
+	},
+	Aim = createSecondaryAim(58),
+}
+
+local DESERT_EAGLE: Item = {
+	ToolName = WeaponConfig.Weapons.DesertEagle.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = DesertEagleModelModule.MuzzlePoint,
+	Parts = DesertEagleModelModule.Parts,
+	Arms = PISTOL.Arms,
+	Animations = PISTOL.Animations,
+	Sprint = WEAPON_SPRINT,
+	RecoilImpulseScale = 1.5,
+	-- Ferrolho, mais lento que o das outras pelo peso
+	Pump = {
+		PartNames = DesertEagleModelModule.SlidePartNames,
+		Travel = 0.18,
+		Delay = 0,
+		Duration = 0.16,
+	},
+	Aim = createSecondaryAim(55),
+}
+
+local MK23: Item = {
+	ToolName = WeaponConfig.Weapons.MK23.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = Mk23ModelModule.MuzzlePoint,
+	Parts = Mk23ModelModule.Parts,
+	Arms = PISTOL.Arms,
+	Animations = PISTOL.Animations,
+	Sprint = WEAPON_SPRINT,
+	-- Ferrolho
+	Pump = {
+		PartNames = Mk23ModelModule.SlidePartNames,
+		Travel = 0.15,
+		Delay = 0,
+		Duration = 0.12,
+	},
+	Aim = createSecondaryAim(58),
+}
+
+local REVOLVER: Item = {
+	ToolName = WeaponConfig.Weapons.Revolver.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = RevolverModelModule.MuzzlePoint,
+	Parts = RevolverModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.25, 0.24),
+			Elbow = Vector3.new(0.1, -0.85, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.15, -0.34, 0.24),
+			Elbow = Vector3.new(-0.9, -0.85, 1.2),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Um solavanco por bala: precisa caber no ReloadDuration do revólver
+		Reload = {
+			Spring = { Frequency = 3.8, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.15, -0.1, 0.1),
+			Rotation = Vector3.new(0.3, 0.25, 0.35),
+			ReturnDuration = 0.12,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	-- O tambor: gira a cada tiro e fica aberto para a esquerda durante a recarga inteira
+	Hinge = {
+		PartNames = RevolverModelModule.CylinderPartNames,
+		Pivot = RevolverModelModule.CylinderHinge,
+		Rotation = Vector3.new(0, 0, math.rad(105)),
+		Spring = { Frequency = 5, DampingRatio = 1 },
+		Spin = {
+			Center = RevolverModelModule.CylinderCenter,
+			Angle = RevolverModelModule.CylinderStep,
+			Duration = 0.15,
+		},
+	},
+	Aim = createSecondaryAim(55),
+}
+
+local SAWED_OFF: Item = {
+	ToolName = WeaponConfig.Weapons.SawedOff.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = SawedOffModelModule.MuzzlePoint,
+	Parts = SawedOffModelModule.Parts,
+	Arms = {
+		{
+			Limb = "Right Arm",
+			Hand = Vector3.new(0.05, -0.25, 0.24),
+			Elbow = Vector3.new(0.1, -0.85, 1.4),
+		},
+		{
+			Limb = "Left Arm",
+			Hand = Vector3.new(-0.1, -0.1, -0.45),
+			Elbow = Vector3.new(-1, -0.95, 0.75),
+		},
+	},
+	Animations = {
+		Equip = EQUIP,
+		-- Só abaixa e vira um pouco, para os canos abertos aparecerem
+		Reload = {
+			Spring = { Frequency = 3, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.2, -0.05, 0.1),
+			Rotation = Vector3.new(0.25, 0.3, 0.3),
+			ReturnDuration = 0.25,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	-- Os canos, com a mão esquerda no guarda-mão
+	Hinge = {
+		PartNames = SawedOffModelModule.HingedPartNames,
+		Pivot = SawedOffModelModule.Hinge,
+		Rotation = Vector3.new(math.rad(-35), 0, 0),
+		Spring = { Frequency = 4, DampingRatio = 1 },
+		ArmLimb = "Left Arm",
+		CloseBefore = 0.4,
+	},
+	Aim = createSecondaryAim(60),
+}
+
+local MAUSER_C96: Item = {
+	ToolName = WeaponConfig.Weapons.MauserC96.Id,
+	RestOffset = PISTOL.RestOffset,
+	MuzzlePoint = MauserC96ModelModule.MuzzlePoint,
+	Parts = MauserC96ModelModule.Parts,
+	Arms = REVOLVER.Arms,
+	Animations = {
+		Equip = EQUIP,
+		-- Quase sem tombar, para o clipe entrar por cima à vista
+		Reload = {
+			Spring = { Frequency = 3, DampingRatio = 0.8 },
+			Offset = Vector3.new(-0.25, -0.1, 0),
+			Rotation = Vector3.new(0.15, 0.3, 0.2),
+			ReturnDuration = 0.3,
+		},
+	},
+	Sprint = WEAPON_SPRINT,
+	-- Ferrolho
+	Pump = {
+		PartNames = MauserC96ModelModule.BoltPartNames,
+		Travel = 0.16,
+		Delay = 0,
+		Duration = 0.12,
+	},
+	Clip = {
+		PartName = MauserC96ModelModule.ClipPartName,
+		ArmLimb = "Left Arm",
+		HandOffset = Vector3.new(-0.26, 0.12, 0.08),
+		PickupHand = Vector3.new(-0.9, -1.3, 0.1),
+		RaisedOffset = Vector3.new(0, 0.55, 0),
+		Spring = { Frequency = 3.5, DampingRatio = 1 },
+	},
+	Aim = createSecondaryAim(50),
 }
 
 -- Nos rifles o coice balança menos para os lados
@@ -423,7 +663,7 @@ local RIFLE: Item = {
 }
 
 -- Visual clássico (madeira e os dois metais), com coronha maciça e carregador bem curvo
-local AK47_WOOD = Color3.fromRGB(86, 72, 63)
+local AK47_WOOD = WeaponPartModule.Wood
 local AK47_METAL = Color3.fromRGB(55, 58, 60)
 local AK47_DARK_METAL = Color3.fromRGB(32, 34, 36)
 
@@ -1106,6 +1346,13 @@ local ITEMS: { [string]: Item } = {
 	[AWM.ToolName] = AWM,
 	[KAR98K.ToolName] = KAR98K,
 	[PISTOL.ToolName] = PISTOL,
+	[GLOCK18.ToolName] = GLOCK18,
+	[M1911.ToolName] = M1911,
+	[MAUSER_C96.ToolName] = MAUSER_C96,
+	[MK23.ToolName] = MK23,
+	[REVOLVER.ToolName] = REVOLVER,
+	[SAWED_OFF.ToolName] = SAWED_OFF,
+	[DESERT_EAGLE.ToolName] = DESERT_EAGLE,
 	Shovel = SHOVEL,
 	[HAMMER.ToolName] = HAMMER,
 	[BINOCULARS.ToolName] = BINOCULARS,

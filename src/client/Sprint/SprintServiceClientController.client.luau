@@ -1,5 +1,5 @@
 --!strict
--- Entrada da corrida: Shift, botão Sprint, sentido do movimento e o que a interrompe.
+-- Entrada da corrida: Shift, analógico, sentido do movimento e o que a interrompe.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,15 +8,16 @@ local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local LeanState = require(script.Parent.Parent.Lean.LeanState)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ReloadState = require(script.Parent.Parent.Weapon.ReloadState)
 local SprintBlockModule = require(ReplicatedStorage.Shared.Modules.SprintBlockModule)
-local SprintButton = require(script.Parent.SprintButton)
 local SprintServiceClient = require(script.Parent.SprintServiceClient)
 local SprintState = require(script.Parent.SprintState)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local SprintStick = require(script.Parent.SprintStick)
 local WeaponServiceClient = require(script.Parent.Parent.Weapon.WeaponServiceClient)
 
 -- Abaixo disso o jogador está parado
@@ -32,12 +33,9 @@ type Life = {
 }
 
 local player = Players.LocalPlayer
-local button = SprintButton.new(player:WaitForChild("PlayerGui"))
 
 local currentLife: Life? = nil
 local heldKeys: { [Enum.KeyCode]: boolean } = {}
--- Ligada pelo botão de toque
-local isToggled = false
 -- Antes disso, uma ação recente ainda segura a corrida
 local resumeTime = 0
 -- Corrida pedida durante a recarga: ao começar, cancela a recarga em vez de esperar
@@ -50,11 +48,6 @@ local function setSprinting(isSprinting: boolean)
 
 	SprintState.setSprinting(isSprinting)
 	SprintServiceClient.setSprinting(isSprinting)
-end
-
-local function setToggled(value: boolean)
-	isToggled = value
-	button:setOn(value)
 end
 
 local function isMoving(humanoid: Humanoid): boolean
@@ -75,6 +68,7 @@ local function isMovingForward(humanoid: Humanoid): boolean
 	return humanoid.MoveDirection.Unit:Dot(forward) >= minimumDot
 end
 
+-- Só o Shift pede assim: o analógico não desfaz nada, só espera.
 -- O último comando vence: pedir corrida levanta o personagem, endireita quem está inclinado e
 -- desfaz a mira, inclusive a que aguarda a recarga
 local function requestSprint()
@@ -101,25 +95,7 @@ end
 local function interrupt()
 	isOverridingReload = false
 	resumeTime = os.clock() + MovementConfig.ResumeDelay
-	setToggled(false)
 	setSprinting(false)
-end
-
-local function onButtonPressed()
-	if ActionLock.isLocked() then
-		return
-	end
-
-	if isToggled then
-		setToggled(false)
-		return
-	end
-
-	local life = currentLife
-	if life and isMoving(life.humanoid) then
-		setToggled(true)
-		requestSprint()
-	end
 end
 
 local function cancelReload()
@@ -134,12 +110,18 @@ local function isSprintBlocked(humanoid: Humanoid): boolean
 end
 
 local function update()
+	-- Fechar o menu não retoma a corrida: o analógico precisa recuar
+	if ActionLock.isLocked() then
+		SprintStick.requireRelease()
+	end
+	local isStickPushed = SprintStick.isPushed()
+
 	local life = currentLife
 	if not life then
 		return
 	end
 
-	-- Dentro do arame ou da água a corrida para, e o botão de toque desliga
+	-- Dentro do arame ou da água a corrida para
 	if isSprintBlocked(life.humanoid) then
 		interrupt()
 		return
@@ -160,11 +142,13 @@ local function update()
 	if LeanState.isLeaning() then
 		resumeTime = os.clock() + MovementConfig.ResumeDelay
 	end
-	if isToggled and not isMoving(life.humanoid) then
-		setToggled(false)
+	-- O zoom do Binóculo conta como mirar, e o botão de uma ação segurado também espera. O Shift
+	-- não passa por aqui: ele tira o zoom
+	if isStickPushed and (BinocularsState.isZoomed() or SprintState.isActionHeld()) then
+		resumeTime = os.clock() + MovementConfig.ResumeDelay
 	end
 
-	local isRequested = isToggled or next(heldKeys) ~= nil
+	local isRequested = isStickPushed or next(heldKeys) ~= nil
 	-- Sob um teto o personagem continua agachado, e a corrida espera ele sair
 	local canSprint = isRequested
 		and not CrouchState.isCrouching()
@@ -178,9 +162,7 @@ local function update()
 end
 
 local function endLife()
-	setToggled(false)
 	setSprinting(false)
-	button:setAlive(false)
 
 	local life = currentLife
 	if life then
@@ -200,7 +182,6 @@ local function startLife(character: Model)
 
 	resumeTime = 0
 	isOverridingReload = false
-	button:setAlive(true)
 	currentLife = {
 		humanoid = humanoid,
 		diedConnection = humanoid.Died:Connect(endLife),
@@ -228,25 +209,18 @@ UserInputService.WindowFocusReleased:Connect(function()
 	table.clear(heldKeys)
 end)
 
--- Sem toque o botão some, e a corrida ligada por ele não teria como ser desligada
-TouchInput.observe(function(isTouch)
-	if not isTouch then
-		setToggled(false)
-	end
-end)
-
 -- Fechar o menu não retoma a corrida: a tecla precisa ser apertada de novo
 ActionLock.onLocked(function()
 	table.clear(heldKeys)
 	interrupt()
 end)
 
-button:onPressed(onButtonPressed)
 SprintState.onInterrupted(interrupt)
 RunService.PreSimulation:Connect(update)
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

@@ -7,22 +7,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AmmoBar = require(script.Parent.AmmoBar)
 local EliminationFeedback = require(script.Parent.Elimination.EliminationFeedback)
 local HitMarker = require(script.Parent.HitMarker)
-local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ReloadBar = require(script.Parent.ReloadBar)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local createRoundButton = require(script.Parent.Parent.Input.createRoundButton)
-
--- Distâncias do canto inferior direito no tablet: abaixo do botão de pulo do Roblox, deixando o
--- canto superior direito livre para o killfeed. No celular, o TouchButtonLayout os rearranja
-local FIRE_BUTTON_SIZE = InventoryConfig.TouchButtons.FireSize
-local FIRE_BUTTON_POSITION = InventoryConfig.TouchButtons.FirePosition
-local RELOAD_BUTTON_SIZE = 60
-local RELOAD_BUTTON_POSITION = UDim2.new(1, -206, 1, -8)
-local AIM_BUTTON_SIZE = 60
--- Logo acima do botão de recarga
-local AIM_BUTTON_POSITION = UDim2.new(1, -206, 1, -76)
 
 type State = {
 	_screens: { ScreenGui },
@@ -32,6 +21,7 @@ type State = {
 	_fireButton: TextButton,
 	_reloadButton: TextButton,
 	_aimButton: TextButton,
+	_paintAimButton: (isOn: boolean) -> (),
 	_hitMarker: HitMarker.HitMarker,
 	_reloadBar: ReloadBar.ReloadBar,
 	_ammoBar: AmmoBar.AmmoBar,
@@ -79,25 +69,24 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 		touchButtons.Visible = isTouch
 	end)
 
-	local fireButton =
-		createRoundButton("Fire", FIRE_BUTTON_SIZE, FIRE_BUTTON_POSITION, touchButtons)
-	local reloadButton =
-		createRoundButton("Reload", RELOAD_BUTTON_SIZE, RELOAD_BUTTON_POSITION, touchButtons)
-	local aimButton = createRoundButton("Aim", AIM_BUTTON_SIZE, AIM_BUTTON_POSITION, touchButtons)
+	local fireButton = createRoundButton("Fire", touchButtons)
+	local reloadButton = createRoundButton("Reload", touchButtons)
+	local aimButton, paintAimButton = createRoundButton("Aim", touchButtons)
 
 	return setmetatable({
 		_screens = { aimScreen, controls },
 		_connections = {
 			touchConnection,
-			TouchButtonLayout.observe(fireButton, FIRE_BUTTON_POSITION),
-			TouchButtonLayout.observe(reloadButton, RELOAD_BUTTON_POSITION),
-			TouchButtonLayout.observe(aimButton, AIM_BUTTON_POSITION),
+			TouchButtonLayout.observe(fireButton),
+			TouchButtonLayout.observe(reloadButton),
+			TouchButtonLayout.observe(aimButton),
 		},
 		_aimScreen = aimScreen,
 		_controls = controls,
 		_fireButton = fireButton,
 		_reloadButton = reloadButton,
 		_aimButton = aimButton,
+		_paintAimButton = paintAimButton,
 		_hitMarker = hitMarker,
 		_reloadBar = ReloadBar.new(aimRoot),
 		_ammoBar = AmmoBar.new(aimRoot),
@@ -131,6 +120,10 @@ function WeaponHud.onAimPressed(self: WeaponHud, callback: () -> ())
 		callback()
 	end)
 	table.insert(self._connections, connection)
+end
+
+function WeaponHud.setAiming(self: WeaponHud, isAiming: boolean)
+	self._paintAimButton(isAiming)
 end
 
 -- Esconde os botões

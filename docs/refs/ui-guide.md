@@ -138,6 +138,10 @@ Na votação de mapa e no loading (`src/client/Map/MapImage.luau`): a foto preen
 
 Tela cheia, com o texto e o nome do item no centro e, abaixo, uma barra em cápsula amarela (`Hud/ProgressBar.luau`, 320x18).
 
+### Botão de toque
+
+Redondo, com fundo preto a 0,65 de transparência e ícone branco desenhado por código (`src/client/Input/TouchIcons.luau`), ocupando 60% do botão. Ligado, o fundo fica branco e o ícone preto. O tamanho segue a importância da ação (80, 60 ou 50 px) e nunca fica abaixo de 44. Valores em `src/shared/TouchButtonConfig.luau`; botão novo usa `createRoundButton`.
+
 ## Blocos do HUD no topo
 
 Placar e widget de XP (`src/client/Hud/HudBox.luau`, medidas em `UiConfig.HudBox`): blocos retos, sem contorno, com 30 px de altura, 3 px entre eles e transparência 0,2, número em `TitleFont` 22 e legenda de 13 embaixo. O bloco neutro é `BorderColor`; o de um número leva a cor dele (time ou nível) escurecida em 30%.

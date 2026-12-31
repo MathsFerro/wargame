@@ -13,6 +13,7 @@ local BlockTargeting = require(script.Parent.BlockTargeting)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionMenu = require(script.Parent.Parent.Construction.ConstructionMenu)
 local ConstructionSelection = require(script.Parent.Parent.Construction.ConstructionSelection)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
 local PromptState = require(script.Parent.Parent.Input.PromptState)
@@ -227,6 +228,7 @@ end)
 
 player.CharacterAdded:Connect(watchCharacter)
 player.CharacterRemoving:Connect(stopWatchingCharacter)
+LocalDeath.observe(stopWatchingCharacter)
 if player.Character then
 	watchCharacter(player.Character)
 end

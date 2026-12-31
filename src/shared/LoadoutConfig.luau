@@ -74,6 +74,23 @@ local LoadoutConfig = {
 		PocketBottom = 3, -- da base da mochila
 	}),
 
+	-- Linha de botões da tela de morte: o da esquerda é o "Revive", e o da direita, o "Edit
+	-- Loadout", que não muda de lugar. Position é o canto inferior direito da linha
+	DeathButtons = table.freeze({
+		Gap = 12,
+		MaxTextSize = 20,
+		TextPadding = 6,
+		Default = table.freeze({
+			Position = UDim2.new(0.5, 100, 1, -100), -- o da direita fica no centro da tela
+			Size = Vector2.new(412, 50),
+		}),
+		-- No terço de cima, acima da área do analógico, entre a segunda linha de botões do topo e
+		-- a coluna do "Crouch" e dos "Lean". Conferir em 667x375 ao mudar
+		Touch = table.freeze({
+			Position = UDim2.new(0.5, 79, 1 / 3, -5),
+			Size = Vector2.new(252, 50),
+		}),
+	}),
 	Screen = table.freeze({
 		DisplayOrder = 10,
 		-- Fração da tela do conjunto aviso, janela e "Deploy". Abaixo de MinSize, o conteúdo é reduzido;

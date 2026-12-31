@@ -1,6 +1,6 @@
 # 003 - Gráficos Low e High
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -86,6 +86,7 @@ Quem joga em aparelho fraco desliga os enfeites visuais sem perder nenhuma infor
 - 2026-12-26: análise de código, sem Studio. Resultado `incompleto` (nenhum bug; falta testar em jogo os cenários 1 a 8).
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: troca na hora, sombras desligadas no `Low` e de volta no `High`, valor inválido recusado, fumaça igual nos dois. Falta: poeira, faísca, pedacinhos e riscos no `Low`, reentrar no jogo e desempenho.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: `Low` volta igual ao reabrir a sessão. Ainda falta: poeira, faísca, pedacinhos e riscos no `Low`, e desempenho.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. No `Low`: as peças de impacto caem de 15 para 3 (só clarão e rastro), os pedacinhos de terra de 7 para 0, a fumaça de construir de 8 para 0 e os riscos de vento de 16 para 0, e as sombras desligam. A troca vale na hora.
 
 ## Bugs encontrados
 

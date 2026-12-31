@@ -346,16 +346,6 @@ function DataService.spendSelfRevive(userId: number): boolean
 	return true
 end
 
-function DataService.refundSelfRevive(userId: number)
-	local purchases = findPurchases(userId)
-	if not purchases then
-		warn(`[Data] sem sessão para devolver o Self-revive de {userId}`)
-		return
-	end
-
-	purchases.SelfRevives += 1
-end
-
 -- Pausa a thread enquanto os dados carregam: na entrada, um recibo pendente pode chegar antes deles
 function DataService.creditSelfRevives(
 	userId: number,

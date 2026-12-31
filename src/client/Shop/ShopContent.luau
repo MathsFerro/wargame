@@ -277,7 +277,7 @@ local function createOffer(
 	card.Name = settings.ProductKey
 	card.Size = UDim2.fromScale(1, 1)
 	local previewSize = ShopConfig.OfferPreviewSize
-	local icon = createPreview(previewSize, ShopIcons.createHeart, card)
+	local icon = createPreview(previewSize, ShopIcons.createSyringe, card)
 
 	local left = ShopConfig.CardInset + previewSize.X + ShopConfig.SideInset
 	local right = ShopConfig.CardInset * 2 + ShopConfig.FeaturedButtonWidth

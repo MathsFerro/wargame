@@ -3,6 +3,7 @@
 
 local InventoryConfig = require(script.Parent.InventoryConfig)
 local SettingsConfig = require(script.Parent.SettingsConfig)
+local TouchButtonConfig = require(script.Parent.TouchButtonConfig)
 
 local MARGIN = 12
 local GAP_ABOVE_THUMBSTICK = 8
@@ -31,7 +32,7 @@ local HealthConfig = {
 			+ InventoryConfig.Name.Height
 			+ 4,
 		-- Mesmo limite do menor lado da tela que o analógico e os botões de toque usam
-		PhoneMaxAxis = InventoryConfig.TouchButtons.PhoneMaxAxis,
+		PhoneMaxAxis = TouchButtonConfig.PhoneMaxAxis,
 		ObstacleGap = 8, -- folga mínima até a barra de itens
 		LowFraction = 0.3, -- vermelho com esta fração da vida ou menos
 

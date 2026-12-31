@@ -54,6 +54,9 @@
         "Revive": {
           "$className": "RemoteFunction"
         },
+        "SelfReviveSaved": {
+          "$className": "RemoteEvent"
+        },
         "PlayerEliminated": {
           "$className": "RemoteEvent"
         },
@@ -220,7 +223,8 @@
       "$properties": {
         "EnableMouseLockOption": false,
         "CharacterUseJumpPower": false,
-        "CharacterJumpHeight": 4.5
+        "CharacterJumpHeight": 4.5,
+        "DevTouchMovementMode": "DynamicThumbstick"
       },
       "StarterPlayerScripts": {
         "Client": {

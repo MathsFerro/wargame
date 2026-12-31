@@ -58,6 +58,7 @@ end
 local function release()
 	if pressInput then
 		pressInput = nil
+		SprintState.setActionHeld("Binoculars", false)
 		BinocularsServiceClient.setHeld(false)
 	end
 end
@@ -75,6 +76,7 @@ local function press(input: InputObject)
 	end
 
 	pressInput = input
+	SprintState.setActionHeld("Binoculars", true)
 	setProgress(0)
 	SprintState.interrupt()
 	-- A mira antes, para o server já a ter quando começar a contar
@@ -131,6 +133,7 @@ local function update(deltaTime: number)
 			and not ActionLock.isLocked()
 			and not CameraMode.isThirdPerson()
 	)
+	hud:setZoomOn(BinocularsState.isZoomed())
 
 	-- Guardar, morrer, correr, menu e tirar o zoom interrompem o aperto
 	if not BinocularsState.isZoomed() then

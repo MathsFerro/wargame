@@ -1,6 +1,6 @@
 # 001 - Escala base e HUD
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição
@@ -109,6 +109,7 @@ Antes do Studio: `stylua src`, `selene src` e `rojo build -o wargame.rbxl`. Não
 ## QA
 
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **erro**. Passou: 932x430, iPad e 2560x1440 sem cortes nem sobreposição, e ajuste na hora ao mudar o tamanho. Falta: telas ultralargas, notch e janela estreita no PC. Em 667x375 vale o BUG-2 de `sistema-de-times/002`.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. Passou o que faltava: iPhone com notch (13 e 16 Pro Max), Android 705x338, iPad, 3440x1440, 800x600 e PC de 640 px de largura, sem corte nem sobreposição no HUD que é desta task. O que o menu do martelo e o killfeed cobrem em 667x375 está em `martelo-de-construcao/001` e `killfeed/001`. Não testado em aparelho real.
 
 ## Bugs encontrados
 

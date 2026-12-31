@@ -13,6 +13,7 @@ local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local Tracer = require(script.Parent.Tracer)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
+local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponMuzzle = require(script.Parent.WeaponMuzzle)
 
 export type Shot = {
@@ -83,15 +84,25 @@ function ShotEffects.playOwnFlash(weaponId: string)
 	playFlash(localPlayer, weaponId, if isAiming then ShotEffectConfig.MuzzleFlash.AimScale else 1)
 end
 
+-- false para o clarão e o rastro de uma arma que os esconde de quem não atirou
+local function isShotVisible(shot: Shot): boolean
+	local weapon = WeaponConfig.Weapons[shot.weaponId]
+
+	return shot.shooter == localPlayer or not weapon.HidesShotFromOthers
+end
+
 -- Um tiro que o server aceitou, ou o próprio tiro previsto pelo client
 function ShotEffects.playShot(shot: Shot)
-	if shot.shooter ~= localPlayer then
+	local isVisible = isShotVisible(shot)
+	if shot.shooter ~= localPlayer and isVisible then
 		playFlash(shot.shooter, shot.weaponId, 1)
 	end
 
 	local muzzle = findMuzzle(shot.shooter, shot.weaponId)
 	for _, impact in shot.impacts do
-		playTracer(shot, muzzle, impact.EndPoint)
+		if isVisible then
+			playTracer(shot, muzzle, impact.EndPoint)
+		end
 
 		local style = ShotEffectConfig.Impact.Styles[impact.Surface]
 		if style then

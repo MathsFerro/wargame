@@ -78,13 +78,25 @@ function BlockSpaceModule.getFeetHeight(character: Model, root: BasePart): numbe
 	return root.Position.Y - getRootHeight(character)
 end
 
--- Pela posição vista por quem chama, e não pelo estado do Humanoid, que o client controla
-function BlockSpaceModule.isStanding(character: Model, root: BasePart): boolean
+-- Se algo sólido está embaixo da raiz, até a profundidade dada
+local function hasGroundWithin(character: Model, root: BasePart, depth: number): boolean
 	local size = BlockPlacementConfig.GroundProbeSize
-	local distance = getRootHeight(character) + BlockPlacementConfig.GroundProbeDepth - size.Y / 2
+	local distance = depth - size.Y / 2
 	groundParams.FilterDescendantsInstances = { character }
 
 	return workspace:Blockcast(root.CFrame, size, -Vector3.yAxis * distance, groundParams) ~= nil
+end
+
+-- Pela posição vista por quem chama, e não pelo estado do Humanoid, que o client controla
+function BlockSpaceModule.isStanding(character: Model, root: BasePart): boolean
+	local depth = getRootHeight(character) + BlockPlacementConfig.GroundProbeDepth
+
+	return hasGroundWithin(character, root, depth)
+end
+
+-- Se há chão, construção ou outro apoio entre os pés e uma altura abaixo deles
+function BlockSpaceModule.hasGroundAbove(character: Model, root: BasePart, height: number): boolean
+	return hasGroundWithin(character, root, root.Position.Y - height)
 end
 
 -- Quem já está com os pés acima da peça não a ocupa. A tolerância só vale no ar

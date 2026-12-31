@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local CrouchState = require(script.Parent.Parent.Crouch.CrouchState)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local LeanCamera = require(script.Parent.LeanCamera)
@@ -14,6 +15,7 @@ local LeanInput = require(script.Parent.LeanInput)
 local LeanServiceClient = require(script.Parent.LeanServiceClient)
 local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local LeanState = require(script.Parent.LeanState)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 
@@ -100,6 +102,10 @@ local function updateRequest(life: Life)
 	end
 
 	local hasWeapon = HeldItemModule.findWeapon(life.character) ~= nil
+	-- Um toque ainda não aplicado não sobrevive à arma: voltaria sozinho ao sacar outra
+	if activeSide == 0 and not hasWeapon then
+		input:clearToggle()
+	end
 	-- A arma só é exigida para começar
 	local canLean = not isCrouched and not ActionLock.isLocked() and (activeSide ~= 0 or hasWeapon)
 	local side = if canLean then input:getSide() else 0
@@ -107,7 +113,8 @@ local function updateRequest(life: Life)
 		changeSide(life, side)
 	end
 
-	input:setButtonsShown(not isCrouched and (hasWeapon or activeSide ~= 0))
+	local isNeeded = AimDownSightsState.isAiming() or activeSide ~= 0 or input:hasToggle()
+	input:setButtonsShown(not isCrouched and isNeeded)
 end
 
 local function updateOffset(life: Life, deltaTime: number)
@@ -194,6 +201,7 @@ RunService:BindToRenderStep(RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value +
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

@@ -163,11 +163,13 @@ Preparação no Studio (usuário):
 
 - 2026-12-24, reteste só pelo código: resultado **incompleto**. BUG-1 e BUG-2 corrigidos na leitura, sem bugs novos; falta confirmar no Studio.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: linha igual entre jogadores, nome da arma, máximo de 5 linhas. Falta: nomes de 20 caracteres em 667x375.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **erro**. Passou: nomes de 20 letras cortados, máximo de 5 linhas, a sexta tira a mais antiga e o toque atravessa a lista. Falhou: BUG-3.
 
 ## Bugs encontrados
 
 - [x] BUG-1 (média): no celular em paisagem, com 5 linhas e `DisplayName` de 20 caracteres, a faixa passa do centro e pode cobrir a mira (calculado, confirmar no emulador). `src/client/KillFeed/KillFeedEntry.luau`, `KillFeedHud.luau`. Corrigido em 2026-12-24, não retestado.
 - [x] BUG-2 (média, suspeita): no PC e no tablet, a lista de jogadores do Roblox pode cobrir o killfeed. `src/client/KillFeed/KillFeedHud.luau`. Corrigido em 2026-12-24, não retestado.
+- [ ] BUG-3 (baixa): em 667x375, as linhas 4 e 5 do killfeed aparecem por cima dos botões `Lean`, `Sprint` e `Aim`, mesmo com nomes curtos. Os botões continuam funcionando. Ver com 5 eliminações seguidas, no toque. `src/client/KillFeed/`. Mudar exige decisão de layout do usuário.
 
 ## Pendências e observações
 

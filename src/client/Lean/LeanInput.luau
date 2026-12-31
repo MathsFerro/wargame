@@ -8,7 +8,6 @@ local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
-local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local LeanConfig = require(ReplicatedStorage.Shared.LeanConfig)
 local PromptState = require(script.Parent.Parent.Input.PromptState)
 local ToggleButton = require(script.Parent.Parent.Input.ToggleButton)
@@ -97,17 +96,14 @@ end
 function LeanInput.new(playerGui: Instance): LeanInput
 	local self: LeanInput =
 		setmetatable({ _heldSides = {}, _toggledSide = 0, _buttons = {} }, LeanInput)
-	local config = InventoryConfig.TouchButtons
 
 	createButton(self, playerGui, -1, {
-		text = LeanConfig.LeftButtonText,
+		name = LeanConfig.LeftButtonName,
 		screenName = "LeanLeftControls",
-		position = config.LeanLeftPosition,
 	})
 	createButton(self, playerGui, 1, {
-		text = LeanConfig.RightButtonText,
+		name = LeanConfig.RightButtonName,
 		screenName = "LeanRightControls",
-		position = config.LeanRightPosition,
 	})
 	watchKeys(self)
 
@@ -130,6 +126,10 @@ function LeanInput.getSide(self: LeanInput): number
 	return self._heldSides[#self._heldSides] or self._toggledSide
 end
 
+function LeanInput.hasToggle(self: LeanInput): boolean
+	return self._toggledSide ~= 0
+end
+
 function LeanInput.clearToggle(self: LeanInput)
 	setToggled(self, 0)
 end
@@ -146,10 +146,6 @@ function LeanInput.setAlive(self: LeanInput, isAlive: boolean)
 end
 
 function LeanInput.setButtonsShown(self: LeanInput, isShown: boolean)
-	-- Um toque ainda não aplicado não sobrevive aos botões: voltaria sozinho ao sacar a arma
-	if not isShown and self._toggledSide ~= 0 then
-		setToggled(self, 0)
-	end
 	for _, button in self._buttons do
 		button:setShown(isShown)
 	end

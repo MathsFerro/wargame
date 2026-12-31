@@ -9,6 +9,7 @@ local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleMo
 type State = {
 	_screen: ScreenGui,
 	_label: TextLabel,
+	_duration: number,
 	_hideThread: thread?,
 }
 
@@ -17,16 +18,16 @@ Notification.__index = Notification
 
 export type Notification = typeof(setmetatable({} :: State, Notification))
 
-local function createLabel(parent: Instance): TextLabel
+local function createLabel(style: NotificationConfig.Style, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, NotificationConfig.VerticalScale)
-	label.Size = UDim2.fromOffset(NotificationConfig.Width, NotificationConfig.Height)
+	label.Position = UDim2.fromScale(0.5, style.VerticalScale)
+	label.Size = UDim2.fromOffset(style.Size.X, style.Size.Y)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextSize = NotificationConfig.TextSize
-	label.TextColor3 = NotificationConfig.TextColor
-	label.TextStrokeColor3 = NotificationConfig.StrokeColor
+	label.FontFace = style.Font
+	label.TextSize = style.TextSize
+	label.TextColor3 = style.TextColor
+	label.TextStrokeColor3 = style.StrokeColor
 	label.TextStrokeTransparency = NotificationConfig.StrokeTransparency
 	label.TextWrapped = true
 	label.Parent = parent
@@ -34,26 +35,28 @@ local function createLabel(parent: Instance): TextLabel
 	return label
 end
 
-function Notification.new(playerGui: Instance): Notification
+function Notification.new(playerGui: Instance, style: NotificationConfig.Style): Notification
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "Notification"
 	screen.ResetOnSpawn = false
+	screen.DisplayOrder = style.DisplayOrder
 	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
 
 	return setmetatable({
 		_screen = screen,
-		_label = createLabel(ScreenScaleModule.createRoot(screen)),
+		_label = createLabel(style, ScreenScaleModule.createRoot(screen)),
+		_duration = style.Duration,
 		_hideThread = nil :: thread?,
 	}, Notification)
 end
 
 local sharedNotification: Notification? = nil
 
--- O aviso de todas as features: ficam no mesmo lugar, e separados se sobreporiam
+-- O aviso de erro de todas as features: ficam no mesmo lugar, e separados se sobreporiam
 function Notification.getShared(playerGui: Instance): Notification
-	local notification = sharedNotification or Notification.new(playerGui)
+	local notification = sharedNotification or Notification.new(playerGui, NotificationConfig.Error)
 	sharedNotification = notification
 
 	return notification
@@ -70,7 +73,7 @@ function Notification.show(self: Notification, text: string)
 	cancelHide(self)
 	self._label.Text = text
 	self._screen.Enabled = true
-	self._hideThread = task.delay(NotificationConfig.Duration, function()
+	self._hideThread = task.delay(self._duration, function()
 		self._hideThread = nil
 		self._screen.Enabled = false
 	end)

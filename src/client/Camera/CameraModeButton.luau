@@ -3,14 +3,9 @@
 
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local createRoundButton = require(script.Parent.Parent.Input.createRoundButton)
 
-local BUTTON_TEXT = "View"
-local BUTTON_SIZE = UDim2.fromOffset(60, 60)
--- Distância do canto inferior direito: à esquerda do botão de recarga
-local BUTTON_POSITION = UDim2.new(1, -278, 1, -8)
-local BUTTON_COLOR = Color3.new(0, 0, 0)
-local BUTTON_TRANSPARENCY = 0.5
-local TEXT_COLOR = Color3.new(1, 1, 1)
+local BUTTON_NAME = "View"
 
 type State = {
 	_screen: ScreenGui,
@@ -23,27 +18,6 @@ CameraModeButton.__index = CameraModeButton
 
 export type CameraModeButton = typeof(setmetatable({} :: State, CameraModeButton))
 
-local function createButton(parent: Instance): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = BUTTON_TEXT
-	button.AnchorPoint = Vector2.one
-	button.Position = BUTTON_POSITION
-	button.Size = BUTTON_SIZE
-	button.BackgroundColor3 = BUTTON_COLOR
-	button.BackgroundTransparency = BUTTON_TRANSPARENCY
-	button.Font = Enum.Font.GothamBold
-	button.Text = BUTTON_TEXT
-	button.TextColor3 = TEXT_COLOR
-	button.TextSize = 16
-	button.Parent = parent
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(1, 0)
-	corner.Parent = button
-
-	return button
-end
-
 function CameraModeButton.new(playerGui: Instance): CameraModeButton
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CameraModeControls"
@@ -52,7 +26,7 @@ function CameraModeButton.new(playerGui: Instance): CameraModeButton
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local button = createButton(screen)
+	local button = createRoundButton(BUTTON_NAME, screen)
 	local touchConnection = TouchInput.observe(function(isTouch)
 		button.Visible = isTouch
 	end)
@@ -60,7 +34,7 @@ function CameraModeButton.new(playerGui: Instance): CameraModeButton
 	return setmetatable({
 		_screen = screen,
 		_button = button,
-		_connections = { touchConnection, TouchButtonLayout.observe(button, BUTTON_POSITION) },
+		_connections = { touchConnection, TouchButtonLayout.observe(button) },
 	}, CameraModeButton)
 end
 

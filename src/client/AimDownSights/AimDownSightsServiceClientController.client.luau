@@ -10,6 +10,7 @@ local AimDownSightsServiceClient = require(script.Parent.AimDownSightsServiceCli
 local AimDownSightsState = require(script.Parent.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
@@ -163,6 +164,7 @@ end)
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

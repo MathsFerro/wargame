@@ -1,35 +1,55 @@
 --!strict
--- Botão redondo de toque, ancorado pelo canto inferior direito. O nome é o texto, que o
--- TouchButtonLayout usa para achar a posição no celular.
+-- Botão redondo de toque, ancorado pelo canto inferior direito. O nome escolhe o tamanho, a
+-- posição e o ícone; sem ícone, o botão mostra o nome. Devolve também quem o liga e desliga.
 
-local TEXT_COLOR = Color3.new(1, 1, 1)
-local BUTTON_COLOR = Color3.new(0, 0, 0)
-local BUTTON_TRANSPARENCY = 0.5
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local function createRoundButton(
-	text: string,
-	size: number,
-	position: UDim2,
-	parent: Instance
-): TextButton
+local TouchButtonConfig = require(ReplicatedStorage.Shared.TouchButtonConfig)
+local TouchIcons = require(script.Parent.TouchIcons)
+
+local function createRoundButton(name: string, parent: Instance): (TextButton, (boolean) -> ())
+	local settings = TouchButtonConfig.Buttons[name]
+
 	local button = Instance.new("TextButton")
-	button.Name = text
+	button.Name = name
 	button.AnchorPoint = Vector2.one
-	button.Position = position
-	button.Size = UDim2.fromOffset(size, size)
-	button.BackgroundColor3 = BUTTON_COLOR
-	button.BackgroundTransparency = BUTTON_TRANSPARENCY
+	button.Position = settings.Position
+	button.Size = UDim2.fromOffset(settings.Size, settings.Size)
+	button.BackgroundTransparency = TouchButtonConfig.BackgroundTransparency
 	button.Font = Enum.Font.GothamBold
-	button.Text = text
-	button.TextColor3 = TEXT_COLOR
-	button.TextSize = 16
-	button.Parent = parent
+	button.TextSize = TouchButtonConfig.TextSize
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = button
 
-	return button
+	local setIconColor = TouchIcons.create(button, settings.Size)
+	button.Text = if setIconColor then "" else name
+
+	-- Ligado, as cores se invertem
+	local function paint(isOn: boolean)
+		local background = TouchButtonConfig.BackgroundColor
+		local content = TouchButtonConfig.ContentColor
+		button.BackgroundColor3 = if isOn then content else background
+		button.TextColor3 = if isOn then background else content
+		if setIconColor then
+			setIconColor(button.TextColor3)
+		end
+	end
+
+	local isPaintedOn = false
+	paint(isPaintedOn)
+	button.Parent = parent
+
+	-- Chamado a cada frame por quem acompanha um estado
+	local function setOn(isOn: boolean)
+		if isOn ~= isPaintedOn then
+			isPaintedOn = isOn
+			paint(isOn)
+		end
+	end
+
+	return button, setOn
 end
 
 return createRoundButton

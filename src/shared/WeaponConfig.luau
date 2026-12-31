@@ -45,6 +45,10 @@ export type Weapon = {
 	-- Velocidade de andar mirando. Sem ela a arma não mira, no server e no client;
 	-- com ela, o item precisa do bloco Aim no ViewModelConfig
 	AimWalkSpeed: number?,
+	-- Até onde se ouve o tiro. Sem ela, o alcance de todas as armas (ver WeaponSoundConfig)
+	ShootSoundMaxDistance: number?,
+	-- Só quem atira vê o clarão e o rastro; o impacto e o som dele continuam para todos
+	HidesShotFromOthers: boolean?,
 	-- Desvio do tiro, em graus, como raio do cone em volta da direção pedida (ver Spread)
 	WalkSpread: number, -- andando ou correndo
 	AirSpread: number, -- no ar; substitui o de andar
@@ -231,6 +235,168 @@ local PISTOL: Weapon = {
 	MaxBloom = 1.2,
 }
 
+local GLOCK18: Weapon = {
+	Id = "Glock18",
+	DisplayName = "Glock 18",
+	Slot = "Secondary",
+	MenuOrder = 2,
+	SoundName = "Glock18",
+	BodyDamage = 6.5,
+	HeadDamage = 13,
+	BlockDamage = 6,
+	DamageFalloff = table.freeze({ StartDistance = 30, EndDistance = 80, MinScale = 0.5 }),
+	FireRate = 10,
+	MagazineSize = 20,
+	ReloadDuration = 1.5,
+	Range = 1800,
+	DrawDuration = 0.25,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
+local M1911: Weapon = {
+	Id = "M1911",
+	DisplayName = "M1911",
+	Slot = "Secondary",
+	MenuOrder = 3,
+	SoundName = "M1911",
+	BodyDamage = 18,
+	HeadDamage = 36,
+	BlockDamage = 15,
+	FireRate = 3,
+	MagazineSize = 7,
+	ReloadDuration = 1.3,
+	Range = 1800,
+	DrawDuration = 0.25,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
+local MAUSER_C96: Weapon = {
+	Id = "MauserC96",
+	DisplayName = "Mauser C96",
+	Slot = "Secondary",
+	MenuOrder = 4,
+	SoundName = "MauserC96",
+	BodyDamage = 15,
+	HeadDamage = 30,
+	BlockDamage = 15,
+	FireRate = 3.5,
+	MagazineSize = 10,
+	ReloadDuration = 1.8,
+	Range = 1800,
+	DrawDuration = 0.35,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
+local MK23: Weapon = {
+	Id = "MK23",
+	DisplayName = "MK23",
+	Slot = "Secondary",
+	MenuOrder = 5,
+	SoundName = "MK23",
+	BodyDamage = 12,
+	HeadDamage = 24,
+	BlockDamage = 15,
+	FireRate = 4.5,
+	MagazineSize = 12,
+	ReloadDuration = 1.4,
+	Range = 1800,
+	DrawDuration = 0.3,
+	AimWalkSpeed = 12,
+	ShootSoundMaxDistance = 60,
+	HidesShotFromOthers = true,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
+local REVOLVER: Weapon = {
+	Id = "Revolver",
+	DisplayName = "Revolver",
+	Slot = "Secondary",
+	MenuOrder = 6,
+	SoundName = "Revolver",
+	BodyDamage = 45,
+	HeadDamage = 90,
+	BlockDamage = 30,
+	DamageFalloff = table.freeze({ StartDistance = 80, EndDistance = 200, MinScale = 0.6 }),
+	FireRate = 1.1,
+	MagazineSize = 6,
+	ReloadDuration = 0.45,
+	ReloadsPerShell = true,
+	Range = 1800,
+	DrawDuration = 0.35,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
+local SAWED_OFF: Weapon = {
+	Id = "SawedOff",
+	DisplayName = "Sawed-Off",
+	Slot = "Secondary",
+	MenuOrder = 7,
+	SoundName = "SawedOff",
+	BodyDamage = 6,
+	HeadDamage = 9,
+	BlockDamage = 5,
+	DamageFalloff = table.freeze({ StartDistance = 12, EndDistance = 35, MinScale = 0.2 }),
+	Pellets = table.freeze({ Count = 8, RingAngle = 6 }),
+	FireRate = 1.5,
+	MagazineSize = 2,
+	ReloadDuration = 1.8,
+	Range = 60,
+	DrawDuration = 0.35,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
+local DESERT_EAGLE: Weapon = {
+	Id = "DesertEagle",
+	DisplayName = "Desert Eagle",
+	Slot = "Secondary",
+	MenuOrder = 8,
+	SoundName = "DesertEagle",
+	BodyDamage = 34,
+	HeadDamage = 68,
+	BlockDamage = 25,
+	DamageFalloff = table.freeze({ StartDistance = 60, EndDistance = 150, MinScale = 0.6 }),
+	FireRate = 1.7,
+	MagazineSize = 7,
+	ReloadDuration = 1.7,
+	Range = 1800,
+	DrawDuration = 0.35,
+	AimWalkSpeed = 12,
+	-- Provisórios, iguais aos da pistola: a precisão ainda não foi definida
+	WalkSpread = 0.8,
+	AirSpread = 1.6,
+	BloomPerShot = 0.3,
+	MaxBloom = 1.2,
+}
+
 local WEAPONS: { [string]: Weapon } = {
 	[MP5.Id] = MP5,
 	[M870.Id] = M870,
@@ -240,6 +406,13 @@ local WEAPONS: { [string]: Weapon } = {
 	[AWM.Id] = AWM,
 	[KAR98K.Id] = KAR98K,
 	[PISTOL.Id] = PISTOL,
+	[GLOCK18.Id] = GLOCK18,
+	[M1911.Id] = M1911,
+	[MAUSER_C96.Id] = MAUSER_C96,
+	[MK23.Id] = MK23,
+	[REVOLVER.Id] = REVOLVER,
+	[SAWED_OFF.Id] = SAWED_OFF,
+	[DESERT_EAGLE.Id] = DESERT_EAGLE,
 }
 
 -- Congeladas à parte: o tipo somente leitura que o freeze retorna não cabe em Weapon

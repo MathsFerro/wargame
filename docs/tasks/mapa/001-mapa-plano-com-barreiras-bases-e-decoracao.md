@@ -1,6 +1,6 @@
 # 001 - Mapa plano com barreiras, bases e decoração
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição
@@ -191,6 +191,7 @@ Não há Remote novo, portanto não há cenário de pedido inválido do client a
 
 - 2026-12-29, só código: resultado `erro`, por 1 bug baixo e visual. Nada foi testado em jogo.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: construção até 189, margem de 12 studs do spawn, área da bandeira, muro e teto seguram a granada, arma no chão visível no piso da base (BUG-1 retestado). Falta: tiro no teto e desempenho no celular.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. Passou o que faltava: o tiro para no teto, sem impacto. O desempenho em celular real fica para o item **Teste de Performance** do backlog.
 
 ## Bugs encontrados
 

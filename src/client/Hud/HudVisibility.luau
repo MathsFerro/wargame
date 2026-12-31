@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 
 local LoadoutScreenState = require(script.Parent.Parent.Loadout.LoadoutScreenState)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 
 -- humanoid é nil com o jogador morto ou antes do primeiro nascimento
 type Listener = (humanoid: Humanoid?, isVisible: boolean) -> ()
@@ -65,6 +66,7 @@ function HudVisibility.observe(listener: Listener)
 
 	player.CharacterAdded:Connect(startLife)
 	player.CharacterRemoving:Connect(endLife)
+	LocalDeath.observe(endLife)
 	if player.Character then
 		task.spawn(startLife, player.Character)
 	end

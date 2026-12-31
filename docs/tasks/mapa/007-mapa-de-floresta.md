@@ -1,6 +1,6 @@
 # 007 - Mapa de floresta
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -30,8 +30,9 @@
 - [x] `docs/game-design.md` atualizado
 - [x] `stylua`, `selene` e `rojo build`
 - [x] Visual conferido no Studio
-- [x] Foto do mapa no `MapConfig` (`120419583428524`); falta vê-la na votação e no loading
-- [ ] Place salvo e publicado pelo usuário
+- [x] Foto do mapa no `MapConfig` (`120419583428524`)
+- [x] Place salvo pelo usuário (30/12/2026)
+- [ ] Place publicado pelo usuário
 
 ## Plano de testes
 | # | Cenário | Resultado esperado |
@@ -52,16 +53,23 @@
 - [ ] Os cenários do plano de testes passam.
 
 ## Bugs encontrados
-- Nenhum.
+- [x] (code review, 30/12/2026) Pular sem parar anulava quase toda a lentidão da água e permitia correr nela. Corrigido em `WaterService.luau` e `BlockSpaceModule.luau`: também conta como na água quem está no ar sobre ela, sem nenhum apoio entre os pés e a superfície. Testado em jogo, por script: 10 travessias (7 correndo e pulando, 2 andando e pulando, 1 andando), todas a 10 depois da entrada; a 16 na grama do canto e em cima de uma barricada, parado ou pulando. Em uma rodada anterior, as medidas do canto e da barricada saíram com o personagem abaixo do chão, sem causa achada; na repetição limpa, não aconteceu.
+- Code review da correção: aprovado em 30/12/2026.
+- [ ] (code review, menor) Ao levantar na margem, o server pode marcar "na água" por um instante e parar a corrida. Opcional.
 
 ## Pendências e observações
 - O mapa vive só no place, fora do git.
 - Conferido por script em Edit: faixas na grade, chão sem buracos, os dois lados iguais, topo em 42 studs, nenhuma árvore dentro da terra ou da água.
 - O mapa foi remontado em 30/12/2026, porque o Studio fechou sem salvar. A margem dos laguinhos ficou mais próxima da altura da grama, para tirar a linha escura em volta.
-- Playtest pelo Claude em 30/12/2026 (1 jogador, por script, sem teclado nem toque):
-  - Cenário 1: o server sorteou e carregou o `Forest`, sem avisos `[Map]` nem `[DirtMound]`.
-  - Cenário 3, só a pá: o bloco atingido some e a faixa se divide. O ganho de terra não foi visto, porque o estoque estava cheio.
-  - Cenário 4: 22 correndo vira 10 na água, a corrida é recusada, dá para sair andando e volta a 16.
-  - Cenário 7: com o atributo do arame ligado à mão, a corrida é recusada. Um arame inimigo de verdade não foi testado.
-  - Cenários 2, 5, 6, 8, 9 e 10: não testados.
+- Playtests pelo Claude em 30/12/2026 (1 jogador, por script, sem teclado nem toque, com dados simulados na segunda leva):
+  - Cenário 1, passou: o server carregou o `Forest`, sem avisos `[Map]` nem `[DirtMound]`.
+  - Cenário 2, passou: 5 faixas de base a base (X = 12, ±70 e ±125) em 31 a 33 s, sem travar, inclusive por cima dos morros.
+  - Cenário 3, passou: o bloco quebra com a pá, com 8 tiros de MP5 (10 de dano cada) e com a granada. O ganho de terra não foi visto, porque o estoque estava cheio.
+  - Cenário 4, passou: 22 correndo vira 10 na água, a corrida é recusada, dá para sair andando e volta a 16.
+  - Cenário 5, passou: a barricada foi construída no laguinho, e em cima dela a velocidade é 16.
+  - Cenário 6, passou: quem morreu na água renasceu a 16. A água também funciona no mapa que entra por troca.
+  - Cenário 7, parcial: com o atributo do arame ligado à mão, a corrida é recusada. Um arame inimigo de verdade não foi testado.
+  - Cenário 8, passou por raio no client: os 44 troncos param, e as copas não colidem nem param raios. Não foi feito com tiro de arma.
+  - Cenário 9, passou uma vez: apareceram 2 opções, o `Forest` venceu e foi carregado, com a foto na votação e no loading.
+  - Cenário 10, não testado: no Studio do PC, 59 FPS e 70 mil triângulos em cena, o que não representa um celular.
 - 667 faixas de terra e cerca de 1.300 peças de cenário: medir no celular.

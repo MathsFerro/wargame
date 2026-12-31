@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DeathButtonsState = require(script.Parent.Parent.Loadout.DeathButtonsState)
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local LevelUpState = require(script.Parent.LevelUpState)
@@ -28,7 +29,7 @@ type State = {
 	_cards: { Frame },
 	_icons: { ItemIcon.ItemIcon },
 	_hideThread: thread?,
-	_scaleConnection: RBXScriptConnection,
+	_connections: { RBXScriptConnection },
 }
 
 local LevelUpNotification = {}
@@ -74,15 +75,21 @@ local function createRow(top: number, parent: Instance): Frame
 	return row
 end
 
--- Cresce com a tela e fica acima da mira
+-- Cresce com a tela e fica acima da mira ou, se fosse cobrir os botões da tela de morte, abaixo deles
 local function fitToScreen(screen: ScreenGui, block: Frame, scale: UIScale)
 	local height = screen.AbsoluteSize.Y
 	local hudScale = ScreenScaleModule.getScale()
 	local ownScale = math.clamp(height / config.ReferenceHeight, 1, config.MaxScale)
 	scale.Scale = math.max(ownScale, hudScale)
-	local top = height * config.BottomScale - BLOCK_HEIGHT * scale.Scale
+	local blockHeight = BLOCK_HEIGHT * scale.Scale
 	-- O widget de XP cresce com o HUD, e o limite do topo acompanha
-	block.Position = UDim2.new(0.5, 0, 0, math.max(config.MinTop * hudScale, top))
+	local top = math.max(config.MinTop * hudScale, height * config.BottomScale - blockHeight)
+
+	local buttons = DeathButtonsState.getBounds()
+	if buttons and top < buttons.bottom and top + blockHeight > buttons.top then
+		top = buttons.bottom + config.DeathButtonsGap
+	end
+	block.Position = UDim2.new(0.5, 0, 0, top)
 end
 
 function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
@@ -116,7 +123,11 @@ function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
 	end
 	-- A conexão é desfeita junto com a tela, no Destroy
 	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	local scaleConnection = ScreenScaleModule.observe(fit)
+	local connections = {
+		ScreenScaleModule.observe(fit),
+		-- Morrer ou renascer com o aviso na tela também o move
+		DeathButtonsState.onChanged(fit),
+	}
 
 	return setmetatable({
 		_screen = screen,
@@ -126,7 +137,7 @@ function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
 		_cards = {} :: { Frame },
 		_icons = {} :: { ItemIcon.ItemIcon },
 		_hideThread = nil :: thread?,
-		_scaleConnection = scaleConnection,
+		_connections = connections,
 	}, LevelUpNotification)
 end
 
@@ -203,7 +214,10 @@ end
 
 function LevelUpNotification.Destroy(self: LevelUpNotification)
 	self:hide()
-	self._scaleConnection:Disconnect()
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
 	self._screen:Destroy()
 end
 

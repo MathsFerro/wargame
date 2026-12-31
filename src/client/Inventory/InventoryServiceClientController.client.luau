@@ -15,6 +15,7 @@ local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local ShieldBoxConfig = require(ReplicatedStorage.Shared.ShieldBoxConfig)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
@@ -378,6 +379,7 @@ ProximityPromptService.PromptTriggered:Connect(onPromptTriggered)
 
 player.CharacterAdded:Connect(startLife)
 player.CharacterRemoving:Connect(endLife)
+LocalDeath.observe(endLife)
 if player.Character then
 	startLife(player.Character)
 end

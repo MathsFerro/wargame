@@ -7,7 +7,8 @@ export type Kind = "Equip" | "Shoot" | "Reload" | "Swing"
 
 export type Settings = {
 	MinDistance: number, -- até aqui o som chega com o volume cheio
-	MaxDistance: number, -- daqui em diante não se ouve
+	-- Daqui em diante não se ouve. No tiro, a arma pode ter o próprio (ShootSoundMaxDistance)
+	MaxDistance: number,
 	Voices: number, -- cópias por personagem, para um disparo não cortar o anterior
 }
 

@@ -22,6 +22,7 @@ No máximo 3 cores por modelo.
 | Madeira | `#56483F` | 86, 72, 63 | coronha, punho, guarda-mão, cabos |
 | Metal | `#373A3C` | 55, 58, 60 | corpo, cano |
 | Metal escuro | `#202224` | 32, 34, 36 | carregador, soleira, miras, detalhes |
+| Metal claro | `#7A7E82` | 122, 126, 130 | ferrolho e cano da Desert Eagle, no lugar do metal como cor principal |
 
 - Visual clássico: madeira + os dois metais.
 - Visual moderno: só os dois metais, alternando o tom entre peças vizinhas para o formato não sumir.
@@ -79,7 +80,8 @@ Custo: bloco 12 triângulos; cilindro de `n` lados `4n - 4`; perfil extrudado de
 1. Desenhe o perfil lateral e confira se é reconhecível em silhueta preta.
 2. Modele simétrico, separando só o que se mexe (carregador, gatilho, bomba).
 3. **Em Parts (padrão atual):** nova entrada em `Items` de `src/shared/ViewModelConfig.luau`, com a chave igual ao `Id` do `WeaponConfig`.
-   - Peça: `Name`, `Size`, `Offset` (a partir da mão), `Color`. Só blocos; cunha ou cilindro exige mudar o código.
+   - Peça: `Name`, `Size`, `Offset` (a partir da mão), `Color`. Só blocos; cunha ou cilindro exige mudar o código. As cores da paleta estão em `src/shared/Modules/WeaponPartModule.luau`.
+   - Prisma de 6 ou 8 lados (tambor, silenciador): `createPrism`, do mesmo módulo, com blocos cruzados (3 ou 4 peças).
    - A peça `Grip` é obrigatória (vira o `Handle` da Tool).
    - Frente `-Z`, cima `+Y`, direita `+X`.
    - Ajuste também `Arms`, `RestOffset` e as animações.

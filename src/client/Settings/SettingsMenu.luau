@@ -81,6 +81,11 @@ function SettingsMenu.new(playerGui: Instance): SettingsMenu
 	}, SettingsMenu)
 end
 
+-- Os ajustes aparecem na ordem em que são criados, de qualquer tipo
+local function getNextOrder(self: SettingsMenu): number
+	return #self._sliders + #self._choices + 1
+end
+
 function SettingsMenu.addSlider(
 	self: SettingsMenu,
 	category: string,
@@ -91,7 +96,7 @@ function SettingsMenu.addSlider(
 	local slider = SettingsSlider.new(list, {
 		text = text,
 		field = field,
-		order = #self._sliders + 1,
+		order = getNextOrder(self),
 	})
 	-- Sem isso, arrastar o controle no toque também rola a lista
 	slider:onDragChanged(function(isDragging)
@@ -104,13 +109,14 @@ end
 
 function SettingsMenu.addChoice(
 	self: SettingsMenu,
+	category: string,
 	text: SettingsConfig.Text,
 	options: { string }
 ): SettingsChoice.SettingsChoice
-	local choice = SettingsChoice.new(self._pages:get("GRAPHICS"), {
+	local choice = SettingsChoice.new(self._pages:get(category), {
 		text = text,
 		options = options,
-		order = #self._choices + 1,
+		order = getNextOrder(self),
 	})
 	table.insert(self._choices, choice)
 

@@ -1,6 +1,6 @@
 --!strict
--- Entrada das settings no client: botão, tecla, menu, volumes, gráficos, sensibilidade e
--- salvamento.
+-- Entrada das settings no client: botão, tecla, menu, volumes, gráficos, sensibilidade, ajudas de
+-- mira e salvamento.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +19,7 @@ local SettingsServiceClient = require(script.Parent.SettingsServiceClient)
 local SettingsSlider = require(script.Parent.SettingsSlider)
 local SettingsState = require(script.Parent.SettingsState)
 local SoundGroups = require(script.Parent.SoundGroups)
+local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 
 -- Na ordem em que aparecem no menu
 local SLIDERS = {
@@ -28,7 +29,12 @@ local SLIDERS = {
 	{ category = "CONTROLS", name = "AimSensitivity" },
 }
 
-local CHOICES = { "GraphicsQuality" }
+-- Criadas depois dos controles deslizantes, então ficam abaixo deles na categoria
+local CHOICES = {
+	{ category = "GRAPHICS", name = "GraphicsQuality", isTouchOnly = false },
+	{ category = "CONTROLS", name = "AimAssist", isTouchOnly = true },
+	{ category = "CONTROLS", name = "AutoFire", isTouchOnly = true },
+}
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local button = SettingsButton.new(playerGui)
@@ -52,8 +58,9 @@ for _, entry in SLIDERS do
 	addSlider(entry.category, entry.name)
 end
 
-local function addChoice(name: string)
-	local choice = menu:addChoice(SettingsConfig.Texts[name], SettingsConfig.Choices[name].Options)
+local function addChoice(category: string, name: string)
+	local options = SettingsConfig.Choices[name].Options
+	local choice = menu:addChoice(category, SettingsConfig.Texts[name], options)
 	choice:onSelected(function(value)
 		SettingsState.set(name, value)
 		SettingsState.commit(name)
@@ -62,9 +69,15 @@ local function addChoice(name: string)
 	choices[name] = choice
 end
 
-for _, name in CHOICES do
-	addChoice(name)
+for _, entry in CHOICES do
+	addChoice(entry.category, entry.name)
 end
+
+TouchInput.observe(function(isTouch)
+	for _, entry in CHOICES do
+		choices[entry.name]:setVisible(isTouch or not entry.isTouchOnly)
+	end
+end)
 
 SettingsState.onChanged(function(name, value)
 	SoundGroups.applySetting(name, value)

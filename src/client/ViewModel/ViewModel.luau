@@ -10,7 +10,9 @@ local ViewModelAim = require(script.Parent.ViewModelAim)
 local ViewModelAnimator = require(script.Parent.ViewModelAnimator)
 local ViewModelBolt = require(script.Parent.ViewModelBolt)
 local ViewModelBuilder = require(script.Parent.ViewModelBuilder)
+local ViewModelClip = require(script.Parent.ViewModelClip)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local ViewModelHinge = require(script.Parent.ViewModelHinge)
 local ViewModelPump = require(script.Parent.ViewModelPump)
 local ViewModelSprint = require(script.Parent.ViewModelSprint)
 
@@ -40,6 +42,8 @@ type State = {
 	_crouch: SpringModule.Spring<number>, -- 0 em pé, 1 deitado
 	_pump: ViewModelPump.ViewModelPump?,
 	_bolt: ViewModelBolt.ViewModelBolt?,
+	_hinge: ViewModelHinge.ViewModelHinge?,
+	_clip: ViewModelClip.ViewModelClip?,
 	_random: Random,
 	_springs: Springs,
 	_lastCameraCFrame: CFrame?,
@@ -100,6 +104,8 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_crouch = createSpring(0, CrouchConfig.Spring),
 		_pump = ViewModelPump.new(item, model),
 		_bolt = ViewModelBolt.new(item, model),
+		_hinge = ViewModelHinge.new(item, model),
+		_clip = ViewModelClip.new(item, model),
 		_random = Random.new(),
 		_springs = springs,
 		_lastCameraCFrame = nil :: CFrame?,
@@ -125,16 +131,20 @@ function ViewModel.recoil(self: ViewModel)
 	if self._bolt then
 		self._bolt:cycle()
 	end
+	if self._hinge then
+		self._hinge:cycle()
+	end
 
 	local recoil = ViewModelConfig.Recoil
+	local impulseScale = self._item.RecoilImpulseScale or 1
 	local yawImpulse = recoil.YawImpulse * (self._item.RecoilYawScale or 1)
-	self._springs.kick:Impulse(recoil.KickImpulse)
+	self._springs.kick:Impulse(recoil.KickImpulse * impulseScale)
 	self._springs.rotation:Impulse(
 		Vector3.new(
 			recoil.PitchImpulse,
 			self._random:NextNumber(-yawImpulse, yawImpulse),
 			self._random:NextNumber(-recoil.RollImpulse, recoil.RollImpulse)
-		)
+		) * impulseScale
 	)
 end
 
@@ -177,10 +187,22 @@ end
 
 function ViewModel.reload(self: ViewModel, duration: number)
 	self._animator:reload(duration)
+	if self._hinge then
+		self._hinge:open(duration)
+	end
+	if self._clip then
+		self._clip:start(duration)
+	end
 end
 
 function ViewModel.cancelReload(self: ViewModel)
 	self._animator:cancelReload()
+	if self._hinge then
+		self._hinge:close()
+	end
+	if self._clip then
+		self._clip:cancel()
+	end
 end
 
 local function updateMotion(springs: Springs, motion: MovementTracker.Motion)
@@ -291,6 +313,12 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 	if self._bolt then
 		self._bolt:update(deltaTime)
 	end
+	if self._hinge then
+		self._hinge:update(deltaTime)
+	end
+	if self._clip then
+		self._clip:update(deltaTime)
+	end
 	local parent = if self._isScoped then nil else camera
 	if self._model.Parent ~= parent then
 		self._model.Parent = parent
@@ -308,6 +336,12 @@ function ViewModel.Destroy(self: ViewModel)
 	end
 	self._sprint:Destroy()
 	self._crouch:Destroy()
+	if self._hinge then
+		self._hinge:Destroy()
+	end
+	if self._clip then
+		self._clip:Destroy()
+	end
 
 	local springs = self._springs
 	springs.kick:Destroy()

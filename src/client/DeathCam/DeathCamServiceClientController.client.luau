@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local DeathCam = require(script.Parent.DeathCam)
 local DeathCamServiceClient = require(script.Parent.DeathCamServiceClient)
 local DeathCamState = require(script.Parent.DeathCamState)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local ReviveConfig = require(ReplicatedStorage.Shared.ReviveConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
@@ -116,6 +117,8 @@ DeathCamState.onStopRequested(function()
 	end
 end)
 
+-- Na queda do mapa só este aviso chega
+LocalDeath.observe(startDeathCam)
 player.CharacterAdded:Connect(onCharacterAdded)
 if player.Character then
 	onCharacterAdded(player.Character)

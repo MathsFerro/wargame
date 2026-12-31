@@ -1,6 +1,6 @@
 --!strict
--- A bomba indo para trás e voltando depois de cada tiro, junto com o braço que a segura. Só na
--- 1ª pessoa.
+-- Peças que recuam e voltam depois de cada tiro: a bomba da escopeta, junto com o braço que a
+-- segura, e o ferrolho das pistolas. Só na 1ª pessoa.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,7 +21,7 @@ ViewModelPump.__index = ViewModelPump
 
 export type ViewModelPump = typeof(setmetatable({} :: State, ViewModelPump))
 
--- O modelo precisa estar recém-montado, com o pivô na origem. nil se o item não tiver bomba
+-- O modelo precisa estar recém-montado, com o pivô na origem. nil se o item não tiver peça que recua
 function ViewModelPump.new(item: ViewModelConfig.Item, model: Model): ViewModelPump?
 	local pump = item.Pump
 	if not pump then

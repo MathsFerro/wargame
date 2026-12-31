@@ -4,7 +4,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BinocularsConfig = require(ReplicatedStorage.Shared.BinocularsConfig)
-local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
@@ -17,6 +16,7 @@ type State = {
 	_controls: ScreenGui,
 	_fireButton: TextButton,
 	_zoomButton: TextButton,
+	_paintZoomButton: (isOn: boolean) -> (),
 	_lens: Frame,
 	_track: Frame,
 	_fill: Frame,
@@ -112,10 +112,8 @@ function BinocularsHud.new(playerGui: Instance): BinocularsHud
 	local controls =
 		createScreen("BinocularsControls", Enum.ScreenInsets.DeviceSafeInsets, 0, playerGui)
 	controls.Enabled = false
-	local touch = InventoryConfig.TouchButtons
-	local fireButton = createRoundButton("Fire", touch.FireSize, touch.FirePosition, controls)
-	local zoom = BinocularsConfig.ZoomButton
-	local zoomButton = createRoundButton("Zoom", zoom.Size, zoom.Position, controls)
+	local fireButton = createRoundButton("Fire", controls)
+	local zoomButton, paintZoomButton = createRoundButton("Zoom", controls)
 
 	return setmetatable({
 		_screens = { frameScreen, barScreen, controls },
@@ -124,13 +122,14 @@ function BinocularsHud.new(playerGui: Instance): BinocularsHud
 				fireButton.Visible = isTouch
 				zoomButton.Visible = isTouch
 			end),
-			TouchButtonLayout.observe(fireButton, touch.FirePosition),
-			TouchButtonLayout.observe(zoomButton, zoom.Position),
+			TouchButtonLayout.observe(fireButton),
+			TouchButtonLayout.observe(zoomButton),
 		},
 		_frameScreen = frameScreen,
 		_controls = controls,
 		_fireButton = fireButton,
 		_zoomButton = zoomButton,
+		_paintZoomButton = paintZoomButton,
 		_lens = lens,
 		_track = track,
 		_fill = createBar(BinocularsConfig.Bar.Color, track),
@@ -158,6 +157,10 @@ end
 -- O "Fire" e o "Zoom" só aparecem com o Binóculo na mão
 function BinocularsHud.setHolding(self: BinocularsHud, isHolding: boolean)
 	self._controls.Enabled = isHolding
+end
+
+function BinocularsHud.setZoomOn(self: BinocularsHud, isOn: boolean)
+	self._paintZoomButton(isOn)
 end
 
 -- progress de 0 a 1: a moldura se fecha em volta da visão conforme o zoom entra

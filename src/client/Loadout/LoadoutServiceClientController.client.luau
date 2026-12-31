@@ -17,6 +17,7 @@ local LoadoutScreen = require(script.Parent.LoadoutScreen)
 local LoadoutScreenState = require(script.Parent.LoadoutScreenState)
 local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
 local LoadoutTopbarButton = require(script.Parent.LoadoutTopbarButton)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchState = require(script.Parent.Parent.Match.MatchState)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
@@ -147,7 +148,7 @@ local function closeMenus()
 end
 
 local function onDeath()
-	-- Died e a saída do corpo do mapa avisam a mesma morte. No intervalo não há morte
+	-- Died, a saída do corpo do mapa e o server avisam a mesma morte. No intervalo não há morte
 	if deathTime or MatchState.isIntermission() then
 		return
 	end
@@ -423,6 +424,8 @@ end)
 
 player:GetPropertyChangedSignal("Team"):Connect(updateTopbarButton)
 player:GetPropertyChangedSignal("Team"):Connect(onTeamChanged)
+-- Na queda do mapa só este aviso chega
+LocalDeath.observe(onDeath)
 player.CharacterAdded:Connect(onCharacterAdded)
 if player.Character then
 	onCharacterAdded(player.Character)

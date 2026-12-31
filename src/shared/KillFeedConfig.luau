@@ -51,6 +51,27 @@ local KillFeedConfig = {
 		Pistol = table.freeze({
 			IconId = "",
 		}),
+		Glock18 = table.freeze({
+			IconId = "",
+		}),
+		M1911 = table.freeze({
+			IconId = "",
+		}),
+		MauserC96 = table.freeze({
+			IconId = "",
+		}),
+		MK23 = table.freeze({
+			IconId = "",
+		}),
+		Revolver = table.freeze({
+			IconId = "",
+		}),
+		SawedOff = table.freeze({
+			IconId = "",
+		}),
+		DesertEagle = table.freeze({
+			IconId = "",
+		}),
 		Grenade = table.freeze({
 			IconId = "",
 			DisplayName = ThrowableConfig.Throwables.Grenade.DisplayName,

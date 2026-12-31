@@ -1,5 +1,5 @@
 --!strict
--- Regra da água rasa: quem está com os pés dentro dela anda mais devagar e não corre. Tudo é
+-- Regra da água rasa: quem está dentro dela, ou no ar sobre ela, anda mais devagar e não corre. Tudo é
 -- conferido aqui, sem nada vindo do client.
 
 local CollectionService = game:GetService("CollectionService")
@@ -34,7 +34,8 @@ local function removeWater(water: Instance)
 end
 
 -- Pela conta, e não por uma consulta física: a água não colide nem aparece nas consultas. Quem
--- está na margem ou em cima de uma construção tem os pés acima da superfície
+-- está na margem ou em cima de uma construção tem um apoio acima da superfície. No ar sobre a água
+-- também conta: o contato de quem pula sem parar é curto demais para ser visto daqui
 local function isInWater(character: Model): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
@@ -46,7 +47,14 @@ local function isInWater(character: Model): boolean
 		local offset = water.CFrame:PointToObjectSpace(root.Position)
 		local isOver = math.abs(offset.X) <= water.Size.X / 2
 			and math.abs(offset.Z) <= water.Size.Z / 2
-		if isOver and feetHeight < water.Position.Y + water.Size.Y / 2 then
+		if not isOver then
+			continue
+		end
+
+		local surface = water.Position.Y + water.Size.Y / 2
+		if
+			feetHeight < surface or not BlockSpaceModule.hasGroundAbove(character, root, surface)
+		then
 			return true
 		end
 	end

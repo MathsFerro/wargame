@@ -5,7 +5,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LoadoutEditButton = require(script.Parent.Parent.Loadout.LoadoutEditButton)
 local Notification = require(script.Parent.Parent.Notification.Notification)
+local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
 local ProductServiceClient = require(script.Parent.Parent.Product.ProductServiceClient)
 local ReviveConfig = require(ReplicatedStorage.Shared.ReviveConfig)
 local ReviveServiceClient = require(script.Parent.ReviveServiceClient)
@@ -33,19 +35,23 @@ end
 local function createButton(parent: Instance): TextButton
 	local button = SettingsElements.createButton("", parent)
 	button.Name = "Revive"
-	button.Size = UDim2.fromOffset(config.Size.X, config.Size.Y)
+	button.Size = LoadoutEditButton.SLOT_SIZE
 	button.BackgroundColor3 = ui.DeployColor
-	button.TextSize = config.TextSize
-	button.LayoutOrder = 2 -- à direita do "Edit Loadout"
+	LoadoutEditButton.fitText(button, config.MaxTextSize, config.TextPadding)
 	button.Visible = false
 
 	return button
 end
 
--- row é a linha de botões da tela de morte, que já some fora dela. Fica durante a sessão inteira
-function ReviveButton.mount(row: Instance)
+-- row é a linha de botões da tela de morte, e screen, a tela dela, que já some fora da morte. Fica
+-- durante a sessão inteira
+function ReviveButton.mount(row: Instance, screen: ScreenGui)
 	local button = createButton(row)
+	local notification =
+		Notification.new(player:WaitForChild("PlayerGui"), NotificationConfig.DeathError)
 	local isRequesting = false
+	-- Desde quando o jogador o vê. nil escondido
+	local shownAt: number? = nil
 
 	local function refresh()
 		local text = findText()
@@ -55,10 +61,13 @@ function ReviveButton.mount(row: Instance)
 		button.Active = not isRequesting
 		button.AutoButtonColor = not isRequesting
 		button.BackgroundColor3 = if isRequesting then ui.DisabledButtonColor else ui.DeployColor
+
+		local isShown = button.Visible and screen.Enabled
+		shownAt = if isShown then shownAt or os.clock() else nil
 	end
 
 	button.Activated:Connect(function()
-		if isRequesting then
+		if isRequesting or not shownAt or os.clock() - shownAt < config.TapDelay then
 			return
 		end
 
@@ -68,11 +77,12 @@ function ReviveButton.mount(row: Instance)
 		isRequesting = false
 		refresh()
 		if not response.Success then
-			Notification.getShared(player:WaitForChild("PlayerGui")):show(response.Message)
+			notification:show(response.Message)
 		end
 	end)
 
 	player:GetAttributeChangedSignal(ReviveConfig.AvailableAttribute):Connect(refresh)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(refresh)
 	ProductServiceClient.onChanged(refresh)
 	refresh()
 end

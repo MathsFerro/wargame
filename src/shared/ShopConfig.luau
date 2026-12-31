@@ -34,13 +34,16 @@ return table.freeze({
 	RationLabelColor = Color3.fromRGB(232, 206, 146),
 	GunColor = Color3.fromRGB(34, 37, 46),
 	GunAccentColor = Color3.fromRGB(255, 198, 36),
-	HeartColor = Color3.fromRGB(232, 72, 88),
+	SyringeMetalColor = Color3.fromRGB(214, 220, 230),
+	SyringeGlassColor = Color3.fromRGB(240, 246, 255),
+	SyringeLiquidColor = Color3.fromRGB(70, 214, 110),
 
 	-- Medidas em pixels. Os blocos, os vãos e a folga somam 299: na menor tela, em que a área das
 	-- colunas tem 580x206, a aba rola
 	ContentPadding = 2, -- para a rolagem não cortar o contorno dos blocos
 	ContentGap = 5,
 	ScrollBarThickness = 6,
+	ScrollBarGap = 4, -- entre a barra e os blocos
 	TextStrokeTransparency = 0.4,
 	SideInset = 10, -- das bordas do card ao conteúdo
 	CardInset = 6, -- folga menor, em volta da miniatura e do botão do card

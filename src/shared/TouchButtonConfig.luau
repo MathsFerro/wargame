@@ -1,0 +1,72 @@
+--!strict
+-- Controles de quem joga por toque: botões (tamanhos, posições e aparência) e a corrida pelo
+-- analógico. Medidas em pixels, no fator 1 da
+-- escala de tela; posições a partir do canto inferior direito.
+
+local LeanConfig = require(script.Parent.LeanConfig)
+
+export type Button = {
+	Size: number,
+	Position: UDim2, -- no tablet
+	PhonePosition: UDim2,
+}
+
+local function createButton(size: number, position: Vector2, phonePosition: Vector2): Button
+	return table.freeze({
+		Size = size,
+		Position = UDim2.new(1, position.X, 1, position.Y),
+		PhonePosition = UDim2.new(1, phonePosition.X, 1, phonePosition.Y),
+	})
+end
+
+local FIRE_SIZE = 80
+local AIM_SIZE = 60
+local SMALL_SIZE = 50
+local TEXT_BUTTON_SIZE = 60 -- do "View", que mostra texto
+
+-- Pelo nome do botão. No celular eles se rearranjam para não cobrir a mira, a barra, a munição
+-- nem o pulo do Roblox
+local BUTTONS: { [string]: Button } = {
+	-- Da arma e do Binóculo
+	Fire = createButton(FIRE_SIZE, Vector2.new(-110, -8), Vector2.new(-97, -80)),
+	Reload = createButton(SMALL_SIZE, Vector2.new(-206, -8), Vector2.new(-22, -98)),
+	Aim = createButton(AIM_SIZE, Vector2.new(-206, -76), Vector2.new(-22, -166)),
+	-- Do Binóculo, no lugar do "Aim"
+	Zoom = createButton(AIM_SIZE, Vector2.new(-206, -76), Vector2.new(-22, -166)),
+	Crouch = createButton(SMALL_SIZE, Vector2.new(-274, -76), Vector2.new(-187, -100)),
+	View = createButton(TEXT_BUTTON_SIZE, Vector2.new(-278, -8), Vector2.new(-185, -190)),
+	-- Lado a lado acima do "Aim"
+	[LeanConfig.LeftButtonName] = createButton(
+		SMALL_SIZE,
+		Vector2.new(-264, -144),
+		Vector2.new(-150, -166)
+	),
+	[LeanConfig.RightButtonName] = createButton(
+		SMALL_SIZE,
+		Vector2.new(-206, -144),
+		Vector2.new(-94, -166)
+	),
+}
+
+local TouchButtonConfig = {
+	Buttons = table.freeze(BUTTONS),
+
+	-- Menor lado da tela até o qual valem as posições de celular; é o limite do pulo do Roblox
+	PhoneMaxAxis = 500,
+	-- Quanto o pulo do Roblox ocupa em tela grande, a partir da borda direita, e a folga até ele
+	JumpReach = 170,
+	JumpGap = 10,
+
+	-- Ligado, as duas cores trocam de lugar
+	BackgroundColor = Color3.new(0, 0, 0),
+	ContentColor = Color3.new(1, 1, 1),
+	BackgroundTransparency = 0.65,
+	IconScale = 0.6, -- lado do ícone em relação ao botão
+	TextSize = 16,
+
+	-- Curso do analógico, de 0 a 1, em que a corrida liga e abaixo do qual desliga
+	SprintStickStart = 0.95,
+	SprintStickRelease = 0.8,
+}
+
+return table.freeze(TouchButtonConfig)

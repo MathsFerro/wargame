@@ -101,6 +101,24 @@ local function createVoices(
 	return { sounds = sounds, nextIndex = 1 }
 end
 
+-- Os valores do tipo de som, com o alcance próprio do tiro de uma arma silenciosa
+local function findSettings(
+	kind: WeaponSoundConfig.Kind,
+	weapon: WeaponConfig.Weapon?
+): WeaponSoundConfig.Settings
+	local settings = WeaponSoundConfig.Kinds[kind]
+	local maxDistance = if weapon then weapon.ShootSoundMaxDistance else nil
+	if kind ~= "Shoot" or not maxDistance then
+		return settings
+	end
+
+	return {
+		MinDistance = settings.MinDistance,
+		MaxDistance = maxDistance,
+		Voices = settings.Voices,
+	}
+end
+
 local function playNextVoice(voices: Voices)
 	voices.sounds[voices.nextIndex]:Play()
 	voices.nextIndex = voices.nextIndex % #voices.sounds + 1
@@ -125,7 +143,7 @@ local function playSound(
 			return
 		end
 
-		local settings = WeaponSoundConfig.Kinds[kind]
+		local settings = findSettings(kind, weapon)
 		voices = createVoices(template, settings, characterSounds.attachment)
 		characterSounds.voices[soundName] = voices
 

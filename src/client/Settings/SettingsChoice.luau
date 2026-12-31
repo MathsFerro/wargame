@@ -117,6 +117,10 @@ function SettingsChoice.setValue(self: SettingsChoice, value: string)
 	render(self)
 end
 
+function SettingsChoice.setVisible(self: SettingsChoice, isVisible: boolean)
+	self._row.Visible = isVisible
+end
+
 function SettingsChoice.onSelected(self: SettingsChoice, callback: (value: string) -> ())
 	self._onSelected = callback
 end

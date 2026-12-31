@@ -4,8 +4,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
+local TouchButtonConfig = require(ReplicatedStorage.Shared.TouchButtonConfig)
 
 local TouchButtonLayout = {}
 
@@ -16,37 +16,35 @@ local function findJumpShift(scale: number): number
 		return 0
 	end
 
-	local config = InventoryConfig.TouchButtons
-	local fireDistance = -config.FirePosition.X.Offset * scale
+	local fireDistance = -TouchButtonConfig.Buttons.Fire.Position.X.Offset * scale
+	local jumpEdge = TouchButtonConfig.JumpReach + TouchButtonConfig.JumpGap * scale
 
-	return math.max(config.JumpReach + config.JumpGap * scale - fireDistance, 0)
+	return math.max(jumpEdge - fireDistance, 0)
 end
 
-local function computePosition(name: string, basePosition: UDim2): UDim2
-	local config = InventoryConfig.TouchButtons
+local function computePosition(name: string): UDim2
+	local settings = TouchButtonConfig.Buttons[name]
 	local size = (workspace.CurrentCamera :: Camera).ViewportSize
-	local isPhone = math.min(size.X, size.Y) <= config.PhoneMaxAxis
-	local phonePosition = config.PhonePositions[name]
-	if isPhone and phonePosition then
-		return phonePosition
+	if math.min(size.X, size.Y) <= TouchButtonConfig.PhoneMaxAxis then
+		return settings.PhonePosition
 	end
 
 	local scale = ScreenScaleModule.getScale()
-	local x = basePosition.X.Offset * scale - findJumpShift(scale)
+	local position = settings.Position
+	local x = position.X.Offset * scale - findJumpShift(scale)
 
-	return UDim2.new(1, x, 1, basePosition.Y.Offset * scale)
+	return UDim2.new(1, x, 1, position.Y.Offset * scale)
 end
 
--- basePosition é a posição no tablet, a partir do canto inferior direito. Reaplica quando a
--- tela muda de tamanho
-function TouchButtonLayout.observe(button: GuiObject, basePosition: UDim2): RBXScriptConnection
+-- A posição vem do nome do botão. Reaplica quando a tela muda de tamanho
+function TouchButtonLayout.observe(button: GuiObject): RBXScriptConnection
 	-- Cresce a partir da âncora, o canto inferior direito
 	local uiScale = Instance.new("UIScale")
 	uiScale.Parent = button
 
 	return ScreenScaleModule.observe(function()
 		uiScale.Scale = ScreenScaleModule.getScale()
-		button.Position = computePosition(button.Name, basePosition)
+		button.Position = computePosition(button.Name)
 	end)
 end
 

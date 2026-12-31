@@ -1,5 +1,6 @@
 --!strict
--- Ponto único do fator de sensibilidade da câmera: multiplica a rotação que os PlayerScripts leem.
+-- Ponto único do giro da câmera: multiplica a rotação que os PlayerScripts leem pela sensibilidade
+-- e aplica o aim assist.
 -- O CameraInput é interno do Roblox e pode mudar: se não for achado, a câmera fica como está.
 -- MouseDeltaSensitivity não serve: os PlayerScripts com Input Action System não o aplicam.
 
@@ -8,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local UserInputService = game:GetService("UserInputService")
 
+local AimAssist = require(script.Parent.Parent.AimAssist.AimAssist)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local BinocularsState = require(script.Parent.Parent.Binoculars.BinocularsState)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
@@ -66,20 +68,22 @@ end
 function CameraSensitivity.install()
 	local moduleScript = waitForCameraInput()
 	if not moduleScript then
-		warn("[Settings] CameraInput não encontrado: a sensibilidade não será aplicada")
+		warn("[Settings] CameraInput não encontrado: sem ajuste de sensibilidade nem aim assist")
 		return
 	end
 
 	local isOk, cameraInput = pcall(require, moduleScript :: any)
 	if not isOk or typeof(cameraInput.getRotation) ~= "function" then
-		warn(`[Settings] CameraInput mudou: a sensibilidade não será aplicada ({cameraInput})`)
+		warn(
+			`[Settings] CameraInput mudou: sem ajuste de sensibilidade nem aim assist ({cameraInput})`
+		)
 		return
 	end
 
 	local getRotation = cameraInput.getRotation
 	-- Repassa os extras: o VehicleCamera dos PlayerScripts antigos chama getRotation(dt, true)
 	cameraInput.getRotation = function(deltaTime: number, ...: any): Vector2
-		return getRotation(deltaTime, ...) * getFactor()
+		return AimAssist.adjust(getRotation(deltaTime, ...) * getFactor(), deltaTime)
 	end
 end
 

@@ -1,6 +1,6 @@
 # 002 - Tela de loadout no padrão da referência
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -155,10 +155,11 @@ Antes de testar, rodar `stylua src`, `selene src` e `rojo build -o wargame.rbxl`
 - 2026-12-26, só análise de código (Studio não autorizado): resultado **erro**, com 1 bug visual de gravidade baixa. Fluxo de entrada, `Equip`, `Deploy` e validação sem bugs na leitura. Nada foi testado em jogo.
 - 2026-12-30, análise de código: **sucesso**, pelas regras atuais do GDD (abas `Loadout` e `Profile`, desbloqueio por nível). Nenhum bug novo; `stylua`, `selene` e build passaram.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **erro**. Passou: seções, atributos, `Equip`, `Deploy`, `Confirm`, `Edit Loadout`, pedidos inválidos, e tudo tocável em 667x375. Falta: nada além do bug aberto.
+- 2026-12-30, Studio (até 4 clients locais e emulador de celular): resultado **passou**. No PC (1366x768), o chat some com a tela aberta e as abas, `Primary` e os cards recebem o clique (BUG-2 retestado); as bordas dos cartões aparecem (BUG-1 retestado). Em 667x375, nada fica coberto, e o chat volta ao fechar, no `Deploy` e no `Confirm`. Não testado em aparelho real.
 
 ## Bugs encontrados
 
-- [x] BUG-1 (baixa): os cartões `PRIMARY` e `SECONDARY` ficam sem a borda escura que as outras três seções têm. Ver ao abrir a tela. `src/client/Loadout/LoadoutSlots.luau` e `LoadoutElements.luau`. Corrigido no código em 2026-12-26; falta ver no Studio.
+- [x] BUG-1 (baixa): os cartões `PRIMARY` e `SECONDARY` ficam sem a borda escura que as outras três seções têm. Ver ao abrir a tela. `src/client/Loadout/LoadoutSlots.luau` e `LoadoutElements.luau`. Corrigido no código em 2026-12-26 e retestado no Studio em 2026-12-30.
 - [x] BUG-2 (média): no PC, a janela de chat do Roblox fica por cima da tela e bloqueia o clique nas abas `LOADOUT` e `PROFILE`, na seção `Primary` e em parte do primeiro card. Ver com o chat aberto. Corrigido em 2026-12-30, com aprovação do usuário: o chat fica escondido com a tela aberta (`src/client/Loadout/LoadoutChat.luau`). Falta retestar no Studio.
 
 ## Pendências e observações

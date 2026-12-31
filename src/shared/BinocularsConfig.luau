@@ -16,9 +16,6 @@ local BinocularsConfig = {
 	FieldOfView = 20, -- com o zoom
 	ZoomSpring = table.freeze({ Frequency = 3.5, DampingRatio = 1 }), -- rapidez do zoom
 
-	-- "Zoom" do toque, no lugar do "Aim", a partir do canto inferior direito no tablet
-	ZoomButton = table.freeze({ Size = 60, Position = UDim2.new(1, -206, 1, -76) }),
-
 	Server = table.freeze({
 		AimTimeout = 0.3, -- direção mais velha que isto não marca ninguém
 		ReleaseTolerance = 0.1, -- o que pode faltar ao soltar, pela variação da rede

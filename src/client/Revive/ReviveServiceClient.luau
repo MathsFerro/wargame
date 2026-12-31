@@ -1,5 +1,6 @@
 --!strict
--- Envia ao server o pedido de usar um Self-revive ou, sem saldo, de abrir a compra.
+-- Envia ao server o pedido de usar um Self-revive ou, sem saldo, de abrir a compra, e recebe o aviso
+-- da compra que ficou no saldo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +10,7 @@ export type Response = { Success: boolean, Message: string }
 
 local events = ReplicatedStorage:WaitForChild("Events")
 local revive = events:WaitForChild("Revive") :: RemoteFunction
+local selfReviveSaved = events:WaitForChild("SelfReviveSaved") :: RemoteEvent
 
 local ReviveServiceClient = {}
 
@@ -23,6 +25,12 @@ function ReviveServiceClient.request(): Response
 	end
 
 	return result
+end
+
+function ReviveServiceClient.onPurchaseSaved(callback: () -> ())
+	selfReviveSaved.OnClientEvent:Connect(function()
+		callback()
+	end)
 end
 
 return table.freeze(ReviveServiceClient)

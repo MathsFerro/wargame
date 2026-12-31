@@ -1,5 +1,5 @@
 --!strict
--- Água rasa dos laguinhos: deixa mais lento quem está com os pés dentro dela. Decidido só no
+-- Água rasa dos laguinhos: deixa mais lento quem está nela ou no ar sobre ela. Decidido só no
 -- server; o client apenas lê o atributo para parar a corrida. Tempos em segundos e velocidades em
 -- studs/s.
 

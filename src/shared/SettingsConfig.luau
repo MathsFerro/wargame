@@ -39,12 +39,22 @@ export type Choice = {
 }
 
 local GRAPHICS_QUALITY = table.freeze({ Low = "Low", High = "High" })
+local TOGGLE = table.freeze({ Off = "Off", On = "On" })
+
+local function createToggle(default: string): Choice
+	return table.freeze({
+		Default = default,
+		Options = table.freeze({ TOGGLE.Off, TOGGLE.On }) :: { string },
+	})
+end
 
 local CHOICES: { [string]: Choice } = {
 	GraphicsQuality = table.freeze({
 		Default = GRAPHICS_QUALITY.High,
 		Options = table.freeze({ GRAPHICS_QUALITY.Low, GRAPHICS_QUALITY.High }),
 	}),
+	AimAssist = createToggle(TOGGLE.On),
+	AutoFire = createToggle(TOGGLE.Off),
 }
 
 -- Textos do menu, simples para crianças. Os ícones são símbolos da fonte, sem imagens
@@ -64,7 +74,7 @@ local CATEGORIES: { Category } = {
 		Id = "CONTROLS",
 		Label = "CONTROLS",
 		Icon = "\u{1F446}",
-		Trail = "CONTROLS  /  SPEED",
+		Trail = "CONTROLS  /  LOOK & AIM",
 	}),
 }
 
@@ -74,6 +84,8 @@ local TEXTS: { [string]: Text } = {
 	CameraSensitivity = table.freeze({ Label = "Look Speed", Icon = "\u{1F440}" }),
 	AimSensitivity = table.freeze({ Label = "Aim Speed", Icon = "\u{1F3AF}" }),
 	GraphicsQuality = table.freeze({ Label = "Quality", Icon = "\u{2728}" }),
+	AimAssist = table.freeze({ Label = "Aim Assist", Icon = "\u{1F9F2}" }),
+	AutoFire = table.freeze({ Label = "Auto Fire", Icon = "\u{1F52B}" }),
 	Reset = table.freeze({ Label = "Reset", Icon = "\u{1F504}" }),
 }
 
@@ -83,6 +95,7 @@ return table.freeze({
 	Fields = table.freeze(FIELDS),
 	Choices = table.freeze(CHOICES),
 	GraphicsQuality = GRAPHICS_QUALITY,
+	Toggle = TOGGLE,
 
 	-- Nomes dos SoundGroups declarados no default.project.json
 	SoundGroups = table.freeze({ Music = "Music", Sfx = "SFX" }),

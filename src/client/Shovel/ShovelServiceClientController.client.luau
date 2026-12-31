@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
 local DirtBoxReaction = require(script.Parent.Parent.DirtBox.DirtBoxReaction)
+local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
 local ShovelTargetHighlight = require(script.Parent.ShovelTargetHighlight)
@@ -58,6 +59,7 @@ local function swing(character: Model)
 end
 
 local function stopDigging()
+	SprintState.setActionHeld("Shovel", false)
 	if holdConnection then
 		holdConnection:Disconnect()
 		holdConnection = nil
@@ -67,6 +69,7 @@ end
 -- Segurando, o golpe se repete na cadência da pá
 local function startDigging(character: Model)
 	stopDigging()
+	SprintState.setActionHeld("Shovel", true)
 	swing(character)
 	holdConnection = RunService.Heartbeat:Connect(function()
 		swing(character)
@@ -160,6 +163,7 @@ end)
 
 player.CharacterAdded:Connect(watchCharacter)
 player.CharacterRemoving:Connect(stopWatchingCharacter)
+LocalDeath.observe(stopWatchingCharacter)
 if player.Character then
 	watchCharacter(player.Character)
 end

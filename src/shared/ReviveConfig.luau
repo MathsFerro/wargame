@@ -13,6 +13,11 @@ local ReviveConfig = {
 	PurchaseTimeout = 30, -- quanto o respawn espera com a janela de compra aberta
 	ReceiptTimeout = 10, -- quanto ainda espera pelo recibo depois de ela fechar com a compra
 
+	-- Quanto uma compra feita na tela de morte é lembrada à espera do recibo. Depois disso, ele só
+	-- soma ao saldo, sem aviso
+	PurchaseMemory = 120,
+	MaxPendingPurchases = 5, -- por jogador; ao passar, a mais antiga é esquecida
+
 	-- Abaixo disso, a morte foi uma queda do mapa
 	MinDeathHeight = -20,
 
@@ -25,11 +30,15 @@ local ReviveConfig = {
 		FloorGap = 0.1, -- entre o apoio e o corpo medido, para o chão não contar
 	}),
 
+	-- Compra da tela de morte que ficou no saldo
+	SavedMessage = "Self-Revive saved for later",
+
 	Button = table.freeze({
-		Size = Vector2.new(200, 50),
-		TextSize = 22,
+		MaxTextSize = 22, -- diminui para caber no botão
+		TextPadding = 6,
+		TapDelay = 0.5, -- toques ignorados depois que ele aparece, de quem morreu atirando
 		StockText = "REVIVE x{count}",
-		PriceText = "REVIVE · {price} ROBUX",
+		PriceText = "REVIVE\n{price} ROBUX",
 		BusyText = "REVIVING...",
 		FailureMessage = "Couldn't revive. Try again",
 	}),

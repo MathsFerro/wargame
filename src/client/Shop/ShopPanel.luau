@@ -10,6 +10,8 @@ local ShopAnimations = require(script.Parent.ShopAnimations)
 local ShopConfig = require(ReplicatedStorage.Shared.ShopConfig)
 local ShopContent = require(script.Parent.ShopContent)
 
+local MIN_OVERFLOW = 1 -- em pixels; menos que isso é arredondamento
+
 type State = {
 	_list: ScrollingFrame,
 	_animations: ShopAnimations.ShopAnimations,
@@ -32,9 +34,6 @@ local function createList(parent: Instance): ScrollingFrame
 	list.CanvasSize = UDim2.fromScale(0, 1)
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ScrollBarThickness = ShopConfig.ScrollBarThickness
-	-- Só quando há rolagem, para a barra não cobrir os botões
-	list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	list.Selectable = false
 	list.Parent = parent
 
@@ -69,6 +68,19 @@ local function createHolder(parent: Instance): Frame
 	return holder
 end
 
+-- O ScrollingFrame não tira a barra da largura dos blocos, e a mostra por frações de pixel
+local function fitScrollBar(list: ScrollingFrame, holder: Frame)
+	local overflow = list.AbsoluteCanvasSize.Y - list.AbsoluteSize.Y
+	local canScroll = overflow > MIN_OVERFLOW
+	local reserved = if canScroll
+		then ShopConfig.ScrollBarThickness + ShopConfig.ScrollBarGap
+		else 0
+
+	list.ScrollingEnabled = canScroll
+	list.ScrollBarThickness = if canScroll then ShopConfig.ScrollBarThickness else 0
+	holder.Size = UDim2.new(1, -reserved, 1, 0)
+end
+
 -- O preço que ainda não chegou é buscado aqui e, ao chegar, redesenha
 local function refreshOffers(offers: { ShopContent.Offer })
 	for _, offer in offers do
@@ -83,9 +95,16 @@ end
 
 function ShopPanel.new(parent: Instance): ShopPanel
 	local list = createList(parent)
-	local content = ShopContent.create(createHolder(list))
+	local holder = createHolder(list)
+	local content = ShopContent.create(holder)
+	local function fit()
+		fitScrollBar(list, holder)
+	end
+	fit()
 	local animations = ShopAnimations.new(content)
 	local connections = {
+		list:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(fit),
+		list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit),
 		SettingsState.onChanged(function(name)
 			if name == "GraphicsQuality" then
 				animations:refreshQuality()

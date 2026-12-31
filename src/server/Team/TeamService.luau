@@ -14,8 +14,9 @@ local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule
 
 export type Response = { Success: boolean, Message: string }
 
--- Uma morte que aceita o Self-revive. A tabela também identifica a morte: em outra, é outra tabela
+-- Uma morte que aceita o Self-revive
 export type Death = {
+	id: number, -- para lembrar da morte sem segurar o personagem
 	character: Model,
 	team: Team?,
 	cframe: CFrame, -- a raiz do personagem, só com o giro horizontal
@@ -54,11 +55,19 @@ local function disconnectLife(state: PlayerState)
 	table.clear(state.lifeConnections)
 end
 
+local lastDeathId = 0
+
 local function cancelRespawn(state: PlayerState)
 	if state.respawnThread then
 		task.cancel(state.respawnThread)
 		state.respawnThread = nil
 	end
+end
+
+-- Publicado porque, na queda do mapa, o Humanoid não avisa a morte ao client
+local function setDiedAt(player: Player, state: PlayerState, diedAt: number?)
+	state.diedAt = diedAt
+	player:SetAttribute(TeamConfig.DeadAttribute, if diedAt then true else nil)
 end
 
 -- O client mostra o botão "Revive" por este atributo
@@ -83,7 +92,10 @@ local function readDeath(player: Player, state: PlayerState, character: Model): 
 
 	local _, yaw = root.CFrame:ToEulerAnglesYXZ()
 
+	lastDeathId += 1
+
 	return {
+		id = lastDeathId,
 		character = character,
 		team = player.Team,
 		cframe = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0),
@@ -110,7 +122,7 @@ local function collectCharacter(player: Player, state: PlayerState)
 
 	disconnectLife(state)
 	setDeath(player, state, nil)
-	state.diedAt = nil
+	setDiedAt(player, state, nil)
 	state.unreportedCharacter = nil
 	if not character then
 		return
@@ -134,7 +146,7 @@ local function loadCharacter(player: Player, state: PlayerState, isRevived: bool
 	player:SetAttribute(ReviveConfig.RevivedAttribute, if isRevived then true else nil)
 
 	state.isAwaitingDeploy = false
-	state.diedAt = nil
+	setDiedAt(player, state, nil)
 	state.isSpawning = true
 	-- Sem foco próprio, o streaming volta a seguir o personagem
 	player.ReplicationFocus = nil
@@ -190,7 +202,7 @@ local function onDeath(player: Player, state: PlayerState, character: Model)
 		return
 	end
 
-	state.diedAt = os.clock()
+	setDiedAt(player, state, os.clock())
 	state.unreportedCharacter = nil
 	if not state.isSwitchDeath then
 		StatsService.reportDeath(player)
@@ -200,11 +212,17 @@ local function onDeath(player: Player, state: PlayerState, character: Model)
 end
 
 local function onCharacterAdded(player: Player, state: PlayerState, character: Model)
+	-- O aviso pode chegar depois de a partida acabar e o personagem ser recolhido: aceitá-lo desfaria
+	-- a espera pelo "Deploy" da partida seguinte. O que ainda está nascendo, o loadCharacter recolhe
+	if isIntermission or player.Character ~= character then
+		return
+	end
+
 	disconnectLife(state)
 	cancelRespawn(state)
 	setDeath(player, state, nil)
 	state.isAwaitingDeploy = false
-	state.diedAt = nil
+	setDiedAt(player, state, nil)
 	state.unreportedCharacter = character
 	state.isSwitchDeath = false
 	-- Com StreamingEnabled, a câmera de morte precisa de um eliminador distante no client
