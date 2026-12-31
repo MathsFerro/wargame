@@ -3,21 +3,22 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BlockBar = require(script.Parent.Parent.Hud.BlockBar)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.HealthHudLayout)
-local ProgressBar = require(script.Parent.Parent.Hud.ProgressBar)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local CONFIG = HealthConfig.Hud
 local SHIELD = HealthConfig.Shield
 
 type State = {
 	_screen: ScreenGui,
-	_shieldSegments: { ProgressBar.ProgressBar },
+	_shieldSegments: { BlockBar.BlockBar },
 	_shieldPulse: SpringModule.Spring<number>,
-	_bar: ProgressBar.ProgressBar,
+	_bar: BlockBar.BlockBar,
 	_place: () -> (),
 	_connections: { RBXScriptConnection },
 }
@@ -38,17 +39,19 @@ local function createContainer(parent: Instance): Frame
 	return container
 end
 
-local function createShieldBar(parent: Instance): { ProgressBar.ProgressBar }
+local function createShieldBar(parent: Instance): { BlockBar.BlockBar }
 	local segments = {}
 	local count = SHIELD.Segments
-	local width = (CONFIG.BarWidth - SHIELD.SegmentGap * (count - 1)) / count
+	local gap = UiConfig.HudBox.Gap
+	local width = (CONFIG.BarWidth - gap * (count - 1)) / count
 
 	for index = 1, count do
-		local segment = ProgressBar.new(
+		local segment = BlockBar.new(
 			parent,
-			UDim2.fromOffset((index - 1) * (width + SHIELD.SegmentGap), 0),
-			UDim2.fromOffset(width, CONFIG.ShieldBarHeight),
-			SHIELD.Colors
+			UDim2.fromOffset((index - 1) * (width + gap), 0),
+			Vector2.new(width, CONFIG.ShieldBarHeight),
+			CONFIG.BarPadding,
+			SHIELD.Color
 		)
 		table.insert(segments, segment)
 	end
@@ -78,12 +81,13 @@ local function createShieldRow(parent: Instance): (Frame, SpringModule.Spring<nu
 	return row, pulse
 end
 
-local function createHealthBar(parent: Instance): ProgressBar.ProgressBar
-	return ProgressBar.new(
+local function createHealthBar(parent: Instance): BlockBar.BlockBar
+	return BlockBar.new(
 		parent,
 		UDim2.fromOffset(0, CONFIG.ShieldBarHeight + CONFIG.BarGap),
-		UDim2.fromOffset(CONFIG.BarWidth, CONFIG.HealthBarHeight),
-		CONFIG.HealthColors
+		Vector2.new(CONFIG.BarWidth, CONFIG.HealthBarHeight),
+		CONFIG.BarPadding,
+		CONFIG.HealthColor
 	)
 end
 
@@ -142,7 +146,7 @@ function HealthHud.setHealth(self: HealthHud, health: number, maxHealth: number)
 	local isLow = fraction <= CONFIG.LowFraction
 
 	self._bar:setFraction(fraction)
-	self._bar:setColors(if isLow then CONFIG.LowHealthColors else CONFIG.HealthColors)
+	self._bar:setColor(if isLow then CONFIG.LowHealthColor else CONFIG.HealthColor)
 end
 
 -- Os segmentos enchem um de cada vez, da esquerda para a direita

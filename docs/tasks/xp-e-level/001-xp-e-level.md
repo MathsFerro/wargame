@@ -128,6 +128,8 @@ Usar o servidor local com 2 jogadores e o acesso à API de DataStore habilitado.
 ## QA
 
 - 2026-12-28, só código (Studio não testado): nenhum bug encontrado; resultado incompleto até o teste no Studio. Antes do QA foram aplicadas as três sugestões do code review (`StudioSounds`, halo menor e redesenhos do Scoreboard agrupados).
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: XP de kill, assistência, construção inimiga, cura e escudo, 200 e 50 no fim da partida, nível, widget, `LEVEL UP!` com os itens. Falta: sair e voltar, chat, sem sessão de dados, e o som, que não existe no place.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: a XP volta igual ao reabrir a sessão, prefixo `[nível]` no chat e nenhum nível sem sessão. Ainda falta: o som, que não existe no place.
 
 ## Bugs encontrados
 

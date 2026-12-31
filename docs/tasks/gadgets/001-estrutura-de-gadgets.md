@@ -133,6 +133,11 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`.
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: escolha, slot 4, uso, anel e aviso de recarga, bloqueio por nível no server e recarga zerada na partida nova. Falta: gadget visto por outro jogador e recarga mantida após morte e reconexão.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: Caixa médica na mão vista por outro jogador e recarga mantida após a morte. Ainda falta: recarga mantida ao sair e voltar ao mesmo servidor.
+
 ## Bugs encontrados
 
 - Nenhum.

@@ -35,34 +35,25 @@ local HealthConfig = {
 		ObstacleGap = 8, -- folga mínima até a barra de itens
 		LowFraction = 0.3, -- vermelho com esta fração da vida ou menos
 
-		BarWidth = 170,
+		BarWidth = 201, -- menos os vãos, divide exato entre os blocos do escudo
 		HealthBarHeight = 14,
 		ShieldBarHeight = 11,
 		BarGap = 3, -- entre o escudo, em cima, e a vida
+		BarPadding = 2, -- do bloco até o trilho
 		-- Pulso das barrinhas do escudo a cada escudo recebido
 		ShieldGain = table.freeze({
 			Scale = 1.35, -- tamanho no instante do ganho
 			Spring = table.freeze({ Frequency = 4, DampingRatio = 0.45 }),
 		}),
-		HealthColors = table.freeze({
-			Top = Color3.fromRGB(128, 224, 100),
-			Bottom = Color3.fromRGB(66, 190, 58),
-		}),
-		LowHealthColors = table.freeze({
-			Top = Color3.fromRGB(255, 122, 122),
-			Bottom = Color3.fromRGB(236, 66, 66),
-		}),
+		HealthColor = Color3.fromRGB(86, 206, 72),
+		LowHealthColor = Color3.fromRGB(240, 76, 76),
 	}),
 	-- Absorve tiro e pá antes da vida. Ninguém nasce com ele, e ele não se recupera sozinho
 	Shield = table.freeze({
 		MaxPoints = 50,
 		CharacterAttribute = "Shield", -- no Model do personagem
 		Segments = 3,
-		SegmentGap = 2,
-		Colors = table.freeze({
-			Top = Color3.fromRGB(116, 196, 255),
-			Bottom = Color3.fromRGB(48, 142, 238),
-		}),
+		Color = Color3.fromRGB(68, 160, 244),
 	}),
 }
 

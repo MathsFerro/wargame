@@ -126,6 +126,10 @@ Para testar, reduzir na config a duração e o limite de capturas, e restaurar o
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: com 3 jogadores: fim na 5ª captura, empate no tempo, XP de 200 e 50, estatísticas, ninguém nasce sozinho, pedidos recusados no intervalo, zeragem. Falta: ver a tela de resultado em 667x375 e entrar no servidor durante o resultado.
+
 ## Bugs encontrados
 
 - Nenhum.

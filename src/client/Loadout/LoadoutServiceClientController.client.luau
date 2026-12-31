@@ -1,6 +1,6 @@
 --!strict
--- Entrada do loadout no client: tela na entrada, "Edit Loadout" na morte, tecla no PC e contagem
--- do respawn. No intervalo entre as partidas, o personagem some sem morte, e a partida seguinte abre a tela.
+-- Entrada do loadout no client: tela na entrada, "Edit Loadout" na morte, tecla no PC, botão do topo
+-- no toque e contagem do respawn. No intervalo entre as partidas, o personagem some sem morte, e a partida seguinte abre a tela.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,17 +9,21 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
 local DeathCamState = require(script.Parent.Parent.DeathCam.DeathCamState)
+local LoadoutChat = require(script.Parent.LoadoutChat)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutEditButton = require(script.Parent.LoadoutEditButton)
 local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
 local LoadoutScreen = require(script.Parent.LoadoutScreen)
 local LoadoutScreenState = require(script.Parent.LoadoutScreenState)
 local LoadoutServiceClient = require(script.Parent.LoadoutServiceClient)
+local LoadoutTopbarButton = require(script.Parent.LoadoutTopbarButton)
+local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchState = require(script.Parent.Parent.Match.MatchState)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
+local ReviveButton = require(script.Parent.Parent.Revive.ReviveButton)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
-local ShopMenuState = require(script.Parent.Parent.Shop.ShopMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 
 local COUNTDOWN_STEP = 0.1
@@ -28,6 +32,7 @@ local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 local screen = LoadoutScreen.new(playerGui)
 local editButton = LoadoutEditButton.new(playerGui)
+local topbarButton = LoadoutTopbarButton.new(playerGui)
 
 -- A última aceita pelo server, que já vem marcada na próxima abertura
 local usedLoadout: LoadoutConfig.Loadout = LoadoutConfig.DefaultLoadout
@@ -37,6 +42,7 @@ local countdownThread: thread? = nil
 -- Ativa enquanto um "Deploy" aceito espera o personagem
 local spawnTimeoutThread: thread? = nil
 local isRequesting = false
+local isTouch = false
 local lifeConnections: { RBXScriptConnection } = {}
 
 local function setMenuCursor(isMenuVisible: boolean)
@@ -112,6 +118,7 @@ local function showScreen()
 	setMenuCursor(true)
 	ActionLock.set("Loadout", true)
 	LoadoutScreenState.setOpen(true)
+	LoadoutChat.setVisible(false)
 end
 
 local function openScreen()
@@ -129,6 +136,7 @@ local function closeScreen()
 	setMenuCursor(false)
 	ActionLock.set("Loadout", false)
 	LoadoutScreenState.setOpen(false)
+	LoadoutChat.setVisible(true)
 end
 
 local function closeMenus()
@@ -330,6 +338,31 @@ local function onToggleKey()
 	end
 end
 
+-- Aberta, o botão vale como a tecla, inclusive sem agir sob o Settings. No intervalo e no loading ele não abre a tela
+local function onTopbarButton()
+	if screen:isOpen() then
+		if not SettingsMenuState.isOpen() then
+			onToggleKey()
+		end
+		return
+	end
+
+	if MatchState.isIntermission() or workspace:GetAttribute(MapConfig.LoadingAttribute) ~= nil then
+		return
+	end
+
+	SettingsMenuState.setOpen(false)
+	onToggleKey()
+	if screen:isOpen() then
+		LoadoutScreenState.notifyOpenedByButton()
+	end
+end
+
+-- Só para quem joga por toque: no PC há a tecla. Sem time não há tela para abrir
+local function updateTopbarButton()
+	topbarButton:setVisible(isTouch and player.Team ~= nil)
+end
+
 -- Sem o atributo (carregando ou sem sessão), só os itens livres
 local function updateLevel()
 	local level = player:GetAttribute(ProgressionConfig.Attributes.Level) :: number?
@@ -361,6 +394,8 @@ MatchState.onChanged(function()
 end)
 
 editButton:onPressed(editAfterDeath)
+-- Some junto com o "Edit Loadout": tocar nele, usar a tecla ou morrer com a tela aberta desiste do revive
+ReviveButton.mount(editButton:getRow())
 screen:onDeployPressed(function()
 	if isAlive() then
 		confirmNextRespawn()
@@ -371,7 +406,7 @@ end)
 
 -- isGameProcessed cobre quem está digitando no chat
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or SettingsMenuState.isOpen() or ShopMenuState.isOpen() then
+	if isGameProcessed or SettingsMenuState.isOpen() then
 		return
 	end
 
@@ -380,6 +415,13 @@ UserInputService.InputBegan:Connect(function(input, isGameProcessed)
 	end
 end)
 
+topbarButton:onPressed(onTopbarButton)
+TouchInput.observe(function(value)
+	isTouch = value
+	updateTopbarButton()
+end)
+
+player:GetPropertyChangedSignal("Team"):Connect(updateTopbarButton)
 player:GetPropertyChangedSignal("Team"):Connect(onTeamChanged)
 player.CharacterAdded:Connect(onCharacterAdded)
 if player.Character then

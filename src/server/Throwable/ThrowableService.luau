@@ -128,17 +128,24 @@ function ThrowableService.init()
 	RunService.Heartbeat:Connect(update)
 end
 
--- A Tool de um nascimento. As unidades só são repostas aqui
-function ThrowableService.createTool(player: Player, throwableId: string): Tool
+-- A Tool de um nascimento. As unidades só são repostas aqui; sem count, vêm todas
+function ThrowableService.createTool(player: Player, throwableId: string, count: number?): Tool
 	local supply = {
 		throwableId = throwableId,
-		count = ThrowableConfig.Throwables[throwableId].Count,
+		count = count or ThrowableConfig.Throwables[throwableId].Count,
 		nextThrowTime = 0,
 	}
 	supplies[player] = supply
 	notifyCount(player, supply)
 
 	return templates[throwableId]:Clone()
+end
+
+-- As unidades que restam da última vida
+function ThrowableService.getCount(player: Player): number
+	local supply = supplies[player]
+
+	return if supply then supply.count else 0
 end
 
 function ThrowableService.observeCount(observer: CountObserver)

@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 
-export type Source = "Aim" | "BarbedWire" | "Crouch" | "Lean" | "Sprint"
+export type Source = "Aim" | "BarbedWire" | "Crouch" | "Lean" | "Sprint" | "Water"
 
 local requests: { [Humanoid]: { [Source]: number } } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}

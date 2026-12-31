@@ -135,6 +135,11 @@ Testar no Studio com 2 ou mais jogadores e os bonecos de teste.
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: dano por distância, cobertura, dano próprio, escudo, construções, arame, caixa inimiga destruída, quique no muro e no teto, 2 unidades e aviso sem unidades. Falta: aliado e alvo protegido na explosão, granada no ar com morte, troca ou saída do dono, e o som, que não existe no place.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: aliado ileso, dono e inimigo feridos; com o dono morto explode e a kill conta; com o dono em outro time vale o time do arremesso, sem kill de quem virou aliado. Ainda falta: alvo protegido e o som, que não existe no place.
+
 ## Bugs encontrados
 
 - Nenhum.

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local GearService = require(script.Parent.Parent.Gear.GearService)
+local ReviveConfig = require(ReplicatedStorage.Shared.ReviveConfig)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
@@ -13,10 +14,19 @@ local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule
 
 export type Response = { Success: boolean, Message: string }
 
+-- Uma morte que aceita o Self-revive. A tabela também identifica a morte: em outra, é outra tabela
+export type Death = {
+	character: Model,
+	team: Team?,
+	cframe: CFrame, -- a raiz do personagem, só com o giro horizontal
+}
+
 type PlayerState = {
 	characterConnection: RBXScriptConnection?,
 	lifeConnections: { RBXScriptConnection },
+	-- O respawn agendado ou, durante uma compra na tela de morte, o fim da espera por ela
 	respawnThread: thread?,
+	death: Death?,
 	isSpawning: boolean,
 	-- O personagem só nasce com um "Deploy": na entrada e depois de "Edit Loadout"
 	isAwaitingDeploy: boolean,
@@ -51,6 +61,35 @@ local function cancelRespawn(state: PlayerState)
 	end
 end
 
+-- O client mostra o botão "Revive" por este atributo
+local function setDeath(player: Player, state: PlayerState, death: Death?)
+	state.death = death
+	player:SetAttribute(ReviveConfig.AvailableAttribute, if death then true else nil)
+end
+
+-- nil na queda do mapa, na troca de time e em quem morreu antes de receber os itens
+local function readDeath(player: Player, state: PlayerState, character: Model): Death?
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if
+		state.isSwitchDeath
+		or not character:IsDescendantOf(workspace)
+		or not root
+		or not root:IsA("BasePart")
+		or root.Position.Y < ReviveConfig.MinDeathHeight
+		or not StarterToolService.getKit(player, character)
+	then
+		return nil
+	end
+
+	local _, yaw = root.CFrame:ToEulerAnglesYXZ()
+
+	return {
+		character = character,
+		team = player.Team,
+		cframe = CFrame.new(root.Position) * CFrame.Angles(0, yaw, 0),
+	}
+end
+
 -- Uma morte no mesmo frame do fim da partida pode não ter avisado ainda, e a kill já foi contada
 local function reportPendingDeath(player: Player, state: PlayerState, character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -70,6 +109,7 @@ local function collectCharacter(player: Player, state: PlayerState)
 	end
 
 	disconnectLife(state)
+	setDeath(player, state, nil)
 	state.diedAt = nil
 	state.unreportedCharacter = nil
 	if not character then
@@ -85,9 +125,13 @@ end
 
 local scheduleRespawn: (player: Player, state: PlayerState) -> ()
 
-local function spawnCharacter(player: Player, state: PlayerState)
+-- nil se a criação falhou, o jogador saiu ou a partida acabou durante ela
+local function loadCharacter(player: Player, state: PlayerState, isRevived: boolean): Model?
 	-- A remoção do corpo antigo não pode agendar outro respawn
 	disconnectLife(state)
+	setDeath(player, state, nil)
+	-- Antes do personagem, para o client já saber para onde virar a câmera
+	player:SetAttribute(ReviveConfig.RevivedAttribute, if isRevived then true else nil)
 
 	state.isAwaitingDeploy = false
 	state.diedAt = nil
@@ -99,23 +143,29 @@ local function spawnCharacter(player: Player, state: PlayerState)
 
 	-- O jogador pode ter saído durante a criação
 	if states[player] ~= state then
-		return
+		return nil
 	end
 
 	if not isOk then
 		warn(`[Team] falha ao criar o personagem: {message}`)
 		scheduleRespawn(player, state)
-		return
+		return nil
 	end
 
 	-- A partida acabou enquanto o personagem era criado
 	if isIntermission then
 		collectCharacter(player, state)
 		state.isAwaitingDeploy = true
-		return
+		return nil
 	end
 
-	StarterToolService.deliver(player)
+	return player.Character
+end
+
+local function spawnCharacter(player: Player, state: PlayerState)
+	if loadCharacter(player, state, false) then
+		StarterToolService.deliver(player)
+	end
 end
 
 function scheduleRespawn(player: Player, state: PlayerState)
@@ -123,14 +173,18 @@ function scheduleRespawn(player: Player, state: PlayerState)
 		return
 	end
 
-	state.respawnThread = task.delay(TeamConfig.RespawnDelay, function()
+	-- Depois de uma compra cancelada, só falta o resto da espera. Sem a hora da morte, a criação do
+	-- personagem falhou, e a nova tentativa espera o tempo inteiro
+	local elapsed = if state.diedAt then os.clock() - state.diedAt else 0
+	local delay = math.max(0, TeamConfig.RespawnDelay - elapsed)
+	state.respawnThread = task.delay(delay, function()
 		-- Liberada antes, para o novo personagem não cancelar a própria thread
 		state.respawnThread = nil
 		spawnCharacter(player, state)
 	end)
 end
 
-local function onDeath(player: Player, state: PlayerState)
+local function onDeath(player: Player, state: PlayerState, character: Model)
 	-- Died e a saída do corpo do mapa avisam a mesma morte
 	if state.diedAt then
 		return
@@ -141,12 +195,14 @@ local function onDeath(player: Player, state: PlayerState)
 	if not state.isSwitchDeath then
 		StatsService.reportDeath(player)
 	end
+	setDeath(player, state, readDeath(player, state, character))
 	scheduleRespawn(player, state)
 end
 
 local function onCharacterAdded(player: Player, state: PlayerState, character: Model)
 	disconnectLife(state)
 	cancelRespawn(state)
+	setDeath(player, state, nil)
 	state.isAwaitingDeploy = false
 	state.diedAt = nil
 	state.unreportedCharacter = character
@@ -166,7 +222,7 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 	table.insert(
 		state.lifeConnections,
 		humanoid.Died:Connect(function()
-			onDeath(player, state)
+			onDeath(player, state, character)
 		end)
 	)
 	-- Cobre o corpo destruído sem morte, como em uma queda do mapa
@@ -174,13 +230,13 @@ local function onCharacterAdded(player: Player, state: PlayerState, character: M
 		state.lifeConnections,
 		character.AncestryChanged:Connect(function()
 			if not character:IsDescendantOf(workspace) then
-				onDeath(player, state)
+				onDeath(player, state, character)
 			end
 		end)
 	)
 
 	if humanoid.Health <= 0 then
-		onDeath(player, state)
+		onDeath(player, state, character)
 	end
 end
 
@@ -321,7 +377,63 @@ function TeamService.isPlaying(player: Player): boolean
 	return not isIntermission and state ~= nil and not state.isAwaitingDeploy
 end
 
--- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy"
+-- A morte atual, se o jogador ainda pode reviver nela
+function TeamService.getDeath(player: Player): Death?
+	local state = states[player]
+	local death = if state then state.death else nil
+	if not state or not death or state.isSpawning or isIntermission then
+		return nil
+	end
+
+	return if player.Team == death.team then death else nil
+end
+
+-- Segura o respawn daquela morte por até duration, contados de agora
+function TeamService.delayRespawn(player: Player, death: Death, duration: number)
+	if TeamService.getDeath(player) ~= death then
+		return
+	end
+
+	local state = states[player]
+	cancelRespawn(state)
+	state.respawnThread = task.delay(duration, function()
+		state.respawnThread = nil
+		scheduleRespawn(player, state)
+	end)
+end
+
+-- Desfaz o delayRespawn: o jogador renasce no tempo que falta ou, se já passou, na hora
+function TeamService.resumeRespawn(player: Player, death: Death)
+	if TeamService.getDeath(player) ~= death then
+		return
+	end
+
+	local state = states[player]
+	cancelRespawn(state)
+	scheduleRespawn(player, state)
+end
+
+-- Nasce sem itens com a raiz em rootCFrame. nil se o personagem não chegou a existir. Não pausa a
+-- thread antes de cancelar o respawn, para nunca haver dois nascimentos
+function TeamService.revive(player: Player, rootCFrame: CFrame): Model?
+	if not TeamService.getDeath(player) then
+		return nil
+	end
+
+	local state = states[player]
+	cancelRespawn(state)
+	local character = loadCharacter(player, state, true)
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if character and root and root:IsA("BasePart") then
+		-- O pivô do R6 pode não ser a raiz
+		character:PivotTo(rootCFrame * root.CFrame:ToObjectSpace(character:GetPivot()))
+	end
+
+	return character
+end
+
+-- Cancela o respawn automático de quem morreu, que passa a esperar o "Deploy". Também desiste do
+-- Self-revive nesta morte
 function TeamService.holdRespawn(player: Player)
 	local state = states[player]
 	if not state or state.isSpawning or not state.diedAt then
@@ -330,6 +442,7 @@ function TeamService.holdRespawn(player: Player)
 
 	state.isAwaitingDeploy = true
 	cancelRespawn(state)
+	setDeath(player, state, nil)
 end
 
 -- Diz se um "Deploy" seria aceito agora, sem criar o personagem
@@ -376,6 +489,13 @@ function TeamService.switchTeam(player: Player): Response
 	local otherTeam = teams[if currentIndex == 1 then 2 else 1]
 	if not TeamRulesModule.canSwitch(#currentTeam:GetPlayers(), #otherTeam:GetPlayers()) then
 		return { Success = false, Message = "Teams would be unbalanced" }
+	end
+
+	-- Quem já morreu perde o revive, e a espera de uma compra acaba
+	local death = TeamService.getDeath(player)
+	if death then
+		TeamService.resumeRespawn(player, death)
+		setDeath(player, state, nil)
 	end
 
 	player.Team = otherTeam

@@ -18,7 +18,9 @@ export type Request = {
 	target: BasePart?, -- a construção em que se quer encaixar
 	reach: ConstructionModule.SnapReach,
 	maxDistance: number, -- da cabeça até o ponto
-	jumpTolerance: number?, -- só o server usa, pelo atraso de rede
+	-- Só o server usa, pelo atraso de rede
+	jumpTolerance: number?,
+	drift: Vector3?, -- quanto quem constrói andou há pouco, e pode estar à frente de onde é visto
 }
 
 -- Para o pé não ser medido bem na borda, onde o raio pode passar ao lado do apoio
@@ -114,8 +116,7 @@ local function resolve(request: Request): CFrame?
 end
 
 -- Basta ver o ponto ou o alto da peça: assim ela pode ser posta do outro lado de uma cobertura baixa
-local function isInSight(request: Request, cframe: CFrame): boolean
-	local from = request.head.Position
+local function isSeenFrom(request: Request, cframe: CFrame, from: Vector3): boolean
 	local toPoint = request.point - from
 	local shortened = from
 		+ toPoint.Unit * math.max(toPoint.Magnitude - BlockPlacementConfig.PointTolerance, 0)
@@ -125,6 +126,30 @@ local function isInSight(request: Request, cframe: CFrame): boolean
 			from,
 			cframe.Position + Vector3.yAxis * request.construction.Size.Y / 2
 		)
+end
+
+local function isInSight(request: Request, cframe: CFrame): boolean
+	local from = request.head.Position
+	if isSeenFrom(request, cframe, from) then
+		return true
+	end
+
+	-- Mais à frente, só se dali até aqui o caminho estiver livre, para não ver através de paredes
+	local ahead = from + (request.drift or Vector3.zero)
+
+	return SceneryModule.isVisible(from, ahead) and isSeenFrom(request, cframe, ahead)
+end
+
+-- Do ponto ao trecho entre onde a cabeça é vista e onde ela pode já estar
+local function getDistance(request: Request): number
+	local from = request.head.Position
+	local drift = request.drift or Vector3.zero
+	local length = drift:Dot(drift)
+	local alpha = if length > 0
+		then math.clamp((request.point - from):Dot(drift) / length, 0, 1)
+		else 0
+
+	return (request.point - (from + drift * alpha)).Magnitude
 end
 
 local function findSpaceProblem(request: Request, cframe: CFrame): string?
@@ -144,12 +169,12 @@ local function findSpaceProblem(request: Request, cframe: CFrame): string?
 	end
 
 	local isOccupied = BlockSpaceModule.crossesConstruction(volume, construction.IsPassable)
-		or BlockSpaceModule.isOccupied(
-			volume,
-			request.character,
-			request.jumpTolerance or 0,
-			construction.IgnoresBuilder
-		)
+		or BlockSpaceModule.isOccupied(volume, {
+			character = request.character,
+			jumpTolerance = request.jumpTolerance or 0,
+			drift = request.drift or Vector3.zero,
+			isIgnored = construction.IgnoresBuilder,
+		})
 	if isOccupied then
 		return "Space is occupied"
 	end
@@ -158,8 +183,7 @@ local function findSpaceProblem(request: Request, cframe: CFrame): string?
 end
 
 local function findProblem(request: Request, cframe: CFrame): string?
-	local distance = (request.point - request.head.Position).Magnitude
-	local isOutOfReach = distance > request.maxDistance
+	local isOutOfReach = getDistance(request) > request.maxDistance
 		or not LeanSpaceModule.isHeadClear(request.character, request.head)
 		or not isInSight(request, cframe)
 

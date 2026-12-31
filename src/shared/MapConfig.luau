@@ -15,6 +15,7 @@ end
 local maps: { Map } = {
 	table.freeze({ Id = "Trenches", Name = "Trenches", Image = toImage(81481921961102) }),
 	table.freeze({ Id = "Canyon", Name = "Canyon", Image = toImage(127666180072229) }),
+	table.freeze({ Id = "Forest", Name = "Forest", Image = toImage(120419583428524) }),
 }
 
 local MapConfig = {

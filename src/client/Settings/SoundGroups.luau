@@ -7,6 +7,9 @@ local SoundService = game:GetService("SoundService")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 
+-- Nome que o Roblox dá ao som de morte que ele cria no personagem. O jogo não o usa
+local DEATH_SOUND_NAME = "Died"
+
 -- O que está sendo observado no personagem atual de cada jogador
 type CharacterWatch = { character: RBXScriptConnection, root: RBXScriptConnection? }
 
@@ -55,6 +58,10 @@ end
 local function assignIfSound(instance: Instance)
 	if instance:IsA("Sound") then
 		SoundGroups.assignSfx(instance)
+		-- Mudo em vez de destruído: o script de sons do Roblox ainda o procura ao morrer
+		if instance.Name == DEATH_SOUND_NAME then
+			instance.Volume = 0
+		end
 	end
 end
 

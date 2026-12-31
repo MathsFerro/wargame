@@ -62,6 +62,18 @@ local LoadoutConfig = {
 	-- Na ordem do painel de detalhes
 	Stats = table.freeze(STATS),
 
+	-- Botão da tela na barra do topo, para quem joga por toque, com a mochila desenhada por código
+	TopbarButton = table.freeze({
+		Slot = 1, -- o 0 é o do Settings e o 2, o do Scoreboard
+		BodySize = Vector2.new(24, 26),
+		BodyBottom = 8, -- da base do botão
+		BodyRadius = 7,
+		HandleSize = Vector2.new(10, 10),
+		HandleThickness = 3,
+		PocketSize = Vector2.new(16, 10),
+		PocketBottom = 3, -- da base da mochila
+	}),
+
 	Screen = table.freeze({
 		DisplayOrder = 10,
 		-- Fração da tela do conjunto aviso, janela e "Deploy". Abaixo de MinSize, o conteúdo é reduzido;
@@ -100,7 +112,10 @@ local LoadoutConfig = {
 		DarkenDuration = 0.4,
 		WarningColor = Color3.fromRGB(255, 215, 0),
 		WarningTextSize = 24,
-		DeployColor = Color3.fromRGB(46, 184, 76),
+		-- No toque o aviso fica na barra do topo, depois dos botões, e encolhe para caber
+		WarningMinTextSize = 13,
+		WarningRightMargin = 8,
+		TouchTopbarButtonCount = 3, -- Settings, loadout e Scoreboard
 		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
 		EquipColor = Color3.fromRGB(255, 204, 0),
 		EquipBorderColor = Color3.new(1, 1, 1),

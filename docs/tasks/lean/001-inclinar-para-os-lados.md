@@ -1,6 +1,6 @@
 # 001 - Inclinar para os lados (Lean)
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 
 ## Descrição
@@ -183,6 +183,8 @@ Com 2 jogadores, com e sem latência simulada.
 - 2026-12-30, só por código (Studio não autorizado): resultado **erro**, por causa do BUG-1. Parede (cenário 4) e toque (cenário 10) não testados; nada foi comprovado em jogo.
 
 - 2026-12-30, reteste do BUG-1, só por código: resultado **incompleto**. Bug resolvido e sem regressão na leitura; falta o teste em jogo.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: teclas, 1,5 stud para cada lado, velocidade 12, paredes, corrida, deitado, pedidos inválidos e, no toque em 667x375, a troca direta de lado. Falta: tiro de outro jogador no corpo inclinado.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: o tiro de outro jogador acerta a cabeça inclinada (dano de cabeça) e passa onde ela estava antes; os outros veem a inclinação, inclusive quem entrou depois.
 
 ## Bugs encontrados
 

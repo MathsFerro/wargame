@@ -9,6 +9,9 @@ local CrouchConfig = {
 	Drop = 1.8, -- quanto a raiz desce, pelo HipHeight
 	WalkSpeed = 6,
 	RecoilScale = 0.5, -- quanto sobra do recuo visual
+	-- Item em 1ª pessoa erguido, para não entrar no chão. Some ao mirar, para não desalinhar a mira
+	ViewModelOffset = Vector3.new(0, 0.4, 0),
+	ViewModelPitch = math.rad(5), -- quanto a ponta do item sobe
 	Keys = table.freeze({ Enum.KeyCode.C }),
 	-- Atributo publicado no personagem, para os clients suavizarem a pose
 	CrouchingAttribute = "IsCrouching",

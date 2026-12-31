@@ -24,11 +24,9 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 ## Pending
 
 
+
 ## Dev Doing
 
-- [002 - Loja como aba do loadout](tasks/menu-de-shop/002-loja-como-aba-do-loadout.md) · Release 1.0.0
-
-- [003 - Construção livre com encaixe](tasks/martelo-de-construcao/003-construcao-livre-com-encaixe.md) · Release 1.0.0
 
 
 
@@ -49,6 +47,11 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
+
+
+
+- [007 - Mapa de floresta](tasks/mapa/007-mapa-de-floresta.md) · Release 1.0.0
 - [001 - Binóculo](tasks/binoculo/001-binoculo.md) · Release 1.0.0
 
 
@@ -86,7 +89,6 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
-- [002 - Escolha de time e novo placar](tasks/sistema-de-times/002-escolha-de-time-e-placar.md) · Release 1.0.0
 
 
 
@@ -96,13 +98,15 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
-- [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
-- [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0
-- [002 - Tela de loadout no padrão da referência](tasks/loadout/002-tela-de-loadout-no-padrao-da-referencia.md) · Release 1.0.0
+
 
 ## Test Doing (code)
 
-- [005 - Rifle de ferrolho Kar98k](tasks/novas-armas/005-kar98k.md) · Release 1.0.0
+- [001 - Respawn em 8 segundos e Self-revive](tasks/self-revive/001-respawn-em-8-segundos-e-self-revive.md) · Release 1.0.0
+
+
+
+
 
 
 
@@ -147,7 +151,14 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
-- [001 - Inclinar para os lados (Lean)](tasks/lean/001-inclinar-para-os-lados.md) · Release 1.0.0
+- [002 - Loja como aba do loadout](tasks/menu-de-shop/002-loja-como-aba-do-loadout.md) · Release 1.0.0
+
+- [003 - Construção livre com encaixe](tasks/martelo-de-construcao/003-construcao-livre-com-encaixe.md) · Release 1.0.0
+
+- [005 - Rifle de ferrolho Kar98k](tasks/novas-armas/005-kar98k.md) · Release 1.0.0
+- [002 - Tela de loadout no padrão da referência](tasks/loadout/002-tela-de-loadout-no-padrao-da-referencia.md) · Release 1.0.0
+- [001 - Martelo, parede e rampa](tasks/martelo-de-construcao/001-martelo-parede-e-rampa.md) · Release 1.0.0
+- [002 - Escolha de time e novo placar](tasks/sistema-de-times/002-escolha-de-time-e-placar.md) · Release 1.0.0
 
 
 - [001 - Janela da loja](tasks/menu-de-shop/001-janela-da-loja.md) · Release 1.0.0
@@ -164,15 +175,12 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [001 - Aba de Profile no loadout](tasks/tela-de-profile/001-aba-de-profile-no-loadout.md) · Release 1.0.0
 - [003 - Reinício do mapa](tasks/captura-a-bandeira/003-reinicio-do-mapa.md) · Release 1.0.0
 - [002 - Partida e resultado](tasks/captura-a-bandeira/002-partida-e-resultado.md) · Release 1.0.0
-- [001 - Bandeira e capturas](tasks/captura-a-bandeira/001-bandeira-e-capturas.md) · Release 1.0.0
 
 - [001 - Mapa plano com barreiras, bases e decoração](tasks/mapa/001-mapa-plano-com-barreiras-bases-e-decoracao.md) · Release 1.0.0
 
-- [001 - Caixa de Terra](tasks/caixa-de-terra/001-caixa-de-terra.md) · Release 1.0.0
 
 - [002 - Liberação de itens com Robux](tasks/desbloqueio-de-itens/002-liberacao-com-robux.md) · Release 1.0.0
 
-- [001 - Desbloqueio de itens por nível](tasks/desbloqueio-de-itens/001-desbloqueio-por-nivel.md) · Release 1.0.0
 
 - [001 - Granada de fumaça](tasks/granada-de-fumaca/001-granada-de-fumaca.md) · Release 1.0.0
 
@@ -183,20 +191,25 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 - [001 - Scoreboard](tasks/scoreboard/001-scoreboard.md) · Release 1.0.0
 
-- [001 - Caixa médica](tasks/caixa-medica/001-caixa-medica.md) · Release 1.0.0
 - [001 - Regeneração de vida e barra de vida](tasks/regeneracao-de-vida/001-regeneracao-de-vida-e-barra-de-vida.md) · Release 1.0.0
 - [001 - Estrutura de gadgets](tasks/gadgets/001-estrutura-de-gadgets.md) · Release 1.0.0
 - [004 - Menu amigável para crianças no mobile](tasks/menu-de-settings/004-menu-amigavel-para-criancas-no-mobile.md) · Release 1.0.0
-- [001 - Contagem de estatísticas](tasks/estatisticas-do-jogador/001-contagem-de-estatisticas.md) · Release 1.0.0
 - [002 - Sensibilidade no mouse e no toque](tasks/menu-de-settings/002-sensibilidade-no-mouse-e-no-toque.md) · Release 1.0.0
 - [003 - Gráficos Low/High](tasks/menu-de-settings/003-graficos-low-high.md) · Release 1.0.0
-- [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md) · Release 1.0.0
 - [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0
 
 ## Test Done (studio)
 
 ## Done
 
+- [001 - Sistema de times (Azul e Red)](tasks/sistema-de-times/001-sistema-de-times.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Contagem de estatísticas](tasks/estatisticas-do-jogador/001-contagem-de-estatisticas.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Desbloqueio de itens por nível](tasks/desbloqueio-de-itens/001-desbloqueio-por-nivel.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Caixa médica](tasks/caixa-medica/001-caixa-medica.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Caixa de Terra](tasks/caixa-de-terra/001-caixa-de-terra.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Bandeira e capturas](tasks/captura-a-bandeira/001-bandeira-e-capturas.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Inclinar para os lados (Lean)](tasks/lean/001-inclinar-para-os-lados.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
+- [001 - Agachar](tasks/agachar/001-agachar.md) · Release 1.0.0 · Concluída em 30/12/2026 22:19
 - [001 - Skin de soldado](tasks/skin-de-soldado/001-skin-de-soldado.md) · Release 1.0.0
 - [003 - Segurar para cavar](tasks/destruicao-de-blocos/003-segurar-para-cavar.md) · Release 1.0.0
 - [003 - Túneis abertos no monte](tasks/mapa/003-tuneis-no-monte.md) · Release 1.0.0

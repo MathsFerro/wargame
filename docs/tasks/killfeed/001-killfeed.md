@@ -162,6 +162,7 @@ Preparação no Studio (usuário):
 - 2026-12-24, só pelo código (Studio não autorizado): resultado **erro**. Lógica do server, limite, tempo, saída e limpeza passaram na leitura; há um bug de layout e uma suspeita.
 
 - 2026-12-24, reteste só pelo código: resultado **incompleto**. BUG-1 e BUG-2 corrigidos na leitura, sem bugs novos; falta confirmar no Studio.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: linha igual entre jogadores, nome da arma, máximo de 5 linhas. Falta: nomes de 20 caracteres em 667x375.
 
 ## Bugs encontrados
 

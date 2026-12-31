@@ -50,10 +50,8 @@ local function rearLeaf(name: string, side: number): WeaponPartModule.PartSpec
 end
 
 local function addFrontSight(parts: { WeaponPartModule.PartSpec })
-	local center = CFrame.new(0, SIGHT_HEIGHT, FRONT_SIGHT_Z)
-	local step = math.pi * 2 / RING.Sides
-	local width = 2 * RING.OuterRadius * math.tan(step / 2)
-	local thickness = RING.OuterRadius - RING.InnerRadius
+	local center = Vector3.new(0, SIGHT_HEIGHT, FRONT_SIGHT_Z)
+	local width = WeaponPartModule.getRingSegmentWidth(RING)
 
 	local baseTop = SIGHT_HEIGHT - RING.InnerRadius
 	local baseSize = Vector3.new(width, baseTop - BARREL_TOP, RING.Depth)
@@ -67,15 +65,8 @@ local function addFrontSight(parts: { WeaponPartModule.PartSpec })
 	-- Do topo para os dois lados, sem o segmento de baixo
 	local sidesPerHalf = RING.Sides / 2 - 1
 	for index = -sidesPerHalf, sidesPerHalf do
-		local offset = center
-			* CFrame.Angles(0, 0, step * index)
-			* CFrame.new(0, RING.InnerRadius + thickness / 2, 0)
-		table.insert(parts, {
-			Name = `FrontSightRing{index + sidesPerHalf + 1}`,
-			Size = Vector3.new(width, thickness, RING.Depth),
-			Offset = offset,
-			Color = DARK,
-		})
+		local name = `FrontSightRing{index + sidesPerHalf + 1}`
+		table.insert(parts, WeaponPartModule.createRingSegment(name, RING, center, index))
 	end
 end
 

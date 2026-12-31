@@ -134,15 +134,27 @@ function BlockSpaceModule.getMaxEmbed(size: Vector3): number
 	return math.min(BlockPlacementConfig.MaxEmbed, size.Y / 2)
 end
 
+export type Builder = {
+	character: Model,
+	jumpTolerance: number, -- quanto os pés, no ar, podem estar abaixo do topo
+	drift: Vector3, -- quanto pode já ter andado além de onde é visto
+	isIgnored: boolean?, -- a peça pode nascer onde ele está
+}
+
+-- Quem constrói andando para longe já pode ter saído dali
+local function hasWalkedOut(part: BasePart, volume: Volume, builder: Builder): boolean
+	if builder.drift == Vector3.zero or not part:IsDescendantOf(builder.character) then
+		return false
+	end
+
+	local ahead = { cframe = part.CFrame + builder.drift, size = part.Size }
+
+	return not VolumeModule.intersects(volume, ahead)
+end
+
 -- Personagem, caixa solta ou cenário no lugar da peça. O cenário só conta acima do trecho que
--- pode ficar enterrado. tolerance é quanto os pés de quem constrói, se estiver no ar, podem estar
--- abaixo do topo
-function BlockSpaceModule.isOccupied(
-	volume: Volume,
-	builder: Model,
-	tolerance: number,
-	ignoresBuilder: boolean?
-): boolean
+-- pode ficar enterrado
+function BlockSpaceModule.isOccupied(volume: Volume, builder: Builder): boolean
 	local inner = VolumeModule.expand(volume, -BlockPlacementConfig.TouchTolerance)
 	local embed = BlockSpaceModule.getMaxEmbed(volume.size)
 	local aboveGround = {
@@ -150,15 +162,17 @@ function BlockSpaceModule.isOccupied(
 		size = (inner.size - Vector3.yAxis * embed):Max(Vector3.zero),
 	}
 	local top = volume.cframe.Position.Y + volume.size.Y / 2
-	local isBuilderIgnored = ignoresBuilder or hasCleared(builder, top, tolerance)
+	local character = builder.character
+	local isBuilderIgnored = builder.isIgnored or hasCleared(character, top, builder.jumpTolerance)
 
 	for _, part in findAround(volume) do
-		if isBuilderIgnored and part:IsDescendantOf(builder) or isProneArm(part) then
+		if isBuilderIgnored and part:IsDescendantOf(character) or isProneArm(part) then
 			continue
 		end
 
 		local isBody = BlockSpaceModule.isCharacterPart(part) or DeployableBoxModule.find(part)
-		if isBody and VolumeModule.intersects(inner, VolumeModule.fromPart(part)) then
+		local isInside = isBody and VolumeModule.intersects(inner, VolumeModule.fromPart(part))
+		if isInside and not hasWalkedOut(part, inner, builder) then
 			return true
 		end
 		if not DeployableBoxModule.find(part) and touchesScenery(part, aboveGround) then

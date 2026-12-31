@@ -10,7 +10,6 @@ local menu = SettingsConfig.Menu
 
 -- Folga entre os botões da barra do topo
 local TOPBAR_GAP = 4
-local KEY_SIZE = 14
 
 local SettingsElements = {}
 
@@ -75,6 +74,11 @@ function SettingsElements.createButton(text: string, parent: Instance): TextButt
 	return button
 end
 
+-- Distância da esquerda da barra do topo até o começo de um slot
+function SettingsElements.getTopbarSlotX(slot: number): number
+	return TOPBAR_GAP + slot * (menu.ButtonSize + TOPBAR_GAP)
+end
+
 -- Botão quadrado na barra do topo, sem conteúdo. slot 0 é o mais à esquerda
 function SettingsElements.createTopbarButton(
 	name: string,
@@ -84,7 +88,7 @@ function SettingsElements.createTopbarButton(
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.AnchorPoint = Vector2.new(0, 0.5)
-	button.Position = UDim2.new(0, TOPBAR_GAP + slot * (menu.ButtonSize + TOPBAR_GAP), 0.5, 0)
+	button.Position = UDim2.new(0, SettingsElements.getTopbarSlotX(slot), 0.5, 0)
 	button.Size = UDim2.fromOffset(menu.ButtonSize, menu.ButtonSize)
 	button.BackgroundColor3 = ui.HeaderColor
 	button.BorderSizePixel = 0
@@ -95,24 +99,6 @@ function SettingsElements.createTopbarButton(
 	SettingsElements.addBorder(ui.BorderColor, button)
 
 	return button
-end
-
--- Letra da tecla no canto de um botão do topo
-function SettingsElements.createKeyLabel(keyName: string, parent: Instance): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = "Key"
-	label.AnchorPoint = Vector2.one
-	label.Position = UDim2.new(1, -2, 1, -1)
-	label.Size = UDim2.fromOffset(KEY_SIZE, KEY_SIZE)
-	label.BackgroundTransparency = 1
-	label.FontFace = menu.TitleFont
-	label.Text = keyName
-	label.TextColor3 = menu.AccentColor
-	label.TextSize = KEY_SIZE - 2
-	label.ZIndex = 3
-	label.Parent = parent
-
-	return label
 end
 
 -- Fechar no canto direito do header de uma janela

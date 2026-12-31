@@ -1,6 +1,6 @@
 # 001 - Desbloqueio de itens por nível
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição
@@ -129,6 +129,8 @@ Servidor local com acesso à API de DataStore. Para os níveis, reduzir temporar
 
 - 2026-12-29, só análise de código: **incompleto** (nada executado em jogo), sem bugs. Falta no Studio: cenário 11, visual do cadeado, do slot 4 e do texto `Unlocked:`, tempos do widget e teste com vários jogadores.
 - O cenário 8 do plano não simula falta de sessão: sem acesso à API, o `ProfileStore` abre uma sessão em memória. Para testar, faça `DataService.getXp` devolver `nil` temporariamente.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: níveis no server, cards bloqueados, destravar com vários níveis de uma vez, `Item is locked` e pedidos inválidos, 667x375. Falta: sem sessão de dados.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: sem sessão de dados, o item bloqueado é recusado com `Item is locked` e os livres são aceitos.
 
 ## Bugs encontrados
 

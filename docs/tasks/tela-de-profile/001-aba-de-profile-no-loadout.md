@@ -114,6 +114,8 @@ O jogador ver as próprias estatísticas em uma aba da tela de loadout.
 ## QA
 
 - 2026-12-29, só código: incompleto. Nenhum bug; cenários 1, 2 e 4 a 10 passaram por análise. Layout em 667x375 (cenário 3) e todo o teste em jogo não foram feitos.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: aba no PC e em 667x375 sem corte, registro novo (nível 1, `0 / 500 XP`, `0.00`, `-`), aviso amarelo só na aba `Loadout`. Falta: sem sessão, morte com a aba aberta e pedido repetido. No PC, vale o BUG-2 de `loadout/002`.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: sem sessão, o perfil fica indisponível; pedidos repetidos são limitados. Ainda falta: morte com a aba aberta.
 
 ## Pendências e observações
 

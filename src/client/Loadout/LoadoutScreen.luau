@@ -14,7 +14,9 @@ local LoadoutLayout = require(script.Parent.LoadoutLayout)
 local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
 local LoadoutSlots = require(script.Parent.LoadoutSlots)
 local LoadoutTabs = require(script.Parent.LoadoutTabs)
+local LoadoutWarning = require(script.Parent.LoadoutWarning)
 local ProfilePanel = require(script.Parent.Parent.Profile.ProfilePanel)
+local ShopPanel = require(script.Parent.Parent.Shop.ShopPanel)
 local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
@@ -29,6 +31,8 @@ type State = {
 	_deployButton: LoadoutDeployButton.LoadoutDeployButton,
 	_tabs: LoadoutTabs.LoadoutTabs,
 	_profile: ProfilePanel.ProfilePanel,
+	_shop: ShopPanel.ShopPanel,
+	_warning: LoadoutWarning.LoadoutWarning,
 	_tab: LoadoutTabs.Tab,
 	_isNextRespawn: boolean, -- aberta em vida: a troca só vale no próximo nascimento
 	_equipped: LoadoutConfig.Loadout,
@@ -64,25 +68,34 @@ end
 
 -- O aviso de troca no respawn é só da aba do loadout
 local function updateWarning(self: LoadoutScreen)
-	self._layout.warning.Visible = self._isNextRespawn and self._tab == "Loadout"
+	self._warning:setVisible(self._isNextRespawn and self._tab == "Loadout")
 end
 
 -- Abrir o Profile pede os dados de novo; sair dele descarta o pedido pendente
 local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
+	local isLoadout = tab == "Loadout"
 	local isProfile = tab == "Profile"
+	local isShop = tab == "Shop"
 	local layout = self._layout
 	self._tab = tab
 	self._tabs:setSelected(tab)
-	layout.slotColumn.Visible = not isProfile
-	layout.cardColumn.Visible = not isProfile
-	layout.detailColumn.Visible = not isProfile
+	layout.slotColumn.Visible = isLoadout
+	layout.cardColumn.Visible = isLoadout
+	layout.detailColumn.Visible = isLoadout
 	layout.profileColumn.Visible = isProfile
+	layout.shopColumn.Visible = isShop
 	updateWarning(self)
 
 	if isProfile then
 		self._profile:load()
 	else
 		self._profile:cancel()
+	end
+
+	if isShop then
+		self._shop:show()
+	else
+		self._shop:hide()
 	end
 end
 
@@ -128,6 +141,8 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 			end
 		end),
 		_profile = ProfilePanel.new(layout.profileColumn, Players.LocalPlayer),
+		_shop = ShopPanel.new(layout.shopColumn),
+		_warning = LoadoutWarning.new(playerGui, layout.panel),
 		_tab = "Loadout" :: LoadoutTabs.Tab,
 		_isNextRespawn = false,
 		_equipped = table.clone(LoadoutConfig.DefaultLoadout),
@@ -162,6 +177,9 @@ end
 function LoadoutScreen.close(self: LoadoutScreen)
 	self._layout.screen.Enabled = false
 	self._profile:cancel()
+	self._shop:hide()
+	-- No toque o aviso é de outra ScreenGui: não some junto com a tela
+	self._warning:setVisible(false)
 end
 
 function LoadoutScreen.isOpen(self: LoadoutScreen): boolean
@@ -243,6 +261,8 @@ function LoadoutScreen.Destroy(self: LoadoutScreen)
 	self._deployButton:Destroy()
 	self._tabs:Destroy()
 	self._profile:Destroy()
+	self._shop:Destroy()
+	self._warning:Destroy()
 	self._layout.screen:Destroy()
 end
 

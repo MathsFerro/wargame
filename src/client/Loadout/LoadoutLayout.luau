@@ -1,18 +1,15 @@
 --!strict
 -- Estrutura da tela de loadout: fundo em tela cheia, janela central com o topo, as três colunas do
--- loadout e a área do Profile, o aviso solto acima dela e o rodapé do "Deploy" abaixo.
+-- loadout, as áreas do Profile e da loja e o rodapé do "Deploy" abaixo dela.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
-local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
-local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
-local WARNING_TEXT = "⚠ Your loadout will update when you respawn"
 -- Igual acima e abaixo, para a janela ficar no centro da tela
 local SIDE_BAND = config.DeployHeight + config.DeployGap
 
@@ -22,10 +19,11 @@ export type Layout = {
 	slotColumn: Frame,
 	cardColumn: Frame,
 	detailColumn: Frame,
+	panel: Frame, -- posiciona e escala o que fica na janela e solto em volta dela
 	header: Frame,
 	profileColumn: Frame, -- ocupa o lugar das três colunas
+	shopColumn: Frame, -- idem
 	footer: Frame,
-	warning: TextLabel,
 	connections: { RBXScriptConnection },
 }
 
@@ -135,19 +133,6 @@ local function createFooter(panel: Instance): Frame
 	return footer
 end
 
-local function createWarning(panel: Instance): TextLabel
-	local warning = SettingsElements.createLabel(WARNING_TEXT, config.WarningTextSize, panel)
-	warning.Name = "Warning"
-	warning.FontFace = menu.TitleFont
-	warning.TextColor3 = config.WarningColor
-	warning.TextStrokeTransparency = 0
-	warning.TextXAlignment = Enum.TextXAlignment.Center
-	warning.Size = UDim2.new(1, 0, 0, config.DeployHeight)
-	warning.Visible = false
-
-	return warning
-end
-
 local function createColumn(name: string, x: UDim, width: UDim, window: Instance): Frame
 	local top = config.HeaderHeight + config.Gap
 	local column = Instance.new("Frame")
@@ -175,7 +160,7 @@ function LoadoutLayout.create(playerGui: Instance): Layout
 	local cardsWidth = UDim.new(1, -(cardsLeft + detailWidth + padding * 2))
 	local detailLeft = UDim.new(1, -(detailWidth + padding))
 
-	local profileWidth = UDim.new(1, -padding * 2)
+	local fullWidth = UDim.new(1, -padding * 2)
 
 	return {
 		screen = screen,
@@ -183,10 +168,11 @@ function LoadoutLayout.create(playerGui: Instance): Layout
 		slotColumn = createColumn("Slots", UDim.new(0, padding), UDim.new(0, slotWidth), window),
 		cardColumn = createColumn("Weapons", UDim.new(0, cardsLeft), cardsWidth, window),
 		detailColumn = createColumn("Details", detailLeft, UDim.new(0, detailWidth), window),
+		panel = panel,
 		header = header,
-		profileColumn = createColumn("Profile", UDim.new(0, padding), profileWidth, window),
+		profileColumn = createColumn("Profile", UDim.new(0, padding), fullWidth, window),
+		shopColumn = createColumn("Shop", UDim.new(0, padding), fullWidth, window),
 		footer = createFooter(panel),
-		warning = createWarning(panel),
 		connections = connections,
 	}
 end

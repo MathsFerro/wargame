@@ -130,6 +130,8 @@ No Studio, servidor local com 3 ou mais clients, depois de `stylua`, `selene` e 
 
 - 2026-12-27: QA só no código, resultado **incompleto**: nenhum bug na análise; os testes em jogo (Studio) não foram feitos.
 - Ajustes pedidos pelo usuário após o code review, incluídos no QA: no toque, o quadro aberto barra o toque na tela de loadout; o desempate termina no `UserId`.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: +50, +25 e +20, mortes, `Tab`, toque em 667x375, trocar de time, zerar na partida nova. Falta: 15 linhas por time, chat em uso e desempate.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: desempate por kills, deaths e nome; sem sessão, o nível fica vazio. Ainda falta: 15 linhas por time e chat em uso.
 
 ## Pendências e observações
 

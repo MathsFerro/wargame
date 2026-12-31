@@ -1,6 +1,6 @@
 # 002 - Loja como aba do loadout
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -97,20 +97,24 @@ Não há server, Remotes nem dados salvos. Os caminhos são relativos à raiz do
 ## Checklist
 
 ### Implementação
-- [ ] Aba `SHOP` e área dela na tela de loadout
-- [ ] `ShopPanel` com o layout compacto
-- [ ] Botão de loadout no topo
-- [ ] Janela antiga removida, com as referências no Loadout e no Scoreboard
-- [ ] Dica `[P] Shop` removida e posição do `Crouch` ajustada
-- [ ] Animações, incluindo o gráfico `Low`
+- [x] Aba `SHOP` e área dela na tela de loadout
+- [x] `ShopPanel` com o layout compacto
+- [x] Botão de loadout no topo
+- [x] Janela antiga removida, com as referências no Loadout e no Scoreboard
+- [x] Dica `[P] Shop` removida e posição do `Crouch` ajustada
+- [x] Animações, incluindo o gráfico `Low`
 - [ ] GDD e, após aprovação visual, guia de UI
-- [ ] `stylua`, `selene` e build do Rojo
+- [x] `stylua`, `selene` e build do Rojo
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-30: code review aprovado, sem problemas obrigatórios; os quatro pontos opcionais foram corrigidos depois (verificados só com `stylua`, `selene` e build, sem nova revisão). QA não acionado; nada testado no Studio.
 
 ## Bugs encontrados
 

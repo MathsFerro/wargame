@@ -98,7 +98,8 @@ function ViewModelAim.new(item: ViewModelConfig.Item): ViewModelAim?
 	}, ViewModelAim)
 end
 
-local function getProgress(self: ViewModelAim): number
+-- De 0 (repouso) a 1 (mirando)
+function ViewModelAim.getProgress(self: ViewModelAim): number
 	-- Trocar de alvo no meio do movimento pode fazer a mola passar um pouco das pontas
 	return math.clamp(self._progress:GetPosition(), 0, 1)
 end
@@ -123,17 +124,17 @@ function ViewModelAim.update(
 	self._zoom:Step(deltaTime)
 
 	local normal = ViewModelConfig.NormalFieldOfView
-	local progress = if isVisible then getProgress(self) else 0
+	local progress = if isVisible then self:getProgress() else 0
 	FieldOfView.setOffset("Aim", (self._zoom:GetPosition() - normal) * progress)
 end
 
 function ViewModelAim.getBaseCFrame(self: ViewModelAim): CFrame
-	return self._restCFrame:Lerp(self._aimCFrame, getProgress(self))
+	return self._restCFrame:Lerp(self._aimCFrame, self:getProgress())
 end
 
 -- Giro em volta do centro da tela, que aparece conforme a arma entra na mira
 function ViewModelAim.getTilt(self: ViewModelAim): number
-	return self._tilt:GetPosition() * getProgress(self)
+	return self._tilt:GetPosition() * self:getProgress()
 end
 
 function ViewModelAim.canZoom(self: ViewModelAim): boolean
@@ -165,7 +166,7 @@ function ViewModelAim.getScopeOpacity(self: ViewModelAim): number
 	end
 
 	local start = ViewModelConfig.ScopeFadeStart
-	local fade = (getProgress(self) - start) / (ViewModelConfig.ScopeThreshold - start)
+	local fade = (self:getProgress() - start) / (ViewModelConfig.ScopeThreshold - start)
 
 	return math.clamp(fade, 0, 1)
 end
@@ -174,12 +175,12 @@ end
 function ViewModelAim.isScoped(self: ViewModelAim): boolean
 	return self._aim.HasScope == true
 		and self._target == 1
-		and getProgress(self) >= ViewModelConfig.ScopeThreshold
+		and self:getProgress() >= ViewModelConfig.ScopeThreshold
 end
 
 -- Quanto do recuo e do balanço sobra, para a mira não sair do centro
 function ViewModelAim.getScales(self: ViewModelAim): (number, number)
-	local progress = getProgress(self)
+	local progress = self:getProgress()
 
 	return 1 + (self._aim.RecoilScale - 1) * progress, 1 + (self._aim.SwayScale - 1) * progress
 end

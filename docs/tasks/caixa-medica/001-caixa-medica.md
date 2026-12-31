@@ -1,6 +1,6 @@
 # 001 - Caixa médica
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -144,6 +144,11 @@ Antes do Studio, rodar `stylua src`, `selene src` e `rojo build`. No Studio, usa
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: com 3 jogadores: cura só do dono e do aliado, pausa de 2 s após dano, aliado não danifica, granada inimiga destrói, +1 de XP por cura do aliado e nada ao curar a si mesmo. Falta: áreas sobrepostas, caixa sem apoio e troca de time ou saída do dono.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: áreas sobrepostas não somam e a XP vai só para o dono da caixa mais próxima; sem apoio, a caixa cai até o próximo; some quando o dono sai. A remoção na troca de time foi vista com a Caixa de Terra, que usa o mesmo código.
 
 ## Bugs encontrados
 

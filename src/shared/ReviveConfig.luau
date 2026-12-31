@@ -1,0 +1,38 @@
+--!strict
+-- Self-revive: local em que o jogador volta, espera da compra e botão da tela de morte.
+-- Distâncias em studs, tempos em segundos e medidas em pixels.
+
+local ReviveConfig = {
+	ProductKey = "SelfReviveSingle", -- o que o botão da tela de morte vende
+
+	-- Atributos do Player que o server publica para a tela
+	AvailableAttribute = "CanRevive", -- a morte atual aceita o revive
+	RevivedAttribute = "IsRevived", -- o personagem atual veio de um revive
+
+	RequestCooldown = 0.5,
+	PurchaseTimeout = 30, -- quanto o respawn espera com a janela de compra aberta
+	ReceiptTimeout = 10, -- quanto ainda espera pelo recibo depois de ela fechar com a compra
+
+	-- Abaixo disso, a morte foi uma queda do mapa
+	MinDeathHeight = -20,
+
+	Spot = table.freeze({
+		SearchRadius = 10,
+		SearchStep = 1.25, -- entre dois pontos testados
+		StepHeight = 3, -- também procura um bloco acima do local
+		MaxFallDistance = 250,
+		SoleHeight = 0.1, -- espessura da base varrida para baixo até o apoio
+		FloorGap = 0.1, -- entre o apoio e o corpo medido, para o chão não contar
+	}),
+
+	Button = table.freeze({
+		Size = Vector2.new(200, 50),
+		TextSize = 22,
+		StockText = "REVIVE x{count}",
+		PriceText = "REVIVE · {price} ROBUX",
+		BusyText = "REVIVING...",
+		FailureMessage = "Couldn't revive. Try again",
+	}),
+}
+
+return table.freeze(ReviveConfig)

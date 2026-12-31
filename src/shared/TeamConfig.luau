@@ -23,7 +23,7 @@ local TeamConfig = {
 	-- Quantos jogadores a menos o outro time precisa ter para liberar a troca
 	MinSwitchDifference = 2,
 	SpawnProtectionDuration = 3, -- segundos
-	RespawnDelay = 5, -- segundos
+	RespawnDelay = 8, -- segundos, contados da morte
 	SwitchRequestCooldown = 1, -- segundos entre pedidos de troca
 	ChooseRequestCooldown = 0.5, -- segundos entre pedidos de escolha
 	IsSwitchButtonVisible = false,

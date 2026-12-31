@@ -94,6 +94,11 @@ Não há Remote novo previsto nem dado salvo. Se a limpeza das marcas precisar a
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: com 3 jogadores: construções, caixas, armas e fumaça no ar removidas, monte inteiro de volta, recargas zeradas, sem mortes nem pontos, bandeira funcionando no mapa novo. Falta: teto de 600 depois do reinício e a medição de desempenho.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: o teto de construções volta a zero na partida nova (testado com o teto reduzido para 4). Ainda falta: a medição de desempenho.
+
 ## Bugs encontrados
 
 - Nenhum.

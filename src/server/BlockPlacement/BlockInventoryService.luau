@@ -84,6 +84,20 @@ function BlockInventoryService.observeCount(observer: CountObserver)
 	end
 end
 
+function BlockInventoryService.getCount(player: Player): number
+	local state = states[player]
+
+	return if state then state.count else 0
+end
+
+-- Troca o estoque do nascimento pelo que o jogador tinha. Não é ganho nem gasto
+function BlockInventoryService.restore(player: Player, count: number)
+	local state = states[player]
+	if state then
+		setCount(player, state, count, true)
+	end
+end
+
 -- Se não cabe mais terra. Quem não tem estoque conta como cheio
 function BlockInventoryService.isFull(player: Player): boolean
 	local state = states[player]

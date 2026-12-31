@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AimDownSightsService = require(script.Parent.Parent.AimDownSights.AimDownSightsService)
-local BarbedWireConfig = require(ReplicatedStorage.Shared.BarbedWireConfig)
 local BarbedWireService = require(script.Parent.Parent.BarbedWire.BarbedWireService)
 local BinocularsService = require(script.Parent.Parent.Binoculars.BinocularsService)
 local BlockPlacementService = require(script.Parent.Parent.BlockPlacement.BlockPlacementService)
@@ -16,8 +15,10 @@ local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
 local LeanService = require(script.Parent.Parent.Lean.LeanService)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local ShovelService = require(script.Parent.Parent.Shovel.ShovelService)
+local SprintBlockModule = require(ReplicatedStorage.Shared.Modules.SprintBlockModule)
 local ThrowableService = require(script.Parent.Parent.Throwable.ThrowableService)
 local WalkSpeedService = require(script.Parent.Parent.Movement.WalkSpeedService)
+local WaterService = require(script.Parent.Parent.Water.WaterService)
 local WeaponService = require(script.Parent.Parent.Weapon.WeaponService)
 
 export type Response = { Success: boolean, Message: string }
@@ -80,10 +81,6 @@ local function watchSprint(player: Player, humanoid: Humanoid): { RBXScriptConne
 	}
 end
 
-local function isInBarbedWire(character: Model): boolean
-	return character:GetAttribute(BarbedWireConfig.CharacterAttribute) == true
-end
-
 local function findEarliestStart(player: Player): number
 	local lastStartTime = lastStartTimes[player]
 	local intervalEnd = if lastStartTime
@@ -113,8 +110,8 @@ local function startSprinting(player: Player): Response
 		return { Success = true, Message = "Already sprinting" }
 	end
 
-	if isInBarbedWire(character) then
-		return { Success = false, Message = "Caught in barbed wire" }
+	if SprintBlockModule.isBlocked(character) then
+		return { Success = false, Message = "You can't sprint here" }
 	end
 
 	-- A recarga só dá lugar à corrida se o client pedir para cancelá-la, para um pedido atrasado
@@ -162,8 +159,8 @@ function SprintService.setSprinting(player: Player, isSprinting: boolean): Respo
 		return { Success = false, Message = "You can't sprint right now" }
 	end
 
-	if isInBarbedWire(character) then
-		return { Success = false, Message = "Caught in barbed wire" }
+	if SprintBlockModule.isBlocked(character) then
+		return { Success = false, Message = "You can't sprint here" }
 	end
 
 	-- Antes de desfazer a mira, para um pedido recusado não ter efeito
@@ -192,6 +189,7 @@ function SprintService.init()
 	-- Sem atraso de retomada: pedir corrida logo em seguida levanta e corre
 	CrouchService.observeCrouchStart(cancelSprinting)
 	BarbedWireService.observeEnter(cancelSprinting)
+	WaterService.observeEnter(cancelSprinting)
 	LeanService.observeLeanStart(cancelSprinting)
 
 	Players.PlayerRemoving:Connect(function(player)

@@ -21,19 +21,37 @@ type Primary = { character: Model, weaponId: string }
 
 local primaries: { [Player]: Primary } = {}
 
+-- Os itens de uma vida
+export type Kit = {
+	weaponIds: { string }, -- na ordem da barra: a primária é a primeira
+	gadgetId: string?,
+	throwableId: string,
+	throwableCount: number?, -- nil: todas as unidades
+}
+
+-- Ao contrário da primária, continua valendo depois da morte, até a entrega seguinte
+local lastKits: { [Player]: { character: Model, kit: Kit } } = {}
+
 local StarterToolService = {}
 
-local function createTools(player: Player): { Tool }
+local function createLoadoutKit(player: Player): Kit
+	return {
+		weaponIds = LoadoutService.getWeaponIds(player),
+		gadgetId = LoadoutService.getGadgetId(player),
+		throwableId = LoadoutService.getThrowableId(player),
+	}
+end
+
+local function createTools(player: Player, kit: Kit): { Tool }
 	local tools = {}
-	for _, weaponId in LoadoutService.getWeaponIds(player) do
+	for _, weaponId in kit.weaponIds do
 		table.insert(tools, weaponTemplates[weaponId]:Clone())
 	end
 	table.insert(tools, ShovelFactory.create())
-	local gadgetId = LoadoutService.getGadgetId(player)
-	if gadgetId then
-		table.insert(tools, GadgetService.createTool(player, gadgetId))
+	if kit.gadgetId then
+		table.insert(tools, GadgetService.createTool(player, kit.gadgetId))
 	end
-	table.insert(tools, ThrowableService.createTool(player, LoadoutService.getThrowableId(player)))
+	table.insert(tools, ThrowableService.createTool(player, kit.throwableId, kit.throwableCount))
 	table.insert(tools, BlockToolFactory.create())
 
 	return tools
@@ -47,12 +65,13 @@ function StarterToolService.init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		primaries[player] = nil
+		lastKits[player] = nil
 	end)
 end
 
 -- Chamado uma vez por nascimento, depois que o personagem e a mochila novos existem.
--- O jogador já nasce com o primeiro item na mão
-function StarterToolService.deliver(player: Player)
+-- O jogador já nasce com o primeiro item na mão. Sem previousKit, valem os itens do loadout
+function StarterToolService.deliver(player: Player, previousKit: Kit?)
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if not character or not humanoid or humanoid.Health <= 0 then
@@ -65,12 +84,29 @@ function StarterToolService.deliver(player: Player)
 		return
 	end
 
-	local tools = createTools(player)
+	local kit = previousKit or createLoadoutKit(player)
+	local tools = createTools(player, kit)
 	for _, tool in tools do
 		tool.Parent = backpack
 	end
 	humanoid:EquipTool(tools[1])
 	primaries[player] = { character = character, weaponId = tools[1].Name }
+	lastKits[player] = { character = character, kit = kit }
+end
+
+-- Os itens com que character ficou, inclusive a primária pega do chão e as unidades que restam. nil
+-- se ele não chegou a receber os itens
+function StarterToolService.getKit(player: Player, character: Model): Kit?
+	local last = lastKits[player]
+	if not last or last.character ~= character then
+		return nil
+	end
+
+	local kit = table.clone(last.kit)
+	kit.weaponIds = table.clone(kit.weaponIds)
+	kit.throwableCount = ThrowableService.getCount(player)
+
+	return kit
 end
 
 -- A arma primária desta vida e a Tool dela, na mão ou na mochila. nil se o jogador não a tem
@@ -107,6 +143,7 @@ function StarterToolService.swapPrimary(player: Player, weaponId: string): boole
 	tool.Parent = backpack
 	humanoid:EquipTool(tool)
 	primaries[player].weaponId = weaponId
+	lastKits[player].kit.weaponIds[1] = weaponId
 
 	return true
 end

@@ -144,6 +144,11 @@ Não há Remote novo de pedido: o arremesso usa `ThrowItem` e suas validações.
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: teto de 12 nuvens, cor do time, cobertura igual em `Low` e `High`, tela coberta por dentro com o HUD visível, e no fim da partida a fumaça no ar não abre. Falta: elementos vistos através dela, dono que morre ou sai, e celular real.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: abre com o dono morto; se ele sai, a do ar some e a já aberta fica. Ainda falta: elementos vistos através dela e celular real.
+
 ## Bugs encontrados
 
 - Nenhum.

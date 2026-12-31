@@ -37,6 +37,7 @@ type State = {
 	_animator: ViewModelAnimator.ViewModelAnimator,
 	_aim: ViewModelAim.ViewModelAim?,
 	_sprint: ViewModelSprint.ViewModelSprint,
+	_crouch: SpringModule.Spring<number>, -- 0 em pé, 1 deitado
 	_pump: ViewModelPump.ViewModelPump?,
 	_bolt: ViewModelBolt.ViewModelBolt?,
 	_random: Random,
@@ -96,6 +97,7 @@ function ViewModel.new(item: ViewModelConfig.Item, character: Model): ViewModel
 		_animator = ViewModelAnimator.new(item.Animations),
 		_aim = ViewModelAim.new(item),
 		_sprint = ViewModelSprint.new(item.Sprint),
+		_crouch = createSpring(0, CrouchConfig.Spring),
 		_pump = ViewModelPump.new(item, model),
 		_bolt = ViewModelBolt.new(item, model),
 		_random = Random.new(),
@@ -218,11 +220,13 @@ local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame, isCrouching:
 	local recoil = ViewModelConfig.Recoil
 	local baseCFrame = CFrame.new(self._item.RestOffset)
 	local recoilScale, swayScale, tilt = 1, 1, 0
+	local aimProgress = 0
 	local aim = self._aim
 	if aim then
 		baseCFrame = aim:getBaseCFrame()
 		recoilScale, swayScale = aim:getScales()
 		tilt = aim:getTilt()
+		aimProgress = aim:getProgress()
 	end
 	if isCrouching then
 		recoilScale *= CrouchConfig.RecoilScale
@@ -236,11 +240,14 @@ local function getItemCFrame(self: ViewModel, cameraCFrame: CFrame, isCrouching:
 
 	local sprintOffset, sprintRotation = self._sprint:getPose()
 
+	local crouch = self._crouch:GetPosition() * (1 - aimProgress)
+
 	return cameraCFrame
 		* CFrame.Angles(0, 0, tilt)
-		* CFrame.new(offset + sprintOffset)
+		* CFrame.new(offset + sprintOffset + CrouchConfig.ViewModelOffset * crouch)
 		* baseCFrame
 		* CFrame.Angles(sprintRotation.X, sprintRotation.Y, sprintRotation.Z)
+		* CFrame.Angles(CrouchConfig.ViewModelPitch * crouch, 0, 0)
 		* CFrame.Angles(rotation.X + turn.X, rotation.Y + turn.Y, rotation.Z)
 		* self._animator:getCFrame()
 end
@@ -265,6 +272,8 @@ function ViewModel.update(self: ViewModel, deltaTime: number, frame: Frame)
 		self._aim:update(deltaTime, frame.isAiming, frame.isVisible, frame.motion.strafe)
 	end
 	self._sprint:update(deltaTime, frame.isSprinting)
+	self._crouch:SetTarget(if frame.isCrouching then 1 else 0)
+	self._crouch:Step(deltaTime)
 
 	local aim = self._aim
 	self._isScoped = frame.isVisible and aim ~= nil and aim:isScoped()
@@ -298,6 +307,7 @@ function ViewModel.Destroy(self: ViewModel)
 		self._aim:Destroy()
 	end
 	self._sprint:Destroy()
+	self._crouch:Destroy()
 
 	local springs = self._springs
 	springs.kick:Destroy()

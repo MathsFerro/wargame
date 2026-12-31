@@ -15,6 +15,7 @@ return table.freeze({
 	TrackColor = Color3.fromRGB(28, 32, 44),
 	PreviewColor = Color3.fromRGB(128, 139, 168), -- atrás de miniaturas e fotos
 	DarkTextColor = Color3.fromRGB(20, 14, 8), -- sobre o amarelo de destaque
+	DeployColor = Color3.fromRGB(46, 184, 76), -- confirmar e comprar
 	DisabledButtonColor = Color3.fromRGB(98, 103, 116),
 
 	-- Blocos do HUD no topo da tela: placar e widget de XP
@@ -30,5 +31,12 @@ return table.freeze({
 		Transparency = 0.2,
 		Shade = 0.3, -- quanto o fundo de um número escurece a cor dele
 		TextStrokeTransparency = 0.4,
+	}),
+
+	-- Botões do topo que descem quando a fila encosta no placar (celular estreito)
+	TopbarSecondRow = table.freeze({
+		Left = 8, -- da borda da área segura
+		Gap = 4, -- entre os botões e até a linha de cima
+		ScoreMargin = 4, -- folga mínima entre o último botão do topo e o placar
 	}),
 })

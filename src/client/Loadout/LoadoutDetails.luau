@@ -129,7 +129,7 @@ local function createBuyButton(parent: Instance): TextButton
 	button.AnchorPoint = Vector2.one
 	button.Position = UDim2.fromScale(1, 1)
 	button.Size = UDim2.new(0.5, -INNER_GAP / 2, 0, config.EquipHeight)
-	button.BackgroundColor3 = config.DeployColor
+	button.BackgroundColor3 = ui.DeployColor
 	button.BackgroundTransparency = 0
 	button.FontFace = menu.TitleFont
 	button.TextSize = BUY_TEXT_SIZE

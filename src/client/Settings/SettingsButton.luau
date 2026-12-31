@@ -1,5 +1,6 @@
 --!strict
--- Botão do menu, na barra do topo: engrenagem desenhada por código e a tecla que o abre.
+-- Botão do menu, na barra do topo: engrenagem desenhada por código. Com mouse e
+-- teclado fica escondido, e o menu abre só pela tecla.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -70,9 +71,8 @@ function SettingsButton.new(playerGui: Instance): SettingsButton
 
 	local button = SettingsElements.createTopbarButton("Settings", TOPBAR_SLOT, screen)
 	drawGear(button)
-	local keyLabel = SettingsElements.createKeyLabel(menu.ToggleKey.Name, button)
 	local keyboardConnection = KeyboardInput.observe(function(isKeyboard)
-		keyLabel.Visible = isKeyboard
+		screen.Enabled = not isKeyboard
 	end)
 
 	return setmetatable({

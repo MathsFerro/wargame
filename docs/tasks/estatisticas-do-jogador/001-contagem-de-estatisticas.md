@@ -1,6 +1,6 @@
 # 001 - Contagem de estatísticas
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -107,6 +107,11 @@ No Studio, com 3 jogadores (teste local), dependências instaladas (`wally insta
 - [x] `selene src` sem avisos novos
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: kills por arma (AWM e arame), headshot, sequência, mortes, vitória, derrota, empate, bandeiras capturadas. Falta: assistência abaixo do mínimo ou fora do tempo, sair e voltar, e sem sessão de dados.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: 22,95 de dano e dano de mais de 10 s antes não dão assistência; XP, estatísticas e settings voltam iguais ao liberar e reabrir a sessão (DataStore simulado); sem sessão, o jogo continua e o perfil fica indisponível.
 
 ## Bugs encontrados
 

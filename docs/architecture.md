@@ -131,6 +131,7 @@ return { Success = false, Message = "Not enough coins" }
 - Em sons criados por código no client, use `src/client/Settings/SoundGroups.luau`.
 
 ## Itens premium (Robux)
-- A verificação de itens comprados com Robux é feita em `src/server/Player/PlayerPremiumItemsService.luau`.
-- Toda compra deve ser verificada no server por esse service.
+- Toda compra é verificada no server: os Game Passes em `src/server/Player/PlayerPremiumItemsService.luau` e os Developer Products em `src/server/Player/PlayerProductsService.luau`.
+- Os IDs dos Developer Products ficam em `src/shared/ProductConfig.luau`. O recibo é tratado por `BindReceiptHandler`, registrado só para os IDs da feature; não use `ProcessReceipt`.
+- O saldo comprado e o `PurchaseId` são gravados juntos pelo `DataService`, e o recibo só é confirmado ao Roblox depois da gravação. O aviso de fim da janela de compra não prova a compra.
 - A posse de Game Pass não é salva no DataStore. Os atributos que o service publica no `Player` servem só para o client exibir.

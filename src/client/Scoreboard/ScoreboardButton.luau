@@ -1,15 +1,16 @@
 --!strict
--- Botão do quadro para quem joga por toque, na barra do topo, ao lado do da loja. O ícone é um
+-- Botão do quadro para quem joga por toque, na barra do topo, ao lado do do loadout. O ícone é um
 -- pódio desenhado por código.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local TopbarSecondRow = require(script.Parent.Parent.Hud.TopbarSecondRow)
 
 local menu = SettingsConfig.Menu
 
-local TOPBAR_SLOT = 2 -- o 0 é o do Settings e o 1, o da loja
+local TOPBAR_SLOT = 2 -- o 0 é o do Settings e o 1, o do loadout
 local BAR_WIDTH = 7
 local BAR_GAP = 2
 local BAR_BOTTOM = 11 -- da base do botão
@@ -50,6 +51,7 @@ function ScoreboardButton.new(playerGui: Instance): ScoreboardButton
 
 	local button = SettingsElements.createTopbarButton("Scoreboard", TOPBAR_SLOT, screen)
 	drawPodium(button)
+	TopbarSecondRow.add(button, TOPBAR_SLOT, screen)
 
 	return setmetatable({
 		_screen = screen,

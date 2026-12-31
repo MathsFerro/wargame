@@ -1,6 +1,6 @@
 # 001 - Martelo, parede e rampa
 
-- **Status:** Test Pending (code)
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-26
 
 ## Descrição
@@ -74,10 +74,17 @@ Ver **Construção** no [GDD](../../game-design.md).
 
 Conferido no Studio pelos dados do jogo, sem ver o 3D: parede (450 de vida, 6 golpes de pá, +4 de terra ao dono), rampa (sobe para longe, personagem chega ao topo, 15 de dano por tiro de rifle) e menu trocando com `E`.
 
+## QA
+
+- 2026-12-30, análise de código: **sucesso**. Custo, dano, regeneração, devolução de 50%, teto de 600 e menu conferem com o GDD; `stylua`, `selene` e build passaram. O encaixe na grade foi substituído pela [003](003-construcao-livre-com-encaixe.md) e é testado lá.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **erro**. Passou: custos, vida, danos, devolução ao dono, cadência, menu e fantasma no toque, pedidos inválidos. Falta: destruição por outro jogador sem devolução.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: peça destruída por inimigo ou aliado não devolve terra ao dono. Ainda falta: nada além do bug aberto.
+
 ## Bugs encontrados
 
 - Corrigido antes da entrega: a fábrica da ferramenta não tinha sido atualizada e o jogador nascia sem itens.
 - Corrigido em 2026-12-26 (falta testar no Studio): mirando logo à esquerda de uma rampa, o fantasma não aparecia, porque a peça de 2 de largura só crescia para a direita da célula mirada. Valia também para a parede.
+- [ ] BUG-1 (baixa): em 667x375, no toque, o menu do martelo cobre cerca de 36 px do botão `Crouch` e 4 px do fim da barra de vida. Ver com o martelo na mão. `src/shared/ConstructionConfig.luau`.
 
 ## Pendências e observações
 

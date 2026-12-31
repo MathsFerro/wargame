@@ -156,4 +156,4 @@ Para os elementos fora da janela, o formato vem das imagens; as cores e fontes a
 | Placar | `ui/Placar/PlacarRef1.png` | Kills de cada time nas pontas, barras indo ao centro e cronômetro no meio. |
 | Barra de progresso | `ui/Progressbar/ProgressbarRef1.png` | Barra arredondada, contorno escuro grosso e brilho claro no topo do preenchimento. |
 
-As barras de vida e escudo seguem a `Progressbar`, arredondadas: a regra de canto quase reto vale para janelas, cards e botões.
+As barras de vida e escudo não seguem a `Progressbar`: são retas, nos blocos do HUD (`src/client/Hud/BlockBar.luau`), com trilho em `CardColor` e preenchimento liso. A cápsula arredondada fica na tela de loading.

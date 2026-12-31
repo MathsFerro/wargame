@@ -3,6 +3,7 @@
 
 local isOpen = false
 local changed = Instance.new("BindableEvent")
+local openedByButton = Instance.new("BindableEvent")
 
 local LoadoutScreenState = {}
 
@@ -21,6 +22,15 @@ end
 
 function LoadoutScreenState.onChanged(callback: (isOpen: boolean) -> ()): RBXScriptConnection
 	return changed.Event:Connect(callback)
+end
+
+-- O botão do topo abriu a tela: o Scoreboard aberto se fecha
+function LoadoutScreenState.notifyOpenedByButton()
+	openedByButton:Fire()
+end
+
+function LoadoutScreenState.onOpenedByButton(callback: () -> ()): RBXScriptConnection
+	return openedByButton.Event:Connect(callback)
 end
 
 return table.freeze(LoadoutScreenState)

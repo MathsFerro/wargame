@@ -75,9 +75,13 @@ Uma criança no celular entende e ajusta as settings sem precisar de precisão n
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **erro**. Passou: cabe em 667x375 sem cobrir os botões de ação, `−` e `+`, arrastar, deslizar na vertical sem mudar o valor, `Reset` salvo, tiro bloqueado com o menu aberto. Falta: tocar até os limites.
+
 ## Bugs encontrados
 
-- Nenhum.
+- [ ] BUG-1 (baixa): em 667x375, com o botão de chat do Roblox visível, os botões do topo cobrem metade do `RESET`. `src/client/Settings/`.
 
 ## Pendências e observações
 

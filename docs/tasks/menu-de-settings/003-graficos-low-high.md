@@ -84,6 +84,8 @@ Quem joga em aparelho fraco desliga os enfeites visuais sem perder nenhuma infor
 ## QA
 
 - 2026-12-26: análise de código, sem Studio. Resultado `incompleto` (nenhum bug; falta testar em jogo os cenários 1 a 8).
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: troca na hora, sombras desligadas no `Low` e de volta no `High`, valor inválido recusado, fumaça igual nos dois. Falta: poeira, faísca, pedacinhos e riscos no `Low`, reentrar no jogo e desempenho.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: `Low` volta igual ao reabrir a sessão. Ainda falta: poeira, faísca, pedacinhos e riscos no `Low`, e desempenho.
 
 ## Bugs encontrados
 

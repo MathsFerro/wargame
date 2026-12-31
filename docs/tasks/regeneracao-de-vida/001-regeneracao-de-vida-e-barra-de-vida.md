@@ -105,6 +105,7 @@ Não há Remote novo, e por isso não há cenário de pedido inválido vindo do 
 ## QA
 
 - 2026-12-26: teste só por código (Studio não autorizado). Resultado: **erro**, com 1 bug alto e 2 baixos, todos de layout. Nenhuma falha na regeneração do server.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: espera de 10 s, +1 por segundo, reinício com novo dano, renascimento com a vida cheia, e HUD em 667x375, 932x430, iPad e 2560x1440 sem o contador de terra cobrir a vida nem o analógico (BUG-1 e BUG-4 retestados). Falta: janela estreita no PC (BUG-2). O BUG-3 ainda aparece em 667x375, com 4 px (ver BUG-1 de `martelo-de-construcao/001`).
 
 ## Bugs encontrados
 

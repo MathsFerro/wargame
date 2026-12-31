@@ -1,6 +1,6 @@
 --!strict
 -- Resultado da partida, por cima do jogo e da tela de loadout: vitória, derrota ou empate e o
--- placar final, com o vermelho à esquerda como no placar do topo.
+-- placar final, com o azul à esquerda como no placar do topo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -88,8 +88,8 @@ local function createScores(window: Frame): { [string]: TextLabel }
 	end
 
 	return {
-		Red = createScoreBox(-config.BoxOffset, colors.Red, row),
-		Blue = createScoreBox(config.BoxOffset, colors.Blue, row),
+		Blue = createScoreBox(-config.BoxOffset, colors.Blue, row),
+		Red = createScoreBox(config.BoxOffset, colors.Red, row),
 	}
 end
 

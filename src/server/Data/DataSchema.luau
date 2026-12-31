@@ -26,15 +26,23 @@ export type Progress = {
 	Xp: number, -- total; o nível é derivado dela
 }
 
+export type Purchases = {
+	SelfRevives: number, -- saldo
+	ReceiptIds: { string }, -- os últimos PurchaseId creditados, do mais antigo para o mais novo
+}
+
 export type Data = {
 	Version: number, -- para converter registros antigos quando o formato mudar
 	Settings: SettingsConfig.Settings,
 	Stats: Stats,
 	Progress: Progress,
+	Purchases: Purchases,
 	Meta: { FirstLoginAt: number, LastLoginAt: number }, -- os.time()
 }
 
 local VERSION = 1
+-- Um recibo repetido só chega perto da compra: os mais antigos podem ser esquecidos
+local MAX_RECEIPT_IDS = 100
 
 local DataSchema = {}
 
@@ -59,6 +67,7 @@ function DataSchema.getDefaults(): Data
 			PlayTimeSeconds = 0,
 		},
 		Progress = { Xp = 0 },
+		Purchases = { SelfRevives = 0, ReceiptIds = {} },
 		Meta = { FirstLoginAt = 0, LastLoginAt = 0 },
 	}
 end
@@ -106,6 +115,43 @@ function DataSchema.isProgressReadable(progress: any): boolean
 		and typeof(progress.Xp) == "number"
 		and progress.Xp >= 0
 		and progress.Xp < math.huge
+end
+
+-- Recusa saldo negativo, fracionário, NaN e infinito
+function DataSchema.isPurchasesReadable(purchases: any): boolean
+	if typeof(purchases) ~= "table" or typeof(purchases.ReceiptIds) ~= "table" then
+		return false
+	end
+
+	for _, receiptId in purchases.ReceiptIds do
+		if typeof(receiptId) ~= "string" then
+			return false
+		end
+	end
+
+	local balance = purchases.SelfRevives
+
+	return typeof(balance) == "number" and balance >= 0 and balance < math.huge and balance % 1 == 0
+end
+
+-- Soma o saldo e guarda o recibo juntos, para uma gravação nunca levar só um dos dois. false se a
+-- compra já tinha sido creditada
+function DataSchema.creditSelfRevives(
+	purchases: Purchases,
+	purchaseId: string,
+	amount: number
+): boolean
+	if table.find(purchases.ReceiptIds, purchaseId) then
+		return false
+	end
+
+	purchases.SelfRevives += amount
+	table.insert(purchases.ReceiptIds, purchaseId)
+	while #purchases.ReceiptIds > MAX_RECEIPT_IDS do
+		table.remove(purchases.ReceiptIds, 1)
+	end
+
+	return true
 end
 
 -- Soma em target o que foi ganho antes de o registro salvo chegar

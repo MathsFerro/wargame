@@ -106,6 +106,7 @@ Com o jogo publicado e os passes criados. No Studio a compra é de teste e não 
 - 2026-12-29, só análise de código: **erro** (BUG-1 e uma suspeita não comprovada). Nada executado em jogo; os IDs dos passes estão em 0.
 
 - 2026-12-29, reteste das correções, só código: **incompleto**, sem bugs. Falta o teste no jogo publicado, com os IDs preenchidos.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: pedido sem posse recusado e botão `BUY` escondido sem ID. Falta: tudo o que envolve compra, porque os IDs dos passes ainda são 0.
 
 ## Bugs encontrados
 

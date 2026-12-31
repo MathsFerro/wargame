@@ -1,6 +1,6 @@
 # 003 - Construção livre com encaixe
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -159,9 +159,14 @@ Três etapas, cada uma testável no Studio. Nomes de Remote e da ferramenta (`Pl
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- 2026-12-30 (código e Studio): **erro**. BUG-1 confirmado corrigido com o jogador parado; BUG-2 encontrado. Passaram: quatro peças em ângulo livre pelo Remote, fantasma igual à peça criada, alcance, bandeira, spawn, altura, sem terra e `Structures Built`. Não testados no Studio: encaixes (lado, empilhar, rampas, emenda), sobreposição, terreno e apoio, arame com contato, caixas e agachar a 45 graus, pedidos inválidos, 2 jogadores e Mobile.
+
 ## Bugs encontrados
 
-- [ ] BUG-1 (média, relatado pelo usuário): o fantasma da construção some quando o lugar é inválido; deve continuar visível, em vermelho. Em correção.
+- [x] BUG-1 (média, relatado pelo usuário): o fantasma da construção some quando o lugar é inválido; deve continuar visível, em vermelho. Corrigido; conferido pelo desenvolvedor no Play (parede), aguardando reteste do QA.
+- [x] BUG-2 (alta): andando para a frente, o fantasma branco no limite do alcance não constrói, sem aviso (5 de 5 a 16 studs/s; olhar uns 5 graus para baixo, andar e clicar). Causa provável: o server vê o personagem atrasado, e `RangeTolerance = 1` em `src/shared/BlockPlacementConfig.luau` é pouco. Corrigido no código (alcance do server compensa o atraso, com teto em config); ainda não retestado no Studio.
 
 ## Pendências e observações
 

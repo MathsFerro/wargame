@@ -1,6 +1,6 @@
 # 001 - Agachar
 
-- **Status:** Test Pending (code)
+- **Status:** Done
 - **Criada em:** 2026-12-26
 - **Release:** 1.0.0
 
@@ -178,6 +178,9 @@ Se A e B falharem no teste de viabilidade, parar e voltar ao usuário antes de t
 - 2026-12-26, só análise de código: incompleto. Nenhum bug confirmado; `selene` e build passaram. Falta o teste em jogo.
 - Suspeitas a conferir no Studio, com latência: pular logo na saída do túnel pode agachar de novo no ar; `Shift` e `Ctrl` juntos podem deixar o item abaixado a 16 se os remotes chegarem fora de ordem; sobe e desce ao pousar; em celular pequeno (568x320) o botão `Crouch` pode cobrir a mira.
 - Regras a confirmar: no toque, agachado e parado, o botão `Sprint` não levanta (o `Shift` levanta); caindo agachado, pular levanta no ar sem pular.
+- 2026-12-30, análise de código: **sucesso**, pelas regras atuais do GDD (tecla `C`, deitado, velocidade 6). Nenhum bug na leitura; `stylua`, `selene` e build passaram.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: tecla `C` e toque, altura da câmera, velocidade 6, teto, pulo, corrida e pedidos inválidos. Falta: tiro no deitado, visão dos outros e entrada tardia.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: o tiro acerta o corpo deitado e passa na altura de quem está em pé; os outros veem o personagem deitado, inclusive quem entrou depois.
 
 ## Bugs encontrados
 

@@ -1,6 +1,6 @@
 # 001 - Caixa de Terra
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição
@@ -117,6 +117,8 @@ Usar 3 jogadores locais (dois no mesmo time e um no outro). Para testar o desblo
 ## QA
 
 - 2026-12-29: QA só por código (Studio não autorizado). Resultado `incompleto`: cenários conferidos no código sem bugs; visual, efeitos, toque, vários jogadores e compra não testados.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: soltar, estoque de 200, +1 por golpe, cheio não gasta, estoque 0 destrói, recarga de 120 s com aviso, limpeza no fim da partida. Falta: aliado golpeando, inimigo destruindo e granada.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: 4 golpes do aliado dão 4 de terra e gastam 4 do estoque; aliado cheio não gasta; tiro e granada aliados não danificam; 5 golpes do inimigo destroem sem dar terra; a recarga continua após a morte; trocar de time remove a caixa.
 
 ## Bugs encontrados
 

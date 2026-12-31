@@ -7,7 +7,6 @@ local LoadoutConfig = require(script.Parent.LoadoutConfig)
 local MovementConfig = require(script.Parent.MovementConfig)
 local ScoreboardConfig = require(script.Parent.ScoreboardConfig)
 local SettingsConfig = require(script.Parent.SettingsConfig)
-local ShopConfig = require(script.Parent.ShopConfig)
 
 export type Line = {
 	Text: string,
@@ -27,7 +26,6 @@ end
 
 -- De cima para baixo, do texto mais curto para o mais longo
 local LINES: { Line } = {
-	createLine(ShopConfig.ToggleKey, "Shop", false),
 	-- Uma linha para as duas teclas
 	table.freeze({
 		Text = `[{LeanConfig.LeftKey.Name}/{LeanConfig.RightKey.Name}] Lean`,
@@ -41,7 +39,7 @@ local LINES: { Line } = {
 
 -- Com o agachar desativado, a tecla não age e não é anunciada
 if CrouchConfig.IsEnabled then
-	table.insert(LINES, 2, createLine(CrouchConfig.Keys[1], "Crouch", true))
+	table.insert(LINES, 1, createLine(CrouchConfig.Keys[1], "Crouch", true))
 end
 
 return table.freeze({

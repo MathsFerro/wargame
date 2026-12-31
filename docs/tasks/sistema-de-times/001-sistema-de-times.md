@@ -1,6 +1,6 @@
 # 001 - Sistema de times (Azul e Red)
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-24
 
 ## Descrição
@@ -176,6 +176,8 @@ A regra do amigo não se testa no servidor local do Studio, que usa jogadores se
 
 - 2026-12-24, análise de código (sem Studio): resultado `erro`, com 1 bug de gravidade baixa. Nada executado em jogo.
 - 2026-12-24, reteste por código (sem Studio): BUG-1 corrigido na análise, as duas regras novas conferem e nenhum bug novo. Resultado `incompleto`, por falta de teste em jogo.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: sem fogo amigo, respawn em 5 s, proteção de 3 s, `SwitchTeam` recusado em 2x1 e aceito em 2x0, nascimento na base nova. Falta: chat do time e câmera de morte seguindo o eliminador. A entrada automática e a regra de amigos foram trocadas pela 002.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: a câmera de morte aponta e acompanha o eliminador, com o highlight só para a vítima; o canal de time e o nome na cor do time aparecem no chat de quem envia. A entrega das mensagens aos outros não foi vista: os jogadores locais do Studio não a recebem, e o jogo não a altera.
 
 ## Bugs encontrados
 

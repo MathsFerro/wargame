@@ -1,5 +1,6 @@
 --!strict
--- Ícones da loja, desenhados por código: a lata de ração e a submetralhadora.
+-- Ícones da loja, desenhados por código: a lata de ração, a submetralhadora e o coração do
+-- Self-revive.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,11 +10,13 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local RATION_SIZE = Vector2.new(64, 64)
 local SMG_SIZE = Vector2.new(96, 48)
+local HEART_SIZE = Vector2.new(44, 34)
 
 type Piece = {
 	position: Vector2,
 	size: Vector2,
 	color: Color3,
+	isBorderless: boolean?, -- para peças que formam uma só figura
 }
 
 -- De trás para a frente, em pixels do canto do ícone
@@ -37,7 +40,7 @@ local SMG: { Piece } = {
 	-- Coronha, punho e carregador
 	{ position = Vector2.new(2, 12), size = Vector2.new(22, 8), color = ShopConfig.GunColor },
 	{ position = Vector2.new(2, 14), size = Vector2.new(8, 18), color = ShopConfig.GunColor },
-	-- Em degraus: o ScrollingFrame não recorta peças com Rotation, que vazariam da janela
+	-- Em degraus: o ScrollingFrame não recorta peças com Rotation, que vazariam da aba
 	{ position = Vector2.new(30, 30), size = Vector2.new(11, 12), color = ShopConfig.GunColor },
 	{ position = Vector2.new(33, 22), size = Vector2.new(11, 12), color = ShopConfig.GunColor },
 	{ position = Vector2.new(54, 32), size = Vector2.new(10, 13), color = ShopConfig.GunColor },
@@ -54,6 +57,41 @@ local SMG: { Piece } = {
 	},
 }
 
+-- Em degraus. O contorno é a mesma figura, 2 px maior, por trás
+local HEART_ROWS: { { position: Vector2, size: Vector2 } } = {
+	{ position = Vector2.new(7, 2), size = Vector2.new(10, 5) },
+	{ position = Vector2.new(27, 2), size = Vector2.new(10, 5) },
+	{ position = Vector2.new(2, 7), size = Vector2.new(40, 10) },
+	{ position = Vector2.new(7, 17), size = Vector2.new(30, 5) },
+	{ position = Vector2.new(12, 22), size = Vector2.new(20, 5) },
+	{ position = Vector2.new(17, 27), size = Vector2.new(10, 5) },
+}
+local HEART_BORDER = Vector2.new(2, 2)
+
+local function createHeart(): { Piece }
+	local pieces: { Piece } = {}
+	for _, row in HEART_ROWS do
+		table.insert(pieces, {
+			position = row.position - HEART_BORDER,
+			size = row.size + HEART_BORDER * 2,
+			color = ui.BorderColor,
+			isBorderless = true,
+		})
+	end
+	for _, row in HEART_ROWS do
+		table.insert(pieces, {
+			position = row.position,
+			size = row.size,
+			color = ShopConfig.HeartColor,
+			isBorderless = true,
+		})
+	end
+
+	return pieces
+end
+
+local HEART = createHeart()
+
 local ShopIcons = {}
 
 local function draw(pieces: { Piece }, size: Vector2, parent: Instance): Frame
@@ -69,20 +107,26 @@ local function draw(pieces: { Piece }, size: Vector2, parent: Instance): Frame
 		shape.Position = UDim2.fromOffset(piece.position.X, piece.position.Y)
 		shape.Size = UDim2.fromOffset(piece.size.X, piece.size.Y)
 		shape.ZIndex = index
-		SettingsElements.addCorner(shape)
-		SettingsElements.addBorder(ui.BorderColor, shape)
+		if not piece.isBorderless then
+			SettingsElements.addCorner(shape)
+			SettingsElements.addBorder(ui.BorderColor, shape)
+		end
 	end
 
 	return icon
 end
 
--- Os dois nascem com a âncora no centro; a posição é de quem chama
+-- Todos nascem com a âncora no centro; a posição é de quem chama
 function ShopIcons.createRation(parent: Instance): Frame
 	return draw(RATION, RATION_SIZE, parent)
 end
 
 function ShopIcons.createSmg(parent: Instance): Frame
 	return draw(SMG, SMG_SIZE, parent)
+end
+
+function ShopIcons.createHeart(parent: Instance): Frame
+	return draw(HEART, HEART_SIZE, parent)
 end
 
 return table.freeze(ShopIcons)

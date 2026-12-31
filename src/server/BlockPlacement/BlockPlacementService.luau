@@ -11,6 +11,7 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionService = require(script.Parent.Parent.Construction.ConstructionService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
+local MovementTrail = require(script.Parent.MovementTrail)
 
 export type Response = { Success: boolean, Message: string }
 -- A intenção do client, com tipos e valores já validados
@@ -93,6 +94,7 @@ function BlockPlacementService.init()
 	placedFolder.Name = "PlacedBlocks"
 	placedFolder.Parent = workspace
 	setPlacedCount(placedCount)
+	MovementTrail.init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		nextPlaceTimes[player] = nil
@@ -145,6 +147,7 @@ function BlockPlacementService.place(player: Player, order: Order): Response
 		reach = SNAP_REACH,
 		maxDistance = MAXIMUM_DISTANCE,
 		jumpTolerance = BlockPlacementConfig.JumpTolerance,
+		drift = MovementTrail.getDrift(player),
 	})
 	if problem or not cframe then
 		return reject(problem or "Out of reach")

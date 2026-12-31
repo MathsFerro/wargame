@@ -19,6 +19,8 @@ local MAX_DISTANCE = DroppedWeaponConfig.Prompt.MaxDistance
 
 local characterConnections: { [Player]: RBXScriptConnection } = {}
 local lifeConnections: { [Player]: { RBXScriptConnection } } = {}
+-- A arma que a última morte de cada um deixou no chão. Pode já ter sido pega ou expirado
+local deathDrops: { [Player]: DroppedWeaponGround.Drop } = {}
 local primaryIds: { string } = {}
 local random = Random.new()
 
@@ -44,9 +46,9 @@ local function onDeath(player: Player, character: Model)
 	end
 
 	local ammo = WeaponService.getAmmo(player, weaponId)
-	if ammo then
-		DroppedWeaponGround.add(weaponId, ammo, root.Position)
-	end
+	deathDrops[player] = if ammo
+		then DroppedWeaponGround.add(weaponId, ammo, root.Position)
+		else nil
 end
 
 local function disconnectLife(player: Player)
@@ -97,6 +99,7 @@ end
 
 local function removePlayer(player: Player)
 	disconnectLife(player)
+	deathDrops[player] = nil
 
 	local connection = characterConnections[player]
 	if connection then
@@ -152,6 +155,16 @@ function DroppedWeaponService.dropRandom(body: Model)
 	local weaponId = primaryIds[random:NextInteger(1, #primaryIds)]
 	local ammo = random:NextInteger(0, WeaponConfig.Weapons[weaponId].MagazineSize)
 	DroppedWeaponGround.add(weaponId, ammo, root.Position)
+end
+
+-- Quem revive volta com a própria arma, que não pode ficar também no chão. Sem efeito se ela já
+-- foi pega ou expirou
+function DroppedWeaponService.removeDeathDrop(player: Player)
+	local drop = deathDrops[player]
+	deathDrops[player] = nil
+	if drop then
+		DroppedWeaponGround.removeDrop(drop)
+	end
 end
 
 function DroppedWeaponService.clear()

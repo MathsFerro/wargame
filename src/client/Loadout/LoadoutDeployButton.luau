@@ -33,7 +33,7 @@ export type LoadoutDeployButton = typeof(setmetatable({} :: State, LoadoutDeploy
 local function setEnabled(button: TextButton, isEnabled: boolean)
 	button.Active = isEnabled
 	button.AutoButtonColor = isEnabled
-	button.BackgroundColor3 = if isEnabled then config.DeployColor else ui.DisabledButtonColor
+	button.BackgroundColor3 = if isEnabled then ui.DeployColor else ui.DisabledButtonColor
 end
 
 -- Centralizado no rodapé, com a mensagem ao lado para não tirar altura da janela

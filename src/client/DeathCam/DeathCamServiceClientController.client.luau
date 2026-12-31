@@ -1,6 +1,7 @@
 --!strict
 -- Entrada da câmera de morte no client: começa na morte e termina no novo personagem.
--- Também vira a câmera para a direção do spawn em todo nascimento, inclusive o primeiro.
+-- Também vira a câmera em todo nascimento: para a direção do spawn ou, no Self-revive, para onde o
+-- jogador olhava antes de morrer.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +10,7 @@ local RunService = game:GetService("RunService")
 local DeathCam = require(script.Parent.DeathCam)
 local DeathCamServiceClient = require(script.Parent.DeathCamServiceClient)
 local DeathCamState = require(script.Parent.DeathCamState)
+local ReviveConfig = require(ReplicatedStorage.Shared.ReviveConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local player = Players.LocalPlayer
@@ -17,6 +19,8 @@ local deathCam: DeathCam.DeathCam? = nil
 -- O aviso do server pode chegar antes de a morte ser percebida aqui
 local pendingEliminator: Player? = nil
 local diedConnection: RBXScriptConnection? = nil
+-- Para onde o jogador olhava na última morte
+local deathDirection: Vector3? = nil
 
 local function startDeathCam()
 	local camera = workspace.CurrentCamera
@@ -24,6 +28,7 @@ local function startDeathCam()
 		return
 	end
 
+	deathDirection = camera.CFrame.LookVector
 	local newDeathCam = DeathCam.new(camera)
 	deathCam = newDeathCam
 
@@ -45,6 +50,10 @@ end
 -- Pelo time, e não pela rotação do corpo: ela pode não ter chegado do server, ou a 1ª pessoa já a
 -- ter trocado pela da câmera
 local function findSpawnDirection(rootPart: BasePart): Vector3
+	if deathDirection and player:GetAttribute(ReviveConfig.RevivedAttribute) then
+		return deathDirection
+	end
+
 	local team = player.Team
 	for _, settings in TeamConfig.Teams do
 		if team and team.Name == settings.Name then
@@ -56,7 +65,7 @@ local function findSpawnDirection(rootPart: BasePart): Vector3
 end
 
 -- A 1ª pessoa parte da rotação atual da câmera, que no nascimento é a padrão ou a deixada pela
--- câmera de morte, e não a do spawn
+-- câmera de morte, e não a do spawn nem a de antes da morte
 local function faceSpawnDirection(camera: Camera, rootPart: BasePart)
 	camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, findSpawnDirection(rootPart))
 end

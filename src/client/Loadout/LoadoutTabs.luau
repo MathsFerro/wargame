@@ -11,12 +11,13 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
-export type Tab = "Loadout" | "Profile"
+export type Tab = "Loadout" | "Profile" | "Shop"
 
 -- Na ordem da esquerda para a direita
 local TABS: { { Id: Tab, Text: string } } = {
 	{ Id = "Loadout", Text = "LOADOUT" },
 	{ Id = "Profile", Text = "PROFILE" },
+	{ Id = "Shop", Text = "SHOP" },
 }
 
 type Chip = { frame: Frame, label: TextLabel }

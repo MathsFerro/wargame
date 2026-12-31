@@ -36,6 +36,8 @@ export type CounterName =
 	| "Draws"
 	| "FlagsCaptured"
 
+export type CreditResult = "Credited" | "AlreadyCredited" | "NoSession"
+
 local records: { [number]: Record } = {}
 -- Jogadores com uma abertura de sessão em andamento: duas em paralelo soltariam a trava uma da outra
 local openingSessions: { [number]: boolean } = {}
@@ -96,6 +98,7 @@ local function isReadable(data: any): boolean
 		and typeof(data.Meta.FirstLoginAt) == "number"
 		and DataSchema.isStatsReadable(data.Stats)
 		and DataSchema.isProgressReadable(data.Progress)
+		and DataSchema.isPurchasesReadable(data.Purchases)
 end
 
 -- Soma só os segundos inteiros e guarda a fração, para nenhum intervalo contar duas vezes
@@ -312,6 +315,101 @@ function DataService.getXp(userId: number): number?
 	end
 
 	return record.data.Progress.Xp
+end
+
+-- As compras só mudam com a sessão ativa: fora dela, a mudança não seria gravada
+local function findPurchases(userId: number): DataSchema.Purchases?
+	local record = records[userId]
+	if not record or not record.profile or not record.profile:IsActive() then
+		return nil
+	end
+
+	return record.data.Purchases
+end
+
+-- nil sem sessão: carregando, falhou ou foi perdida
+function DataService.getSelfRevives(userId: number): number?
+	local purchases = findPurchases(userId)
+
+	return if purchases then purchases.SelfRevives else nil
+end
+
+-- Não pausa a thread: a conferência e o gasto são de uma vez
+function DataService.spendSelfRevive(userId: number): boolean
+	local purchases = findPurchases(userId)
+	if not purchases or purchases.SelfRevives < 1 then
+		return false
+	end
+
+	purchases.SelfRevives -= 1
+
+	return true
+end
+
+function DataService.refundSelfRevive(userId: number)
+	local purchases = findPurchases(userId)
+	if not purchases then
+		warn(`[Data] sem sessão para devolver o Self-revive de {userId}`)
+		return
+	end
+
+	purchases.SelfRevives += 1
+end
+
+-- Pausa a thread enquanto os dados carregam: na entrada, um recibo pendente pode chegar antes deles
+function DataService.creditSelfRevives(
+	userId: number,
+	purchaseId: string,
+	amount: number
+): CreditResult
+	local record = records[userId]
+	if record then
+		waitForLoad(record)
+	end
+
+	local purchases = findPurchases(userId)
+	if not purchases then
+		return "NoSession"
+	end
+
+	return if DataSchema.creditSelfRevives(purchases, purchaseId, amount)
+		then "Credited"
+		else "AlreadyCredited"
+end
+
+local function isPurchaseSaved(profile: any, purchaseId: string): boolean
+	local purchases = profile.LastSavedData.Purchases
+
+	return purchases ~= nil and table.find(purchases.ReceiptIds, purchaseId) ~= nil
+end
+
+-- Grava e pausa a thread até a compra aparecer no que foi salvo. false se a sessão acabar antes.
+-- Se o jogador sair durante a espera, vale a gravação da saída
+function DataService.waitForPurchaseSave(userId: number, purchaseId: string): boolean
+	local record = records[userId]
+	local profile = if record then record.profile else nil
+	if not profile then
+		return false
+	end
+
+	while not isPurchaseSaved(profile, purchaseId) do
+		if not profile:IsActive() then
+			return false
+		end
+
+		local lastSavedData = profile.LastSavedData
+		profile:Save()
+		-- A gravação pode ter terminado sem pausar, como no armazenamento simulado do Studio. Se ela
+		-- falhar, a próxima gravação periódica é que avisa
+		if profile.LastSavedData == lastSavedData then
+			profile.OnAfterSave:Wait()
+		end
+		if not isPurchaseSaved(profile, purchaseId) then
+			task.wait(storage.PurchaseSaveRetryDelay)
+		end
+	end
+
+	return true
 end
 
 -- Salva, libera a sessão e a memória de quem saiu

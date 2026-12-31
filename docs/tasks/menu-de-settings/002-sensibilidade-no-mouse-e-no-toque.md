@@ -81,6 +81,8 @@ O jogador ajusta a velocidade com que a câmera gira, separadamente para o uso n
 ## QA
 
 - **2026-12-26 (código e Studio): incompleto, sem bugs.** Passaram no Studio o giro a 100% e 300%, a mira sem multiplicar pela normal, recarga, troca de item, corrida, menu, mortes seguidas e persistência. Perda de foco, toque, setas e pedidos inválidos foram conferidos só no código. Faltam 667x375, Device Emulator, celular real e `PlayerScriptsUseInputActionSystem` desligado.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: `−` e `+` mudam os valores, server salva e recusa valor inválido, `Reset`. Falta: medir o giro da câmera em cada valor e reentrar no jogo.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: os valores voltam iguais ao reabrir a sessão. Ainda falta: medir o giro da câmera.
 
 ## Bugs encontrados
 

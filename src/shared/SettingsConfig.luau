@@ -96,6 +96,8 @@ return table.freeze({
 		-- Segundos tentando abrir a sessão antes de seguir sem salvar. Precisa passar dos cerca de
 		-- 40 s que o ProfileStore leva para tomar a sessão presa em outro servidor
 		SessionTimeout = 120,
+		-- Segundos até gravar de novo uma compra que a gravação anterior não levou
+		PurchaseSaveRetryDelay = 10,
 	}),
 
 	-- Pedidos que o server aceita de cada jogador: até Burst de uma vez, repostos por segundo

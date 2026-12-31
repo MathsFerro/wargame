@@ -119,11 +119,11 @@ end
 
 -- Larga uma arma a partir de point, virada para um lado sorteado. Sem apoio embaixo, ela não
 -- chega a existir
-function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3)
+function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3): Drop?
 	local forward = CFrame.Angles(0, random:NextNumber(0, math.pi * 2), 0).LookVector
 	local position, support = findSupport(point, forward)
 	if not position or not support then
-		return
+		return nil
 	end
 
 	local part = pool:Acquire()
@@ -158,11 +158,21 @@ function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3)
 	if #oldestFirst > DroppedWeaponConfig.MaxDrops then
 		remove(oldestFirst[1].part)
 	end
+
+	return drop
 end
 
 -- nil se o objeto não é uma arma no chão
 function DroppedWeaponGround.find(part: Instance): Drop?
 	return drops[part]
+end
+
+-- Tira do chão uma arma largada antes. Compara o Drop, e não o objeto, que o pool pode já ter
+-- dado a outra arma
+function DroppedWeaponGround.removeDrop(drop: Drop)
+	if drops[drop.part] == drop then
+		remove(drop.part)
+	end
 end
 
 function DroppedWeaponGround.clear()

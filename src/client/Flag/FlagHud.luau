@@ -9,6 +9,7 @@ local HudBox = require(script.Parent.Parent.Hud.HudBox)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local TopbarSecondRow = require(script.Parent.Parent.Hud.TopbarSecondRow)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local HUD = FlagConfig.Hud
@@ -87,10 +88,15 @@ function FlagHud.new(playerGui: Instance): FlagHud
 		local ownScale = math.clamp(screen.AbsoluteSize.Y / HUD.ReferenceHeight, 1, HUD.MaxScale)
 		scale.Scale = math.max(ownScale, hudScale)
 		container.Position = UDim2.new(0.5, 0, 0, box.Top * hudScale)
+
+		local left = screen.AbsolutePosition.X
+		local halfWidth = WIDTH * scale.Scale / 2
+		TopbarSecondRow.setScoreArea(left, left + screen.AbsoluteSize.X / 2 - halfWidth)
 	end
 	screen.Parent = playerGui
 	local connections = {
 		screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale),
+		screen:GetPropertyChangedSignal("AbsolutePosition"):Connect(applyScale),
 		ScreenScaleModule.observe(applyScale),
 	}
 

@@ -3,7 +3,11 @@
 -- o contador e para limitar os envios. Distâncias em studs, ângulos em radianos e tempos em
 -- segundos.
 
+local MovementConfig = require(script.Parent.MovementConfig)
+
 local CARRY_LIMIT = 60
+-- Atraso com que o server vê quem constrói andando: ping de celular e a suavização da posição
+local LAG_WINDOW = 0.3
 
 local BlockPlacementConfig = {
 	ToolName = "Hammer",
@@ -39,7 +43,11 @@ local BlockPlacementConfig = {
 
 	-- Tolerâncias do server
 	IntervalTolerance = 0.05, -- adiantamento aceito entre pedidos
-	RangeTolerance = 1, -- atraso de rede na posição do personagem
+	RangeTolerance = 1, -- folga fixa no alcance
+	-- Andando, o server aceita como se a cabeça estivesse até onde o personagem andou nesta janela,
+	-- medida por ele, na direção em que andou e até o limite (o de quem corre)
+	LagWindow = LAG_WINDOW,
+	MaxLagDrift = MovementConfig.SprintWalkSpeed * LAG_WINDOW,
 	DrawTolerance = 0.05, -- adiantamento aceito no fim do saque
 	-- Ao pular, o server vê o personagem um pouco abaixo de onde o jogador já está
 	JumpTolerance = 2,

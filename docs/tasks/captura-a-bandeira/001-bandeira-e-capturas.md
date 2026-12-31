@@ -1,6 +1,6 @@
 # 001 - Bandeira e capturas
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 - **Release:** 1.0.0
 
@@ -153,6 +153,8 @@ Usar Test > Start Server com pelo menos 2 jogadores.
 ## QA
 
 - 2026-12-29, código e Studio: resultado **erro** (2 bugs). Fluxo principal, pedidos inválidos, área protegida e tamanho novo passaram. Não testados: saída do portador, disputa entre 2 jogadores, visibilidade através de monte e fumaça, `E` com o martelo, cancelar a proteção ao nascer, 667x375 e toque. Os marcadores não existem no lugar; o QA os criou só no Play e rodou cópias dos módulos.
+- 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: com 3 jogadores: pegar, soltar antes dos 2 s, capturar, altura e limite da zona, sem a própria bandeira, devolver, retomar, retorno em 60 s, apoio quebrado, queda do mapa, saída do portador, time vazio, pedidos inválidos e área protegida. Falta: disputa entre dois jogadores e marcadores através do monte (a captura de tela do Studio não mostra ícones por cima de tudo). Em 667x375 vale o BUG-2 de `sistema-de-times/002`.
+- 2026-12-30, Studio (3 a 5 clients locais): resultado **passou**. Passou o que faltava: com dois jogadores segurando o prompt, leva quem completa primeiro. Os marcadores e o `STEAL` foram conferidos em cópias sem o `AlwaysOnTop`, porque a captura de tela do Studio não mostra ícones por cima de tudo. O corte do placar em 667x375 está no BUG-2 de `sistema-de-times/002`.
 
 ## Bugs encontrados
 
