@@ -4,7 +4,7 @@
 
 ## O jogo
 
-FPS bem simples, no estilo Roblox, com foco em jogadores de Mobile. Dois times (azul e red) de 12 jogadores escolhem um loadout, nascem na base e atacam a base inimiga, podendo construir e derrubar estruturas e cavar em certas partes do mapa.
+FPS bem simples, no estilo Roblox, com foco em jogadores de Mobile. Dois times (azul e red) de 10 jogadores escolhem um loadout, nascem na base e atacam a base inimiga, podendo construir e derrubar estruturas e cavar em certas partes do mapa.
 
 Toda decisão de design vem do GDD (`docs/game-design.md`). O que estiver como "A definir" deve ser perguntado ao usuário, não inventado.
 

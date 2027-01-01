@@ -23,6 +23,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
+- [001 - Menus no modelo 14](tasks/redesign-dos-menus/001-menus-no-modelo-14.md) · Release 1.0.0
+
 ## Dev Doing
 
 ## Dev Done

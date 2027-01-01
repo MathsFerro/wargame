@@ -7,8 +7,8 @@ Documento de design do jogo (GDD). Registre aqui somente decisões confirmadas; 
 - **Nome (provisório):** `Dig Wars: Build & Shoot`.
 - **Gênero:** FPS bem simples, no estilo Roblox.
 - **Plataforma foco:** Mobile.
-- **Times:** 2 (azul e red), com 12 participantes cada: jogadores e, nas vagas livres, bots (ver Bots).
-- **Servidor:** até 24 jogadores, o que enche os dois times (valor inicial, definido nas configurações do place).
+- **Times:** 2 (azul e red), com 10 participantes cada: jogadores e, nas vagas livres, bots (ver Bots).
+- **Servidor:** até 20 jogadores, o que enche os dois times (valor inicial, definido nas configurações do place).
 
 ## Loop principal
 
@@ -64,9 +64,9 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 
 ## Times
 
-- Dois times, `Blue` (`Bright blue`) e `Red` (`Bright red`), com até 12 jogadores cada.
+- Dois times, `Blue` (`Bright blue`) e `Red` (`Bright red`), com até 10 jogadores cada.
 - **Escolha:** quem entra não tem time e vê a tela `Choose a Team`, com um quadrado grande por time (`Blue` e `Red`) sobre a partida em andamento, vista por uma câmera aérea que gira devagar em torno do mapa. A mesma câmera continua enquanto o jogador não tem personagem (loadout da entrada e de uma partida nova). Tocar em um entra no time e abre a tela de loadout; não há como voltar à escolha. Não há tempo limite nem escolha automática, e não há regra de amigos.
-- **Equilíbrio:** um time não aceita a escolha se ficasse com mais de 2 jogadores de vantagem (contando quem entra) ou se já tiver 12; o quadrado dele fica apagado, com `FULL`. Bots não entram nessa conta (ver Bots). A regra é conferida no server.
+- **Equilíbrio:** um time não aceita a escolha se ficasse com mais de 2 jogadores de vantagem (contando quem entra) ou se já tiver 10; o quadrado dele fica apagado, com `FULL`. Bots não entram nessa conta (ver Bots). A regra é conferida no server.
 - Não há rebalanceamento quando alguém sai.
 - **Colisão entre personagens:** não há. Jogadores, bots e bonecos de teste, aliados e inimigos, passam uns pelos outros; tiros e golpes continuam acertando.
 - **Nova partida:** os times são desfeitos, e todos escolhem de novo. No intervalo, quem acabou de entrar vê a tela, mas a escolha é recusada com `Wait for the next match`.
@@ -78,11 +78,11 @@ Valores iniciais, em `src/shared/FlagConfig.luau`.
 
 Valores iniciais, em `src/shared/`: `BotConfig.luau`, `BotNavigationConfig.luau` (movimento), `BotCombatConfig.luau` (combate), `BotFlagConfig.luau` (bandeira) e `BotBuildConfig.luau` (construção). Existem no Studio e no jogo publicado (`IsStudioOnly = true` os deixa só no Studio).
 
-- **Preenchimento:** cada time tem sempre 12 participantes, e as vagas sem jogador são de bots. Quando um jogador escolhe o time, um bot dele sai; quando o jogador sai do servidor ou fica sem time, um bot entra.
-- **Não ocupam lugar de ninguém:** o limite de 12 e a vantagem de 2 contam só jogadores.
+- **Preenchimento:** cada time tem sempre 10 participantes, e as vagas sem jogador são de bots. Quando um jogador escolhe o time, um bot dele sai; quando o jogador sai do servidor ou fica sem time, um bot entra.
+- **Não ocupam lugar de ninguém:** o limite de 10 e a vantagem de 2 contam só jogadores.
 - **Quem sai:** um bot morto ou, sem nenhum, o mais longe dos jogadores; quem carrega a bandeira é o último a ser escolhido e, se sair, ela cai no local. Sai na hora se estiver morto ou sem jogador vivo a até 60 studs; senão, espera até 5 s, já fora do Scoreboard, e fica se o jogador desistir da vaga. Sair não conta como morte nem deixa arma no chão.
 - **Nascimento:** em um dos spawns da base, a pelo menos 4 studs de qualquer personagem vivo sempre que houver lugar, olhando para o centro do mapa, com a skin de soldado do time, uma MP5 ou M14 sorteada a cada vida, vida cheia, sem escudo e com a proteção ao nascer de 3 s. Renasce sozinho em 8 s.
-- **Papéis:** 40% do time ataca, 25% defende e o resto luta no meio (5, 3 e 4, com 12 bots), escolhidos a cada nascimento.
+- **Papéis:** 40% do time ataca, 25% defende e o resto luta no meio (4, 3 e 3, com 10 bots), escolhidos a cada nascimento.
 - **Destino:** cada bot segue por uma faixa sorteada a cada vida, com as faixas próprias de cada mapa. No Canyon, duas das seis faixas vão por cima das encostas, uma de cada lado, perto do paredão: esses bots sobem pelos degraus da ponta da própria base, circulam no alto e, se atacam, descem pelos degraus da ponta inimiga. Quem luta no meio circula entre pontos dele com pausas de 1 a 3 s; quem defende ronda a própria bandeira, a uns 12 a 30 studs dela, com pausas de 2 a 4 s; quem ataca vai até a bandeira inimiga. Começa a andar ao nascer, sem perder a proteção. No intervalo nada anda.
 - **Movimento:** corre a 22 até perto do meio (`Z` = 90) e ali anda a 16. Pula 4,5 studs, como os jogadores, e não sobe escada, não agacha nem inclina. Contorna obstáculos e procura outro caminho quando a terra ou as construções mudam. Evita água e arame inimigo quando há opção; os dois param a corrida.
 - **Bot preso:** depois de cerca de 20 s sem conseguir sair do lugar, volta na hora à base, como em um nascimento e sem contar morte, mas só sem jogador vivo a até 60 studs e sem ter tomado dano nos últimos 10 s. Senão, continua tentando sair a cada 5 s.
@@ -106,7 +106,7 @@ Valores iniciais, em `src/shared/`: `BotConfig.luau`, `BotNavigationConfig.luau`
 - **Nome:** próprio, em inglês, de uma lista fixa, sem repetir entre os bots da partida. A marca `BOT` aparece no Scoreboard, no lugar do nível, e ao lado do nome no killfeed. Bots não têm nível, dados salvos nem chat. O tom de pele varia entre os bots, e cada um mantém o seu enquanto ocupa a vaga. O aliado tem o contorno e o losango dos jogadores.
 - **Eliminar um bot:** dá os pontos normais (50, mais 25 na cabeça; 20 na assistência) e metade da XP, arredondada para baixo em cada ação (25, 37 e 10). Não conta nas estatísticas salvas, na sequência nem na XP de arma.
 - **Morrer para um bot:** não entra em `Deaths` nem no K/D salvos e não zera a sequência. No Scoreboard, conta. Não aparece no killfeed; o bot é destacado pela câmera de morte.
-- **Partida:** no intervalo os corpos são recolhidos, sem contar morte, e nenhum nasce. A partida nova começa com 12 bots em cada time.
+- **Partida:** no intervalo os corpos são recolhidos, sem contar morte, e nenhum nasce. A partida nova começa com 10 bots em cada time.
 - **Bonecos de teste:** só existem no Studio e ficam desligados enquanto os bots estiverem ligados.
 
 ## Morte e respawn
@@ -658,7 +658,7 @@ Há três mapas, **Trenches**, **Canyon** (Desfiladeiro) e **Forest** (Floresta)
 
 - **Tamanho:** ilha retangular de 468 studs de largura (X) por 972 de comprimento (Z), centrada na origem, com chão plano de grama em `Y = 0` e vazio em volta. O campo, entre as colinas, tem os 300 por 798 do centro, onde ficam as bases, a terra própria de cada mapa e as rotas dos bots.
 - **Colinas da borda:** em volta do campo, até a beira da ilha, colinas orgânicas de terra cavável em degraus de 1 bloco (dá para subir pulando), com grama no topo e até 48 studs de altura; o bloco cavado do topo é de grama. Começam de 2 a 25 studs depois do campo e baixam perto da beira. No Trenches, encostam nas pontas das trincheiras; no Canyon, ficam atrás das encostas. Não há muros, e os dois lados são iguais, girados 180 graus.
-- **Árvores, pedras e flores:** 90 árvores por mapa sobre as colinas, mais pedras, tufos e flores só visuais no chão em volta do campo. O tronco é cobertura e para tiros; a copa não colide. A árvore quebra e some quando o bloco sob o tronco é destruído (pá, tiro ou granada), com o efeito de quebra, sem dar terra, pontos nem XP, e volta com a terra no fim da partida. Os estandartes não quebram: ficam no lugar, mesmo sem a terra atrás.
+- **Árvores, pedras e flores:** 44 árvores por mapa sobre as colinas, mais pedras, tufos e flores só visuais no chão em volta do campo. O tronco é cobertura e para tiros; a copa não colide. A árvore quebra e some quando o bloco sob o tronco é destruído (pá, tiro ou granada), com o efeito de quebra, sem dar terra, pontos nem XP, e volta com a terra no fim da partida. Os estandartes não quebram: ficam no lugar, mesmo sem a terra atrás.
 - **Limites:** uma barreira invisível no contorno da ilha, do chão até 200 studs (a altura máxima do jogo), sem teto. Segura jogadores e bots, para ninguém cair no vazio, e faz a granada e a fumaça quicarem; o tiro para nela, sem impacto nem som. A construção para nela e em 189 de altura, para ninguém pular por cima.
 - **Campo de força:** a barreira só aparece para quem chega perto: a menos de 24 studs dela, surge aos poucos uma malha de hexágonos ciano com um brilho suave, só em uma região de 13 studs de raio em volta do jogador, com ondas que saem do centro, e fica toda visível a 7 studs. Os hexágonos ficam parados no mundo, e a região os revela conforme o jogador anda. De longe não se vê nada. É só visual, de cada jogador, e aparece também no gráfico `Low` (valores iniciais, em `src/shared/MapBarrierConfig.luau`).
 - **Chão:** não é cavável. Dá para construir nele inteiro, fora da margem dos spawns, inclusive sobre os pisos das bases, as linhas e a decoração rasteira.
@@ -685,7 +685,7 @@ Há três mapas, **Trenches**, **Canyon** (Desfiladeiro) e **Forest** (Floresta)
 Valores iniciais.
 
 - **Morros:** três, de terra cavável, em degraus de 1 bloco (dá para subir pulando) e sem túnel pronto: um no centro, com 42 studs de altura e 138 de largura por 192 de comprimento, e um de cada lado, com 33 de altura e 126 por 144, encostados para laterais opostas. Entre eles ficam corredores de floresta.
-- **Árvores:** 44, carvalhos e pinheiros, fora dos morros, dos laguinhos e da área da bandeira. O tronco é cobertura indestrutível: para tiros e bloqueia a passagem. Jogadores, tiros e granadas atravessam a copa, que fica acima da cabeça.
+- **Árvores:** 22, carvalhos e pinheiros, fora dos morros, dos laguinhos e da área da bandeira. O tronco é cobertura indestrutível: para tiros e bloqueia a passagem. Jogadores, tiros e granadas atravessam a copa, que fica acima da cabeça.
 - **Laguinhos:** quatro, pequenos e com 1,2 stud de profundidade, com margem inclinada de areia. Com os pés na água, o jogador anda a 10 e a corrida para e não recomeça, sem dano (vale a velocidade mais lenta: agachado continua 6). Pular não escapa da lentidão: ela vale também no ar sobre a água e só acaba ao sair do laguinho ou ficar em cima de algo acima dela. Quem está na margem ou sobre uma construção não é afetado. Tiros atravessam a água, e dá para construir dentro dela. É decidido no server (valores em `src/shared/WaterConfig.luau`).
 
 ### Montagem no place
@@ -735,7 +735,7 @@ Valores iniciais.
 - **PC:** aparece enquanto o `Tab` está segurado. Não bloqueia nenhuma ação.
 - **Toque:** um botão junto do do loadout (ver Botões de menu) abre e fecha; só aparece para quem joga por toque. Aberto, bloqueia as mesmas ações do menu de Settings, e o personagem continua andando. Na tela de loadout, o toque também não atravessa o quadro.
 - **Quando abre:** vivo, morto, antes do primeiro spawn e na tela de loadout. Não abre com o chat em uso (`Tab`) nem com o Settings aberto; abrir o Settings, abrir a tela de loadout pelo botão dela ou perder o foco da janela o fecha.
-- **Visual:** o padrão de UI (`docs/refs/ui-guide.md`), com o corpo opaco, acima do killfeed. As 12 linhas por coluna cabem em 667x375 sem rolagem. Medidas em `src/shared/ScoreboardConfig.luau`.
+- **Visual:** o padrão de UI (`docs/refs/ui-guide.md`), com o corpo opaco, acima do killfeed. As 10 linhas por coluna cabem em 667x375 sem rolagem. Medidas em `src/shared/ScoreboardConfig.luau`.
 
 ## Top 100
 
