@@ -1,6 +1,6 @@
 # 005 - Parede com porta e Escada vertical
 
-- **Status:** Dev Doing
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -241,12 +241,17 @@ Não há Remote nem dado salvo novo. Dano de tiro, pá e granada já vale para p
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos: porta atravessada correndo, recusada com desnível acima de 0,5 e aceita no plano; escada em todos os apoios, na lateral da porta e da janela, e recusada em rampa e muro do limite; subida a cerca de 8 studs/s, ações bloqueadas (inclusive forjadas), tiros entre os degraus, recarga só ao sair, escada destruída, morte, Self-revive e fim de partida na subida, e subida com a bandeira. Não testados: prompt da Caixa de Shields na escada e um segundo jogador assistindo à subida. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.
 
 ## Pendências e observações
 
+- A decidir pelo usuário (2027-01-01): o `Wood Floor` é aceito dentro do vão da porta, rente ao chão, pela folga `HeightOverlap` de 0,5 stud. Dá para passar normalmente, mas o GDD diz que nada é construído no vão.
 - **Item na mão (2026-12-31):** o usuário pediu que a escada não esconda mais o item. As medições abaixo que citam guardar e devolver o item são da regra anterior. A mudança passou em `stylua`, `selene` e build, sem teste no Studio; conferir os cenários 12, 13, 14, 18 e 20, e como o item na mão se sobrepõe à escada e à animação de subida.
 - **Dependência da 004:** ela está em revisão de código e ainda pode mudar. As linhas citadas são as do código em 2026-12-31; reconferir antes de começar.
 - **Mudanças sem commit:** há muitas no repositório. Convém um commit antes de implementar.

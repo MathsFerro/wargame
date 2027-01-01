@@ -33,8 +33,11 @@ CharacterDamageModule.findHumanoid = CharacterLookupModule.findHumanoid
 CharacterDamageModule.getTeamName = CharacterLookupModule.getTeamName
 
 -- Não há fogo amigo
-function CharacterDamageModule.isAlly(attacker: Player, targetCharacter: Model): boolean
-	local team = attacker.Team
+function CharacterDamageModule.isAlly(
+	attacker: ParticipantModule.Participant,
+	targetCharacter: Model
+): boolean
+	local team = ParticipantModule.getTeam(attacker)
 
 	return team ~= nil and CharacterDamageModule.getTeamName(targetCharacter) == team.Name
 end

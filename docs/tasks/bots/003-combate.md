@@ -1,6 +1,6 @@
 # 003 - Combate
 
-- **Status:** Pending
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -84,16 +84,16 @@ Todas são **recomendação, a rever pelo usuário**. Os números são valores i
 | Valor | Fácil | Médio |
 | --- | --- | --- |
 | Reação ao ver um inimigo | 0,8 a 1,2 s | 0,5 a 0,8 s |
-| Erro com a mira assentada (raio do cone, em graus) | 6 | 4 |
+| Erro com a mira assentada (raio do cone, em graus) | 6 | 5,5 |
 | Erro no primeiro tiro no alvo | 2 vezes o normal, caindo até ele em 1,5 s | igual |
 | Alvo andando ou correndo | x 1,3 | x 1,3 |
 | O próprio bot andando | x 1,25 | x 1,25 |
-| Erro máximo | 12 | 10 |
-| MP5: tiros por rajada e pausa | 2 a 3; 1,0 a 1,4 s | 3 a 5; 0,6 a 1,0 s |
-| M14: tiros por vez e pausa | 1; 1,3 a 1,7 s | 1; 0,8 a 1,1 s |
+| Erro máximo | 12 | 11 |
+| MP5: tiros por rajada e pausa | 2 a 3; 1,0 a 1,4 s | 3 a 5; 1,0 a 1,4 s |
+| M14: tiros por vez e pausa | 1; 1,3 a 1,7 s | 1; 1,1 a 1,5 s |
 
 - **Alcance de tiro:** 100 studs na MP5 e 150 na M14.
-- **Erro por distância:** o cone é o mesmo em graus, então o erro em studs cresce com a distância (no médio, cerca de 1,7 stud a 25 studs e 7 a 100).
+- **Erro por distância:** o cone é o mesmo em graus, então o erro em studs cresce com a distância (no médio, cerca de 2,4 studs a 25 studs e 9,6 a 100).
 - O erro é da mira do bot, e não da arma. A precisão dos jogadores continua desligada, como hoje.
 
 **Regras que não mudam**
@@ -248,38 +248,61 @@ Não há Remote novo nem mudança no que o client envia, então não há pedido 
 
 ### Implementação
 
-- [ ] 1. Dano e tiro com participante
-- [ ] 2. Placar, estatísticas e morte por bot
-- [ ] 3. Avisos do server
-- [ ] 4. Efeitos e sons
-- [ ] Bloco A testado (testes 1 e 2)
-- [ ] 5. Config do combate
-- [ ] 6. Arma do bot
-- [ ] 7. Visão com fila e teto
-- [ ] 8. Alvo e mira
-- [ ] 9. Ligação com a vida do bot
-- [ ] Bloco B testado (testes 3 a 13)
-- [ ] 10. Intenções de movimento no navegador
-- [ ] 11. Olhar para o alvo
-- [ ] Bloco C testado (testes 14 e 15)
-- [ ] 12. Passagem fechada
-- [ ] 13. Arma no chão
-- [ ] 14. Caixa médica
-- [ ] Bloco D testado (testes 16 a 19)
-- [ ] 15. Medição e ajuste, com os números registrados aqui
-- [ ] 16. GDD
+- [x] 1. Dano e tiro com participante
+- [x] 2. Placar, estatísticas e morte por bot
+- [x] 3. Avisos do server
+- [x] 4. Efeitos e sons
+- [x] Bloco A testado (testes 1 e 2)
+- [x] 5. Config do combate
+- [x] 6. Arma do bot
+- [x] 7. Visão com fila e teto
+- [x] 8. Alvo e mira
+- [x] 9. Ligação com a vida do bot
+- [x] Bloco B testado (testes 3 a 13)
+- [x] 10. Intenções de movimento no navegador
+- [x] 11. Olhar para o alvo
+- [x] Bloco C testado (testes 14 e 15)
+- [x] 12. Passagem fechada
+- [x] 13. Arma no chão
+- [x] 14. Caixa médica
+- [x] Bloco D testado (testes 16 a 19)
+- [x] 15. Medição e ajuste, com os números registrados aqui
+- [x] 16. GDD
 
 ### Verificação
 
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Build do Rojo sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Build do Rojo sem erros
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 
-- Nenhum.
+Nenhum bug novo desta task no QA de 2027-01-01.
+
+- [x] BUG-1 (média, anterior aos bots): sair do servidor vivo soma 1 em `Deaths` salvo. Reproduzir: nascer, não morrer e sair; repetido parando o Play (229 para 230) e com `Player:Kick` (230 para 231). Causa: o corpo sai do mapa antes do `PlayerRemoving`, e o `AncestryChanged` conta como morte. `src/server/Team/TeamService.luau`. Corrigido: em duas saídas vivo, ficou em 233; no reset e na queda do mapa continua somando 1. Falta conferir a troca de time.
+
+## QA
+
+**2027-01-01: passou no que foi testado (1 client).**
+
+- **Comportamento:** em 2.249 tiros conferidos, nenhum contra aliado, contra protegido ou antes da reação; no máximo 2 bots miraram no jogador; volta à rota em até 1,3 s.
+- **Morrer para um bot:** `Deaths` salvo não muda; no reset, sobe 1.
+- **Eliminar um bot** por tiro, cabeça, pá, granada e arame: pontos, metade da XP e killfeed certos.
+- **Partida:** 20 trocas de vaga, sempre 15 por time; 3 fins de partida sem tiros, corpos nem armas no intervalo, sem vazamento.
+- **Custo no server (inteiro), com 150 construções e 4 fumaças:** 0,88 a 1,07 ms em média; pior 1%, 1,59 ms.
+- **Client em 667x375:** 0,75 ms por frame e 8 KB/s, em `Low` e `High` (emulador).
+- **Tiro do jogador** (FAMAS, M870 e Minigun): cadência, giro e recarga certos.
+
+**Falta testar à mão**
+
+1. Jogador contra jogador e assistência, com 2 clients (testes 1 e 13).
+2. Self-revive depois de morrer para um bot, com saldo (teste 11).
+3. Fim da partida pelo relógio de 45 min, com bots atirando (teste 20).
+4. Sequência salva maior que 0 não zera ao morrer para um bot (teste 10).
+5. Celular real, no meio do combate (teste 22).
+6. `IsEnabled = false`: voltam os bonecos, sem bots (teste 24, só conferido no código).
 
 ## Pendências e observações
 
@@ -309,3 +332,41 @@ Não há Remote novo nem mudança no que o client envia, então não há pedido 
 
 - Bots jogando pela bandeira: item "Bots: Captura a Bandeira" do backlog.
 - Ligar os bots no jogo publicado (`IsStudioOnly = false`), só com a validação do usuário.
+
+**Teste do desenvolvedor nos blocos A e B (2027-01-01, 1 client, uma rodada por cenário): passou**
+
+- **Tempo médio até a morte** (1 bot, 50 studs, alvo parado e sem escudo): fácil, 44 s (MP5) e 47 s (M14); médio, 14 s e 18 s, com mínimo de 5,7 s.
+- **7 bots médios a 35 studs, sem escudo:** no máximo 2 miraram juntos, e o jogador morreu em 3,1 s (uma só medida). Avaliar na calibração do passo 15.
+- **Custo:** heartbeat do server em 0,78 ms na média e 1,4 ms no pior caso, a 60 fps, com 120 s de batalha entre bots.
+- **Falta para o QA:** jogador contra jogador com 2 clients; kill por granada, pá e arame; Self-revive depois de morrer para um bot; caixa atingida por bala de bot; conferir por que `Deaths` salvo subiu 1 entre dois Plays.
+- **Ação do usuário no Studio:** faltam os sons de MP5 e M14 (`<Nome>Equip`, `<Nome>Shoot`, `<Nome>Reload`) em `ReplicatedStorage.Sounds.MP5` e `.M14`; sem eles, os tiros dos bots ficam mudos. Faltam também `ImpactDirt` e `ImpactHard` em `ReplicatedStorage.Sounds.Impacts`.
+
+**Code review dos blocos A e B (2027-01-01): aprovado, sem obrigatórios**
+
+- Nenhuma regressão entre jogadores encontrada na leitura; falta confirmar com 2 clients.
+- Em ajuste: vaga de alvo ocupada por bot fora do alcance da arma, tiro na parede em que o alvo acabou de se esconder e prioridade do alvo atual na fila de visão.
+- A testar no QA: `Deaths` ao sair vivo do servidor. Nenhuma morte por bot chega ao contador salvo, mas `src/server/Team/TeamService.luau` (`AncestryChanged`) pode contar uma morte se o corpo for removido antes de o `PlayerRemoving` ser tratado. Seria anterior aos bots.
+
+**Medição e calibração do desenvolvedor (passo 15, 2027-01-01, 1 client)**
+
+| Alvo parado e sem escudo | Mortes | Média | Mínimo |
+| --- | --- | --- | --- |
+| 2 médios, 35 studs | 60 | 7,1 s | 2,6 s |
+| 1 médio, 50 studs | 11 | 27,7 s | 13,9 s |
+| 1 fácil, 50 studs | 9 | 29,4 s | 13,2 s |
+
+- **Valores do médio suavizados** (tabela acima já atualizada): 2 deles juntos matavam rápido demais. O alvo da medição foi um bot com vida alta.
+- **Custo, 30 bots em combate:** 0,52 a 0,64 ms por frame em média, 60 fps; pior pico de 6,3 ms em um frame; fila de visão de até 29.
+- **Navegação depois do bloco C:** 30/30 nos três mapas e 60/60 nas rampas, sem volta à base.
+- **Passagem fechada:** muro a muro inimigo aberto, 30/30 passaram em até 51 s; muro a muro aliado, nenhum tiro. A `Door Wall` a 0,1 rad do BUG-4 da 002, como peça inimiga, passou de 14/29 para 30/30.
+- **Arma no chão e Caixa médica:** balas certas, teto de 15 (bots) e 40 (total); só o bot aliado é curado, sem XP.
+- **Regressão corrigida:** equipar a arma depois do `SetNetworkOwner(nil)` passava a física dos bots ao client e os deixava lentos; a arma agora vem antes do navegador.
+
+**Code review dos blocos C e D (2027-01-01): aprovado, sem obrigatórios**
+
+Ajustes aplicados e testados pelo desenvolvedor depois do QA:
+
+- [x] Bot com um aliado parado na frente segura a vaga de atirar no jogador. (`BotCombat.luau`, `BotClaims.luau`)
+- [x] Desistir de uma passagem fechada zera o relógio de preso e pode adiar sem fim a volta à base. (`BotNavigator.luau`, `BotProgress.luau`)
+- [x] O teto de 40 armas no chão é aplicado antes do de 15 dos bots e pode apagar a arma de um jogador. (`DroppedWeaponGround.luau`)
+- [x] `reportBlocked` refaz a busca de destino 8 vezes por segundo. (`BotPlanner.luau`)

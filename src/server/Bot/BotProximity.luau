@@ -20,4 +20,17 @@ function BotProximity.getPlayerDistance(position: Vector3): number
 	return nearest
 end
 
+-- Se há um jogador vivo do time até essa distância
+function BotProximity.isPlayerNear(position: Vector3, teamName: string, distance: number): boolean
+	for _, player in Players:GetPlayers() do
+		local _, head = CharacterModule.findAlive(player)
+		local isTeammate = player.Team ~= nil and player.Team.Name == teamName
+		if isTeammate and head and (head.Position - position).Magnitude <= distance then
+			return true
+		end
+	end
+
+	return false
+end
+
 return table.freeze(BotProximity)

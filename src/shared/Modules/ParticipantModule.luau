@@ -64,6 +64,26 @@ function ParticipantModule.fromCharacter(character: Model): Participant?
 	return if botId then botsFolder:FindFirstChild(tostring(botId)) :: ObjectValue? else nil
 end
 
+-- nil se ele já saiu. Os ids dos bots nunca são os de um jogador
+function ParticipantModule.fromId(id: number): Participant?
+	local player = Players:GetPlayerByUserId(id)
+	if player then
+		return player
+	end
+
+	return botsFolder:FindFirstChild(tostring(id)) :: ObjectValue?
+end
+
+function ParticipantModule.hasBotOnTeam(teamName: string): boolean
+	for _, bot in botsFolder:GetChildren() do
+		if bot:GetAttribute(ATTRIBUTES.Team) == teamName then
+			return true
+		end
+	end
+
+	return false
+end
+
 function ParticipantModule.getBotsFolder(): Folder
 	return botsFolder
 end

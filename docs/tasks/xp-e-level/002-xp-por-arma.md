@@ -99,6 +99,10 @@ Usar o servidor local com 2 ou mais clients (3 para a assistência), porque bone
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Com 3 jogadores, o rifle foi de 50 a 125 com uma kill no corpo e outra na cabeça, e a assistência não somou. Falta: persistência com dados reais, registro antigo e falha de carregamento (o teste usou um perfil simulado). `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

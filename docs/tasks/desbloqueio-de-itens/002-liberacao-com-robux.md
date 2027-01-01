@@ -108,6 +108,8 @@ Com o jogo publicado e os passes criados. No Studio a compra é de teste e não 
 - 2026-12-29, reteste das correções, só código: **incompleto**, sem bugs. Falta o teste no jogo publicado, com os IDs preenchidos.
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: pedido sem posse recusado e botão `BUY` escondido sem ID. Falta: tudo o que envolve compra, porque os IDs dos passes ainda são 0.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com a posse simulada: o item comprado entra no `Deploy` no nível 1, e o bloqueado é recusado. Falta a compra real, que depende dos IDs dos passes. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - [x] BUG-1 (baixa): abrir e cancelar a compra várias vezes seguidas esgota o limite de frequência e o server ignora o fim de uma compra real; o item fica bloqueado até outra janela de compra ou reentrar (`src/server/Player/PlayerPremiumItemsService.luau`, `onPromptFinished`). Corrigido em 2026-12-29; correção retestada só no código.

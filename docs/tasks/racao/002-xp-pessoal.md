@@ -22,3 +22,7 @@ Item **2x XP pessoal** do backlog (Release 1.0.0). Developer Product repetível 
 - Loja em 667x375 e tela grande: títulos e textos sem corte, Starter Pack na largura toda, rolagem.
 - Com o crédito simulado: comprar vivo, no loadout e no intervalo; comprar duas vezes (30 min); com a Ração ativa (o pessoal pausa).
 - Starter Pack entregue com tempo comprado correndo: os tempos somam.
+
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com o crédito simulado. Conferidos: 2x XP no crédito e no fim da partida, pausa enquanto a Ração vale e retomada do mesmo tempo, com a explicação na tela; loja em 667x375 e no PC. Falta a compra real, que depende do ID do produto. `stylua`, `selene` e `rojo build` passaram.

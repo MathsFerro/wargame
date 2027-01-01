@@ -132,6 +132,8 @@ Use dois jogadores, um deles sem o passe. A compra de teste no Studio pode não 
 
 - 2026-12-31: só análise de código, resultado **incompleto** (nada executado em jogo). Cenários 1 a 10, 12 a 14 e 16 corretos no código; 11 e 15 não testados. Nenhum bug.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com a posse simulada. Conferidos: chat `[VIP] [21]` no geral e no do time; nome dourado com coroa; XP de 1,2x sem perder frações (5 ganhos de 1 dão 6) e de 2,2x com boost (110 e 165); uniforme, capacete, mochila e punho no nascimento seguinte, com as faixas na cor do time; card na loja. Falta a compra real, que depende do ID do passe. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

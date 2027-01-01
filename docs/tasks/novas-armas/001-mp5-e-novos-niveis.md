@@ -99,6 +99,8 @@ Sem Remote novo nem mudança de dados. Barra de itens, seção do loadout, armas
 - 2026-12-30, Studio (1 a 3 clients e emulador de celular): resultado **incompleto**. Passou: marcada por padrão, dano e queda por distância, cadência, recarga, mira alinhada, toque (atirar, mirar, recarregar), níveis e `Deploy` bloqueado. Falta: a arma vista por outro jogador e os sons, que ainda não existem no place.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: a arma nas duas mãos do personagem, vista por outro jogador. Ainda falta: os sons, que não existem no place.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**. A MP5 funcionou contra jogadores, bots e construções, inclusive pega do chão. Falta: os sons da arma, que não existem em `ReplicatedStorage.Sounds`. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

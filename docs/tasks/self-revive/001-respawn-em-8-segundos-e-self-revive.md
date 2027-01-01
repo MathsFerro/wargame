@@ -249,6 +249,8 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 - **2026-12-31, reteste final, Studio (um client):** sucesso, sem bugs novos. Passaram o BUG-5 nas duas resoluções, o revive depois das correções, a queda do mapa, o fim da partida durante o revive e com o botão na tela, o `Edit Loadout`, os pedidos repetidos e o botão em 667x375 e 1920x1080. Morte, queda e fim da partida foram simulados por script.
 - **Continua sem teste:** compra real e preços, fim real da partida, cenários com outros jogadores, saída do servidor durante o revive e celular real. Em 667x375 no simulador, o toque na metade de cima do `Revive` não chegou ao botão; a causa provável, não confirmada, é o painel de estatísticas do Studio. Conferir em um celular.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos: revive depois de morrer para bot e para jogador, com a arma já pega por outro (os dois ficam com a deles), com a Vector do chão e a Minigun, na escada e com mais de 50 de terra; troca de time viva e morta recusada sem gastar; botões da tela de morte em 568x320, 667x375, 844x390 e tablet. Falta: compra real (IDs em 0) e sair do servidor no instante do revive. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - [x] BUG-1 (alta, anterior a esta task): se a partida acaba no instante em que o personagem está nascendo (`Deploy` ou revive), o jogador recebe `You can't deploy right now` durante toda a partida seguinte. Reproduzido com o fim da partida forçado por script; janela de 11 a 19 ms. `src/server/Team/TeamService.luau`: `onCharacterAdded` desfaz o `isAwaitingDeploy` antes de conferir se o personagem ainda é o atual. Corrigido e retestado no Studio no `Deploy`, no respawn automático e durante o revive.

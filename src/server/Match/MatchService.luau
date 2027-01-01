@@ -20,6 +20,7 @@ local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MapService = require(script.Parent.Parent.Map.MapService)
 local MapVoteService = require(script.Parent.Parent.Map.MapVoteService)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
 local RationService = require(script.Parent.Parent.Progression.RationService)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
@@ -170,16 +171,19 @@ function startMatch()
 	BotService.startRound()
 end
 
-local function onCapture(player: Player, captures: number)
-	ScoreService.reward(player, ScoreConfig.Points.FlagCapture)
-	StatsService.reportFlagCaptured(player)
+-- Nada do bot é salvo
+local function onCapture(participant: ParticipantModule.Participant, captures: number)
+	ScoreService.rewardAgainstTeam(participant, ScoreConfig.Points.FlagCapture)
+	if participant:IsA("Player") then
+		StatsService.reportFlagCaptured(participant)
+	end
 	if captures >= MatchConfig.CaptureLimit then
 		endMatch()
 	end
 end
 
-local function onReturn(player: Player)
-	ScoreService.reward(player, ScoreConfig.Points.FlagReturn)
+local function onReturn(participant: ParticipantModule.Participant)
+	ScoreService.rewardAgainstTeam(participant, ScoreConfig.Points.FlagReturn)
 end
 
 -- A primeira partida começa junto com o servidor

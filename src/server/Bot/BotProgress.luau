@@ -3,8 +3,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotCombatConfig = require(ReplicatedStorage.Shared.BotCombatConfig)
 local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig)
 
+local BREACH = BotCombatConfig.Breach
 local STUCK = BotNavigationConfig.Stuck
 local TRAPPED = BotNavigationConfig.Trapped
 
@@ -30,6 +32,7 @@ type State = {
 	_areaTime: number,
 	_arrivalTime: number,
 	_pathTime: number, -- a última vez com um caminho válido
+	_laneChangeTime: number?, -- a última troca de faixa pedida desde a última chegada
 }
 
 local BotProgress = {}
@@ -56,6 +59,7 @@ function BotProgress.new(position: Vector3): BotProgress
 		_areaTime = now,
 		_arrivalTime = now,
 		_pathTime = now,
+		_laneChangeTime = nil :: number?,
 	}, BotProgress)
 end
 
@@ -76,6 +80,7 @@ function BotProgress.restart(self: BotProgress, position: Vector3)
 	self._areaTime = now
 	self._arrivalTime = now
 	self._pathTime = now
+	self._laneChangeTime = nil
 end
 
 function BotProgress.reportPath(self: BotProgress)
@@ -112,7 +117,7 @@ end
 
 -- A etapa que acabou de vencer, uma vez cada. Depois da última, a contagem recomeça. Entre um caminho
 -- e outro a contagem para, sem voltar ao começo
-function BotProgress.update(
+local function findRecovery(
 	self: BotProgress,
 	position: Vector3,
 	isFollowing: boolean,
@@ -141,10 +146,38 @@ function BotProgress.update(
 	return startStage(self, position)
 end
 
-function BotProgress.isTrapped(self: BotProgress): boolean
-	local limit = os.clock() - TRAPPED.Delay
+function BotProgress.update(
+	self: BotProgress,
+	position: Vector3,
+	isFollowing: boolean,
+	isWaiting: boolean
+): Recovery?
+	local recovery = findRecovery(self, position, isFollowing, isWaiting)
+	if recovery == "ChangeLane" then
+		self._laneChangeTime = os.clock()
+	end
+
+	return recovery
+end
+
+-- Há tanto tempo sem chegar a nenhum ponto, e sem caminho válido ou sem sair da área
+local function isStalled(self: BotProgress, delay: number): boolean
+	local limit = os.clock() - delay
 
 	return self._arrivalTime <= limit and (self._pathTime <= limit or self._areaTime <= limit)
+end
+
+function BotProgress.isTrapped(self: BotProgress): boolean
+	return isStalled(self, TRAPPED.Delay)
+end
+
+-- Se algo parece fechar a passagem: nem outra faixa resolveu
+function BotProgress.isBlocked(self: BotProgress): boolean
+	local laneChangeTime = self._laneChangeTime
+
+	return laneChangeTime ~= nil
+		and os.clock() - laneChangeTime >= BREACH.LaneChangeDelay
+		and isStalled(self, BREACH.StalledDelay)
 end
 
 return BotProgress

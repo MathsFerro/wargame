@@ -28,6 +28,7 @@ export type Options = {
 type State = {
 	_options: Options,
 	_ticket: BotPathQueue.Ticket?,
+	_target: Vector3?, -- até onde ia o último caminho pedido
 	-- Trocado a cada falha até o próximo ponto; nil deixa a escolha com a parada
 	_canJump: boolean?,
 	_nextRequestTime: number,
@@ -43,6 +44,7 @@ function BotPlanner.new(options: Options): BotPlanner
 	return setmetatable({
 		_options = options,
 		_ticket = nil :: BotPathQueue.Ticket?,
+		_target = nil :: Vector3?,
 		_canJump = nil :: boolean?,
 		_nextRequestTime = 0,
 		_isCut = false,
@@ -124,7 +126,10 @@ local function onPathComputed(self: BotPlanner, path: Path?)
 	end
 
 	self._isCut = isCut
-	self._options.follower:start(path, table.move(waypoints, 1, lastIndex, 1, {}))
+	local arrivalDistance = if isCut
+		then BotNavigationConfig.ArrivalDistance
+		else self._options.routes:getArrivalDistance()
+	self._options.follower:start(path, table.move(waypoints, 1, lastIndex, 1, {}), arrivalDistance)
 end
 
 function BotPlanner.changeLane(self: BotPlanner)
@@ -157,6 +162,7 @@ function BotPlanner.request(self: BotPlanner)
 		return
 	end
 
+	self._target = target
 	self._ticket = BotPathQueue.request({
 		botId = options.botId,
 		teamName = options.teamName,
@@ -168,8 +174,35 @@ function BotPlanner.request(self: BotPlanner)
 	end)
 end
 
--- O bot chegou ao fim do trecho. Retorna se ali era um ponto do meio
-function BotPlanner.advance(self: BotPlanner, position: Vector3): boolean
+-- Algo fecha o caminho: avisa até onde ele ia
+function BotPlanner.reportBlocked(self: BotPlanner, onBlocked: (target: Vector3) -> ())
+	if self._target then
+		onBlocked(self._target)
+	end
+end
+
+-- nil é o meio do mapa. Retorna se o bot passou a ir para outro lugar
+function BotPlanner.setDestination(
+	self: BotPlanner,
+	destination: BotRoutes.Destination?,
+	position: Vector3
+): boolean
+	local change = self._options.routes:setDestination(destination, position)
+	if not change then
+		return false
+	end
+
+	self:cancel()
+	self._options.follower:stop()
+	self._canJump = nil
+	self._isCut = false
+	self._nextRequestTime = 0
+
+	return change == "New"
+end
+
+-- O bot chegou ao fim do trecho
+function BotPlanner.advance(self: BotPlanner, position: Vector3): BotRoutes.Arrival
 	self._canJump = nil
 
 	return self._options.routes:advance(position)

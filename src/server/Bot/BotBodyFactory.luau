@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
 local AppearanceService = require(script.Parent.Parent.Appearance.AppearanceService)
+local BotCombatConfig = require(ReplicatedStorage.Shared.BotCombatConfig)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
 
 local template: Model? = nil
@@ -69,6 +70,21 @@ local function setUpMovement(humanoid: Humanoid)
 	end
 end
 
+-- Gira o corpo para o alvo no lugar do Humanoid. Desligado até o BotFacing usá-lo
+local function addTurner(root: BasePart)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "TurnerAttachment"
+	attachment.Parent = root
+
+	local turner = Instance.new("AlignOrientation")
+	turner.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	turner.Attachment0 = attachment
+	turner.MaxTorque = math.huge
+	turner.Responsiveness = BotCombatConfig.Facing.Responsiveness
+	turner.Enabled = false
+	turner.Parent = root
+end
+
 -- rootCFrame é onde fica a raiz. O corpo volta fora do mundo, já vestido
 function BotBodyFactory.create(botId: number, name: string, rootCFrame: CFrame): Model
 	local character = assert(template, "BotBodyFactory.load não terminou"):Clone()
@@ -84,6 +100,7 @@ function BotBodyFactory.create(botId: number, name: string, rootCFrame: CFrame):
 
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	root.Anchored = false
+	addTurner(root)
 	-- O pivô do R6 pode não ser a raiz
 	character:PivotTo(rootCFrame * root.CFrame:ToObjectSpace(character:GetPivot()))
 	paintSkin(character, getSkinTone(botId))

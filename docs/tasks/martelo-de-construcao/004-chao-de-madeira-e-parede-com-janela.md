@@ -1,6 +1,6 @@
 # 004 - Chão de madeira e Parede com janela
 
-- **Status:** Test Doing (code)
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -166,6 +166,10 @@ Não há Remote nem dado salvo novo.
 - [x] `rojo build` sem erros
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos: custo e vida, encaixes (ao lado, em cima, a 45 graus, bordas do chão, face da parede), rampa e ponte de 5 chãos sem degrau, tiro e granada pelo vão da janela, uma vida só nos quatro lados, 150 por explosão, jogador não passa pelo vão, arma e caixa caem quando o chão é destruído, pedidos forjados recusados sem gastar terra, e o menu em 568x320, 667x375 e 844x390. `stylua`, `selene` e `rojo build` passaram.
 
 ## Bugs encontrados
 

@@ -12,6 +12,7 @@ local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local FlagRulesModule = require(ReplicatedStorage.Shared.Modules.FlagRulesModule)
 local FlagServiceClient = require(script.Parent.FlagServiceClient)
 local NearestPrompt = require(script.Parent.Parent.Input.NearestPrompt)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local createFlagBillboard = require(script.Parent.createFlagBillboard)
 local createStealBillboard = require(script.Parent.createStealBillboard)
@@ -106,9 +107,9 @@ local function updatePrompt(self: FlagView, state: string)
 end
 
 local function findCarrierHead(model: Model): BasePart?
-	local userId = model:GetAttribute(FlagConfig.CarrierAttribute)
-	local carrier = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
-	local character = if carrier then carrier.Character else nil
+	local carrierId = model:GetAttribute(FlagConfig.CarrierAttribute)
+	local carrier = if type(carrierId) == "number" then ParticipantModule.fromId(carrierId) else nil
+	local character = if carrier then ParticipantModule.getCharacter(carrier) else nil
 	local head = if character then character:FindFirstChild("Head") else nil
 
 	return if head and head:IsA("BasePart") then head else nil

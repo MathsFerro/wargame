@@ -5,8 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BinocularsConfig = require(ReplicatedStorage.Shared.BinocularsConfig)
 local CharacterLookupModule = require(ReplicatedStorage.Shared.Modules.CharacterLookupModule)
-local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
-local SmokeVolumeModule = require(ReplicatedStorage.Shared.Modules.SmokeVolumeModule)
+local SightModule = require(script.Parent.Parent.Modules.SightModule)
 
 -- As peças do R6 que se veem. A raiz invisível não conta
 local BODY_PARTS = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
@@ -41,10 +40,6 @@ local function findAimedPoint(aim: Aim, part: BasePart): Vector3
 	return part.CFrame:PointToWorldSpace(onRay:Max(-half):Min(half))
 end
 
-local function isVisible(from: Vector3, to: Vector3): boolean
-	return SceneryModule.isVisible(from, to) and not SmokeVolumeModule.isSegmentBlocked(from, to)
-end
-
 local function isNearAim(aim: Aim, character: Model): boolean
 	local offset = character:GetPivot().Position - aim.origin
 	local along = offset:Dot(aim.direction)
@@ -70,7 +65,7 @@ local function findVisibleAngle(aim: Aim, character: Model): number?
 		local angle = getAngle(aim, point)
 		local isBetter = angle <= BinocularsConfig.TargetAngle and (not best or angle < best)
 		local isInRange = (point - aim.origin).Magnitude <= BinocularsConfig.Range
-		if isBetter and isInRange and isVisible(aim.origin, point) then
+		if isBetter and isInRange and SightModule.isVisible(aim.origin, point) then
 			best = angle
 		end
 	end

@@ -24,6 +24,16 @@ function KillFeedService.observeKills(observer: KillObserver)
 	killObserver = observer
 end
 
+local function isHidden(killer: Participant, victim: Participant?): boolean
+	if not ParticipantModule.isBot(killer) then
+		return false
+	end
+
+	local isPlayerVictim = victim ~= nil and not ParticipantModule.isBot(victim)
+
+	return not (isPlayerVictim and KillFeedConfig.ShowsPlayersKilledByBots)
+end
+
 -- Nomes e cores são copiados agora, para a linha não mudar se alguém sair ou trocar de time
 function KillFeedService.reportKill(killer: Participant, victimCharacter: Model, weaponId: string)
 	if not killObserver then
@@ -31,6 +41,9 @@ function KillFeedService.reportKill(killer: Participant, victimCharacter: Model,
 	end
 
 	local victim = ParticipantModule.fromCharacter(victimCharacter)
+	if isHidden(killer, victim) then
+		return
+	end
 
 	killObserver({
 		killerName = ParticipantModule.getName(killer),

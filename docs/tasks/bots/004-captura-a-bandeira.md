@@ -1,6 +1,6 @@
 # 004 - Captura a Bandeira
 
-- **Status:** Pending
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -72,6 +72,7 @@ Todas são **recomendação, a rever pelo usuário**. Os números são valores i
 | D20 | Pontos dos bots | Como os dos jogadores no quadro: 100 na captura e 25 na devolução. Sem XP | Mantém a decisão D19 da 003 |
 | D21 | XP do jogador contra um time só de bots | Captura e devolução dão metade da XP (50 e 12). Pontos do quadro normais. Com pelo menos 1 jogador no time inimigo, XP inteira | Segue a metade da XP por eliminar bots e reduz a vantagem de jogar sozinho para subir de nível |
 | D22 | Dados salvos | `Flags Captured`, vitórias e XP do fim da partida do jogador contam normalmente. Nada do bot é salvo | São ações do jogador e da partida, que os bots não mudam |
+| D23 | Atacante no meio do caminho | Em cada luta para no máximo cerca de 4 s e volta a avançar pela rota, andando e atirando em quem vê, sem recuar. Os demais papéis lutam como na 003 | No teste do bloco B, todos paravam para lutar no meio, e nenhuma bandeira foi tocada em 390 s |
 
 **O que cada bot faz, em ordem de prioridade**
 
@@ -212,36 +213,57 @@ Não há Remote novo. O teste 2 confere o pedido que já existe (`SetFlagHeld`).
 
 ### Implementação
 
-- [ ] 1. Regra da bandeira com participante
-- [ ] 2. Condição para pegar
-- [ ] 3. Marcador no client
-- [ ] 4. Pontos, XP e dados
-- [ ] Bloco A testado (testes 1 a 4)
-- [ ] 5. Config do objetivo
-- [ ] 6. Rotas até qualquer ponto
-- [ ] 7. Ações com a bandeira
-- [ ] Bloco B testado (testes 5 a 9)
-- [ ] 8. Coordenação do time
-- [ ] 9. Limites
-- [ ] 10. Combate pelo objetivo
-- [ ] Bloco C testado (testes 10 a 17)
-- [ ] 11. Vaga e bot preso
-- [ ] 12. Intervalo e mapa novo
-- [ ] Bloco D testado (testes 18 a 21)
-- [ ] 13. Medição e ajuste, com os números registrados aqui
-- [ ] 14. GDD
+- [x] 1. Regra da bandeira com participante
+- [x] 2. Condição para pegar
+- [x] 3. Marcador no client
+- [x] 4. Pontos, XP e dados
+- [x] Bloco A testado (testes 1 a 4)
+- [x] 5. Config do objetivo
+- [x] 6. Rotas até qualquer ponto
+- [x] 7. Ações com a bandeira
+- [x] Bloco B testado (testes 5 a 9)
+- [x] 8. Coordenação do time
+- [x] 9. Limites
+- [x] 10. Combate pelo objetivo
+- [x] Bloco C testado (testes 10 a 17)
+- [x] 11. Vaga e bot preso
+- [x] 12. Intervalo e mapa novo
+- [x] Bloco D testado (testes 18 a 21)
+- [x] 13. Medição e ajuste, com os números registrados aqui
+- [x] 14. GDD
 
 ### Verificação
 
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] Build do Rojo sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] Build do Rojo sem erros
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (baixa): com 40 armas de jogadores no chão e nenhuma de bot, a morte de um bot apaga a arma mais antiga de um jogador. `src/server/DroppedWeapon/DroppedWeaponGround.luau`. Corrigido: nesse caso, a arma do bot não cai (retestado: as 40 ficam).
+
+**Anterior aos bots, decisão do usuário:** em pé e encostado, dá para pular por cima de um muro de 6 studs (o jogador passou uma `Metal Wall` em 2,6 s), contra o GDD ("não em um muro de 2"). Já registrado na 002.
+
+## QA
+
+**2027-01-01: passou no que foi testado (1 client), com o BUG-1 acima.**
+
+- **Jogador com a bandeira, em combate:** pegar, escolta, morte, queda, devolução (+25 pontos, +12 XP) e captura (+100 pontos, +50 XP) certos; no máximo 2 bots atiraram nele em 255 s.
+- **Bots no Forest, 587 s:** 104 kills, 2 pegadas e 1 captura; nenhum voltou à base por ficar preso.
+- **Custo do server inteiro:** 0,93 a 1,01 ms por frame em média; pior 1%, 1,60 ms.
+- **Partida:** 3 fins pela 5ª captura e 2 trocas de mapa sem erro, tiro ou bandeira presa; 30 trocas de vaga em 3 s terminaram em 15/15; sem vazamento de instâncias.
+- **Regressão da 003:** sair vivo não soma em `Deaths`; reset e queda somam 1; a vez de atirar é cedida; bot cercado volta à base em até 45 s.
+- **Limites conhecidos:** um teto largo a 3,5 studs sobre a bandeira caída impede os bots de devolvê-la (volta pelos 60 s).
+
+**Falta testar à mão**
+
+1. Com 2 clients: marcador, `STEAL` e pisca vistos pelo outro time; os dois segurando o prompt juntos; `Switch Team` sem somar em `Deaths`; captura contra um time com jogador (100 e 25 de XP).
+2. `STEAL` na bandeira inimiga caída, a mais de 60 studs.
+3. Fim da partida pelo relógio, com uma bandeira carregada.
+4. Bot portador como único do time cedendo a vaga (exige 15 jogadores).
+5. Celular real: prompt por toque, FPS e leitura dos marcadores.
 
 ## Pendências e observações
 
@@ -270,3 +292,49 @@ Não há Remote novo. O teste 2 confere o pedido que já existe (`SetFlagHeld`).
 
 - Avisos na tela de bandeira pega e de captura.
 - Ligar os bots no jogo publicado (`IsStudioOnly = false`), só com a validação do usuário.
+
+**Teste do desenvolvedor nos blocos A e B (2027-01-01, 1 client, uma rodada por cenário): passou**
+
+- **Jogador:** pegar em 2,05 s, queda, retorno, captura (+100), devolução (+25) e estatística como antes; XP de 50 e 12 contra um time só de bots.
+- **Bot sem oposição** (27 bots, ida e volta, mediana / máximo): Trenches 122 / 137 s; Canyon 77 / 81 s; Forest 90 / 97 s. Nenhum travou nem voltou à base.
+- **Com combate, no Trenches:** em 390 s, nenhuma bandeira foi tocada, porque todos lutavam no meio. Daí a D23.
+- **Custo:** 0,40 ms por frame em média, 1,45 ms no p99, com 29 bots.
+- **Sem explicação:** em uma rodada no Trenches, um bot pegou a bandeira aos 100 s e não capturou até os 150 s. Não se repetiu.
+
+**Code review dos blocos A e B (2027-01-01): aprovado, sem obrigatórios**
+
+- Em ajuste: XP inteira quando o time inimigo está vazio e sem bots; destino sob teto ou em túnel; vaga de tiro presa por bot que não atira.
+- **Critério ainda não atendido:** no Trenches, a ida e volta leva 122 s (mediana) e até 137 s, contra a meta de 120 s. O número era estimativa nossa; aceitar ou não é decisão do usuário.
+
+**Teste e calibração do desenvolvedor, blocos C e D e passo 13 (2027-01-01, 1 client)**
+
+- **Papéis, limites, perseguição, escolta, vaga e portador preso:** conforme as decisões. As duas bandeiras roubadas ao mesmo tempo se resolveram em 39 s.
+- **5ª captura por bot:** encerra a partida sem erro, e o mapa novo começa limpo (Trenches para Forest e Forest para Trenches).
+- **Sessões de 10 min, com combate e um jogador parado:**
+
+| | Trenches | Canyon |
+| --- | --- | --- |
+| Toques na bandeira (azul / red) | 4 / 14 | 5 / 10 |
+| Capturas | 1 | 1 |
+| Caminhos por segundo | 4,3 | 4,4 |
+| Custo por frame | 0,39 ms | não medido |
+
+- **Poucas capturas:** a maioria dos portadores morre de 1 a 3 s depois de pegar. Se os bots parecerem fracos no objetivo, ajustar `Roles.Defend` ou `Press.MaxStop`.
+- **5 capturas antes de 25 min:** estimado entre 26 e 30 min; não medido.
+- **Tempo entre tentativas:** chega a 7 min depois de uma captura, pelo limite da D5.
+- **Escolta:** fica de 54 a 117 studs para trás de quem anda sem parar e chega em cerca de 6 s quando ele para.
+
+**Code review dos blocos C e D (2027-01-01): aprovado, sem obrigatórios**
+
+Ajustes aplicados depois do QA:
+
+- [x] Perseguidor e escolta param no ponto antigo se o portador anda menos de 15 studs e para. (`BotRoutes.luau`)
+- [x] A espera de 5 s pelo jogador pode não valer na segunda visita do bot à bandeira na mesma vida. (`BotFlagAction.luau`) Corrigido, sem teste em jogo.
+
+**Ajustes finais (2027-01-01), testados pelo desenvolvedor no Canyon e no Forest, uma rodada**
+
+- **Escolta:** segue a regra da D23. Em combate, fica de 34 a 68 studs atrás de quem anda e chega em cerca de 5 s quando ele para; a maior parada longe dele foi de 5,4 s (antes, mais de 50 s).
+- **Bots parados lutando:** depois de 12 s no mesmo lugar, seguem a rota por 5 s, atirando. O pior trecho no Forest caiu de 121 para 27 s. Canyon e Trenches não foram medidos de novo.
+- **Laguinhos do Forest:** o fundo agora conta como chão; some o aviso das faixas, e a bandeira caída na água é devolvida (cerca de 12 s).
+- **Custo do server inteiro:** 1,01 ms por frame em média.
+- As sessões de 10 min da calibração não foram repetidas depois destes ajustes.

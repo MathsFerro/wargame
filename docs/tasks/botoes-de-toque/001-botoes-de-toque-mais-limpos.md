@@ -1,6 +1,6 @@
 # 001 - Botões de toque mais limpos no Mobile
 
-- **Status:** Test Pending (code)
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 
@@ -142,12 +142,15 @@ Não há Remote novo, então não há cenário de pedido inválido; a validaçã
 
 - **31/12/2026, reteste (só código):** BUG-4 e botões de menu na lateral sem bug na análise; `stylua`, `selene` e build passaram. Falta o teste no Studio desses dois pontos (Studio ocupado por outra sessão).
 
+- **2027-01-01, código e Studio:** **1 bug baixo (BUG-5), corrigido e retestado**. O BUG-4 não ocorre mais: a seta direita termina antes do `Crouch` em 568x320, 667x375 e 844x390. Em 568x320, 667x375, 844x390, 1024x768 e 1180x820, com arma, martelo, pá, Binóculo e arremessável, nenhum botão se sobrepõe, e todo alvo tem pelo menos 44 px. Conferidos também o `REVIVE`, loadout, loja, Profile, Scoreboard, Settings, resultado e votação. Observação: em 568x320, os botões do topo encostam cerca de 6 px no alto das abas `Shop` e `Profile`. Falta só o celular real. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - [x] BUG-1 (alta): no toque, segurar o dedo com a pá não golpeia nem repete ("segurar para cavar"); o `Activated` só sai ao soltar um toque curto. `src/client/Shovel/ShovelServiceClientController.client.luau`. Anterior a esta task. Visto só no emulador. Corrigido e conferido pelo desenvolvedor no emulador; sem reteste do QA.
 - [x] BUG-2 (média): no toque, o dedo segurado com pá ou martelo não bloqueia a corrida pelo analógico. Mesma causa do BUG-1; arquivos da pá e `src/client/BlockPlacement/BlockPlacementServiceClientController.client.luau`. Corrigido (conferido só com a pá no emulador); sem reteste do QA.
 - [x] BUG-3 (média): em 667x375, o `Crouch` cobre a seta direita do menu do martelo, e tocar nela agacha. `src/shared/TouchButtonConfig.luau`. Corrigido (conferido no iPhone XR, não em 667x375); sem reteste do QA.
-- [ ] BUG-4 (média): em 568x320, o `Crouch` cobre a seta direita do menu do martelo, e tocar nela deita o personagem. `src/shared/TouchButtonConfig.luau` e `src/shared/ConstructionConfig.luau`. Em aberto.
+- [x] BUG-4 (média): em 568x320, o `Crouch` cobre a seta direita do menu do martelo, e tocar nela deita o personagem. `src/shared/TouchButtonConfig.luau` e `src/shared/ConstructionConfig.luau`. Corrigido; retestado no Studio em 2027-01-01.
+- [x] BUG-5 (baixa): no toque, em 667x375, com o Settings aberto por cima da tela de loadout, o botão do Scoreboard cobre o começo do `RESET`. `src/client/Hud/MenuButtons.luau`. Corrigido (com o Settings aberto, fica só o botão dele, também sobre o loadout); retestado no Studio em 2027-01-01.
 
 ## Pendências e observações
 

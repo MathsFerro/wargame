@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local DeathCamConfig = require(ReplicatedStorage.Shared.DeathCamConfig)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
 local RENDER_STEP_NAME = "DeathCam"
@@ -92,8 +93,8 @@ end
 
 -- Guarda o corpo atual: se o eliminador morrer, a câmera continua nele.
 -- Quem sai antes de o aviso chegar vem como nil
-function DeathCam.follow(self: DeathCam, eliminator: Player?)
-	local character = if eliminator then eliminator.Character else nil
+function DeathCam.follow(self: DeathCam, eliminator: ParticipantModule.Participant?)
+	local character = if eliminator then ParticipantModule.getCharacter(eliminator) else nil
 	if not character or self._target or self._isStopped then
 		return
 	end

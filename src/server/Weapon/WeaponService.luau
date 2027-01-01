@@ -4,35 +4,27 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local CharacterDamageModule = require(script.Parent.Parent.Modules.CharacterDamageModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
-local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
-local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
 local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
 local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local Magazine = require(script.Parent.Magazine)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
 local ShotScheduleModule = require(ReplicatedStorage.Shared.Modules.ShotScheduleModule)
+local ShotService = require(script.Parent.ShotService)
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
 local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
-local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 export type Response = { Success: boolean, Message: string }
--- O que o client precisa para desenhar o tiro
-export type Trace = {
-	WeaponId: string,
-	Impacts: { ShotEffectConfig.ShotImpact },
-}
 export type FireResponse = {
 	Success: boolean,
 	Message: string,
 	Hits: { CombatFeedbackService.Hit }?,
-	Trace: Trace?,
+	Trace: ShotEffectConfig.ShotTrace?,
 }
 export type AmmoObserver = (
 	player: Player,
@@ -352,25 +344,17 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 		end
 	end
 	weaponState.magazine:consume()
-	CharacterDamageModule.endSpawnProtection(character)
 	for _, observer in shotObservers do
 		observer(player)
 	end
 
-	local result = ShotResolver.resolve({
+	local result = ShotService.shoot({
 		shooter = player,
 		shooterCharacter = character,
 		weapon = weapon,
 		origin = origin,
 		direction = SpreadModule.deflect(direction, spreadAngle, spreadRandom),
 	})
-	for _, hit in result.Hits do
-		if hit.IsElimination then
-			KillFeedService.reportKill(player, hit.Target, weapon.Id)
-			StatsService.reportKill(player, hit.Target, weapon.Id, hit.IsHeadshot)
-			DeathCamService.reportElimination(player, hit.Target)
-		end
-	end
 
 	return {
 		Success = true,

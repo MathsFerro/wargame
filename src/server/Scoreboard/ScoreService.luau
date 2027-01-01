@@ -4,11 +4,13 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Teams = game:GetService("Teams")
 
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
+local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local ATTRIBUTES = ScoreConfig.Attributes
 local POINTS = ScoreConfig.Points
@@ -30,12 +32,32 @@ local function getXpScale(target: Participant?): number
 	return if target and ParticipantModule.isBot(target) then ProgressionConfig.BotXpScale else 1
 end
 
--- Toda fonte de pontos passa por aqui, para os observadores receberem cada uma. target é contra
--- quem foi a ação, se houve alguém
-local function awardPoints(player: Player, points: number, target: Participant?)
-	add(player, ATTRIBUTES.Score, points)
+-- Uma ação contra um time só de bots vale parte da XP. Contra um time vazio, vale inteira
+local function getTeamXpScale(participant: Participant): number
+	local ownTeam = ParticipantModule.getTeam(participant)
+	for _, settings in TeamConfig.Teams do
+		local team = Teams:FindFirstChild(settings.Name) :: Team?
+		if not team or team == ownTeam then
+			continue
+		end
+		if #team:GetPlayers() == 0 and ParticipantModule.hasBotOnTeam(settings.Name) then
+			return ProgressionConfig.BotXpScale
+		end
+	end
+
+	return 1
+end
+
+-- Toda fonte de pontos passa por aqui, para os observadores receberem cada uma. Os pontos de um bot só
+-- contam no placar
+local function awardPoints(participant: Participant, points: number, xpScale: number)
+	add(participant, ATTRIBUTES.Score, points)
+	if not participant:IsA("Player") then
+		return
+	end
+
 	for _, observer in pointsObservers do
-		task.spawn(observer, player, points, getXpScale(target))
+		task.spawn(observer, participant, points, xpScale)
 	end
 end
 
@@ -43,14 +65,14 @@ function ScoreService.getKillPoints(isHeadshot: boolean): number
 	return POINTS.Kill + (if isHeadshot then POINTS.HeadshotBonus else 0)
 end
 
-local function onKill(killer: Player, victim: Participant, isHeadshot: boolean)
+local function onKill(killer: Participant, victim: Participant, isHeadshot: boolean)
 	add(killer, ATTRIBUTES.Kills, 1)
-	awardPoints(killer, ScoreService.getKillPoints(isHeadshot), victim)
+	awardPoints(killer, ScoreService.getKillPoints(isHeadshot), getXpScale(victim))
 end
 
-local function onAssist(assister: Player, victim: Participant)
+local function onAssist(assister: Participant, victim: Participant)
 	add(assister, ATTRIBUTES.Assists, 1)
-	awardPoints(assister, POINTS.Assist, victim)
+	awardPoints(assister, POINTS.Assist, getXpScale(victim))
 end
 
 local function onDeath(victim: Participant)
@@ -63,9 +85,14 @@ local function addPlayer(player: Player)
 	end
 end
 
--- Pontos de uma ação que não é kill nem assistência, como marcar um inimigo ou capturar
+-- Pontos de uma ação contra alguém que não é kill nem assistência, como marcar um inimigo
 function ScoreService.reward(player: Player, points: number, target: Participant?)
-	awardPoints(player, points, target)
+	awardPoints(player, points, getXpScale(target))
+end
+
+-- Pontos de uma ação contra o time inimigo, como capturar a bandeira
+function ScoreService.rewardAgainstTeam(participant: Participant, points: number)
+	awardPoints(participant, points, getTeamXpScale(participant))
 end
 
 -- Zera o placar para uma partida nova. A XP já ganha não muda

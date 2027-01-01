@@ -1,8 +1,8 @@
 --!strict
 -- Regra das estatísticas: kills, mortes, assistências, headshots, sequência, blocos, bandeiras e
 -- resultados de partida.
--- Como vítima, só jogadores contam nas estatísticas salvas. Bots avisam os observadores, sem salvar
--- nada, e bonecos de teste são ignorados.
+-- Só o que acontece entre jogadores conta nas estatísticas salvas. Os bots, como autores ou vítimas,
+-- avisam os observadores, sem salvar nada, e os bonecos de teste são ignorados.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,20 +14,22 @@ local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantMo
 local StatsConfig = require(ReplicatedStorage.Shared.StatsConfig)
 
 type Participant = ParticipantModule.Participant
-type DamageEntry = { attacker: Player, amount: number, dealtAt: number }
+type DamageEntry = { attacker: Participant, amount: number, dealtAt: number }
 type KillObserver = (
-	killer: Player,
+	killer: Participant,
 	victim: Participant,
 	isHeadshot: boolean,
 	weaponId: string
 ) -> ()
-type AssistObserver = (assister: Player, victim: Participant) -> ()
+type AssistObserver = (assister: Participant, victim: Participant) -> ()
 type DeathObserver = (victim: Participant) -> ()
 type DummyKillObserver = (killer: Player, isHeadshot: boolean) -> ()
 
 -- Dano que cada jogador ou bot levou na vida atual, do mais antigo para o mais novo
 local damageTaken: { [Participant]: { DamageEntry } } = {}
 local killStreaks: { [Player]: number } = {}
+-- Jogadores eliminados por um bot cuja morte ainda não foi contada
+local botKillVictims: { [Player]: true } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
 local killObservers: { KillObserver } = {}
 local assistObservers: { AssistObserver } = {}
@@ -60,8 +62,8 @@ local function pruneOldDamage(entries: { DamageEntry }, now: number)
 	end
 end
 
-local function sumRecentDamage(victim: Participant): { [Player]: number }
-	local damageByAttacker: { [Player]: number } = {}
+local function sumRecentDamage(victim: Participant): { [Participant]: number }
+	local damageByAttacker: { [Participant]: number } = {}
 	local entries = damageTaken[victim]
 	if not entries then
 		return damageByAttacker
@@ -75,11 +77,12 @@ local function sumRecentDamage(victim: Participant): { [Player]: number }
 	return damageByAttacker
 end
 
-local function awardAssists(victim: Participant, killer: Player)
+local function awardAssists(victim: Participant, killer: Participant)
+	local isBetweenPlayers = victim:IsA("Player") and killer:IsA("Player")
 	for attacker, damage in sumRecentDamage(victim) do
-		local hasLeft = attacker.Parent ~= Players
+		local hasLeft = not attacker:IsDescendantOf(game)
 		if attacker ~= killer and not hasLeft and damage >= StatsConfig.MinAssistDamage then
-			if not ParticipantModule.isBot(victim) then
+			if isBetweenPlayers and attacker:IsA("Player") then
 				DataService.addStat(attacker.UserId, "Assists")
 			end
 			for _, observer in assistObservers do
@@ -90,7 +93,7 @@ local function awardAssists(victim: Participant, killer: Player)
 end
 
 -- damage é o que de fato entrou
-function StatsService.reportDamage(attacker: Player, victimCharacter: Model, damage: number)
+function StatsService.reportDamage(attacker: Participant, victimCharacter: Model, damage: number)
 	local victim = ParticipantModule.fromCharacter(victimCharacter)
 	if not victim or damage <= 0 then
 		return
@@ -101,6 +104,14 @@ function StatsService.reportDamage(attacker: Player, victimCharacter: Model, dam
 	damageTaken[victim] = entries
 	pruneOldDamage(entries, now)
 	table.insert(entries, { attacker = attacker, amount = damage, dealtAt = now })
+end
+
+-- Quem causou o último dano na vítima nos últimos window segundos da vida atual
+function StatsService.findRecentAttacker(victim: Participant, window: number): Participant?
+	local entries = damageTaken[victim]
+	local last = if entries then entries[#entries] else nil
+
+	return if last and os.clock() - last.dealtAt <= window then last.attacker else nil
 end
 
 local function saveKill(killer: Player, weaponId: string, isHeadshot: boolean)
@@ -115,22 +126,46 @@ local function saveKill(killer: Player, weaponId: string, isHeadshot: boolean)
 	DataService.recordKillStreak(killer.UserId, streak)
 end
 
+-- Chamar antes do dano de um bot: a morte que ele causar não conta nas estatísticas salvas
+function StatsService.expectBotKill(victimCharacter: Model)
+	local victim = Players:GetPlayerFromCharacter(victimCharacter)
+	if victim then
+		botKillVictims[victim] = true
+	end
+end
+
+-- A vítima sobreviveu ao dano
+function StatsService.cancelBotKill(victimCharacter: Model)
+	local victim = Players:GetPlayerFromCharacter(victimCharacter)
+	if victim then
+		botKillVictims[victim] = nil
+	end
+end
+
+local function reportDummyKill(killer: Participant, isHeadshot: boolean)
+	if not killer:IsA("Player") then
+		return
+	end
+
+	for _, observer in dummyKillObservers do
+		task.spawn(observer, killer, isHeadshot)
+	end
+end
+
 -- A morte da vítima é contada à parte, por reportDeath, que também cobre queda e reset
 function StatsService.reportKill(
-	killer: Player,
+	killer: Participant,
 	victimCharacter: Model,
 	weaponId: string,
 	isHeadshot: boolean
 )
 	local victim = ParticipantModule.fromCharacter(victimCharacter)
 	if not victim then
-		for _, observer in dummyKillObservers do
-			task.spawn(observer, killer, isHeadshot)
-		end
+		reportDummyKill(killer, isHeadshot)
 		return
 	end
 
-	if not ParticipantModule.isBot(victim) then
+	if killer:IsA("Player") and victim:IsA("Player") then
 		saveKill(killer, weaponId, isHeadshot)
 	end
 	for _, observer in killObservers do
@@ -144,10 +179,20 @@ function StatsService.resetStreak(player: Player)
 	killStreaks[player] = nil
 end
 
+local function saveDeath(victim: Player)
+	local wasKilledByBot = botKillVictims[victim]
+	botKillVictims[victim] = nil
+	if wasKilledByBot then
+		return
+	end
+
+	DataService.addStat(victim.UserId, "Deaths")
+	StatsService.resetStreak(victim)
+end
+
 function StatsService.reportDeath(victim: Participant)
 	if victim:IsA("Player") then
-		DataService.addStat(victim.UserId, "Deaths")
-		StatsService.resetStreak(victim)
+		saveDeath(victim)
 	end
 	for _, observer in deathObservers do
 		task.spawn(observer, victim)
@@ -189,12 +234,14 @@ local function addPlayer(player: Player)
 	-- Zera no renascimento, e não na morte: o Died pode disparar antes de a kill ser registrada
 	characterConnections[player] = player.CharacterAdded:Connect(function()
 		damageTaken[player] = nil
+		botKillVictims[player] = nil
 	end)
 end
 
 local function removePlayer(player: Player)
 	damageTaken[player] = nil
 	killStreaks[player] = nil
+	botKillVictims[player] = nil
 
 	local connection = characterConnections[player]
 	if connection then

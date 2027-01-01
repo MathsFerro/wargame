@@ -17,6 +17,8 @@ export type Entry = {
 local KillFeedConfig = {
 	Duration = 5, -- segundos na tela antes de sair
 	MaxEntries = 5,
+	-- As eliminações feitas por bots não aparecem. Com true, aparecem só as de jogadores
+	ShowsPlayersKilledByBots = false,
 	DisplayOrder = 20, -- acima da tela de loadout, para as eliminações continuarem visíveis
 	-- Largura de cada nome, em pixels; o excesso vira reticências. Com 90, a linha não passa do
 	-- centro em um celular de 568 px de largura

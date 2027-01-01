@@ -170,6 +170,8 @@ Para testar o `Equip` sem o passe, tirar temporariamente a Vector da tabela "só
 - **Observações:** no corpo, com escudo cheio e até 25 studs, ela empata com a MP5 (2,00 s). Um client modificado consegue adiantar só o 2º tiro em até 0,1 s, pela tolerância de cadência comum a todas as armas; a média continua 12 por segundo.
 - **A confirmar com o usuário:** com a vida cheia e o escudo gasto em parte, a Vector ganha da MP5 por até cerca de 0,05 s em algumas faixas. Foi tratado como o caso do alvo já ferido, que ele aceitou.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos: `Deploy` só com o passe; dano a 20, 50 e 80 studs; 12 tiros/s com envio forjado; ponto no centro; recarga cancelada mantém as balas; Self-revive com ela pega do chão; killfeed e arma no chão. Falta: os sons da arma, que não existem em `ReplicatedStorage.Sounds`, e um segundo jogador assistindo. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

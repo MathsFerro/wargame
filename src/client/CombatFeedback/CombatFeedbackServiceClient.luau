@@ -4,13 +4,15 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
+
 local events = ReplicatedStorage:WaitForChild("Events")
 local damageTaken = events:WaitForChild("DamageTaken") :: RemoteEvent
 
 local CombatFeedbackServiceClient = {}
 
 function CombatFeedbackServiceClient.onDamageTaken(callback: (
-	attacker: Player?,
+	attacker: ParticipantModule.Participant?,
 	damage: number,
 	attackerPosition: Vector3?
 ) -> ())

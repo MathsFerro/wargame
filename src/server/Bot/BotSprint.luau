@@ -1,5 +1,5 @@
 --!strict
--- A corrida de um bot durante uma vida: longe do meio e enquanto ele se move. Quem o cria chama stop no
+-- A corrida de um bot durante uma vida: enquanto ele se move, longe do meio ou com a bandeira. Quem o cria chama stop no
 -- fim da vida, porque o WalkSpeedService guarda o pedido até ele ser liberado.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,7 +46,13 @@ local function setSprinting(self: BotSprint, isSprinting: boolean)
 	end
 end
 
-function BotSprint.update(self: BotSprint, position: Vector3, isMoving: boolean)
+-- isEverywhere libera a corrida também no meio
+function BotSprint.update(
+	self: BotSprint,
+	position: Vector3,
+	isMoving: boolean,
+	isEverywhere: boolean
+)
 	local now = os.clock()
 	if isMoving then
 		self._lastMoveTime = now
@@ -55,7 +61,7 @@ function BotSprint.update(self: BotSprint, position: Vector3, isMoving: boolean)
 	local limit = if self._isSprinting then SPRINT.StopDistance else SPRINT.StartDistance
 	setSprinting(
 		self,
-		math.abs(position.Z) > limit
+		(isEverywhere or math.abs(position.Z) > limit)
 			and now - self._lastMoveTime < SPRINT.IdleGrace
 			and not SprintBlockModule.isBlocked(self._character)
 	)

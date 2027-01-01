@@ -3,10 +3,12 @@
 -- e o server avisa o tiro dos outros jogadores e o início das recargas. O giro dos canos, com o
 -- som dele, vem do atributo do personagem e, no jogador local, do próprio pedido, sem esperar o server.
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BarrelSpinEffects = require(script.Parent.Parent.Weapon.BarrelSpinEffects)
+local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponSounds = require(script.Parent.WeaponSounds)
@@ -106,6 +108,15 @@ local function unwatchPlayer(player: Player)
 	end
 end
 
+-- Só para os sons de um bot pararem com a morte e serem soltos com o corpo. Ele nasce com a arma na
+-- mão, sem som de saque
+local function watchBotCharacter(instance: Instance)
+	local character = instance :: Model
+	local connections: { RBXScriptConnection } = {}
+	characterConnections[character] = connections
+	task.spawn(stopOnDeath, character, connections)
+end
+
 weaponSound.OnClientEvent:Connect(
 	function(character: Model?, weaponId: string, kind: "Shoot" | "Reload" | "StopReload" | "Swing")
 		if not character then
@@ -140,6 +151,14 @@ LocalDeath.observe(function()
 		BarrelSpinEffects.stop(character)
 	end
 end)
+
+CollectionService:GetInstanceAddedSignal(BotConfig.CharacterTag):Connect(watchBotCharacter)
+CollectionService:GetInstanceRemovedSignal(BotConfig.CharacterTag):Connect(function(instance)
+	unwatchCharacter(instance :: Model)
+end)
+for _, character in CollectionService:GetTagged(BotConfig.CharacterTag) do
+	watchBotCharacter(character)
+end
 
 Players.PlayerAdded:Connect(watchPlayer)
 Players.PlayerRemoving:Connect(unwatchPlayer)

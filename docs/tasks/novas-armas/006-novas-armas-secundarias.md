@@ -191,6 +191,8 @@ Para testar sem o nível, baixar temporariamente os `RequiredLevels`: secundári
 - **Só no código:** dano em bloco de terra e velocidade mirando das armas além do revólver.
 - **Não testado:** uso por toque em celular real, sons reais e sincronia da recarga, compra com Game Pass e as armas no mapa real.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Cadência, pente e recarga da Glock 18, MK23, revólver, Desert Eagle e Mauser C96 e o dano em construção das sete conferem com a tabela. Falta: os sons da arma, que não existem em `ReplicatedStorage.Sounds`, e medir a recarga do cano serrado. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

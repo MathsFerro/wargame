@@ -162,6 +162,14 @@ function DroppedWeaponService.dropRandom(body: Model)
 	DroppedWeaponGround.add(weaponId, ammo, root.Position)
 end
 
+-- Um bot morreu com esta arma e estas balas
+function DroppedWeaponService.dropFromBot(body: Model, weaponId: string, ammo: number)
+	local root = findRoot(body)
+	if root then
+		DroppedWeaponGround.addFromBot(weaponId, ammo, root.Position)
+	end
+end
+
 -- Quem revive volta com a própria arma, que não pode ficar também no chão. Sem efeito se ela já
 -- foi pega ou expirou
 function DroppedWeaponService.removeDeathDrop(player: Player)

@@ -3,8 +3,14 @@
 -- troca de time ou corpo removido) e guarda o último lugar em que esteve. A saída do servidor é
 -- tratada pelo FlagService.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
+
+type Participant = ParticipantModule.Participant
+
 type State = {
-	player: Player,
+	participant: Participant,
 	_character: Model,
 	_team: Team?,
 	_position: Vector3,
@@ -23,11 +29,29 @@ local function findRootPosition(character: Model): Vector3?
 	return if root and root:IsA("BasePart") then root.Position else nil
 end
 
-function FlagCarrier.new(player: Player, character: Model, onLost: () -> ()): FlagCarrier
+-- A troca do corpo e, no jogador, a do time. O bot nunca troca de time
+local function observeParticipant(
+	participant: Participant,
+	onLost: () -> (),
+	check: () -> ()
+): { RBXScriptConnection }
+	if participant:IsA("Player") then
+		return {
+			participant.CharacterRemoving:Connect(function()
+				onLost()
+			end),
+			participant:GetPropertyChangedSignal("Team"):Connect(check),
+		}
+	end
+
+	return { participant:GetPropertyChangedSignal("Value"):Connect(check) }
+end
+
+function FlagCarrier.new(participant: Participant, character: Model, onLost: () -> ()): FlagCarrier
 	local self = setmetatable({
-		player = player,
+		participant = participant,
 		_character = character,
-		_team = player.Team,
+		_team = ParticipantModule.getTeam(participant),
 		_position = findRootPosition(character) or Vector3.zero,
 		_onLost = onLost,
 		_connections = {} :: { RBXScriptConnection },
@@ -37,18 +61,12 @@ function FlagCarrier.new(player: Player, character: Model, onLost: () -> ()): Fl
 		self:check()
 	end
 
+	self._connections = observeParticipant(participant, onLost, check)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		table.insert(self._connections, humanoid.Died:Connect(onLost))
 	end
 	table.insert(self._connections, character.AncestryChanged:Connect(check))
-	table.insert(
-		self._connections,
-		player.CharacterRemoving:Connect(function()
-			onLost()
-		end)
-	)
-	table.insert(self._connections, player:GetPropertyChangedSignal("Team"):Connect(check))
 
 	return self
 end
@@ -57,9 +75,9 @@ end
 function FlagCarrier.check(self: FlagCarrier)
 	local humanoid = self._character:FindFirstChildOfClass("Humanoid")
 	if
-		self.player.Character ~= self._character
+		ParticipantModule.getCharacter(self.participant) ~= self._character
 		or not self._character:IsDescendantOf(workspace)
-		or self.player.Team ~= self._team
+		or ParticipantModule.getTeam(self.participant) ~= self._team
 		or not humanoid
 		or humanoid.Health <= 0
 	then

@@ -1,6 +1,6 @@
 # 002 - Navegação
 
-- **Status:** Dev Doing
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -189,10 +189,10 @@ Não há Remote novo, então não há pedido inválido do client a testar. Se a 
 ## Bugs encontrados
 
 - [x] BUG-1 (alta): bots que chegam pelo lado alto de uma `Wood Ramp` entram embaixo dela e travam na ponta baixa. Com 3 rampas lado a lado, 3 de 33 vidas travaram; com uma fileira inteira, os 15 bots do Red; com uma rampa solta por faixa, nenhuma. Com jogador perto, não voltam à base (dois ficaram cerca de 60 s presos). Causa provável: o cálculo de caminho não reconhece a rampa, vazada por baixo, como subida andando (sem pulo, dá `NoPath`); com uma cunha embaixo, o caminho saiu certo. Corrigido e confirmado em jogo: cunha invisível só para o cálculo de caminho, em um grupo de colisão isolado (`src/server/Bot/BotRampWedges.luau`); o desvio de recuperação não conta mais como avanço (`BotProgress.luau`); e o seguidor confere o apoio real por raio (`BotPathFollower.luau`).
-- [ ] BUG-2 (média): bot demora muito mais para vencer uma parede, desde a correção do BUG-1. Com uma parede a 15 studs de um bot andando: antes, 12/12 passavam em até 8,8 s; depois, 8/12 em até 18,4 s. Trincheiras fechadas com paredes de 6: último bot de 44 a 52 s para 60 a 71 s. Causa: o desvio lateral, que se repetia a cada 1,5 s, passou a sair uma vez por ciclo de 8 s. `src/server/Bot/BotProgress.luau`.
-- [ ] BUG-3 (média): com o bot encostado em uma peça, o caminho calculado começa em cima dela (pontos em `Y` = 6 com o bot no chão); ele empurra a peça, e o novo cálculo sai do mesmo lugar, em ciclos de até 22 s. É a raiz do BUG-2. Vale também para a face alta da rampa. `src/server/Bot/BotPathCheck.luau`, `BotPathFollower.luau`.
-- [ ] BUG-4 (média): a `Door Wall` em ângulo, como única passagem, prende bots. Reproduzir: fechar o campo do Canyon com paredes de 12 de altura e uma `Door Wall`, com a linha girada. Com giro de 0,1 rad chegam 9, 6 e 11 de 15; com 0,35, 8 e 12; com -0,2, 11. Causa: o ponto do vão conta como alcançado ainda do lado de fora, e o bot bate no batente. `src/server/Bot/BotPathFollower.luau`.
-- [ ] BUG-5 (baixa): o aviso de caminho bloqueado é ignorado quando o trecho bloqueado é o que o bot está percorrendo (`Blocked 17` com o próximo ponto em 18). `src/server/Bot/BotPathFollower.luau`.
+- [x] BUG-2 (média): bot demora muito mais para vencer uma parede, desde a correção do BUG-1. Com uma parede a 15 studs de um bot andando: antes, 12/12 passavam em até 8,8 s; depois, 8/12 em até 18,4 s. Trincheiras fechadas com paredes de 6: último bot de 44 a 52 s para 60 a 71 s. Causa: o desvio lateral, que se repetia a cada 1,5 s, passou a sair uma vez por ciclo de 8 s. `src/server/Bot/BotProgress.luau`. Corrigido: o desvio sai em 1,5, 4,5 e 6 s, e o bot volta a tentar o pulo. Medido pelo desenvolvedor: 0 falhas em 93, 90% em até 4,7 s, pior caso de 14,8 s.
+- [x] BUG-3 (média): com o bot encostado em uma peça, o caminho calculado começa em cima dela (pontos em `Y` = 6 com o bot no chão); ele empurra a peça, e o novo cálculo sai do mesmo lugar, em ciclos de até 22 s. É a raiz do BUG-2. Vale também para a face alta da rampa. `src/server/Bot/BotPathCheck.luau`, `BotPathFollower.luau`. Corrigido: o bot recua até o começo do caminho, a até 2 studs da peça (`BotClearance.luau`). Medido junto com o BUG-2.
+- [ ] BUG-4 (média): a `Door Wall` em ângulo, como única passagem, prende bots. Reproduzir: fechar o campo do Canyon com paredes de 12 de altura e uma `Door Wall`, com a linha girada. Com giro de 0,1 rad chegam 9, 6 e 11 de 15; com 0,35, 8 e 12; com -0,2, 11. Causa: o ponto do vão conta como alcançado ainda do lado de fora, e o bot bate no batente. `src/server/Bot/BotPathFollower.luau`. Corrigido em parte: raio do agente 1, ponto só alcançado com a linha livre até o seguinte e postes invisíveis nas paredes que o cálculo não vê (`BotPathSeals.luau`). Nos giros acima, 15/15 por time. Ainda falha em algumas posições: com a porta em `X` = -11,6, chegaram 25 de 30 (-0,2 rad) e 14 de 30 (0,1 rad). Causa provável: o Roblox não vê o vão de 3 studs em parte das portas (9% das retas e 27% das giradas). Alargar o vão resolveria; decisão do usuário.
+- [x] BUG-5 (baixa): o aviso de caminho bloqueado é ignorado quando o trecho bloqueado é o que o bot está percorrendo (`Blocked 17` com o próximo ponto em 18). `src/server/Bot/BotPathFollower.luau`. Corrigido; conferido só no código.
 
 ## QA
 
@@ -217,6 +217,10 @@ Não há Remote novo, então não há pedido inválido do client a testar. Se a 
 - **Limpeza:** 0 cunhas sobrando após destruir, trocar de mapa e 20 ciclos de 150 rampas.
 - **Mapas:** 30/30 nos três; mais lento em 23 s (Canyon), 29 s (Forest) e 40 s (Trenches).
 - **Custo:** até 0,46 ms por frame e 60 fps com 600 rampas.
+
+**2027-01-01, medição do desenvolvedor após os BUG-2 a BUG-5 (uma rodada por cenário):** rampas, barricada e porta reta ou girada, todos chegam em até 24 s; trincheiras fechadas, último bot em 59 s (Blue) e 43 s (Red); mapas, 30/30 em 24 s (Canyon), 28 s (Forest) e 38 s (Trenches). Houve um pico isolado de 31 ms, sem causa identificada. Falta medir os postes novos com 600 construções e ao longo de várias partidas.
+
+**2027-01-01, QA final: passou.** Bot encostado em duas paredes em L, 10/10 saíram; caminho bloqueado em percurso (BUG-5), 10/10 passaram; nenhuma volta à base nos três mapas em combate. Com até 1.349 construções, o server ficou em 1,27 ms por frame, e 0 peças invisíveis sobraram após a limpeza. O pico de 31 ms parece vir do próprio Studio, sem prova. Fica aberto só o resto do BUG-4.
 
 ## Pendências e observações
 
@@ -258,3 +262,8 @@ Não há Remote novo, então não há pedido inválido do client a testar. Se a 
 
 - **Task 001:** ainda não foi validada, e esta altera os mesmos arquivos. É recomendado retestá-la antes de implementar.
 - **`BodyService`:** a regra de os personagens vivos se atravessarem estava sem commit quando a task foi criada. Conferir se ela continua no código antes de começar.
+
+**Code review dos BUG-2 a BUG-5 (2027-01-01): aprovado, sem obrigatórios**
+
+- Aplicados: os postes não tapam mais as laterais da `Door Wall`, e o recuo confere o apoio. Com a porta em `X` = -11,6, a -0,2 rad passou de 25/30 para 28/29; a 0,1 rad continua em 14/29, sem causa confirmada (BUG-4).
+- A testar no QA: bot encostado em duas paredes em L (`BotClearance.luau`); postes com 600 construções e ao longo de várias partidas; origem do pico de 31 ms.

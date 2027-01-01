@@ -38,5 +38,7 @@ CombatFeedbackService.setObserver({
 })
 
 StatsService.observeAssists(function(assister, victim)
-	assistConfirmed:FireClient(assister, ParticipantModule.getName(victim))
+	if assister:IsA("Player") then
+		assistConfirmed:FireClient(assister, ParticipantModule.getName(victim))
+	end
 end)

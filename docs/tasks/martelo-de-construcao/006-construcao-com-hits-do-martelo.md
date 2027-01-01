@@ -1,6 +1,6 @@
 # 006 - Construção com hits do martelo
 
-- **Status:** Test Pending (studio)
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -210,6 +210,10 @@ Não há dado salvo novo.
 - [x] Ajustes de 31/12/2026: 5 hits, perto para bater e barra de progresso (`stylua`, `selene` e `rojo build` sem erros)
 - [x] Code review dos ajustes
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos: 5 hits em cerca de 1,9 s, pausa e retomada, lugar ocupado, expiração com devolução (também com o dono em outro time), obra fora de raios e buscas de volume, arame em obra sem efeito, corrida, teto de 600, gráfico `Low`. Com 3 jogadores: dono e aliado somam hits, o inimigo não bate nem com pedido forjado, e `Structures Built` conta só para o dono. Com 220 ms de ping: conclui em 2,2 s, sem peça em dobro nem hit perdido. `stylua`, `selene` e `rojo build` passaram.
 
 ## Bugs encontrados
 

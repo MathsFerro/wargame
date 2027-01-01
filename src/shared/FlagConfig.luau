@@ -9,12 +9,15 @@ local FlagConfig = {
 	Tag = "Flag", -- no modelo da bandeira
 	TeamAttribute = "Team", -- no marcador e no modelo
 	StateAttribute = "State",
-	CarrierAttribute = "CarrierUserId",
+	CarrierAttribute = "CarrierId", -- do jogador ou do bot
 	HomeAttribute = "Home", -- chão da bandeira na base
 	ReturnsAtAttribute = "ReturnsAt", -- no relógio do server (GetServerTimeNow)
 	ScoreAttribute = "FlagCaptures", -- no Team
 
 	States = table.freeze({ Base = "Base", Carried = "Carried", Dropped = "Dropped" }),
+
+	-- Para pegar, cada time precisa de alguém. Desligado, só um jogador serve
+	CountsBots = true,
 
 	HoldDuration = 2,
 	ReturnDelay = 60,

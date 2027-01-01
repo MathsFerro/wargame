@@ -173,6 +173,8 @@ Nada foi testado no Studio até a criação desta task. Com o ID em 0 não há c
 - 31/12/2026, só pelo código (Studio não autorizado). Resultado: **incompleto**, sem bugs encontrados. `stylua --check`, `selene` e `rojo build` passaram. Nada foi executado em jogo.
 - Falta no Studio: ícone, explicação, hover e `+N` da terra em 667x375, tablet e PC, com a compra simulada. Só no jogo publicado: compra real, cancelamento, compra fora do jogo e persistência entre servidores.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com a posse simulada. Conferidos: 2 Self-revive e 20 min de 2x XP, com o relógio a partir do primeiro nascimento; `Deploy` com a Vector no nível 1; ícone e tempo na tela; card `✔ OWNED`. Falta a compra real, que depende do ID do passe, e a reentrada com dados salvos. `stylua`, `selene` e `rojo build` passaram.
+
 ## Pendências e observações
 
 **Ações do usuário**

@@ -277,9 +277,11 @@ Para testar sem o nível, baixar temporariamente os `RequiredLevels`.
 
 **31/12/2026, segunda rodada: incompleto.** Nada foi testado em jogo: o Play não iniciou pela ferramenta (`Start play hasn't finished yet`) e depois outro Play foi aberto no Studio. Pela leitura do código, a correção do BUG-1 está certa e não há bug novo. Tudo o que estava em "Não testado" continua assim. Durante o teste, outra sessão mudou o dano em construções (`ShotResolver`, `ShotPrediction`, `ShovelService`, `BlockPlacementService`): o dano das armas em blocos e construções precisa ser conferido de novo.
 
+- **2027-01-01, código e Studio:** **passou; BUG-1 retestado e corrigido** (0 tiros adiantados em 30 trocas). Conferidos: dano em construção da FAMAS, M14, P90, AA-12 e VSS; giro e recarga da Minigun; morte no meio da rajada da FAMAS; Self-revive com a Minigun (180 balas, canos parados); miras da AK47 e da M4A1. Falta: os sons da arma, que não existem em `ReplicatedStorage.Sounds`, o dano da Minigun em construção, a perda de foco no meio da rajada e dois jogadores com a Minigun e a VSS. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
-- [ ] BUG-1 (baixa, anterior à task): um tiro pode sair pela arma recém-sacada sem esperar o saque. Reproduzir: pedir um tiro e trocar de arma no mesmo instante; ocorreu em 1 de 5 trocas no meio da rajada da FAMAS, com a pistola atirando. `src/server/Equipment/DrawService.luau:34-40`, usado em `src/server/Weapon/WeaponService.luau:309-311`. Corrigido no `DrawService` e aprovado no code review; reteste no Studio pendente (0 tentativas em jogo).
+- [x] BUG-1 (baixa, anterior à task): um tiro pode sair pela arma recém-sacada sem esperar o saque. Reproduzir: pedir um tiro e trocar de arma no mesmo instante; ocorreu em 1 de 5 trocas no meio da rajada da FAMAS, com a pistola atirando. `src/server/Equipment/DrawService.luau:34-40`, usado em `src/server/Weapon/WeaponService.luau:309-311`. Corrigido no `DrawService` e aprovado no code review; retestado no Studio em 2027-01-01 (0 tiros adiantados em 30 trocas).
 
 ## Pendências e observações
 

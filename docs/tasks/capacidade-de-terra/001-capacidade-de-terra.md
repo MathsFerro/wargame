@@ -131,6 +131,10 @@ Os cenários de compra dependem dos IDs cadastrados; confirmar no Studio como a 
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com a posse simulada. Conferidos: nasce com 50 e enche até 100, 150 e 200; compra fora de ordem; contador novo sem renascer; card de `1/3` a `✔ OWNED`; o Self-revive devolveu 137 de terra; a Caixa de Terra continua com 200. Falta a compra real, que depende dos IDs dos passes. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

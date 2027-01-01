@@ -8,6 +8,7 @@ local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSig
 local Impact = require(script.Parent.Impact)
 local ImpactSounds = require(script.Parent.ImpactSounds)
 local MuzzleFlash = require(script.Parent.MuzzleFlash)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local Tracer = require(script.Parent.Tracer)
@@ -16,8 +17,10 @@ local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponMuzzle = require(script.Parent.WeaponMuzzle)
 
+type Participant = ParticipantModule.Participant
+
 export type Shot = {
-	shooter: Player,
+	shooter: Participant,
 	weaponId: string,
 	origin: Vector3,
 	impacts: { ShotEffectConfig.ShotImpact }, -- um por projétil
@@ -28,7 +31,7 @@ local localPlayer = Players.LocalPlayer
 local ShotEffects = {}
 
 -- Na 1ª pessoa a arma na tela é a do ViewModel; na 3ª, a Tool
-local function findMuzzle(shooter: Player, weaponId: string): Vector3?
+local function findMuzzle(shooter: Participant, weaponId: string): Vector3?
 	if shooter == localPlayer then
 		local position = ViewModelHands.getMuzzlePosition(weaponId)
 		if position then
@@ -36,19 +39,19 @@ local function findMuzzle(shooter: Player, weaponId: string): Vector3?
 		end
 	end
 
-	local character = shooter.Character
+	local character = ParticipantModule.getCharacter(shooter)
 
 	return if character then WeaponMuzzle.findInHand(character, weaponId) else nil
 end
 
-local function playFlash(shooter: Player, weaponId: string, scale: number)
+local function playFlash(shooter: Participant, weaponId: string, scale: number)
 	MuzzleFlash.play(function()
 		return findMuzzle(shooter, weaponId)
 	end, scale)
 end
 
-local function getTracerColor(shooter: Player): Color3
-	local team = shooter.Team
+local function getTracerColor(shooter: Participant): Color3
+	local team = ParticipantModule.getTeam(shooter)
 	for _, settings in TeamConfig.Teams do
 		if team and team.Name == settings.Name then
 			return settings.HighlightColor

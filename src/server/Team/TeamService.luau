@@ -197,8 +197,9 @@ function scheduleRespawn(player: Player, state: PlayerState)
 end
 
 local function onDeath(player: Player, state: PlayerState, character: Model)
-	-- Died e a saída do corpo do mapa avisam a mesma morte
-	if state.diedAt then
+	-- Died e a saída do corpo do mapa avisam a mesma morte. E, em quem sai vivo do servidor, o corpo some
+	-- antes do PlayerRemoving: sair não é morrer
+	if state.diedAt or player.Parent ~= Players then
 		return
 	end
 

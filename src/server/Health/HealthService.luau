@@ -175,8 +175,8 @@ end
 
 -- Para outra cura tomar o lugar da natural sem somar. Acaba junto com a vida do personagem e
 -- não reinicia a espera
-function HealthService.setRegenerationSuspended(player: Player, isSuspended: boolean)
-	local life = lives[player]
+function HealthService.setRegenerationSuspended(participant: Participant, isSuspended: boolean)
+	local life = lives[participant]
 	if life then
 		life.isRegenerationSuspended = isSuspended
 	end

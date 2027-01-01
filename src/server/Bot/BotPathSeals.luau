@@ -31,15 +31,18 @@ local function createPosts(piece: BasePart): { BasePart }
 	return posts
 end
 
--- As peças largas nos dois sentidos, como a rampa e o chão, não cabem em uma fila de postes
+-- As peças largas nos dois sentidos, como a rampa e o chão, não cabem em uma fila de postes, e as
+-- estreitas são menores que um poste
 local function canSeal(piece: BasePart): boolean
 	return piece.Size.Z <= POST_SIZE
+		and piece.Size.X >= BotNavigationConfig.SealMinLength
 		and ConstructionModule.isPiece(piece)
 		and not BotPathShapes.has(piece)
 end
 
 -- Retorna se tapou algum furo: o caminho não serve, e o próximo cálculo já vê a peça
 function BotPathSeals.seal(waypoints: { PathWaypoint }): boolean
+	debug.profilebegin("BotPathSeals.seal")
 	local hasSealed = false
 	for index = 2, #waypoints do
 		local waypoint = waypoints[index]
@@ -56,6 +59,8 @@ function BotPathSeals.seal(waypoints: { PathWaypoint }): boolean
 			hasSealed = true
 		end
 	end
+
+	debug.profileend()
 
 	return hasSealed
 end

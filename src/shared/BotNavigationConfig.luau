@@ -1,14 +1,15 @@
 --!strict
--- Como os bots andam: por onde vão até o meio do mapa, quando correm e o que fazem ao travar. Tempos
+-- Como os bots andam: por onde vão pelo mapa, quando correm e o que fazem ao travar. Tempos
 -- em segundos, distâncias em studs e velocidades em studs/s.
 
 -- Uma posição em X que leva da base ao meio. Spread é o desvio lateral máximo, sorteado
 export type Lane = { read X: number, read Spread: number }
 
--- Uma parada no caminho da base ao meio
+-- Uma parada no caminho entre uma base e o meio. Vale dos dois lados, porque os mapas são simétricos
 export type Row = {
 	read Distance: number, -- até o centro do mapa, em Z
-	-- Até aqui há muro mais alto que o pulo: o caminho sem pulos, pelas passagens, é tentado antes
+	-- Entre ela e a parada anterior, ou a base, há muro mais alto que o pulo: o caminho sem pulos, pelas
+	-- passagens, é tentado antes, nos dois sentidos
 	read AvoidsJumps: boolean?,
 }
 
@@ -69,11 +70,25 @@ local BotNavigationConfig = {
 	MaxLegDistance = 100, -- de cada trecho calculado
 	ArrivalDistance = 4, -- conta como chegada a um ponto
 
+	-- Um lugar fora das paradas, como uma bandeira
+	Destination = table.freeze({
+		StandOff = 2.5, -- ele para a esta distância, porque o lugar pode estar ocupado
+		ArrivalDistance = 2,
+		-- Um lugar que se move só muda a rota se andou tanto, e no máximo a cada Interval. Para quem já
+		-- chegou aonde ele estava, basta o ArrivalDistance
+		MinShift = 15,
+		Interval = 3,
+	}),
+
 	Ground = table.freeze({
 		ProbeHeight = 190, -- de onde o chão é procurado, abaixo do teto do mapa
+		MinHeight = -1, -- mais fundo que isto é um laguinho: só serve a quem busca algo nele
 		BodyRadius = 1.5, -- o chão em volta do ponto precisa ter quase a mesma altura
 		-- Do ponto ocupado até os que o substituem
 		AlternativeDistance = 5,
+		-- Acima e abaixo de um destino, entre os quais o chão ao lado dele é procurado
+		LevelProbeRise = 3.5,
+		EyeHeight = 1.5, -- acima dos dois, de onde um precisa ver o outro
 	}),
 
 	-- Pela distância até o centro, em Z. A folga entre as duas impede que a corrida oscile
@@ -103,6 +118,8 @@ local BotNavigationConfig = {
 	RampWedgeDrop = 0.1,
 	-- De lado: os postes que mostram ao cálculo uma parede girada que ele não viu
 	SealPostSize = 1.5,
+	-- Só uma parede inteira os ganha: os da lateral de uma porta ou janela invadiriam o vão
+	SealMinLength = 5,
 	-- O normal é 1
 	Costs = table.freeze({ Water = 3, BarbedWire = 20 }),
 
@@ -122,6 +139,9 @@ local BotNavigationConfig = {
 		BodyHalfWidth = 1.1, -- o torso tem 1; cabe no vão de 3 da Door Wall
 		-- Com uma peça na linha até o ponto seguinte, o atual só é largado a menos que isto
 		CloseReach = 1.25,
+		-- O MoveTo para sozinho cerca de 1 antes do ponto, e a decisão pode atrasar um frame: sem contar
+		-- os dois, o bot pararia em cada ponto
+		ReachMargin = 1.5,
 	}),
 
 	-- Sem avançar MinAdvance, na horizontal, há tanto tempo

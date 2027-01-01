@@ -11,8 +11,12 @@ local Teams = game:GetService("Teams")
 local Bot = require(script.Parent.Bot)
 local BotBodyFactory = require(script.Parent.BotBodyFactory)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
+local BotFlagConfig = require(ReplicatedStorage.Shared.BotFlagConfig)
+local BotObjective = require(script.Parent.BotObjective)
 local BotProximity = require(script.Parent.BotProximity)
 local BotTerrainCosts = require(script.Parent.BotTerrainCosts)
+local FlagService = require(script.Parent.Parent.Flag.FlagService)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local EXIT = BotConfig.Exit
@@ -20,6 +24,7 @@ local EXIT = BotConfig.Exit
 type Squad = {
 	team: Team,
 	firstId: number,
+	objective: BotObjective.BotObjective,
 	bots: { Bot.Bot }, -- inclusive os que estão saindo
 	exits: { [Bot.Bot]: thread }, -- a espera de quem está saindo
 }
@@ -79,7 +84,12 @@ local function pickFreeName(): string
 end
 
 local function addBot(squad: Squad): Bot.Bot
-	local bot = Bot.new({ id = findFreeId(squad), name = pickFreeName(), team = squad.team })
+	local bot = Bot.new({
+		id = findFreeId(squad),
+		name = pickFreeName(),
+		team = squad.team,
+		objective = squad.objective,
+	})
 	table.insert(squad.bots, bot)
 
 	return bot
@@ -100,12 +110,18 @@ local function isGoodMoment(bot: Bot.Bot): boolean
 	return not position or BotProximity.getPlayerDistance(position) > EXIT.SafeDistance
 end
 
--- Um bot morto ou, sem nenhum, o mais longe dos jogadores
+-- Um bot morto ou, sem nenhum, o mais longe dos jogadores. O que carrega a bandeira, só sem outro
 local function chooseLeaver(squad: Squad): Bot.Bot?
 	local farthest: Bot.Bot? = nil
 	local farthestDistance = -1
+	local carrier: Bot.Bot? = nil
 	for _, bot in squad.bots do
 		if squad.exits[bot] then
+			continue
+		end
+
+		if bot:isCarryingFlag() then
+			carrier = bot
 			continue
 		end
 
@@ -120,7 +136,7 @@ local function chooseLeaver(squad: Squad): Bot.Bot?
 		end
 	end
 
-	return farthest
+	return farthest or carrier
 end
 
 local function beginExit(squad: Squad)
@@ -172,6 +188,7 @@ end
 local function adjust(squad: Squad)
 	local needed = math.max(TeamConfig.MaxPlayersPerTeam - #squad.team:GetPlayers(), 0)
 	local staying = countStaying(squad)
+	squad.objective:setSize(needed)
 
 	local spawnCount = 0
 	for _ = staying + 1, needed do
@@ -208,6 +225,31 @@ local function scheduleAdjustment()
 	end)
 end
 
+-- Um time por vez, para as contas dos dois não caírem no mesmo frame
+local function runObjectives()
+	while true do
+		for _, squad in squads do
+			if not isIntermission then
+				squad.objective:update()
+			end
+			task.wait(BotFlagConfig.UpdateInterval / #squads)
+		end
+	end
+end
+
+local function onFlagCaptured(participant: ParticipantModule.Participant)
+	if not ParticipantModule.isBot(participant) then
+		return
+	end
+
+	local team = ParticipantModule.getTeam(participant)
+	for _, squad in squads do
+		if squad.team == team then
+			squad.objective:reportCapture()
+		end
+	end
+end
+
 function BotService.init()
 	if not BotService.isEnabled() then
 		return
@@ -218,6 +260,7 @@ function BotService.init()
 		local team = Teams:WaitForChild(settings.Name) :: Team
 		local squad: Squad = {
 			team = team,
+			objective = BotObjective.new(settings.Name),
 			firstId = BotConfig.FirstId - (index - 1) * TeamConfig.MaxPlayersPerTeam,
 			bots = {},
 			exits = {},
@@ -228,6 +271,8 @@ function BotService.init()
 	end
 	-- ChildRemoved, e não PlayerRemoving: quem saiu já não aparece na lista do time
 	Players.ChildRemoved:Connect(scheduleAdjustment)
+	FlagService.observeCaptures(onFlagCaptured)
+	task.spawn(runObjectives)
 
 	-- O modelo pausa a thread, e não deve atrasar o servidor
 	task.spawn(function()
@@ -257,6 +302,7 @@ end
 function BotService.startRound()
 	isIntermission = false
 	for _, squad in squads do
+		squad.objective:startRound()
 		for index, bot in squad.bots do
 			bot:spawnAfter(index * BotConfig.SpawnInterval)
 		end

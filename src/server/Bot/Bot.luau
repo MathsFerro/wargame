@@ -6,15 +6,23 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotBodyFactory = require(script.Parent.BotBodyFactory)
+local BotCombat = require(script.Parent.BotCombat)
+local BotCombatConfig = require(ReplicatedStorage.Shared.BotCombatConfig)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
+local BotFlagAction = require(script.Parent.BotFlagAction)
 local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig)
 local BotNavigator = require(script.Parent.BotNavigator)
+local BotObjective = require(script.Parent.BotObjective)
 local BotProximity = require(script.Parent.BotProximity)
 local BotSpawn = require(script.Parent.BotSpawn)
+local BotTactics = require(script.Parent.BotTactics)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedWeaponService)
+local FlagService = require(script.Parent.Parent.Flag.FlagService)
 local GearService = require(script.Parent.Parent.Gear.GearService)
 local HealthService = require(script.Parent.Parent.Health.HealthService)
 local MapService = require(script.Parent.Parent.Map.MapService)
+local MedKitHealer = require(script.Parent.Parent.MedKit.MedKitHealer)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
@@ -24,7 +32,12 @@ local WeaponToolFactory = require(script.Parent.Parent.Weapon.WeaponToolFactory)
 local ATTRIBUTES = BotConfig.Attributes
 local TRAPPED = BotNavigationConfig.Trapped
 
-export type Options = { id: number, name: string, team: Team }
+export type Options = {
+	id: number,
+	name: string,
+	team: Team,
+	objective: BotObjective.BotObjective, -- o do time
+}
 
 -- O corpo de uma vida, que fica até o nascimento seguinte
 type Life = {
@@ -32,17 +45,25 @@ type Life = {
 	humanoid: Humanoid,
 	connections: { RBXScriptConnection },
 	hasDied: boolean,
-	navigator: BotNavigator.BotNavigator?, -- só com o bot vivo
+	-- Só com o bot vivo
+	navigator: BotNavigator.BotNavigator?,
+	combat: BotCombat.BotCombat?,
+	flagAction: BotFlagAction.BotFlagAction?,
 }
 
 type State = {
 	_id: number,
 	_name: string,
 	_team: Team,
+	_objective: BotObjective.BotObjective,
+	_difficulty: BotCombatConfig.Difficulty,
 	_identity: ObjectValue,
 	_life: Life?,
 	_spawnThread: thread?,
 }
+
+-- Sem o combate, que acaba um pouco antes do navegador
+local IDLE_INTENT: BotTactics.Intent = table.freeze({ move = "Route" :: BotTactics.Move })
 
 local random = Random.new()
 
@@ -63,6 +84,8 @@ function Bot.new(options: Options): Bot
 		_id = options.id,
 		_name = options.name,
 		_team = options.team,
+		_objective = options.objective,
+		_difficulty = BotCombat.pickDifficulty(),
 		_identity = identity,
 		_life = nil :: Life?,
 		_spawnThread = nil :: thread?,
@@ -76,10 +99,19 @@ local function cancelSpawn(self: Bot)
 	end
 end
 
-local function stopNavigator(life: Life)
+-- O bot para de andar e de atirar
+local function stopActing(life: Life)
+	if life.combat then
+		life.combat:Destroy()
+		life.combat = nil
+	end
 	if life.navigator then
 		life.navigator:Destroy()
 		life.navigator = nil
+	end
+	if life.flagAction then
+		life.flagAction:Destroy()
+		life.flagAction = nil
 	end
 end
 
@@ -96,7 +128,9 @@ local function endLife(self: Bot)
 		connection:Disconnect()
 	end
 	-- Antes de a água soltar o corpo, para a velocidade dele não ficar pedida
-	stopNavigator(life)
+	stopActing(life)
+	-- A bandeira fica onde ele estava, e nunca vai com o corpo novo
+	FlagService.dropCarriedBy(self._identity)
 	HealthService.unwatchBot(self._identity)
 	WaterService.forget(self._identity)
 	StatsService.forgetDamage(self._identity)
@@ -106,6 +140,14 @@ local function endLife(self: Bot)
 	life.character:Destroy()
 end
 
+-- Com as balas que restavam. Uma recarga pela metade não conta
+local function dropWeapon(life: Life)
+	if life.combat then
+		local weaponId, ammo = life.combat:getLoadedWeapon()
+		DroppedWeaponService.dropFromBot(life.character, weaponId, ammo)
+	end
+end
+
 local function onDeath(self: Bot, life: Life)
 	-- Died e a saída do corpo do mapa avisam a mesma morte
 	if life.hasDied then
@@ -113,7 +155,8 @@ local function onDeath(self: Bot, life: Life)
 	end
 
 	life.hasDied = true
-	stopNavigator(life)
+	dropWeapon(life)
+	stopActing(life)
 	StatsService.reportDeath(self._identity)
 	self:spawnAfter(TeamConfig.RespawnDelay)
 end
@@ -157,8 +200,7 @@ local function tryReturnToBase(self: Bot): boolean
 	return true
 end
 
--- direction é a do nascimento, da base para o centro
-local function startNavigator(self: Bot, life: Life, direction: Vector3)
+local function startNavigator(self: Bot, life: Life)
 	local root = life.character:FindFirstChild("HumanoidRootPart") :: BasePart
 	-- Senão o Roblox passaria a física ao client mais próximo
 	root:SetNetworkOwner(nil)
@@ -166,12 +208,46 @@ local function startNavigator(self: Bot, life: Life, direction: Vector3)
 		botId = self._id,
 		teamName = self._team.Name,
 		mapId = MapService.getCurrent(),
-		direction = direction,
 		character = life.character,
 		humanoid = life.humanoid,
 		root = root,
 		tryReturnToBase = function()
 			return tryReturnToBase(self)
+		end,
+		readIntent = function()
+			return if life.combat then life.combat:getIntent() else IDLE_INTENT
+		end,
+		updateObjective = function(position)
+			return if life.flagAction then life.flagAction:update(position) else nil
+		end,
+		onBlocked = function(target)
+			if life.combat then
+				life.combat:openPassage(target)
+			end
+		end,
+	})
+end
+
+local function startCombat(self: Bot, life: Life)
+	local weaponId = BotConfig.Weapons[random:NextInteger(1, #BotConfig.Weapons)]
+	life.humanoid:EquipTool(WeaponToolFactory.create(weaponId))
+	life.combat = BotCombat.new({
+		identity = self._identity,
+		teamName = self._team.Name,
+		character = life.character,
+		humanoid = life.humanoid,
+		weaponId = weaponId,
+		difficulty = self._difficulty,
+		onUnseenAttack = function()
+			if life.navigator then
+				life.navigator:endPause()
+			end
+		end,
+		findEnemyCarrier = function()
+			return if life.flagAction then life.flagAction:findEnemyCarrier() else nil
+		end,
+		readDuty = function()
+			return if life.flagAction then life.flagAction:getDuty() else "None"
 		end,
 	})
 end
@@ -197,12 +273,17 @@ local function startLife(self: Bot)
 	character.Parent = workspace
 	self._identity.Value = character
 	GearService.equip(character, self._team.Name)
-	humanoid:EquipTool(
-		WeaponToolFactory.create(BotConfig.Weapons[random:NextInteger(1, #BotConfig.Weapons)])
-	)
 	watchDeath(self, life)
 	HealthService.watchBot(self._identity, humanoid)
-	startNavigator(self, life, rootCFrame.LookVector)
+	life.flagAction = BotFlagAction.new({
+		identity = self._identity,
+		character = character,
+		teamName = self._team.Name,
+		objective = self._objective,
+	})
+	-- A arma antes: prendê-la à mão desfaz o dono da física que o navegador define
+	startCombat(self, life)
+	startNavigator(self, life)
 end
 
 -- Um novo pedido substitui o anterior
@@ -238,6 +319,10 @@ function Bot.getPosition(self: Bot): Vector3?
 	return if head then head.Position else nil
 end
 
+function Bot.isCarryingFlag(self: Bot): boolean
+	return FlagService.isCarrying(self._identity)
+end
+
 function Bot.getId(self: Bot): number
 	return self._id
 end
@@ -249,6 +334,7 @@ end
 function Bot.Destroy(self: Bot)
 	cancelSpawn(self)
 	endLife(self)
+	MedKitHealer.forgetBot(self._identity)
 	self._identity:Destroy()
 end
 

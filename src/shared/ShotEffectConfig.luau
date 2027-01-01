@@ -12,6 +12,9 @@ export type Surface = "None" | "Character" | "Dirt" | "Hard"
 -- Onde um projétil parou
 export type ShotImpact = { EndPoint: Vector3, Normal: Vector3, Surface: Surface }
 
+-- O que o client precisa para desenhar um tiro, com um impacto por projétil
+export type ShotTrace = { WeaponId: string, Impacts: { ShotImpact } }
+
 export type ImpactStyle = {
 	Color: Color3,
 	Material: Enum.Material,

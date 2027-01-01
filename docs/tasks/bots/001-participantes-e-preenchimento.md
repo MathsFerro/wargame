@@ -1,6 +1,6 @@
 # 001 - Participantes e preenchimento
 
-- **Status:** Test Pending (code)
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-31
 
 ## Descrição
@@ -181,10 +181,16 @@ Esta task não cria Remote e não muda o que o client envia, então não há ped
 - **Falta também:** reler o console e o Profile depois dos fins de partida e conferir a olho o losango dos aliados.
 - **Bots nos spawns:** em 4 de 5 nascimentos completos, um par ficou a menos de 4 studs (o menor, 1,31).
 
+**2027-01-01, coberto pelos QAs da 002 à 004:** 30 trocas de vaga em 3 s, sempre 15 por time; fim de partida e troca nos três mapas, com 15 x 15 na partida nova; memória e instâncias estáveis entre partidas; `Deaths` salvo não muda ao morrer para um bot.
+
+**Falta testar à mão:** 2 a 4 clients (teste 2); nome longo de jogador no Scoreboard; visual da pele e do losango; `IsEnabled = false`.
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Com 3 jogadores e 27 bots: a vaga de quem sai é ocupada por um bot, e kill, headshot, assistência, marca, morte, XP, XP de arma e killfeed entre jogadores continuam como antes. Com `IsEnabled = false`, não há bots, e os bonecos voltam. Pele variada, rosto e capacete conferidos no visual. O diff que afeta jogadores foi lido, sem problema. Não testado: nome de jogador muito longo no Scoreboard com os bots. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - [x] BUG-1 (baixa): ao escolher o time, o client pode ficar com uma thread presa esperando a cabeça do bot que saiu, com o aviso `Infinite yield possible on '<bot>:WaitForChild("Head")'`. Reproduzir: entrar, escolher um time, esperar alguns segundos e abrir o console do client. `src/client/Team/AllyMarker.luau:57`, chamado por `src/client/Team/AllyHighlights.luau`. Corrigido (o marcador passou a esperar as peças do corpo por evento, sem prender a thread). Retestado em 2026-12-31: não reapareceu em 5 escolhas de time.
-- [x] BUG-2 (baixa): os bots têm a pele preta e o rosto não aparece. Reproduzir: olhar um bot de perto. `src/server/Bot/BotBodyFactory.luau:21`. Corrigido (cada bot tem um dos seis tons de pele de `BotConfig.SkinTones`). Retestado em 2026-12-31 pelos dados do client (os seis tons aparecem); falta conferir o visual.
+- [x] BUG-2 (baixa): os bots têm a pele preta e o rosto não aparece. Reproduzir: olhar um bot de perto. `src/server/Bot/BotBodyFactory.luau:21`. Corrigido (cada bot tem um dos seis tons de pele de `BotConfig.SkinTones`). Retestado em 2026-12-31 pelos dados do client (os seis tons aparecem); visual conferido em 2027-01-01.
 
 Junto com os bugs, a pedido do usuário: distância mínima de 4 studs entre os bots ao nascer e lista de spawns guardada por mapa. Falta testar no Studio.
 

@@ -2,6 +2,11 @@
 -- Quem fica sabendo de um acerto em personagem, igual para as armas e a pá.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
+
+type Participant = ParticipantModule.Participant
 
 -- Um dano que o server já aplicou
 export type Hit = {
@@ -17,7 +22,7 @@ export type Hit = {
 }
 
 export type DamageReport = {
-	Attacker: Player?, -- nil sem direção a mostrar, como no arame farpado
+	Attacker: Participant?, -- nil sem direção a mostrar, como no arame farpado
 	Damage: number,
 	AttackerPosition: Vector3?, -- no momento do acerto
 }
@@ -58,16 +63,19 @@ function CombatFeedbackService.reportElimination(attacker: Player, target: Model
 	end
 end
 
-function CombatFeedbackService.reportHit(attacker: Player, hit: Hit)
+-- Um bot não recebe a confirmação do próprio acerto, mas a vítima dele fica sabendo do dano
+function CombatFeedbackService.reportHit(attacker: Participant, hit: Hit)
 	local current = observer
 	if not current then
 		return
 	end
 
-	current.onHitConfirmed(attacker, hit)
+	if attacker:IsA("Player") then
+		current.onHitConfirmed(attacker, hit)
+	end
 
 	local victim = Players:GetPlayerFromCharacter(hit.Target)
-	local attackerCharacter = attacker.Character
+	local attackerCharacter = ParticipantModule.getCharacter(attacker)
 	local origin = hit.Origin
 		or (if attackerCharacter then attackerCharacter:GetPivot().Position else nil)
 	if victim and origin then
@@ -95,7 +103,7 @@ end
 
 -- Vários alvos no mesmo golpe: um número de dano por alvo, mas um só marcador e som, os do
 -- acerto mais importante
-function CombatFeedbackService.reportHits(attacker: Player, hits: { Hit })
+function CombatFeedbackService.reportHits(attacker: Participant, hits: { Hit })
 	table.sort(hits, function(first, second)
 		return getPriority(first) > getPriority(second)
 	end)

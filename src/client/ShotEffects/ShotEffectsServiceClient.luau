@@ -3,6 +3,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotEffects = require(script.Parent.ShotEffects)
 
@@ -14,7 +15,7 @@ local ShotEffectsServiceClient = {}
 function ShotEffectsServiceClient.onShot(callback: (shot: ShotEffects.Shot) -> ())
 	shotEffect.OnClientEvent:Connect(
 		function(
-			shooter: Player?,
+			shooter: ParticipantModule.Participant?,
 			weaponNetId: number,
 			origin: Vector3,
 			endPoints: { Vector3 },

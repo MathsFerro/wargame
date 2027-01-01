@@ -141,6 +141,8 @@ Testar no Studio com 2 ou mais jogadores e os bonecos de teste.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: aliado ileso, dono e inimigo feridos; com o dono morto explode e a kill conta; com o dono em outro time vale o time do arremesso, sem kill de quem virou aliado. Ainda falta: alvo protegido e o som, que não existe no place.
 - 2026-12-30, Studio (2 clients locais): resultado **incompleto**. Passou também: o alvo com a proteção ao nascer sai ileso, e sem ela é ferido. Falta só o som: `ReplicatedStorage.Sounds.ExplosionSound` não existe no place.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos: 150 por explosão em porta, janela, rampa e chão e 600 na barricada, uma vez cada; a granada passa pelo vão da janela; o arame do próprio time fica intacto. Falta só o som: `ExplosionSound` não existe no place. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - Nenhum.

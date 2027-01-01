@@ -14,13 +14,15 @@ local FlagCarrier = require(script.Parent.FlagCarrier)
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local FlagFactory = require(script.Parent.FlagFactory)
 local FlagRulesModule = require(ReplicatedStorage.Shared.Modules.FlagRulesModule)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ReachModule = require(script.Parent.Parent.Modules.ReachModule)
 local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local STATES = FlagConfig.States
 local SERVER = FlagConfig.Server
-local MAX_DISTANCE = FlagConfig.Prompt.MaxDistance + SERVER.DistanceTolerance
+
+type Participant = ParticipantModule.Participant
 
 type Flag = {
 	read teamName: string,
@@ -34,8 +36,17 @@ type Flag = {
 	supportConnections: { RBXScriptConnection },
 }
 
-type CaptureObserver = (player: Player, captures: number) -> ()
-type ReturnObserver = (player: Player) -> ()
+-- Uma bandeira agora, só para leitura
+export type Status = {
+	read teamName: string,
+	read state: string,
+	read position: Vector3, -- a do portador, se alguém a carrega
+	read home: Vector3,
+	read carrier: Participant?,
+}
+
+type CaptureObserver = (participant: Participant, captures: number) -> ()
+type ReturnObserver = (participant: Participant) -> ()
 
 local flags: { [string]: Flag } = {}
 local captureObservers: { CaptureObserver } = {}
@@ -152,26 +163,26 @@ local function drop(flag: Flag)
 	publish(flag, STATES.Dropped)
 end
 
-local function take(flag: Flag, player: Player, character: Model)
+local function take(flag: Flag, participant: Participant, character: Model)
 	disconnectSupport(flag)
 	CharacterDamageModule.endSpawnProtection(character)
 	flag.model:SetAttribute(FlagConfig.ReturnsAtAttribute, nil)
-	flag.model:SetAttribute(FlagConfig.CarrierAttribute, player.UserId)
+	flag.model:SetAttribute(FlagConfig.CarrierAttribute, ParticipantModule.getId(participant))
 	publish(flag, STATES.Carried)
 	-- Por último: quem já não pode carregar a derruba na hora
-	local carrier = FlagCarrier.new(player, character, function()
+	local carrier = FlagCarrier.new(participant, character, function()
 		drop(flag)
 	end)
 	flag.carrier = carrier
 	carrier:check()
 end
 
-local function capture(flag: Flag, player: Player, team: Team)
+local function capture(flag: Flag, participant: Participant, team: Team)
 	local captures = team:GetAttribute(FlagConfig.ScoreAttribute) :: number + 1
 	team:SetAttribute(FlagConfig.ScoreAttribute, captures)
 	returnHome(flag)
 	for _, observer in captureObservers do
-		observer(player, captures)
+		observer(participant, captures)
 	end
 end
 
@@ -194,9 +205,9 @@ end
 local function updateCarried(flag: Flag, carrier: FlagCarrier.FlagCarrier)
 	carrier:track()
 
-	local team = carrier.player.Team
+	local team = ParticipantModule.getTeam(carrier.participant)
 	local ownFlag = if team then flags[team.Name] else nil
-	local character = CharacterModule.findAlive(carrier.player)
+	local character = CharacterModule.findAlive(carrier.participant)
 	if
 		team
 		and ownFlag
@@ -204,7 +215,7 @@ local function updateCarried(flag: Flag, carrier: FlagCarrier.FlagCarrier)
 		and character
 		and isInCaptureZone(character, ownFlag.home)
 	then
-		capture(flag, carrier.player, team)
+		capture(flag, carrier.participant, team)
 	end
 end
 
@@ -219,23 +230,31 @@ local function update()
 	end
 end
 
--- nil se o jogador não pode agir sobre a bandeira agora. checksSight custa um raio, e por isso
+-- A folga é pelo atraso com que o server vê o personagem de um jogador. Um bot não tem nenhum
+local function getMaxDistance(participant: Participant): number
+	local tolerance = if ParticipantModule.isBot(participant) then 0 else SERVER.DistanceTolerance
+
+	return FlagConfig.Prompt.MaxDistance + tolerance
+end
+
+-- nil se o participante não pode agir sobre a bandeira agora. checksSight custa um raio, e por isso
 -- quem consulta a cada frame o dispensa
 local function findAction(
-	player: Player,
+	participant: Participant,
 	flag: Flag,
 	checksSight: boolean
 ): (FlagRulesModule.Action?, Model?)
-	local character, head = CharacterModule.findAlive(player)
-	local team = player.Team
+	local character, head = CharacterModule.findAlive(participant)
+	local team = ParticipantModule.getTeam(participant)
 	if isLocked or not character or not head or not team then
 		return nil, nil
 	end
 
 	local point = flag.position + Vector3.yAxis * FlagConfig.Prompt.Height
+	local maxDistance = getMaxDistance(participant)
 	local isReachable = if checksSight
-		then ReachModule.canReach(character, head, point, MAX_DISTANCE)
-		else ReachModule.isNear(character, point, MAX_DISTANCE)
+		then ReachModule.canReach(character, head, point, maxDistance)
+		else ReachModule.isNear(character, point, maxDistance)
 	if not isReachable then
 		return nil, nil
 	end
@@ -243,10 +262,14 @@ local function findAction(
 	return FlagRulesModule.findAction(flag.teamName, flag.state, team.Name), character
 end
 
--- A revisão da bandeira que o jogador pode pegar ou devolver agora, ou nil se não pode
-function FlagService.findRevision(player: Player, teamName: string, checksSight: boolean): number?
+-- A revisão da bandeira que o participante pode pegar ou devolver agora, ou nil se não pode
+function FlagService.findRevision(
+	participant: Participant,
+	teamName: string,
+	checksSight: boolean
+): number?
 	local flag = flags[teamName]
-	if not flag or not findAction(player, flag, checksSight) then
+	if not flag or not findAction(participant, flag, checksSight) then
 		return nil
 	end
 
@@ -254,21 +277,59 @@ function FlagService.findRevision(player: Player, teamName: string, checksSight:
 end
 
 -- Pega ou devolve. Nada aqui pode pausar a thread: só o primeiro toque completo vale
-function FlagService.interact(player: Player, teamName: string)
+function FlagService.interact(participant: Participant, teamName: string)
 	local flag = flags[teamName]
 	if not flag then
 		return
 	end
 
-	local action, character = findAction(player, flag, true)
+	local action, character = findAction(participant, flag, true)
 	if action == "Return" then
 		returnHome(flag)
 		for _, observer in returnObservers do
-			observer(player)
+			observer(participant)
 		end
 	elseif action == "Take" and character then
-		take(flag, player, character)
+		take(flag, participant, character)
 	end
+end
+
+-- Derruba no último lugar do portador a bandeira que ele carrega, se houver. Para quem sai do servidor e
+-- para o bot cujo corpo vai sumir
+function FlagService.dropCarriedBy(participant: Participant)
+	for _, flag in flags do
+		if flag.carrier and flag.carrier.participant == participant then
+			drop(flag)
+		end
+	end
+end
+
+function FlagService.isCarrying(participant: Participant): boolean
+	for _, flag in flags do
+		if flag.carrier and flag.carrier.participant == participant then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- nil se o mapa não tem a bandeira do time
+function FlagService.getStatus(teamName: string): Status?
+	local flag = flags[teamName]
+	if not flag then
+		return nil
+	end
+
+	local carrier = flag.carrier
+
+	return {
+		teamName = teamName,
+		state = flag.state,
+		position = if carrier then carrier:getPosition() else flag.position,
+		home = flag.home,
+		carrier = if carrier then carrier.participant else nil,
+	}
 end
 
 -- captures é o total do time depois desta captura
@@ -276,7 +337,7 @@ function FlagService.observeCaptures(observer: CaptureObserver)
 	table.insert(captureObservers, observer)
 end
 
--- Só a devolução feita por um jogador, e não o retorno automático
+-- Só a devolução feita por alguém, e não o retorno automático
 function FlagService.observeReturns(observer: ReturnObserver)
 	table.insert(returnObservers, observer)
 end
@@ -333,13 +394,7 @@ function FlagService.init()
 	clearCaptures()
 	createFlags()
 
-	Players.PlayerRemoving:Connect(function(player)
-		for _, flag in flags do
-			if flag.carrier and flag.carrier.player == player then
-				drop(flag)
-			end
-		end
-	end)
+	Players.PlayerRemoving:Connect(FlagService.dropCarriedBy)
 	RunService.Heartbeat:Connect(update)
 end
 

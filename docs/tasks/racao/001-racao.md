@@ -177,6 +177,8 @@ Nada foi testado no Studio até a criação desta task. Com o ID em 0, simular o
 - Falta no Studio, com 2 ou mais clientes: fila de dois compradores, Ração sobre o boost pessoal, anúncio, fim de partida com troca de time e reteste do Self-revive. Só no jogo publicado: compra real.
 - Sugestões não aplicadas: `getActive` devolver nil quando o próximo da fila tem 0 s; isolar cada observador do laço da Ração, que agora também move o boost pessoal.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com o crédito simulado. Conferidos: começa só no nascimento, soma 15 min com `+15 min`, pausa no intervalo e o boost pessoal, `+400 XP` na vitória e volta na partida seguinte no time novo. Com 3 jogadores: uma Ração gasta por vez, anúncio só para o time, e a do segundo comprador começa quando o primeiro sai. Falta a compra real, que depende do ID do produto, e sair e voltar com tempo restante. `stylua`, `selene` e `rojo build` passaram.
+
 ## Pendências e observações
 
 **Ações do usuário**

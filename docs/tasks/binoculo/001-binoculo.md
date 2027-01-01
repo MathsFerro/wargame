@@ -1,6 +1,6 @@
 # 001 - Binóculo
 
-- **Status:** Dev Doing
+- **Status:** Test Done (studio)
 - **Criada em:** 2026-12-29
 
 ## Descrição
@@ -131,22 +131,26 @@ Usar pelo menos 2 jogadores em times opostos e 1 aliado, mais os bonecos de test
 ## Checklist
 
 ### Implementação
-- [ ] Gadget sem recarga nem uso por toque
-- [ ] Catálogos, item na mão e loadout padrão
-- [ ] Zoom, sensibilidade e moldura
-- [ ] Config e módulo compartilhado de progresso e alvo
-- [ ] Remotes
-- [ ] Validação e marcação no server
-- [ ] Pontos, XP e espera
-- [ ] Interrupção da corrida
-- [ ] Botão `Fire`, barra e losango
-- [ ] GDD atualizado
+- [x] Gadget sem recarga nem uso por toque
+- [x] Catálogos, item na mão e loadout padrão
+- [x] Zoom, sensibilidade e moldura
+- [x] Config e módulo compartilhado de progresso e alvo
+- [x] Remotes
+- [x] Validação e marcação no server
+- [x] Pontos, XP e espera
+- [x] Interrupção da corrida
+- [x] Botão `Fire`, barra e losango
+- [x] GDD atualizado
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
+
+## QA
+
+- **2027-01-01, código e Studio:** **passou, sem bugs**. Testado pelas regras atuais do GDD, que mudaram desde a criação desta task (gadget inicial, liga e desliga do zoom, a barra não depende do alvo, 900 studs). Conferidos: zoom, barra, até 2 alvos com prioridade para os não marcados, aliado, parede e fumaça bloqueiam, arame não; +15 de XP e espera de 60 s; pedidos inválidos; corrida, Settings e guardar; toque em 667x375; marca vista só pelo time; some com a morte do marcado e continua com a de quem marcou; com 200 ms de ping, 0,7 s não marca e 1,05 s marca. `stylua`, `selene` e `rojo build` passaram.
 
 ## Bugs encontrados
 

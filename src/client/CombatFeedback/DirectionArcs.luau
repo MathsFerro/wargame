@@ -7,8 +7,11 @@ local RunService = game:GetService("RunService")
 local CombatFeedbackConfig = require(ReplicatedStorage.Shared.CombatFeedbackConfig)
 local DirectionArc = require(script.Parent.DirectionArc)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 
 local CONFIG = CombatFeedbackConfig.DirectionArc
+
+type Participant = ParticipantModule.Participant
 
 type Active = {
 	arc: DirectionArc.DirectionArc,
@@ -19,7 +22,7 @@ type Active = {
 type State = {
 	_pool: ObjectPoolModule.ObjectPool<DirectionArc.DirectionArc>,
 	_created: { DirectionArc.DirectionArc }, -- todos os do pool, para o Destroy
-	_active: { [Player]: Active },
+	_active: { [Participant]: Active },
 	_connection: RBXScriptConnection?,
 }
 
@@ -46,7 +49,7 @@ function DirectionArcs.new(parent: Instance): DirectionArcs
 	})
 
 	return setmetatable(
-		{ _pool = pool, _created = created, _active = {} :: { [Player]: Active } },
+		{ _pool = pool, _created = created, _active = {} :: { [Participant]: Active } },
 		DirectionArcs
 	)
 end
@@ -61,7 +64,7 @@ local function findScreenAngle(camera: Camera, position: Vector3): number
 	return math.atan2(toPosition:Dot(right), toPosition:Dot(forward))
 end
 
-local function release(self: DirectionArcs, attacker: Player)
+local function release(self: DirectionArcs, attacker: Participant)
 	local active = self._active[attacker]
 	if not active then
 		return
@@ -103,7 +106,7 @@ end
 
 -- Abre espaço quando o teto é atingido
 local function releaseOldestAtLimit(self: DirectionArcs)
-	local oldest: Player? = nil
+	local oldest: Participant? = nil
 	local oldestStartedAt = math.huge
 	local count = 0
 
@@ -120,7 +123,7 @@ local function releaseOldestAtLimit(self: DirectionArcs)
 	end
 end
 
-local function createActive(self: DirectionArcs, attacker: Player, position: Vector3): Active
+local function createActive(self: DirectionArcs, attacker: Participant, position: Vector3): Active
 	releaseOldestAtLimit(self)
 
 	local active = { arc = self._pool:Acquire(), attackerPosition = position, startedAt = 0 }
@@ -129,7 +132,7 @@ local function createActive(self: DirectionArcs, attacker: Player, position: Vec
 	return active
 end
 
-function DirectionArcs.show(self: DirectionArcs, attacker: Player, attackerPosition: Vector3)
+function DirectionArcs.show(self: DirectionArcs, attacker: Participant, attackerPosition: Vector3)
 	local active = self._active[attacker] or createActive(self, attacker, attackerPosition)
 	active.attackerPosition = attackerPosition
 	active.startedAt = os.clock()

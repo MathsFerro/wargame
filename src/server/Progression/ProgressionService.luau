@@ -98,14 +98,17 @@ function ProgressionService.rewardDummy(player: Player, points: number)
 end
 
 -- XP da arma do tiro final, só salva: nada é publicado ao client. Pá, granada e arame farpado não
--- estão no catálogo de armas de fogo. Eliminar um bot não conta
+-- estão no catálogo de armas de fogo. Só conta a eliminação entre jogadores
 local function onKill(
-	killer: Player,
+	killer: ParticipantModule.Participant,
 	victim: ParticipantModule.Participant,
 	isHeadshot: boolean,
 	weaponId: string
 )
-	if ParticipantModule.isBot(victim) or not WeaponConfig.Weapons[weaponId] then
+	if not killer:IsA("Player") or ParticipantModule.isBot(victim) then
+		return
+	end
+	if not WeaponConfig.Weapons[weaponId] then
 		return
 	end
 

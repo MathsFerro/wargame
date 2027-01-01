@@ -14,6 +14,7 @@ type Route = {
 	path: Path,
 	waypoints: { PathWaypoint },
 	index: number, -- o próximo ponto
+	arrivalDistance: number, -- do último ponto
 	blockedConnection: RBXScriptConnection,
 }
 
@@ -66,14 +67,21 @@ function BotPathFollower.stop(self: BotPathFollower)
 	self._humanoid:MoveTo(self._root.Position)
 end
 
--- O Path passa a ser daqui, e waypoints pode ser só o começo dele. Bloqueado mais à frente, ele é largado, e quem chama pede outro
-function BotPathFollower.start(self: BotPathFollower, path: Path, waypoints: { PathWaypoint })
+-- O Path passa a ser daqui, e waypoints pode ser só o começo dele. Bloqueado mais à frente, ele é
+-- largado, e quem chama pede outro
+function BotPathFollower.start(
+	self: BotPathFollower,
+	path: Path,
+	waypoints: { PathWaypoint },
+	arrivalDistance: number
+)
 	self:clear()
 	local route: Route
 	route = {
 		path = path,
 		waypoints = waypoints,
 		index = 1,
+		arrivalDistance = arrivalDistance,
 		blockedConnection = path.Blocked:Connect(function(blockedIndex)
 			-- O ponto anterior ao próximo também conta: é onde começa o trecho que o bot percorre
 			local isAhead = blockedIndex >= route.index - 1
@@ -106,9 +114,10 @@ local function isReached(self: BotPathFollower, route: Route): boolean
 	local distance = getFlatDistance(self, target)
 	local following = route.waypoints[route.index + 1]
 	if not following then
-		return distance <= BotNavigationConfig.ArrivalDistance and not isAbove(self, target)
+		return distance <= route.arrivalDistance and not isAbove(self, target)
 	end
-	if distance > self._humanoid.WalkSpeed * BotNavigationConfig.DecisionInterval then
+	local stride = self._humanoid.WalkSpeed * BotNavigationConfig.DecisionInterval
+	if distance > stride + BotNavigationConfig.Clearance.ReachMargin then
 		return false
 	end
 	if isAbove(self, target) then

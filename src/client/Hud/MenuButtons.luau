@@ -58,8 +58,9 @@ local function refresh()
 	local isSettingsOpen = SettingsMenuState.isOpen()
 	local isLoadoutOpen = LoadoutScreenState.isOpen()
 	local isInColumn = isTouch and not (isSettingsOpen or isLoadoutOpen or isScoreboardOpen)
-	-- Só com o menu de Settings aberto, fica apenas o botão dele, que o fecha
-	local isSettingsOnly = isTouch and isSettingsOpen and not isLoadoutOpen
+	-- Com o menu de Settings aberto, fica apenas o botão dele, que o fecha. Os outros não agem nessa
+	-- hora, e cobririam o botão de resetar
+	local isSettingsOnly = isTouch and isSettingsOpen
 
 	for _, entry in entries do
 		if isInColumn then

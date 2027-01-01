@@ -11,6 +11,7 @@ local DeathCam = require(script.Parent.DeathCam)
 local DeathCamServiceClient = require(script.Parent.DeathCamServiceClient)
 local DeathCamState = require(script.Parent.DeathCamState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
+local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ReviveConfig = require(ReplicatedStorage.Shared.ReviveConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
@@ -18,7 +19,7 @@ local player = Players.LocalPlayer
 
 local deathCam: DeathCam.DeathCam? = nil
 -- O aviso do server pode chegar antes de a morte ser percebida aqui
-local pendingEliminator: Player? = nil
+local pendingEliminator: ParticipantModule.Participant? = nil
 local diedConnection: RBXScriptConnection? = nil
 -- Para onde o jogador olhava na última morte
 local deathDirection: Vector3? = nil

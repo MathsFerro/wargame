@@ -16,6 +16,7 @@ export type Drop = {
 	forward: Vector3, -- horizontal
 	position: Vector3, -- no apoio
 	supportConnection: RBXScriptConnection?,
+	isFromBot: boolean?,
 }
 
 local drops: { [Instance]: Drop } = {}
@@ -160,6 +161,44 @@ function DroppedWeaponGround.add(weaponId: string, ammo: number, point: Vector3)
 	end
 
 	return drop
+end
+
+-- Abre lugar para mais uma arma de bot, no limite delas ou no de todas. Retorna se há lugar: com o chão
+-- cheio só de armas de jogadores, não há
+local function makeRoomForBotDrop(): boolean
+	local botDrops: { Drop } = {}
+	for _, drop in oldestFirst do
+		if drop.isFromBot then
+			table.insert(botDrops, drop)
+		end
+	end
+
+	local isFull = #botDrops >= DroppedWeaponConfig.MaxBotDrops
+		or #oldestFirst >= DroppedWeaponConfig.MaxDrops
+	if not isFull then
+		return true
+	end
+
+	local oldest = botDrops[1]
+	if not oldest then
+		return false
+	end
+	remove(oldest.part)
+
+	return true
+end
+
+-- Como o add, com um limite próprio: as mortes dos bots não tiram do chão as armas dos jogadores.
+-- Por isso a sobra sai antes, senão o add tiraria a mais antiga de todas
+function DroppedWeaponGround.addFromBot(weaponId: string, ammo: number, point: Vector3)
+	if not makeRoomForBotDrop() then
+		return
+	end
+
+	local drop = DroppedWeaponGround.add(weaponId, ammo, point)
+	if drop then
+		drop.isFromBot = true
+	end
 end
 
 -- nil se o objeto não é uma arma no chão

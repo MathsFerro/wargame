@@ -133,6 +133,8 @@ Os cenários de compra dependem do ID cadastrado.
 
 - 2026-12-31, somente análise de código (sem Studio): `erro`, com 1 bug baixo no GDD (BUG-1) e nenhum defeito no código. `stylua --check`, `selene src` e `rojo build` passaram. Não testado: layout da loja, `+2` em jogo, compra real e toque no celular.
 
+- **2027-01-01, código e Studio:** **passou, sem bugs**, com a posse simulada. Conferidos: +2 no bloco e na Caixa de Terra, que gasta 1; parada no máximo e sem gasto com o jogador cheio; com estoque 1, dá 2 e a caixa é destruída; vale sem renascer; card em `COMING SOON` e `✔ OWNED`. Falta a compra real, que depende do ID do passe. `stylua`, `selene` e `rojo build` passaram.
+
 ## Bugs encontrados
 
 - [x] BUG-1 (baixa): em `docs/game-design.md`, "Terra do mapa" ainda diz que a pá dá 1 de terra por bloco, sem citar o passe de terra em dobro. Corrigido; conferido no texto, sem reteste do QA.

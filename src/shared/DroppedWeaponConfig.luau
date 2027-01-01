@@ -14,6 +14,7 @@ local DroppedWeaponConfig = {
 
 	Lifetime = 20,
 	MaxDrops = 40, -- ao passar, a mais antiga some
+	MaxBotDrops = 15, -- das que bots largaram ao morrer, dentro do total
 
 	MarkerSize = Vector3.new(1, 0.2, 1), -- o objeto invisível que representa a arma
 	Footprint = Vector3.new(1, 0.1, 1), -- base varrida para baixo até o apoio

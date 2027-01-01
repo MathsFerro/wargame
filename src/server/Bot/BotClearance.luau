@@ -48,9 +48,14 @@ local function findNearestObstacle(feet: Vector3): Obstacle?
 	return nearest
 end
 
--- De onde calcular o caminho de quem está em position. Encostado em uma peça, o cálculo partiria do
--- alto dela, e o bot ficaria embaixo, empurrando-a: o começo é afastado, e ele recua até lá
-function BotClearance.findPathStart(position: Vector3): Vector3
+-- Se há chão na mesma altura destes pés. Na beira de um degrau, o recuo pode cair fora dele
+local function hasSupport(feet: Vector3): boolean
+	local rise = Vector3.yAxis * BotNavigationConfig.Steps.SupportProbeRise
+
+	return SceneryModule.castRay(feet + rise, -2 * rise) ~= nil
+end
+
+local function findClearStart(position: Vector3): Vector3
 	local feet = position - Vector3.yAxis * BlockPlacementConfig.FeetBelowRoot
 	local obstacle = findNearestObstacle(feet)
 	if not obstacle then
@@ -65,11 +70,22 @@ function BotClearance.findPathStart(position: Vector3): Vector3
 	-- Entre duas peças, como no vão de uma porta, no meio delas
 	local room = if behind then (behind.Distance - obstacle.distance) / 2 else gap
 
-	return position + obstacle.away * math.clamp(room, 0, gap)
+	local retreat = obstacle.away * math.clamp(room, 0, gap)
+
+	return if hasSupport(feet + retreat) then position + retreat else position
 end
 
--- Se o corpo de quem está em position passa, na largura, em linha reta até o ponto do chão
-function BotClearance.isLineClear(position: Vector3, point: Vector3): boolean
+-- De onde calcular o caminho de quem está em position. Encostado em uma peça, o cálculo partiria do
+-- alto dela, e o bot ficaria embaixo, empurrando-a: o começo é afastado, e ele recua até lá
+function BotClearance.findPathStart(position: Vector3): Vector3
+	debug.profilebegin("BotClearance.findPathStart")
+	local start = findClearStart(position)
+	debug.profileend()
+
+	return start
+end
+
+local function isBodyPathClear(position: Vector3, point: Vector3): boolean
 	local feet = position - Vector3.yAxis * BlockPlacementConfig.FeetBelowRoot
 	local displacement = point - feet
 	local direction = flatten(displacement)
@@ -86,6 +102,15 @@ function BotClearance.isLineClear(position: Vector3, point: Vector3): boolean
 	end
 
 	return true
+end
+
+-- Se o corpo de quem está em position passa, na largura, em linha reta até o ponto do chão
+function BotClearance.isLineClear(position: Vector3, point: Vector3): boolean
+	debug.profilebegin("BotClearance.isLineClear")
+	local isClear = isBodyPathClear(position, point)
+	debug.profileend()
+
+	return isClear
 end
 
 return table.freeze(BotClearance)
