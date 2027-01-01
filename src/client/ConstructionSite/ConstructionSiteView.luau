@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionSiteConfig = require(ReplicatedStorage.Shared.ConstructionSiteConfig)
 local SiteModels = require(script.Parent.SiteModels)
+local SiteProgressBars = require(script.Parent.SiteProgressBars)
 local SiteSounds = require(script.Parent.SiteSounds)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 
@@ -16,6 +17,7 @@ local HIT = ConstructionSiteConfig.HitSpring
 type State = {
 	_site: BasePart,
 	_model: SiteModels.SiteModel,
+	_bar: SiteProgressBars.ProgressBar,
 	_spring: SpringModule.Spring<number>,
 	_isFaded: boolean, -- na metade apagada do pisca
 	_connections: { RBXScriptConnection },
@@ -39,7 +41,9 @@ end
 
 local function paint(self: ConstructionSiteView)
 	local isBlocked = self._site:GetAttribute(ConstructionSiteConfig.BlockedAttribute) == true
+	local hits = self._site:GetAttribute(ConstructionSiteConfig.HitsAttribute) :: number? or 0
 	SiteModels.paint(self._model, getTransparency(self), isBlocked)
+	SiteProgressBars.paint(self._bar, hits, isBlocked)
 end
 
 local function onHit(self: ConstructionSiteView)
@@ -57,6 +61,7 @@ function ConstructionSiteView.new(
 	local self = setmetatable({
 		_site = site,
 		_model = model,
+		_bar = SiteProgressBars.acquire(site),
 		_spring = SpringModule.new(0, {
 			Frequency = HIT.Frequency,
 			DampingRatio = HIT.DampingRatio,
@@ -90,7 +95,9 @@ function ConstructionSiteView.new(
 end
 
 -- now é o relógio do server, o mesmo do prazo
-function ConstructionSiteView.blink(self: ConstructionSiteView, now: number)
+function ConstructionSiteView.update(self: ConstructionSiteView, now: number)
+	SiteProgressBars.refreshVisibility(self._bar, self._site)
+
 	local expiresAt = self._site:GetAttribute(ConstructionSiteConfig.ExpiresAtAttribute) :: number?
 	local remaining = if expiresAt then expiresAt - now else math.huge
 	local isFaded = remaining <= BLINK.Duration
@@ -109,6 +116,7 @@ function ConstructionSiteView.Destroy(self: ConstructionSiteView)
 	end
 	self._spring:Destroy()
 	SiteModels.release(self._model)
+	SiteProgressBars.release(self._bar)
 end
 
 return ConstructionSiteView

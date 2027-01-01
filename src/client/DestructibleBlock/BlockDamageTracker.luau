@@ -125,6 +125,14 @@ function BlockDamageTracker.predictHit(block: BasePart, damage: number)
 	end
 end
 
+-- O tranco sem dano, como o do reparo. strength é a fração do de um golpe
+function BlockDamageTracker.knock(block: BasePart, strength: number)
+	local watch = watches[block]
+	if watch then
+		getReaction(block, watch):play(strength)
+	end
+end
+
 function BlockDamageTracker.watch(block: Instance)
 	if not block:IsA("BasePart") or watches[block] then
 		return

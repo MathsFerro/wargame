@@ -5,6 +5,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
+local LadderService = require(script.Parent.Parent.Ladder.LadderService)
 local WalkSpeedService = require(script.Parent.Parent.Movement.WalkSpeedService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponService = require(script.Parent.Parent.Weapon.WeaponService)
@@ -96,6 +98,9 @@ local function startAiming(player: Player): Response
 	if not character or not humanoid then
 		return { Success = false, Message = "You can't aim right now" }
 	end
+	if character:GetAttribute(LadderConfig.CharacterAttribute) then
+		return { Success = false, Message = "You can't aim on a ladder" }
+	end
 
 	local weapon = WeaponService.findUsableWeapon(character)
 	local walkSpeed = if weapon then weapon.AimWalkSpeed else nil
@@ -141,6 +146,7 @@ end
 function AimDownSightsService.init()
 	WeaponService.setAimQuery(AimDownSightsService.isAiming)
 	WeaponService.observeReloadStart(cancelAiming)
+	LadderService.observeEnter(cancelAiming)
 
 	Players.PlayerRemoving:Connect(function(player)
 		cancelAiming(player)

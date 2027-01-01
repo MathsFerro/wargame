@@ -80,24 +80,27 @@ function BlockSpaceModule.getFeetHeight(character: Model, root: BasePart): numbe
 end
 
 -- Se algo sólido está embaixo da raiz, até a profundidade dada
-local function hasGroundWithin(character: Model, root: BasePart, depth: number): boolean
+local function hasGroundWithin(character: Model, probe: CFrame, depth: number): boolean
 	local size = BlockPlacementConfig.GroundProbeSize
 	local distance = depth - size.Y / 2
 	groundParams.FilterDescendantsInstances = { character }
 
-	return workspace:Blockcast(root.CFrame, size, -Vector3.yAxis * distance, groundParams) ~= nil
+	return workspace:Blockcast(probe, size, -Vector3.yAxis * distance, groundParams) ~= nil
 end
 
--- Pela posição vista por quem chama, e não pelo estado do Humanoid, que o client controla
-function BlockSpaceModule.isStanding(character: Model, root: BasePart): boolean
+-- Pela posição vista por quem chama, e não pelo estado do Humanoid, que o client controla. A sonda é
+-- mais larga que funda e gira com o personagem; facing a orienta por outra direção, na horizontal
+function BlockSpaceModule.isStanding(character: Model, root: BasePart, facing: Vector3?): boolean
 	local depth = getRootHeight(character) + BlockPlacementConfig.GroundProbeDepth
 
-	return hasGroundWithin(character, root, depth)
+	local probe = if facing then CFrame.lookAlong(root.Position, facing) else root.CFrame
+
+	return hasGroundWithin(character, probe, depth)
 end
 
 -- Se há chão, construção ou outro apoio entre os pés e uma altura abaixo deles
 function BlockSpaceModule.hasGroundAbove(character: Model, root: BasePart, height: number): boolean
-	return hasGroundWithin(character, root, root.Position.Y - height)
+	return hasGroundWithin(character, root.CFrame, root.Position.Y - height)
 end
 
 -- Quem já está com os pés acima da peça, ou à altura de um passo do topo, não a ocupa. A tolerância
@@ -264,6 +267,13 @@ local function crosses(volume: Volume, other: Volume, isPassable: boolean?): boo
 		and VolumeModule.intersects(getCore(other, endOverlap, heightOverlap), volume)
 end
 
+-- Longe demais até para as esferas em volta das duas: a maioria das obras do mapa está
+local function isSiteFar(volume: Volume, site: BasePart): boolean
+	local distance = (site.Position - volume.cframe.Position).Magnitude
+
+	return distance >= (volume.size.Magnitude + site.Size.Magnitude) / 2
+end
+
 -- As obras também reservam o lugar delas
 function BlockSpaceModule.crossesConstruction(volume: Volume, isPassable: boolean?): boolean
 	for root, other in findConstructions(findAround(volume)) do
@@ -273,6 +283,10 @@ function BlockSpaceModule.crossesConstruction(volume: Volume, isPassable: boolea
 	end
 
 	for _, site in ConstructionSiteModule.getAll() do
+		if isSiteFar(volume, site) then
+			continue
+		end
+
 		local construction = ConstructionSiteModule.find(site)
 		local isSitePassable = construction ~= nil and construction.IsPassable
 		local other = ConstructionSiteModule.getVolume(site)

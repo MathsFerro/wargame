@@ -74,12 +74,14 @@ local FlagConfig = {
 	-- Chamada sobre a bandeira inimiga, na base ou caída
 	StealCallout = table.freeze({
 		Text = "STEAL",
-		TextSize = 18,
-		TextHeight = 22,
-		Width = 80,
-		CircleSize = 32,
+		TextSize = 8,
+		TextHeight = 11,
+		Width = 48,
+		CircleSize = 16,
+		GlyphScale = 0.5, -- sobre o tamanho da bandeirinha do marcador
 		GlyphColor = Color3.fromRGB(255, 255, 255),
-		StrokeThickness = 1.5,
+		StrokeThickness = 1,
+		HideDistance = 60, -- da câmera até a chamada; mais perto, a bandeira já está à vista
 	}),
 
 	Blink = table.freeze({

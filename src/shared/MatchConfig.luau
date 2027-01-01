@@ -20,7 +20,7 @@ local MatchConfig = {
 	-- Tela de resultado. Medidas em pixels
 	Screen = table.freeze({
 		DisplayOrder = 18, -- acima do loadout (10) e do Settings (15), abaixo do killfeed (20)
-		WindowSize = Vector2.new(320, 150),
+		WindowSize = Vector2.new(460, 150), -- cabe os três cartões da votação
 		TitleHeight = 80,
 		TitleTextSize = 56,
 		BoxSize = Vector2.new(72, 48),

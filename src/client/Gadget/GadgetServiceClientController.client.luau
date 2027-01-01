@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local GadgetServiceClient = require(script.Parent.GadgetServiceClient)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
@@ -18,7 +19,8 @@ local toolConnections: { [Instance]: RBXScriptConnection } = {}
 
 local function use(gadgetId: string)
 	local camera = workspace.CurrentCamera
-	if not camera or ActionLock.isLocked() or os.clock() < drawEndTime then
+	local isBlocked = ActionLock.isLocked() or LadderState.isClimbing()
+	if not camera or isBlocked or os.clock() < drawEndTime then
 		return
 	end
 

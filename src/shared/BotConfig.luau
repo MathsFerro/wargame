@@ -22,8 +22,20 @@ local BotConfig = {
 
 	Weapons = table.freeze({ "MP5", "M14" }), -- sorteada a cada nascimento
 
+	-- Cada bot fica com o mesmo tom enquanto ocupa a vaga
+	SkinTones = table.freeze({
+		Color3.fromRGB(255, 219, 184),
+		Color3.fromRGB(241, 194, 150),
+		Color3.fromRGB(217, 160, 115),
+		Color3.fromRGB(178, 122, 82),
+		Color3.fromRGB(133, 87, 58),
+		Color3.fromRGB(94, 61, 43),
+	}),
+
 	SpawnInterval = 0.05, -- entre dois nascimentos, quando vários bots entram juntos
 	SpawnEdgeMargin = 3, -- da borda do SpawnLocation até o bot
+	SpawnMinDistance = 4, -- na horizontal, de um bot que nasce até qualquer personagem vivo
+	SpawnAttempts = 10, -- pontos sorteados em cada SpawnLocation atrás dessa distância
 	TemplateRetryDelay = 5, -- quando o Roblox não entrega o modelo do corpo
 
 	Exit = table.freeze({

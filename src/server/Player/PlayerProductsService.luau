@@ -9,7 +9,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DataService = require(script.Parent.Parent.Data.DataService)
 local ProductConfig = require(ReplicatedStorage.Shared.ProductConfig)
 
-export type CreditObserver = (player: Player, productId: number) -> ()
+export type CreditObserver = (
+	player: Player,
+	productId: number,
+	product: ProductConfig.Product
+) -> ()
 
 type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string }
 
@@ -25,10 +29,10 @@ function PlayerProductsService.publishSelfRevives(player: Player)
 	)
 end
 
-local function notifyCredit(player: Player, productId: number)
+local function notifyCredit(player: Player, product: ProductConfig.Product)
 	for _, observer in creditObservers do
 		-- Quem observa pode pausar, e a confirmação do recibo não pode esperar por ele
-		task.spawn(observer, player, productId)
+		task.spawn(observer, player, product.Id, product)
 	end
 end
 
@@ -42,7 +46,7 @@ local function findProduct(productId: number): ProductConfig.Product?
 	return nil
 end
 
--- Se o recibo já pode ser confirmado: só depois de o saldo e o PurchaseId estarem gravados
+-- Se o recibo já pode ser confirmado: só depois de o ganho e o PurchaseId estarem gravados
 local function grantReceipt(receipt: Receipt): boolean
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local product = findProduct(receipt.ProductId)
@@ -51,7 +55,7 @@ local function grantReceipt(receipt: Receipt): boolean
 	end
 
 	local userId = receipt.PlayerId
-	local credit = DataService.creditSelfRevives(userId, receipt.PurchaseId, product.SelfRevives)
+	local credit = DataService.creditProduct(userId, receipt.PurchaseId, product)
 	if credit == "NoSession" then
 		warn(`[Products] sem dados de {userId}: o recibo {receipt.PurchaseId} fica pendente`)
 		return false
@@ -59,7 +63,7 @@ local function grantReceipt(receipt: Receipt): boolean
 
 	if credit == "Credited" then
 		PlayerProductsService.publishSelfRevives(player)
-		notifyCredit(player, product.Id)
+		notifyCredit(player, product)
 	end
 
 	return DataService.waitForPurchaseSave(userId, receipt.PurchaseId)
@@ -110,7 +114,7 @@ function PlayerProductsService.spendSelfRevive(player: Player): boolean
 	return isSpent
 end
 
--- Avisa cada compra que entrou no saldo, uma vez por compra
+-- Avisa cada compra creditada, uma vez por compra
 function PlayerProductsService.observeCredit(observer: CreditObserver)
 	table.insert(creditObservers, observer)
 end

@@ -16,8 +16,8 @@ export type Tab = "Loadout" | "Profile" | "Shop"
 -- Na ordem da esquerda para a direita
 local TABS: { { Id: Tab, Text: string } } = {
 	{ Id = "Loadout", Text = "LOADOUT" },
-	{ Id = "Profile", Text = "PROFILE" },
 	{ Id = "Shop", Text = "SHOP" },
+	{ Id = "Profile", Text = "PROFILE" },
 }
 
 type Chip = { frame: Frame, label: TextLabel }

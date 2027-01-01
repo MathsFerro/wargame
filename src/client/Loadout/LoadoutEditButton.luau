@@ -1,6 +1,7 @@
 --!strict
 -- Linha de botões da tela de morte, com o botão provisório "Edit Loadout" sempre na vaga da direita.
--- A da esquerda é do "Revive", que pode aparecer e sumir sem mover o outro.
+-- A da esquerda é do "Revive", que pode aparecer e sumir sem mover o outro. Junto da linha fica a
+-- contagem do respawn.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,6 +22,7 @@ type State = {
 	_screen: ScreenGui,
 	_row: Frame,
 	_button: TextButton,
+	_countdownLabel: TextLabel,
 	_connections: { RBXScriptConnection },
 }
 
@@ -63,14 +65,46 @@ local function createRow(parent: Instance): Frame
 	return row
 end
 
-local function publishBounds(screen: ScreenGui, row: Frame)
+local function createCountdownLabel(row: Frame): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = "RespawnCountdown"
+	label.BackgroundTransparency = 1
+	label.FontFace = UiConfig.Font
+	label.TextColor3 = TEXT_COLOR
+	label.TextSize = config.CountdownTextSize
+	label.TextStrokeTransparency = 0
+	label.Size = UDim2.fromOffset(config.CountdownSize.X, config.CountdownSize.Y)
+	label.Visible = false
+	label.Parent = row
+
+	return label
+end
+
+-- O centro do "Edit Loadout", que ocupa a metade direita da linha
+local function placeCountdownLabel(label: TextLabel, isAbove: boolean)
+	local edge = if isAbove then 0 else 1
+	local gap = if isAbove then -config.CountdownGap else config.CountdownGap
+
+	label.AnchorPoint = Vector2.new(0.5, 1 - edge)
+	label.Position = UDim2.new(0.75, config.Gap / 4, edge, gap)
+end
+
+-- Cobre a linha e a contagem, para o "LEVEL UP!" desviar das duas
+local function publishBounds(screen: ScreenGui, row: Frame, label: TextLabel)
 	if not screen.Enabled then
 		DeathButtonsState.setBounds(nil)
 		return
 	end
 
-	local top = row.AbsolutePosition.Y - screen.AbsolutePosition.Y
-	DeathButtonsState.setBounds({ top = top, bottom = top + row.AbsoluteSize.Y })
+	local top = row.AbsolutePosition.Y
+	local bottom = top + row.AbsoluteSize.Y
+	if label.Visible then
+		top = math.min(top, label.AbsolutePosition.Y)
+		bottom = math.max(bottom, label.AbsolutePosition.Y + label.AbsoluteSize.Y)
+	end
+
+	local offset = screen.AbsolutePosition.Y
+	DeathButtonsState.setBounds({ top = top - offset, bottom = bottom - offset })
 end
 
 function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
@@ -100,25 +134,36 @@ function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
 	LoadoutEditButton.fitText(button, config.MaxTextSize, config.TextPadding)
 	Instance.new("UICorner").Parent = button
 
+	local countdownLabel = createCountdownLabel(row)
+
 	local connections = {
 		TouchInput.observe(function(isTouch)
 			local layout = if isTouch then config.Touch else config.Default
 			row.Position = layout.Position
 			row.Size = UDim2.fromOffset(layout.Size.X, layout.Size.Y)
+			placeCountdownLabel(countdownLabel, layout.IsCountdownAbove)
 		end),
 	}
 
 	local function publish()
-		publishBounds(screen, row)
+		publishBounds(screen, row, countdownLabel)
 	end
 	table.insert(connections, screen:GetPropertyChangedSignal("Enabled"):Connect(publish))
 	table.insert(connections, row:GetPropertyChangedSignal("AbsolutePosition"):Connect(publish))
 	table.insert(connections, row:GetPropertyChangedSignal("AbsoluteSize"):Connect(publish))
-
-	return setmetatable(
-		{ _screen = screen, _row = row, _button = button, _connections = connections },
-		LoadoutEditButton
+	table.insert(connections, countdownLabel:GetPropertyChangedSignal("Visible"):Connect(publish))
+	table.insert(
+		connections,
+		countdownLabel:GetPropertyChangedSignal("AbsolutePosition"):Connect(publish)
 	)
+
+	return setmetatable({
+		_screen = screen,
+		_row = row,
+		_button = button,
+		_countdownLabel = countdownLabel,
+		_connections = connections,
+	}, LoadoutEditButton)
 end
 
 function LoadoutEditButton.onPressed(self: LoadoutEditButton, callback: () -> ())
@@ -137,6 +182,15 @@ end
 
 function LoadoutEditButton.setVisible(self: LoadoutEditButton, isVisible: boolean)
 	self._screen.Enabled = isVisible
+end
+
+-- Some quando o tempo acaba
+function LoadoutEditButton.setCountdown(self: LoadoutEditButton, remainingSeconds: number)
+	local label = self._countdownLabel
+	local seconds = tostring(math.ceil(remainingSeconds))
+
+	label.Text = (string.gsub(config.CountdownText, "{seconds}", seconds))
+	label.Visible = remainingSeconds > 0
 end
 
 function LoadoutEditButton.Destroy(self: LoadoutEditButton)

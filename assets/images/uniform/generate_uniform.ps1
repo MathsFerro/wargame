@@ -1,7 +1,7 @@
 # Gera as imagens do uniforme (Shirt e Pants classicos, template de 585x559) nas variantes
-# caqui e cinza, na pasta deste script. Uso:
+# caqui, cinza e VIP (grafite com dourado), na pasta deste script. Uso:
 #   powershell -ExecutionPolicy Bypass -File assets/images/uniform/generate_uniform.ps1
-# As cores "Base" sao tambem as de SleeveColor, em src/shared/UniformConfig.luau.
+# As cores "Base" sao tambem as de SleeveColor e VipSleeveColor, em src/shared/UniformConfig.luau.
 
 Add-Type -AssemblyName System.Drawing
 
@@ -19,6 +19,8 @@ $variants = @{
 		Buckle = New-Color 176 168 140
 		Boot = New-Color 70 52 36
 		Sole = New-Color 38 30 22
+		Cuff = New-Color 134 119 83
+		CuffSeam = New-Color 108 95 66
 	}
 	gray = @{
 		Base = New-Color 126 129 132
@@ -29,6 +31,21 @@ $variants = @{
 		Buckle = New-Color 180 182 186
 		Boot = New-Color 46 46 48
 		Sole = New-Color 24 24 26
+		Cuff = New-Color 106 109 113
+		CuffSeam = New-Color 82 85 90
+	}
+	# Cinto, alcas e punhos dourados
+	vip = @{
+		Base = New-Color 46 48 54
+		Shade = New-Color 36 38 43
+		Seam = New-Color 24 25 29
+		Strap = New-Color 255 198 36
+		Belt = New-Color 255 198 36
+		Buckle = New-Color 255 228 140
+		Boot = New-Color 28 28 32
+		Sole = New-Color 14 14 16
+		Cuff = New-Color 255 198 36
+		CuffSeam = New-Color 186 138 18
 	}
 }
 
@@ -120,8 +137,8 @@ function Draw-Shirt($graphics, $palette) {
 		foreach ($name in $sides) {
 			Fill-Area $graphics $limb[$name] $palette.Base 0 0 64 106
 			# Punho
-			Fill-Area $graphics $limb[$name] $palette.Seam 0 94 64 2
-			Fill-Area $graphics $limb[$name] $palette.Shade 0 96 64 10
+			Fill-Area $graphics $limb[$name] $palette.CuffSeam 0 94 64 2
+			Fill-Area $graphics $limb[$name] $palette.Cuff 0 96 64 10
 			# Costura do cotovelo
 			Fill-Area $graphics $limb[$name] $palette.Shade 0 62 64 3
 		}

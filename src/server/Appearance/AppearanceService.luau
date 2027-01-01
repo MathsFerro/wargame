@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearConfig = require(ReplicatedStorage.Shared.GearConfig)
 local UniformConfig = require(ReplicatedStorage.Shared.UniformConfig)
+local VipService = require(script.Parent.Parent.Vip.VipService)
 
 local appearanceConnections: { [Player]: RBXScriptConnection } = {}
 local characterConnections: { [Player]: RBXScriptConnection } = {}
@@ -64,21 +65,30 @@ local function wear(character: Model, clothing: Clothing)
 	clothing.Parent = character
 end
 
--- Também para os bonecos de teste
-function AppearanceService.dress(character: Model)
+-- Sem o ID da peça VIP, vale a comum
+local function getTemplate(commonId: string, vipId: string, isVip: boolean?): string
+	return if isVip and vipId ~= "" then vipId else commonId
+end
+
+-- Também para os bonecos de teste e os bots, sem "isVip"
+function AppearanceService.dress(character: Model, isVip: boolean?)
 	-- O modelo pode já vir com roupa, até vazia, e ficaria com duas
 	for _, child in character:GetChildren() do
 		removeUnwanted(child)
 	end
 
-	if UniformConfig.ShirtTemplateId ~= "" then
+	local shirtId =
+		getTemplate(UniformConfig.ShirtTemplateId, UniformConfig.VipShirtTemplateId, isVip)
+	if shirtId ~= "" then
 		local shirt = Instance.new("Shirt")
-		shirt.ShirtTemplate = UniformConfig.ShirtTemplateId
+		shirt.ShirtTemplate = shirtId
 		wear(character, shirt)
 	end
-	if UniformConfig.PantsTemplateId ~= "" then
+	local pantsId =
+		getTemplate(UniformConfig.PantsTemplateId, UniformConfig.VipPantsTemplateId, isVip)
+	if pantsId ~= "" then
 		local pants = Instance.new("Pants")
-		pants.PantsTemplate = UniformConfig.PantsTemplateId
+		pants.PantsTemplate = pantsId
 		wear(character, pants)
 	end
 end
@@ -96,7 +106,7 @@ local function watchCharacter(player: Player, character: Model)
 
 	-- A aparência pode terminar de carregar depois do CharacterAdded
 	appearanceConnections[player] = character.ChildAdded:Connect(removeUnwanted)
-	AppearanceService.dress(character)
+	AppearanceService.dress(character, VipService.isVipCharacter(player, character))
 end
 
 local function addPlayer(player: Player)

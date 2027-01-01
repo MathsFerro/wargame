@@ -1,11 +1,13 @@
 --!strict
 -- Giro dos canos: o client só pede, e o server conta o progresso que libera o tiro. Só gira com o
--- jogador vivo, a arma na mão e sem recarga. O pedido fica guardado porque pode chegar antes da Tool,
+-- jogador vivo, a arma na mão, sem recarga e fora de escada. O pedido fica guardado porque pode chegar antes da Tool,
 -- que é o client quem saca.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeldItemWatcherModule = require(script.Parent.Parent.Modules.HeldItemWatcherModule)
+local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
+local LadderService = require(script.Parent.Parent.Ladder.LadderService)
 local SpinModule = require(ReplicatedStorage.Shared.Modules.SpinModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponService = require(script.Parent.WeaponService)
@@ -94,8 +96,8 @@ local function onLifeEnded(player: Player)
 	spinner.character:SetAttribute(WeaponConfig.SpinningAttribute, false)
 end
 
--- O client desliga no começo da recarga e liga de novo no fim
-local function onReloadStart(player: Player)
+-- Na recarga e na escada. O client desliga e pede de novo depois
+local function stopSpin(player: Player)
 	local spinner = spinners[player]
 	if spinner then
 		spinner.isRequested = false
@@ -111,6 +113,9 @@ function WeaponSpinService.setSpinning(player: Player, isSpinning: boolean): Res
 	end
 	if spinner.isRequested == isSpinning then
 		return { Success = true, Message = "Nothing changed" }
+	end
+	if isSpinning and spinner.character:GetAttribute(LadderConfig.CharacterAttribute) then
+		return { Success = false, Message = "You can't spin on a ladder" }
 	end
 	-- Só a recarga da arma que gira: a de outra é cancelada pela troca que ainda vai chegar.
 	-- Desligar nunca é descartado
@@ -138,7 +143,8 @@ end
 
 function WeaponSpinService.init()
 	WeaponService.setSpinQuery(isReady)
-	WeaponService.observeReloadStart(onReloadStart)
+	WeaponService.observeReloadStart(stopSpin)
+	LadderService.observeEnter(stopSpin)
 	HeldItemWatcherModule.observe({ onChanged = onHeldItemChanged, onEnded = onLifeEnded })
 end
 

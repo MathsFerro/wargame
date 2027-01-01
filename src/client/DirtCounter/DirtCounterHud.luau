@@ -24,6 +24,7 @@ type State = {
 	_pulse: SpringModule.Spring<number>,
 	_flash: SpringModule.Spring<Color3>,
 	_rise: SpringModule.Spring<number>,
+	_isGainAside: boolean,
 }
 
 local DirtCounterHud = {}
@@ -79,6 +80,14 @@ local function createGain(parent: Instance): TextLabel
 	return label
 end
 
+local function getGainPosition(self: DirtCounterHud, progress: number): UDim2
+	if self._isGainAside then
+		return UDim2.new(1, CONFIG.AsideGainGap, 1, -CONFIG.AsideGainRise * progress)
+	end
+
+	return UDim2.new(1, -HudRowConfig.TextWidth, 0, -CONFIG.GainRise * progress)
+end
+
 local function bindSprings(self: DirtCounterHud)
 	local scale = Instance.new("UIScale")
 	scale.Parent = self._number
@@ -93,7 +102,7 @@ local function bindSprings(self: DirtCounterHud)
 	local gain = self._gain
 	self._rise:Bind(function(progress)
 		local fade = math.clamp(progress, 0, 1)
-		gain.Position = UDim2.new(1, -HudRowConfig.TextWidth, 0, -CONFIG.GainRise * fade)
+		gain.Position = getGainPosition(self, fade)
 		gain.TextTransparency = fade
 		gain.TextStrokeTransparency = math.max(fade, CONFIG.TextStrokeTransparency)
 		gain.Visible = fade < 1
@@ -126,6 +135,7 @@ function DirtCounterHud.new(playerGui: Instance): DirtCounterHud
 		_pulse = SpringModule.new(1, CONFIG.PulseSpring),
 		_flash = SpringModule.new(CONFIG.TextColor, CONFIG.FlashSpring),
 		_rise = SpringModule.new(1, CONFIG.GainSpring),
+		_isGainAside = false,
 	}, DirtCounterHud)
 	bindSprings(self)
 
@@ -171,6 +181,16 @@ function DirtCounterHud.reset(self: DirtCounterHud)
 	self._pulse:SetPosition(1)
 	self._flash:SetPosition(CONFIG.TextColor)
 	self._rise:SetPosition(1)
+end
+
+-- Para o que é empilhado sobre a terra e a acompanha
+function DirtCounterHud.getContainer(self: DirtCounterHud): Frame
+	return self._container
+end
+
+-- Com o lugar acima da terra ocupado, o "+N" sai ao lado
+function DirtCounterHud.setGainAside(self: DirtCounterHud, isAside: boolean)
+	self._isGainAside = isAside
 end
 
 function DirtCounterHud.setVisible(self: DirtCounterHud, isVisible: boolean)

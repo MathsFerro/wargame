@@ -1,113 +1,120 @@
 --!strict
--- Regra de quem sobe em uma escada: reconhece pela posição, guarda o item da mão e o devolve ao sair.
--- Nada vem do client: o estado do Humanoid, que ele controla, só apressa o reconhecimento.
+-- Regra de quem sobe em uma escada: reconhece pela posição e mantém na mão o item com que ele
+-- chegou, sem deixar trocar. As ações com item são recusadas por quem lê o atributo publicado aqui.
+-- Nada vem do client.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockSpaceModule = require(ReplicatedStorage.Shared.Modules.BlockSpaceModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
-local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
-local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
 local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
+local LadderReachModule = require(ReplicatedStorage.Shared.Modules.LadderReachModule)
 local LeanService = require(script.Parent.Parent.Lean.LeanService)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local ThrowableService = require(script.Parent.Parent.Throwable.ThrowableService)
-local WalkSpeedService = require(script.Parent.Parent.Movement.WalkSpeedService)
 
-export type EnterObserver = (player: Player) -> ()
+export type Observer = (player: Player) -> ()
 
 -- Quem está subindo agora
 type Climber = {
 	character: Model,
 	humanoid: Humanoid,
-	storedTool: Tool?, -- o que tinha na mão ao entrar; nil de mãos vazias
+	heldTool: Tool?, -- o que tinha na mão ao entrar; nil de mãos vazias
 }
 
--- Busca ampla em volta da raiz. Precisa alcançar o último degrau com os pés no topo da escada
-local SEARCH_SIZE = Vector3.new(4, 8, 4)
-
-local REACH = LadderConfig.Reach
+-- A última conferência de quem está junto a uma escada
+type Sample = {
+	height: number,
+	time: number, -- em os.clock()
+	hangingSince: number?, -- desde quando está sem apoio e quase sem subir nem cair
+}
 
 local climbers: { [Player]: Climber } = {}
--- Desde quando cada um está junto a uma escada e sem apoio, em os.clock()
-local hangingSince: { [Player]: number } = {}
-local enterObservers: { EnterObserver } = {}
+local samples: { [Player]: Sample } = {}
+local enterObservers: { Observer } = {}
+local exitObservers: { Observer } = {}
 
 local LadderService = {}
 
-local function isBeside(ladder: BasePart, character: Model, root: BasePart): boolean
-	local construction = ConstructionModule.find(ladder)
-	local volume = ConstructionModule.findVolume(ladder)
-	if not construction or not construction.NeedsFace or not volume then
-		return false
-	end
-
-	local offset = volume.cframe:PointToObjectSpace(root.Position)
-	local halfSize = volume.size / 2
-	local feet = BlockSpaceModule.getFeetHeight(character, root) - volume.cframe.Y
-
-	return math.abs(offset.X) <= halfSize.X + REACH.Side
-		and math.abs(offset.Z) <= halfSize.Z + REACH.Depth
-		and offset.Y >= -halfSize.Y
-		and feet <= halfSize.Y + REACH.Top
-end
-
-local function isBesideLadder(character: Model, root: BasePart): boolean
-	for _, part in workspace:GetPartBoundsInBox(CFrame.new(root.Position), SEARCH_SIZE) do
-		if isBeside(ConstructionModule.findRoot(part), character, root) then
-			return true
-		end
-	end
-
-	return false
-end
-
--- Junto a uma escada e sem apoio nos pés. Para começar, também o estado de subida ou tempo demais assim:
--- pular ou cair ao lado dela não guarda o item
-local function isClimbing(player: Player, character: Model, humanoid: Humanoid): boolean
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local isHanging = root ~= nil
-		and root:IsA("BasePart")
-		and isBesideLadder(character, root)
-		and not BlockSpaceModule.isStanding(character, root)
-	if not isHanging then
-		hangingSince[player] = nil
-		return false
-	end
-
+-- Subindo ou parado na escada, a altura muda devagar; em um pulo ou queda ao lado dela, só por um
+-- instante. Medido pela posição, e não pela velocidade que o client informa
+local function hasHungLongEnough(player: Player, root: BasePart, isStanding: boolean): boolean
 	local now = os.clock()
-	local since = hangingSince[player] or now
-	hangingSince[player] = since
+	local last = samples[player]
+	local sample: Sample = { height = root.Position.Y, time = now }
+	samples[player] = sample
+	if not last or isStanding then
+		return false
+	end
 
-	return climbers[player] ~= nil
-		or humanoid:GetState() == Enum.HumanoidStateType.Climbing
-		or now - since > LadderConfig.UnseenDelay
+	local speed = math.abs(sample.height - last.height) / (now - last.time)
+	if speed > LadderConfig.SlowSpeed then
+		return false
+	end
+
+	local hangingSince = last.hangingSince or now
+	sample.hangingSince = hangingSince
+
+	return now - hangingSince > LadderConfig.HangingDelay
 end
 
-local function canHold(player: Player, tool: Tool): boolean
-	local isEmpty = ThrowableConfig.Throwables[tool.Name] ~= nil
-		and ThrowableService.getCount(player) <= 0
+-- Junto a uma escada e sem apoio nos pés
+local function isClimbing(player: Player, character: Model): boolean
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local contact = if root and root:IsA("BasePart")
+		then LadderReachModule.find(character, root)
+		else nil
+	if not root or not contact then
+		samples[player] = nil
+		return false
+	end
 
-	return not isEmpty and not GadgetService.isRecharging(player, tool.Name)
+	-- De frente para a escada: virado de lado, a sonda alcançaria os degraus
+	local isStanding =
+		BlockSpaceModule.isStanding(character, root :: BasePart, contact.frame.LookVector)
+	local isHanging = hasHungLongEnough(player, root :: BasePart, isStanding)
+
+	return isHanging or (climbers[player] ~= nil and not isStanding)
 end
 
--- O item de antes ou, se ele não puder ser sacado, a primária
-local function returnTool(player: Player, climber: Climber)
-	local stored = climber.storedTool
-	local isInGame = player.Character == climber.character and climber.humanoid.Health > 0
-	if not stored or not isInGame then
+local function notify(observers: { Observer }, player: Player)
+	for _, observer in observers do
+		observer(player)
+	end
+end
+
+-- O item fica na mão. A troca só vem de um client modificado ou de um equipar que cruzou com a
+-- entrada na escada, e é desfeita
+local function holdTool(player: Player, climber: Climber)
+	local character = climber.character
+	local isSameTool = character:FindFirstChildWhichIsA("Tool") == climber.heldTool
+	if isSameTool and not CharacterModule.hasSeveralTools(character) then
 		return
 	end
 
-	local tool: Tool? = stored
-	if stored.Parent ~= player:FindFirstChildOfClass("Backpack") or not canHold(player, stored) then
-		local _, primary = StarterToolService.findPrimary(player)
-		tool = primary
+	climber.humanoid:UnequipTools()
+	local held = climber.heldTool
+	if held and held.Parent == player:FindFirstChildOfClass("Backpack") then
+		climber.humanoid:EquipTool(held)
 	end
-	if tool then
-		climber.humanoid:EquipTool(tool)
+end
+
+-- Quem arremessou a última unidade já na escada não pôde voltar ao item anterior
+local function replaceEmptyThrowable(player: Player, climber: Climber)
+	local tool = climber.character:FindFirstChildWhichIsA("Tool")
+	local isEmpty = tool ~= nil
+		and ThrowableConfig.Throwables[tool.Name] ~= nil
+		and ThrowableService.getCount(player) <= 0
+	local isInGame = player.Character == climber.character and climber.humanoid.Health > 0
+	if not isEmpty or not isInGame then
+		return
+	end
+
+	local _, primary = StarterToolService.findPrimary(player)
+	if primary then
+		climber.humanoid:EquipTool(primary)
 	end
 end
 
@@ -119,22 +126,19 @@ local function leave(player: Player)
 
 	climbers[player] = nil
 	climber.character:SetAttribute(LadderConfig.CharacterAttribute, false)
-	WalkSpeedService.release(climber.humanoid, "Ladder")
-	returnTool(player, climber)
+	replaceEmptyThrowable(player, climber)
+	notify(exitObservers, player)
 end
 
 local function enter(player: Player, character: Model, humanoid: Humanoid)
 	climbers[player] = {
 		character = character,
 		humanoid = humanoid,
-		storedTool = character:FindFirstChildWhichIsA("Tool"),
+		heldTool = character:FindFirstChildWhichIsA("Tool"),
 	}
 	character:SetAttribute(LadderConfig.CharacterAttribute, true)
-	WalkSpeedService.request(humanoid, "Ladder", LadderConfig.WalkSpeed)
 	LeanService.stop(player)
-	for _, observer in enterObservers do
-		observer(player)
-	end
+	notify(enterObservers, player)
 end
 
 local function update(player: Player)
@@ -146,34 +150,38 @@ local function update(player: Player)
 		leave(player)
 	end
 	if not character or not humanoid then
-		hangingSince[player] = nil
+		samples[player] = nil
 		leave(player)
 		return
 	end
 
-	if not isClimbing(player, character, humanoid) then
+	if not isClimbing(player, character) then
 		leave(player)
 		return
 	end
 
-	if not climbers[player] then
+	local current = climbers[player]
+	if current then
+		holdTool(player, current)
+	else
 		enter(player, character, humanoid)
-	end
-	-- Ao entrar e também depois: um client modificado pode sacar de novo
-	if character:FindFirstChildWhichIsA("Tool") then
-		humanoid:UnequipTools()
 	end
 end
 
 -- Avisa cada jogador que começa a subir
-function LadderService.observeEnter(observer: EnterObserver)
+function LadderService.observeEnter(observer: Observer)
 	table.insert(enterObservers, observer)
+end
+
+-- Avisa cada jogador que deixa a escada, inclusive por morte ou saída do servidor
+function LadderService.observeExit(observer: Observer)
+	table.insert(exitObservers, observer)
 end
 
 function LadderService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		leave(player)
-		hangingSince[player] = nil
+		samples[player] = nil
 	end)
 
 	task.spawn(function()

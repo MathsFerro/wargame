@@ -10,6 +10,7 @@ local AimDownSightsServiceClient = require(script.Parent.AimDownSightsServiceCli
 local AimDownSightsState = require(script.Parent.AimDownSightsState)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
@@ -32,7 +33,8 @@ local reloadingWeapons: { [string]: boolean } = {}
 -- Retorna o campo de visão da mira, ou nil se não der para mirar agora
 local function findAimFieldOfView(): number?
 	local life = currentLife
-	if not life or CameraMode.isThirdPerson() or ActionLock.isLocked() then
+	local isBlocked = ActionLock.isLocked() or LadderState.isClimbing()
+	if not life or CameraMode.isThirdPerson() or isBlocked then
 		return nil
 	end
 
@@ -129,7 +131,7 @@ local function onAmmoChanged(weaponId: string, _ammo: number, isReloading: boole
 end
 
 UserInputService.InputBegan:Connect(function(input, isGameProcessed)
-	if isGameProcessed or ActionLock.isLocked() then
+	if isGameProcessed or ActionLock.isLocked() or LadderState.isClimbing() then
 		return
 	end
 
@@ -150,6 +152,11 @@ end)
 UserInputService.WindowFocusReleased:Connect(cancel)
 CameraMode.onChanged(cancel)
 ActionLock.onLocked(cancel)
+LadderState.onChanged(function()
+	if LadderState.isClimbing() then
+		cancel()
+	end
+end)
 AimDownSightsState.onToggleRequested(toggle)
 AimDownSightsState.onCancelRequested(cancel)
 WeaponServiceClient.onAmmoChanged(onAmmoChanged)

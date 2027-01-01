@@ -292,7 +292,7 @@ local function refreshButtons(self: LoadoutDetails)
 	end
 
 	if isEnabled then
-		button.BackgroundColor3 = config.EquipColor
+		button.BackgroundColor3 = ui.HighlightButtonColor
 		button.TextColor3 = ui.DarkTextColor
 		setHighlighted(self, true, config.EquipBorderColor)
 		return

@@ -38,6 +38,14 @@ export type Purchases = {
 	-- Os Self-revive e o boost do Starter Pack já foram entregues. Não é a posse do passe
 	IsStarterPackGranted: boolean,
 	XpBoost: XpBoost,
+	RationSeconds: number, -- da Ração que o jogador comprou e o time dele ainda não gastou
+}
+
+-- O que uma compra de Developer Product soma
+export type Credit = {
+	SelfRevives: number,
+	RationSeconds: number,
+	XpBoostSeconds: number,
 }
 
 export type Data = {
@@ -81,6 +89,7 @@ function DataSchema.getDefaults(): Data
 			ReceiptIds = {},
 			IsStarterPackGranted = false,
 			XpBoost = { SecondsLeft = 0, HasStarted = false },
+			RationSeconds = 0,
 		},
 		Meta = { FirstLoginAt = 0, LastLoginAt = 0 },
 	}
@@ -164,20 +173,23 @@ function DataSchema.isPurchasesReadable(purchases: any): boolean
 		and purchases.SelfRevives % 1 == 0
 		and typeof(purchases.IsStarterPackGranted) == "boolean"
 		and isXpBoostReadable(purchases.XpBoost)
+		and isAmountReadable(purchases.RationSeconds)
 end
 
--- Soma o saldo e guarda o recibo juntos, para uma gravação nunca levar só um dos dois. false se a
--- compra já tinha sido creditada
-function DataSchema.creditSelfRevives(
-	purchases: Purchases,
-	purchaseId: string,
-	amount: number
-): boolean
+-- Soma o que foi comprado e guarda o recibo juntos, para uma gravação nunca levar só um dos dois.
+-- false se a compra já tinha sido creditada
+function DataSchema.creditProduct(purchases: Purchases, purchaseId: string, credit: Credit): boolean
 	if table.find(purchases.ReceiptIds, purchaseId) then
 		return false
 	end
 
-	purchases.SelfRevives += amount
+	purchases.SelfRevives += credit.SelfRevives
+	purchases.RationSeconds += credit.RationSeconds
+	if credit.XpBoostSeconds > 0 then
+		purchases.XpBoost.SecondsLeft += credit.XpBoostSeconds
+		-- Comprado, corre assim que o jogador estiver jogando, sem esperar um nascimento
+		purchases.XpBoost.HasStarted = true
+	end
 	table.insert(purchases.ReceiptIds, purchaseId)
 	while #purchases.ReceiptIds > MAX_RECEIPT_IDS do
 		table.remove(purchases.ReceiptIds, 1)
@@ -199,8 +211,11 @@ function DataSchema.grantStarterPack(
 
 	purchases.IsStarterPackGranted = true
 	purchases.SelfRevives += selfRevives
-	purchases.XpBoost.SecondsLeft = xpBoostSeconds
-	purchases.XpBoost.HasStarted = false
+	-- Soma ao tempo comprado, que pode já estar correndo
+	if purchases.XpBoost.SecondsLeft <= 0 then
+		purchases.XpBoost.HasStarted = false
+	end
+	purchases.XpBoost.SecondsLeft += xpBoostSeconds
 
 	return true
 end

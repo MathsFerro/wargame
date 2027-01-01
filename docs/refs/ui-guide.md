@@ -51,7 +51,7 @@ As cores comuns às janelas ficam em `src/shared/UiConfig.luau`. A fonte também
 | Texto principal | `Menu.TextColor` | 240, 240, 240 | 0 |
 | Texto secundário | `MutedTextColor` | 218, 223, 236 | 0 |
 | Destaque de seleção | `Menu.AccentColor` | 255, 198, 36 | 0 |
-| Ação em destaque | `EquipColor` | 255, 204, 0 | 0 |
+| Ação em destaque | `HighlightButtonColor` | 255, 204, 0 | 0 |
 | Texto sobre amarelo | `DarkTextColor` | 20, 14, 8 | 0 |
 | Confirmar e comprar | `DeployColor` | 46, 184, 76 | 0 |
 | Marca de ativo | `EquippedMarkColor` | 46, 170, 74 | 0 |
@@ -98,6 +98,10 @@ A ação que o jogador deve tocar no painel (ex.: `EQUIP`).
 | Em andamento | cinza | branco | escuro, 2 px | nenhuma |
 
 O botão que pulsa é ancorado no centro, para crescer sem sair do lugar, e o tween é cancelado fora do estado disponível e no `Destroy`.
+
+### Card de oferta
+
+Usado na loja: ícone e, à direita, título e uma linha de explicação; embaixo, o botão de compra na largura toda. Os cards formam uma grade 2x2 que enche a área; as ofertas principais levam o botão amarelo e as demais, o verde. Um card com desconto leva um selo amarelo de texto escuro (`SAVE 22%`), montado sobre a borda de cima, à direita. As ofertas em destaque ocupam a linha inteira e são mais altas: no topo o VIP (degradê dourado, contorno de 4 px em ouro que pulsa, brilho atravessando, título grande em ouro, coroa de `src/client/Vip/CrownIcon.luau` no lugar do ícone e uma vantagem com estrela por linha, com as palavras principais coloridas) e, abaixo, o Starter Pack. No `Low`, sem brilho nem pulso.
 
 ### Card de item
 
@@ -148,11 +152,13 @@ Settings, loadout e Scoreboard: coluna no meio da borda esquerda, desenho de 36 
 
 ## Blocos do HUD no topo
 
-Placar e widget de XP (`src/client/Hud/HudBox.luau`, medidas em `UiConfig.HudBox`): blocos retos, sem contorno, com 30 px de altura, 3 px entre eles e transparência 0,2, número em `TitleFont` 22 e legenda de 13 embaixo, que pode passar da largura dos blocos. O bloco neutro é `BorderColor`; o de um número leva a cor dele (time ou nível) escurecida em 30%.
+Placar e widget de XP (`src/client/Hud/HudBox.luau`, medidas em `UiConfig.HudBox`): blocos retos, sem contorno, com 30 px de altura, 3 px entre eles e transparência 0,2, número em `TitleFont` 22 e legenda de 13 embaixo, que pode passar da largura dos blocos. O bloco neutro é `BorderColor`; o de um número leva a cor dele (time ou nível) escurecida em 30%. O menu do martelo (`src/client/Construction/ConstructionMenu.luau`) usa os mesmos blocos, com as setas no amarelo do nível, logo acima da barra de itens.
 
 ## HUD embaixo
 
 Vida, escudo e terra ficam sempre no canto inferior esquerdo, em qualquer tela e entrada: falta de espaço se resolve diminuindo, nunca subindo. Em tela de celular, a barra de itens é desenhada menor que a área de toque dos slots (pelo menos 44 px).
+
+Um efeito com tempo (`src/client/XpBoost/XpBoostHud.luau`) fica empilhado sobre a terra, no fator dela: selo amarelo de texto escuro, o tempo em branco ao lado e, à direita, um painel `BodyColor` a 0,2 de transparência com a explicação. Nada captura toques.
 
 ## Referências por elemento
 
@@ -169,3 +175,7 @@ Para os elementos fora da janela, o formato vem das imagens; as cores e fontes a
 | Barra de progresso | `ui/Progressbar/ProgressbarRef1.png` | Barra arredondada, contorno escuro grosso e brilho claro no topo do preenchimento. |
 
 As barras de vida e escudo não seguem a `Progressbar`: são retas, nos blocos do HUD (`src/client/Hud/BlockBar.luau`), com trilho em `CardColor` e preenchimento liso. A cápsula arredondada fica na tela de loading.
+
+## Entrada das telas
+
+Na loja e na aba `Loadout`, os blocos surgem um depois do outro, crescendo, pelo `src/shared/Modules/EntranceModule.luau` (valores em `UiConfig.Entrance`).

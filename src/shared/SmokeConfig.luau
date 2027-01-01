@@ -25,8 +25,8 @@ export type SpriteLayer = {
 }
 
 local SmokeConfig = {
-	Radius = 14.3,
-	Duration = 20,
+	Radius = 17.9,
+	Duration = 30,
 	MaxClouds = 12, -- no servidor; ao passar, sai a mais antiga
 	GrowDuration = 0.8, -- ao abrir
 	DissipateDuration = 2.5, -- no fim, dentro do Duration

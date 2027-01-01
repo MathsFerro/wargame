@@ -151,6 +151,16 @@ function LoadoutSlots.new(
 	return setmetatable({ _entries = entries, _connections = connections }, LoadoutSlots)
 end
 
+-- As seções, de cima para baixo
+function LoadoutSlots.getObjects(self: LoadoutSlots): { GuiObject }
+	local objects: { GuiObject } = {}
+	for index, section in SECTIONS do
+		objects[index] = self._entries[section.slot].frame
+	end
+
+	return objects
+end
+
 function LoadoutSlots.setEquipped(self: LoadoutSlots, loadout: LoadoutConfig.Loadout)
 	for _, section in SECTIONS do
 		local slot = section.slot

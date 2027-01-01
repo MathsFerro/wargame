@@ -8,8 +8,8 @@ local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 type State = {
 	_billboard: BillboardGui,
-	_diedConnection: RBXScriptConnection?,
-	_isDestroyed: boolean,
+	-- Espera as peças do corpo e, depois delas, a morte
+	_connection: RBXScriptConnection?,
 }
 
 -- Medidas do losango. Sem elas, valem as dos aliados
@@ -53,17 +53,43 @@ local function createBillboard(color: Color3, parent: Instance, config: Style): 
 	return billboard
 end
 
-local function attach(self: AllyMarker, character: Model)
-	local head = character:WaitForChild("Head")
-	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	if self._isDestroyed or humanoid.Health <= 0 then
-		return
+local function disconnect(self: AllyMarker)
+	if self._connection then
+		self._connection:Disconnect()
+		self._connection = nil
+	end
+end
+
+-- Retorna se o corpo já tinha as peças de que o losango precisa
+local function attach(self: AllyMarker, character: Model): boolean
+	local head = character:FindFirstChild("Head")
+	local humanoid = character:FindFirstChild("Humanoid") :: Humanoid?
+	if not head or not humanoid then
+		return false
+	end
+
+	disconnect(self)
+	if humanoid.Health <= 0 then
+		return true
 	end
 
 	self._billboard.Adornee = head :: BasePart
 	-- O corpo de quem morre só fica invisível, então o ícone precisa sair por conta própria
-	self._diedConnection = humanoid.Died:Connect(function()
+	self._connection = humanoid.Died:Connect(function()
 		self._billboard.Adornee = nil
+	end)
+
+	return true
+end
+
+-- Por evento, e não WaitForChild: em um corpo que some antes de carregar, a thread ficaria presa
+local function attachWhenLoaded(self: AllyMarker, character: Model)
+	if attach(self, character) then
+		return
+	end
+
+	self._connection = character.ChildAdded:Connect(function()
+		attach(self, character)
 	end)
 end
 
@@ -75,21 +101,16 @@ function AllyMarker.new(
 ): AllyMarker
 	local self = setmetatable({
 		_billboard = createBillboard(color, parent, style or TeamConfig.AllyMarker),
-		_diedConnection = nil :: RBXScriptConnection?,
-		_isDestroyed = false,
+		_connection = nil :: RBXScriptConnection?,
 	}, AllyMarker)
 
-	task.spawn(attach, self, character)
+	attachWhenLoaded(self, character)
 
 	return self
 end
 
 function AllyMarker.Destroy(self: AllyMarker)
-	self._isDestroyed = true
-	if self._diedConnection then
-		self._diedConnection:Disconnect()
-		self._diedConnection = nil
-	end
+	disconnect(self)
 	self._billboard:Destroy()
 end
 

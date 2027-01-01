@@ -19,8 +19,16 @@ return table.freeze({
 	TrackColor = Color3.fromRGB(28, 32, 44),
 	PreviewColor = Color3.fromRGB(128, 139, 168), -- atrás de miniaturas e fotos
 	DarkTextColor = Color3.fromRGB(20, 14, 8), -- sobre o amarelo de destaque
+	HighlightButtonColor = Color3.fromRGB(255, 204, 0), -- ação em destaque
 	DeployColor = Color3.fromRGB(46, 184, 76), -- confirmar e comprar
 	DisabledButtonColor = Color3.fromRGB(98, 103, 116),
+
+	-- Entrada dos blocos da loja e do loadout: surgem um depois do outro, crescendo
+	Entrance = table.freeze({
+		Interval = 0.07,
+		Scale = 0.85, -- de onde o bloco começa a crescer
+		Spring = table.freeze({ Frequency = 3.5, DampingRatio = 0.7 }),
+	}),
 
 	-- Blocos do HUD no topo da tela: placar e widget de XP
 	HudBox = table.freeze({

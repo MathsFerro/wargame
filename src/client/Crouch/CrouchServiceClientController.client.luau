@@ -69,8 +69,6 @@ local function apply(life: Life, isCrouching: boolean)
 	CrouchState.setCrouching(isCrouching)
 	local drop = if isCrouching then CrouchConfig.Drop else 0
 	life.hipHeight:SetTarget(CrouchConfig.StandingHipHeight - drop)
-	-- Deitado não se sobe em escada
-	life.humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, not isCrouching)
 	if isCrouching then
 		life.canStand = false
 		life.nextHeadroomCheck = 0

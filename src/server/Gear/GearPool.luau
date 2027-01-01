@@ -7,11 +7,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GearConfig = require(ReplicatedStorage.Shared.GearConfig)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 
 -- Onde cada parte fica em relação ao Handle
 type Offsets = { [BasePart]: CFrame }
+-- Como a parte é no modelo, para desfazer o dourado
+type VipPart = { part: BasePart, color: Color3, transparency: number }
 type Record = {
 	offsets: Offsets,
+	vipParts: { VipPart },
 	piece: GearConfig.Piece,
 }
 
@@ -55,6 +59,29 @@ local function readOffsets(accessory: Accessory): Offsets
 	return offsets
 end
 
+-- Por nome, e não por FindFirstChild: o capacete tem duas fivelas iguais
+local function readVipParts(accessory: Accessory, piece: GearConfig.Piece): { VipPart }
+	local vipParts = {}
+	for _, child in accessory:GetChildren() do
+		if child:IsA("BasePart") and table.find(piece.VipPartNames, child.Name) then
+			table.insert(
+				vipParts,
+				{ part = child, color = child.Color, transparency = child.Transparency }
+			)
+		end
+	end
+
+	return vipParts
+end
+
+-- Em toda retirada, VIP ou não: a peça reaproveitada não pode levar o dourado a outro
+local function applyVip(accessory: Accessory, isVip: boolean)
+	for _, vipPart in records[accessory].vipParts do
+		vipPart.part.Color = if isVip then VipConfig.GoldColor else vipPart.color
+		vipPart.part.Transparency = if isVip then 0 else vipPart.transparency
+	end
+end
+
 local function removeJoints(accessory: Accessory)
 	for _, descendant in accessory:GetDescendants() do
 		if descendant:IsA("JointInstance") or descendant:IsA("WeldConstraint") then
@@ -94,6 +121,7 @@ local function createPool(
 			accessory:AddTag(GearConfig.Tag)
 			records[accessory] = {
 				offsets = readOffsets(accessory),
+				vipParts = readVipParts(accessory, piece),
 				piece = piece,
 			}
 
@@ -117,8 +145,8 @@ function GearPool.init(npcCount: number)
 	end
 end
 
--- Uma peça de cada tipo, já na cor do time
-function GearPool.acquireKit(color: Color3): { Accessory }
+-- Uma peça de cada tipo, já na cor do time e com os detalhes de quem vai vesti-la
+function GearPool.acquireKit(color: Color3, isVip: boolean): { Accessory }
 	assert(next(pools), "GearPool.init não foi chamado")
 
 	local kit = {}
@@ -128,6 +156,7 @@ function GearPool.acquireKit(color: Color3): { Accessory }
 			local part = accessory:FindFirstChild(partName) :: BasePart
 			part.Color = color
 		end
+		applyVip(accessory, isVip)
 		table.insert(kit, accessory)
 	end
 

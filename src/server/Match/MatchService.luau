@@ -21,6 +21,7 @@ local MapService = require(script.Parent.Parent.Map.MapService)
 local MapVoteService = require(script.Parent.Parent.Map.MapVoteService)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local ProgressionService = require(script.Parent.Parent.Progression.ProgressionService)
+local RationService = require(script.Parent.Parent.Progression.RationService)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 local SmokeCloudService = require(script.Parent.Parent.Throwable.SmokeCloudService)
@@ -126,6 +127,8 @@ local function endMatch()
 	FlagService.lock()
 	TeamService.endRound()
 	BotService.endRound()
+	-- Depois da XP do fim da partida, que ainda é em dobro
+	RationService.endRound()
 	-- Agendada antes da limpeza, para um erro nela não prender a partida no resultado
 	task.delay(MatchConfig.IntermissionDuration, beginLoading)
 	-- Depois de recolher os personagens, para ninguém agir sobre o mapa já limpo

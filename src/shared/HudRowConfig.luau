@@ -4,8 +4,8 @@
 local HudRowConfig = {
 	IconSize = 36,
 	IconGap = 6,
-	-- Cabe "60/60"
-	TextWidth = 72,
+	-- Cabe "200/200"
+	TextWidth = 100,
 	TextSize = 24,
 }
 

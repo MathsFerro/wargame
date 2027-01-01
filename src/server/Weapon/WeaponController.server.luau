@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local LadderService = require(script.Parent.Parent.Ladder.LadderService)
 local SegmentModule = require(ReplicatedStorage.Shared.Modules.SegmentModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local VectorModule = require(script.Parent.Parent.Modules.VectorModule)
@@ -151,20 +152,30 @@ end)
 -- Limita quem alterna recarga e cancelamento para encher os outros de avisos de som
 local lastCancelTimes: { [Player]: number } = {}
 
+-- O som da recarga acaba para todos junto com ela
+local function stopReload(player: Player): boolean
+	local response, weaponId = WeaponService.cancelReload(player)
+	if response.Success then
+		weaponSound:FireAllClients(player.Character, weaponId, "StopReload")
+	end
+
+	return response.Success
+end
+
 cancelReload.OnServerEvent:Connect(function(player: Player)
 	local now = os.clock()
 	if now - (lastCancelTimes[player] or 0) < WeaponConfig.Server.MinReloadCancelInterval then
 		return
 	end
 
-	local response, weaponId = WeaponService.cancelReload(player)
-	if not response.Success then
-		return
+	if stopReload(player) then
+		lastCancelTimes[player] = now
 	end
-
-	lastCancelTimes[player] = now
-	weaponSound:FireAllClients(player.Character, weaponId, "StopReload")
 end)
+
+-- Na escada a recarga é cancelada, como ao guardar a arma, e a do pente vazio recomeça na saída
+LadderService.observeEnter(stopReload)
+LadderService.observeExit(WeaponService.reloadIfEmpty)
 
 Players.PlayerRemoving:Connect(function(player)
 	lastCancelTimes[player] = nil

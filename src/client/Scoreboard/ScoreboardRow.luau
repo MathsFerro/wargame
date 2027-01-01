@@ -5,10 +5,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
+local CrownIcon = require(script.Parent.Parent.Vip.CrownIcon)
 local ScoreboardConfig = require(ReplicatedStorage.Shared.ScoreboardConfig)
 local ScoreboardRoster = require(script.Parent.ScoreboardRoster)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
@@ -17,6 +19,7 @@ type State = {
 	_frame: Frame,
 	_bar: Frame,
 	_nameLabel: TextLabel,
+	_crown: Frame?, -- só existe depois de a linha mostrar um VIP
 	_statLabels: { [ScoreboardConfig.StatKey]: TextLabel },
 }
 
@@ -46,15 +49,21 @@ local function createStatLabels(
 	return labels
 end
 
-local function createNameLabel(frame: Frame, textSize: number): TextLabel
+-- O nome começa depois do recuo e acaba onde começam os números, para as reticências não os
+-- invadirem
+local function placeNameLabel(label: TextLabel, inset: number)
 	local statsWidth = 0
 	for _, column in ScoreboardConfig.StatColumns do
 		statsWidth += column.Width
 	end
 
+	label.Position = UDim2.fromOffset(inset, 0)
+	label.Size = UDim2.new(1, -(statsWidth + inset), 1, 0)
+end
+
+local function createNameLabel(frame: Frame, textSize: number): TextLabel
 	local label = SettingsElements.createLabel("", textSize, frame)
-	label.Position = UDim2.fromOffset(ScoreboardConfig.NameInset, 0)
-	label.Size = UDim2.new(1, -(statsWidth + ScoreboardConfig.NameInset), 1, 0)
+	placeNameLabel(label, ScoreboardConfig.NameInset)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 
 	return label
@@ -74,6 +83,7 @@ local function create(parent: Instance, top: number, height: number, textSize: n
 		_frame = frame,
 		_bar = bar,
 		_nameLabel = createNameLabel(frame, textSize),
+		_crown = nil :: Frame?,
 		_statLabels = createStatLabels(frame, textSize),
 	}, ScoreboardRow)
 end
@@ -124,6 +134,31 @@ local function getValueSize(
 	)
 end
 
+local function createCrown(frame: Frame): Frame
+	local crown = CrownIcon.create(ScoreboardConfig.CrownSize, frame)
+	crown.Position =
+		UDim2.new(0, ScoreboardConfig.NameInset + ScoreboardConfig.CrownSize.X / 2, 0.5, 0)
+
+	return crown
+end
+
+-- A linha é reaproveitada: sem VIP, a cor, a coroa e o recuo são desfeitos
+local function showName(self: ScoreboardRow, entry: ScoreboardRoster.Entry)
+	local crownWidth = if entry.isVip
+		then ScoreboardConfig.CrownSize.X + ScoreboardConfig.CrownGap
+		else 0
+
+	if entry.isVip and not self._crown then
+		self._crown = createCrown(self._frame)
+	end
+	if self._crown then
+		self._crown.Visible = entry.isVip
+	end
+	self._nameLabel.Text = entry.name
+	self._nameLabel.TextColor3 = if entry.isVip then VipConfig.GoldColor else menu.TextColor
+	placeNameLabel(self._nameLabel, ScoreboardConfig.NameInset + crownWidth)
+end
+
 -- Sem entrada, a linha fica escondida
 function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 	self._frame.Visible = entry ~= nil
@@ -134,7 +169,7 @@ function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 	self._frame.BackgroundColor3 = if entry.isLocal then ui.SelectedCardColor else ui.CardColor
 	self._frame.BackgroundTransparency = 0
 	self._bar.Visible = entry.isLocal
-	self._nameLabel.Text = entry.name
+	showName(self, entry)
 
 	for _, column in ScoreboardConfig.StatColumns do
 		local label = self._statLabels[column.Key]

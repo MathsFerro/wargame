@@ -4,8 +4,10 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local FlagRulesModule = require(ReplicatedStorage.Shared.Modules.FlagRulesModule)
 local FlagServiceClient = require(script.Parent.FlagServiceClient)
@@ -112,14 +114,21 @@ local function findCarrierHead(model: Model): BasePart?
 	return if head and head:IsA("BasePart") then head else nil
 end
 
--- Some com o prompt na tela, que já diz o que fazer e ficaria por baixo dela
+-- Só serve para achar a bandeira: perto ou mirando, ela ficaria na frente do combate. Com o
+-- prompt na tela, que já diz o que fazer, ficaria por cima dele
 local function isStealCalledOut(self: FlagView, state: string): boolean
 	local team = player.Team
 	if not team or team.Name == self._teamName or self._isPromptShown then
 		return false
 	end
+	if state == STATES.Carried or AimDownSightsState.isAiming() then
+		return false
+	end
 
-	return state ~= STATES.Carried
+	local camera = Workspace.CurrentCamera
+	local offset = self._markerAttachment.WorldPosition - camera.CFrame.Position
+
+	return offset.Magnitude >= FlagConfig.StealCallout.HideDistance
 end
 
 local function placeMarker(self: FlagView, state: string)

@@ -5,15 +5,21 @@
 
 local MovementConfig = require(script.Parent.MovementConfig)
 
-local CARRY_LIMIT = 60
+local BASE_CARRY_LIMIT = 50
 -- Atraso com que o server vê quem constrói andando: ping de celular e a suavização da posição
 local LAG_WINDOW = 0.3
 
 local BlockPlacementConfig = {
 	ToolName = "Hammer",
-	StartingCount = CARRY_LIMIT, -- a cada nascimento, com o estoque cheio
-	CarryLimit = CARRY_LIMIT,
+	StartingCount = BASE_CARRY_LIMIT, -- a cada nascimento, inclusive com passe de capacidade
+	CarryLimit = BASE_CARRY_LIMIT, -- máximo sem passe
+	CarryLimitStep = 50, -- somado ao máximo por passe de capacidade
+	-- Os passes de capacidade (chaves do UnlockConfig.PassIds), na ordem em que a loja os oferece
+	CapacityPasses = table.freeze({ "DirtCapacity1", "DirtCapacity2", "DirtCapacity3" }),
 	BlocksPerDig = 1,
+	-- Passe (chave do UnlockConfig.PassIds) que multiplica a terra cavada, e só ela
+	DoubleDirtPass = "DoubleDirt",
+	DoubleDirtMultiplier = 2,
 	Range = 10, -- da cabeça até o ponto em que a peça é construída
 	PlaceInterval = 0.25,
 	DrawDuration = 0.25, -- tempo de saque: após o bloco aparecer, ainda não coloca

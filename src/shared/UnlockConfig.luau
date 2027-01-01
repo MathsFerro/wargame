@@ -32,8 +32,8 @@ local PACK_NAMES: { [string]: string } = {
 	Vector = "Starter Pack",
 }
 
--- Id do Game Pass no Creator Hub. 0 enquanto não existir: nada é consultado no Roblox e o botão
--- de compra não aparece. O preço não fica aqui: é o do Roblox
+-- Id do Game Pass no Creator Hub, dos itens do loadout e dos passes avulsos. 0 enquanto não existir:
+-- nada é consultado no Roblox e o botão de compra não aparece. O preço não fica aqui: é o do Roblox
 local PASS_IDS: { [string]: number } = {
 	Rifle = 0,
 	M870 = 0,
@@ -59,6 +59,14 @@ local PASS_IDS: { [string]: number } = {
 	Binoculars = 0,
 	-- O do Starter Pack. Só cadastrar com o pacote pronto: a venda abre sozinha com o Id
 	Vector = 0,
+	-- Mais capacidade de terra (não são itens do loadout). A ordem está no BlockPlacementConfig
+	DirtCapacity1 = 0,
+	DirtCapacity2 = 0,
+	DirtCapacity3 = 0,
+	-- Pá com terra em dobro (BlockPlacementConfig)
+	DoubleDirt = 0,
+	-- Passe VIP (VipConfig), que não é item. Só cadastrar com as cinco vantagens prontas
+	Vip = 0,
 }
 
 local UnlockConfig = {
@@ -79,6 +87,8 @@ local UnlockConfig = {
 		-- Esperas, em segundos, entre as consultas depois de uma compra, caso a posse demore a
 		-- aparecer ou a chamada falhe. A primeira também separa as consultas de janelas canceladas
 		PurchaseCheckDelays = table.freeze({ 2, 4, 8, 16, 30, 60 }),
+		-- Intervalo mínimo, em segundos, entre as novas consultas de um passe ainda não confirmado
+		RecheckInterval = 30,
 	}),
 }
 

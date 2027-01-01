@@ -27,7 +27,7 @@ local MapConfig = {
 	LoadingDuration = 3, -- mínimo na tela antes da partida seguinte
 	SwapDelay = 0.5, -- espera para a tela cobrir o jogo antes de o mapa ser trocado
 
-	VoteOptionCount = 2,
+	VoteOptionCount = 3, -- os cartões precisam caber em MatchConfig.Screen.WindowSize
 	VoteRateLimit = table.freeze({ Burst = 8, RefillPerSecond = 4 }),
 
 	-- Atributos do Workspace, escritos pelo server

@@ -48,6 +48,63 @@
         "CastShadow": false,
         "Massless": true
       }
+    },
+    {
+      "Name": "TrimBuckle",
+      "ClassName": "Part",
+      "Properties": {
+        "Size": [0.24, 0.16, 0.04],
+        "CFrame": { "CFrame": { "position": [0, 0.36, 0.37], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+        "Color": [1, 0.7765, 0.1412],
+        "Transparency": 1,
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Anchored": false,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Massless": true
+      }
+    },
+    {
+      "Name": "TrimLeftStrip",
+      "ClassName": "Part",
+      "Properties": {
+        "Size": [0.1, 0.8, 0.04],
+        "CFrame": { "CFrame": { "position": [-0.38, -0.18, 0.29], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+        "Color": [1, 0.7765, 0.1412],
+        "Transparency": 1,
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Anchored": false,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Massless": true
+      }
+    },
+    {
+      "Name": "TrimRightStrip",
+      "ClassName": "Part",
+      "Properties": {
+        "Size": [0.1, 0.8, 0.04],
+        "CFrame": { "CFrame": { "position": [0.38, -0.18, 0.29], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+        "Color": [1, 0.7765, 0.1412],
+        "Transparency": 1,
+        "Material": "SmoothPlastic",
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "Anchored": false,
+        "CanCollide": false,
+        "CanQuery": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "Massless": true
+      }
     }
   ]
 }

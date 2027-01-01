@@ -178,6 +178,10 @@ function LoadoutCard.onPressed(self: LoadoutCard, callback: () -> ())
 	)
 end
 
+function LoadoutCard.getObject(self: LoadoutCard): GuiObject
+	return self._button
+end
+
 function LoadoutCard.setVisible(self: LoadoutCard, isVisible: boolean)
 	self._button.Visible = isVisible
 end

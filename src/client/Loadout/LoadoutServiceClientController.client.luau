@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
 local DeathCamState = require(script.Parent.Parent.DeathCam.DeathCamState)
+local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutChat = require(script.Parent.LoadoutChat)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutEditButton = require(script.Parent.LoadoutEditButton)
@@ -75,10 +76,12 @@ end
 -- A folga não aparece no número: a contagem começa no tempo de respawn
 local function showCountdown()
 	local remainingTime = getRemainingTime()
-	screen:setCountdown(math.min(remainingTime, TeamConfig.RespawnDelay))
+	local shownTime = math.min(remainingTime, TeamConfig.RespawnDelay)
+	screen:setCountdown(shownTime)
+	editButton:setCountdown(shownTime)
 
 	-- Morto e já podendo renascer: a tela deixa de mostrar o jogo
-	if deathTime and remainingTime <= 0 then
+	if deathTime and remainingTime <= 0 and screen:isOpen() then
 		screen:darken()
 		DeathCamState.stopFollowing()
 	end
@@ -157,6 +160,7 @@ local function onDeath()
 	setMenuCursor(true)
 	if not screen:isOpen() then
 		editButton:setVisible(true)
+		startCountdown()
 		return
 	end
 
@@ -375,7 +379,8 @@ updateLevel()
 
 -- O item comprado já fica marcado; vale no "Deploy" ou no "Confirm", como qualquer escolha
 LoadoutPassServiceClient.observeOwnership(function(itemId, wasRequested)
-	if wasRequested then
+	-- Passe que não é item do loadout (a capacidade de terra) não tem o que equipar
+	if wasRequested and LoadoutCatalog.Items[itemId] then
 		screen:equip(itemId)
 	else
 		screen:refresh()

@@ -1,15 +1,18 @@
 --!strict
 -- Identificação dos aliados: um Highlight por aliado, reaproveitado a cada respawn, e um
 -- losango novo a cada personagem. O aliado é um jogador, um bot ou um fantoche de teste com time.
+-- O contorno atravessa paredes, então a distância e a fumaça são conferidas aqui.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Teams = game:GetService("Teams")
 
 local AllyMarker = require(script.Parent.AllyMarker)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
+local SmokeVolumeModule = require(ReplicatedStorage.Shared.Modules.SmokeVolumeModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TestDummyConfig = require(ReplicatedStorage.Shared.TestDummyConfig)
 
@@ -37,6 +40,7 @@ local function createHighlight(parent: Instance): Highlight
 	highlight.OutlineTransparency = settings.OutlineTransparency
 	highlight.FillTransparency = settings.FillTransparency
 	highlight.DepthMode = settings.DepthMode
+	highlight.Enabled = false
 	highlight.Parent = parent
 
 	return highlight
@@ -71,6 +75,31 @@ local function getTeamAndCharacter(subject: Instance): (Team?, Model?)
 	return Teams:FindFirstChild(teamName) :: Team?, subject :: Model
 end
 
+-- A fumaça só esconde o contorno se tampar a cabeça e o tronco
+local function isHiddenBySmoke(origin: Vector3, character: Model, root: BasePart): boolean
+	if not SmokeVolumeModule.isSegmentBlocked(origin, root.Position) then
+		return false
+	end
+
+	local head = character:FindFirstChild("Head") :: BasePart?
+
+	return not head or SmokeVolumeModule.isSegmentBlocked(origin, head.Position)
+end
+
+local function updateVisibility(highlight: Highlight)
+	local camera = workspace.CurrentCamera
+	local character = highlight.Adornee :: Model?
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not camera or not character or not root then
+		highlight.Enabled = false
+		return
+	end
+
+	local origin = camera.CFrame.Position
+	local isNear = (root.Position - origin).Magnitude <= TeamConfig.AllyHighlight.MaxDistance
+	highlight.Enabled = isNear and not isHiddenBySmoke(origin, character, root)
+end
+
 local function removeMarker(self: AllyHighlights, subject: Instance)
 	local marker = self._markers[subject]
 	if marker then
@@ -101,6 +130,7 @@ local function refresh(self: AllyHighlights, subject: Instance)
 	local color = getHighlightColor(team)
 	highlight.OutlineColor = color
 	highlight.Adornee = character
+	updateVisibility(highlight)
 
 	removeMarker(self, subject)
 	self._markers[subject] = AllyMarker.new(character, color, self._folder)
@@ -159,7 +189,19 @@ function AllyHighlights.new(): AllyHighlights
 		unwatch(self, subject)
 	end
 
+	local elapsed = 0
+
 	self._connections = {
+		RunService.Heartbeat:Connect(function(deltaTime)
+			elapsed += deltaTime
+			if elapsed < TeamConfig.AllyHighlight.VisibilityInterval then
+				return
+			end
+			elapsed = 0
+			for _, highlight in self._highlights do
+				updateVisibility(highlight)
+			end
+		end),
 		Players.PlayerAdded:Connect(watchSubject),
 		Players.PlayerRemoving:Connect(unwatchSubject),
 		localPlayer:GetPropertyChangedSignal("Team"):Connect(function()

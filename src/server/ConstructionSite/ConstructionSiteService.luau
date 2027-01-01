@@ -18,10 +18,16 @@ local ConstructionSiteConfig = require(ReplicatedStorage.Shared.ConstructionSite
 local ConstructionSiteModule = require(ReplicatedStorage.Shared.Modules.ConstructionSiteModule)
 local ConstructionSiteReachModule =
 	require(ReplicatedStorage.Shared.Modules.ConstructionSiteReachModule)
+local HammerRhythm = require(script.Parent.HammerRhythm)
 local MovementTrail = require(script.Parent.Parent.BlockPlacement.MovementTrail)
 local PlacedRegistry = require(script.Parent.Parent.BlockPlacement.PlacedRegistry)
 
 export type Response = { Success: boolean, Message: string }
+export type Order = {
+	construction: ConstructionConfig.Construction,
+	cframe: CFrame, -- o centro do volume da peça
+	point: Vector3, -- o mirado, já validado
+}
 export type HitObserver = (player: Player) -> ()
 -- owner é nil se o dono já saiu; base é o pé da peça
 export type CompletionObserver = (owner: Player?, base: Vector3) -> ()
@@ -31,8 +37,6 @@ type Hammering = { site: Site, character: Model }
 
 local sites: { [BasePart]: Site } = {}
 local hammerings: { [Player]: Hammering } = {}
--- Sobrevive à troca de obra e ao parar, para nada disso acelerar os hits
-local nextHitTimes: { [Player]: number } = {}
 local hitObservers: { HitObserver } = {}
 local hammeringObservers: { HitObserver } = {}
 local completionObservers: { CompletionObserver } = {}
@@ -115,10 +119,9 @@ local function canHit(player: Player, character: Model, head: BasePart, site: Si
 		and ConstructionSiteReachModule.canReach({
 			character = character,
 			head = head,
-			maxDistance = ConstructionSiteModule.getReach(site.part)
-				+ BlockPlacementConfig.RangeTolerance,
+			tolerance = BlockPlacementConfig.RangeTolerance,
 			drift = MovementTrail.getDrift(player),
-		}, ConstructionSiteModule.getVolume(site.part))
+		}, site.part)
 end
 
 -- Uma batida. A que não vale também gasta o intervalo, o que limita o custo das consultas
@@ -132,7 +135,7 @@ local function strike(player: Player, hammering: Hammering, now: number)
 		return
 	end
 
-	nextHitTimes[player] = now + ConstructionSiteConfig.HitInterval
+	HammerRhythm.spend(player, now)
 	if not canHit(player, character, head, site) then
 		return
 	end
@@ -166,7 +169,7 @@ end
 local function update()
 	local now = os.clock()
 	for player, hammering in hammerings do
-		if now >= nextHitTimes[player] then
+		if HammerRhythm.isReady(player, now) then
 			strike(player, hammering, now)
 		end
 	end
@@ -181,11 +184,11 @@ local function update()
 end
 
 function ConstructionSiteService.init()
+	HammerRhythm.init()
 	RunService.Heartbeat:Connect(update)
 	Players.PlayerRemoving:Connect(function(player)
 		-- Sem avisar os observadores: eles também estão esquecendo o jogador
 		hammerings[player] = nil
-		nextHitTimes[player] = nil
 	end)
 end
 
@@ -203,33 +206,22 @@ function ConstructionSiteService.observeCompletion(observer: CompletionObserver)
 	table.insert(completionObservers, observer)
 end
 
-function ConstructionSiteService.canOpen(player: Player): boolean
-	return ConstructionSiteModule.countOwned(player.UserId) < ConstructionSiteConfig.MaxPerPlayer
-end
-
--- O lugar, a terra e os limites já foram conferidos por quem chama. cframe é o centro do volume
-function ConstructionSiteService.open(
-	player: Player,
-	head: BasePart,
-	construction: ConstructionConfig.Construction,
-	cframe: CFrame
-)
-	-- Pelo encaixe, a peça pode ficar além do alcance: quem a posicionou não precisa se aproximar
-	local distance = ConstructionSiteReachModule.getDistance(
-		{ cframe = cframe, size = construction.Size },
-		head.Position
-	)
+-- O lugar, a terra e os limites já foram conferidos por quem chama
+function ConstructionSiteService.open(player: Player, order: Order)
 	-- O time é gravado agora: a obra continua no original se o dono trocar de time ou sair
 	local site = ConstructionSite.new({
 		userId = player.UserId,
 		teamName = if player.Team then player.Team.Name else nil,
-	}, construction, cframe, math.max(ConstructionSiteConfig.Range, distance))
+	}, {
+		construction = order.construction,
+		cframe = order.cframe,
+		point = order.point,
+	})
 	sites[site.part] = site
 	PlacedRegistry.add(site.part)
 
 	-- Posicionar já é uma batida
-	local nextHitTime = os.clock() + ConstructionSiteConfig.HitInterval
-	nextHitTimes[player] = math.max(nextHitTimes[player] or 0, nextHitTime)
+	HammerRhythm.spend(player, os.clock())
 end
 
 -- Alcance, visão e saque são conferidos a cada hit, e não aqui: falhar uma vez não encerra o pedido
@@ -246,7 +238,6 @@ function ConstructionSiteService.startHammering(player: Player, part: BasePart):
 	end
 
 	hammerings[player] = { site = site, character = character }
-	nextHitTimes[player] = nextHitTimes[player] or 0
 	character:SetAttribute(ConstructionSiteConfig.HammeringAttribute, true)
 	notify(hammeringObservers, player)
 

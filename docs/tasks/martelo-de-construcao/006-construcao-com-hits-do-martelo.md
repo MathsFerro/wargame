@@ -1,6 +1,6 @@
 # 006 - Construção com hits do martelo
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 
@@ -21,6 +21,14 @@ Tasks anteriores da mesma feature:
 - [003 - Construção livre com encaixe](003-construcao-livre-com-encaixe.md) (Done)
 - [004 - Chão de madeira e Parede com janela](004-chao-de-madeira-e-parede-com-janela.md) (Test Doing (code)); **esta task depende dela**
 - [005 - Parede com porta e Escada vertical](005-parede-com-porta-e-escada-vertical.md) (Dev Doing); **esta task depende dela**
+
+### Ajustes do usuário (31/12/2026)
+
+Substituem o que o texto abaixo diz sobre número de hits, alcance e progresso:
+
+- **5 hits** em vez de 3, no mesmo intervalo (cerca de 1,75 s por peça). Onde se lê "terceiro hit", vale o quinto.
+- **Perto para bater:** do ponto mais próximo da obra até a cabeça, até 6 studs na horizontal e 10 na vertical (valores iniciais). Sai a regra do alcance maior para a peça que o encaixe deixou longe.
+- **Barra de progresso** sobre a obra, com um martelo e 5 gomos, vista só pelo time que pode bater (vermelha com o lugar ocupado; some a mais de 40 studs; escondida por paredes e blocos).
 
 ### Objetivo
 
@@ -58,7 +66,7 @@ Hoje um toque cria a peça pronta, com a vida cheia. Com a obra, erguer cobertur
 | Ponto | Regra |
 | --- | --- |
 | Inimigo | Vê a obra, mas não a danifica nem a remove |
-| Obras por jogador | 3 ao mesmo tempo; a quarta é recusada, com o fantasma vermelho |
+| Obras por jogador | Sem limite (mudado em 31/12/2026; antes, 3); vale só o teto de 600 |
 | Teto de 600 | Cada obra já conta nele |
 | Lugar da obra | Fica reservado: nenhuma outra peça a atravessa |
 | Caixa solta dentro no terceiro hit | Espera, como com um jogador |
@@ -126,7 +134,7 @@ Referências pelo nome das funções: as linhas ainda vão mudar com a 004 e a 0
    - Escolher a obra: a mirada ou a recém-posicionada, dentro dos 15 graus. Avisar o server só quando ela muda.
    - Tocar a martelada (`ViewModelHands.swing`) a cada 0,35 s.
    - Parar com `ActionLock`, morte, troca de item, saque e escada (`LadderState.isClimbing`).
-   - Esconder o fantasma e ignorar o toque enquanto se bate. Fantasma vermelho com 3 obras do jogador.
+   - Esconder o fantasma e ignorar o toque enquanto se bate. Sem limite de obras por jogador.
 10. **Client: visual** (`src/client/ConstructionSite/`; `src/client/BlockPlacement/BlockGhost.luau`):
     - Extrair de `BlockGhost` o desenho transparente (`makeGhostly`) para reutilizar. Ele desliga colisão e raios de todas as partes, inclusive as que colidem na peça pronta (porta, janela e escada).
     - `ObjectPoolModule` por tipo de peça; mola que move a obra sem mudar o tamanho; opacidade por hit; vermelho de bloqueada; pisca nos últimos 5 s.
@@ -158,11 +166,16 @@ Não há dado salvo novo.
 | 15 | Corrida | `Shift` e, depois, analógico no máximo durante os hits | A corrida não liga e desliga |
 | 16 | `CanQuery` | Obra com raio, `GetPartBoundsInBox` e `GetPartBoundsInRadius` passando por ela | Nenhuma consulta a retorna |
 | 17 | Gráfico `Low` | Bater, bloquear e deixar expirar | Opacidade, vermelho e pisca aparecem |
+| 19 | Perto para bater | Posicionar a 9 studs; depois chegar perto | Não bate de longe; bate ao chegar a cerca de 6 studs |
+| 20 | Barra de progresso | Obras baixas e altas, dono, aliado e inimigo, atrás de parede e de fumaça, lugar ocupado, 667x375 | 5 gomos enchem por hit; o inimigo não vê; vermelha se ocupado |
+| 21 | Peças altas | Parede sobre parede, escada sobre escada, rampas e pontes | Dá para concluir estando perto |
 | 18 | Regressão | Encaixe, dano, regeneração e devolução de 50% das peças prontas | Sem mudança |
 
 ## Critérios de aceite
 
-- [ ] Nenhuma peça fica pronta sem 3 hits validados no server.
+- [ ] Nenhuma peça fica pronta sem 5 hits validados no server.
+- [ ] Só bate quem está perto da obra.
+- [ ] A obra mostra a barra com o martelo ao time que pode bater.
 - [ ] Com um toque e a mira parada, a peça se conclui sozinha, no PC e no Mobile.
 - [ ] A obra não colide, não para tiros, não é apoio e não causa efeito.
 - [ ] Dono e aliados somam hits; inimigos, não.
@@ -193,12 +206,14 @@ Não há dado salvo novo.
 - [x] `stylua` nos arquivos alterados
 - [x] `selene src` sem avisos novos
 - [x] `rojo build` sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] Code review do `code-reviewer` aprovado (antes dos ajustes de 31/12/2026)
+- [x] Ajustes de 31/12/2026: 5 hits, perto para bater e barra de progresso (`stylua`, `selene` e `rojo build` sem erros)
+- [x] Code review dos ajustes
 - [ ] Testes no Studio confirmados pelo usuário
 
 ## Bugs encontrados
 
-- Nenhum.
+- **Corrigido (code review dos ajustes, 31/12/2026):** com um único alcance de 6 studs, a terceira escada empilhada e a terceira fileira de paredes eram posicionadas, mas do chão só recebiam hits pulando. A distância na horizontal (6) passou a ser separada da altura (10).
 
 ## Pendências e observações
 

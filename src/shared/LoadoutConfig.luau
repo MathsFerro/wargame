@@ -80,15 +80,23 @@ local LoadoutConfig = {
 		Gap = 12,
 		MaxTextSize = 20,
 		TextPadding = 6,
+		-- Contagem do respawn, centrada no "Edit Loadout"
+		CountdownText = "Respawn in {seconds}",
+		CountdownTextSize = 20,
+		CountdownSize = Vector2.new(300, 24),
+		CountdownGap = 8, -- até os botões
 		Default = table.freeze({
 			Position = UDim2.new(0.5, 100, 1, -100), -- o da direita fica no centro da tela
 			Size = Vector2.new(412, 50),
+			IsCountdownAbove = true,
 		}),
 		-- No terço de cima, acima da área do analógico, entre a segunda linha de botões do topo e
 		-- a coluna do "Crouch" e dos "Lean". Conferir em 667x375 ao mudar
 		Touch = table.freeze({
 			Position = UDim2.new(0.5, 79, 1 / 3, -5),
 			Size = Vector2.new(252, 50),
+			-- Embaixo: acima dos botões ficaria sobre o placar
+			IsCountdownAbove = false,
 		}),
 	}),
 	Screen = table.freeze({
@@ -133,7 +141,6 @@ local LoadoutConfig = {
 		WarningMinTextSize = 13,
 		WarningRightMargin = 8,
 		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
-		EquipColor = Color3.fromRGB(255, 204, 0),
 		EquipBorderColor = Color3.new(1, 1, 1),
 		LockedColor = Color3.fromRGB(216, 58, 48), -- faixa do que libera o item: o nível ou o pacote
 		LockedShadeColor = Color3.fromRGB(20, 22, 30),

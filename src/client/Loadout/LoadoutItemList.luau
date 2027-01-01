@@ -92,6 +92,22 @@ function LoadoutItemList.show(
 	end
 end
 
+-- Os cartões à vista, na ordem da grade
+function LoadoutItemList.getVisibleCards(self: LoadoutItemList): { GuiObject }
+	local visible: { GuiObject } = {}
+	for _, card in self._cards do
+		local button = card:getObject()
+		if button.Visible then
+			table.insert(visible, button)
+		end
+	end
+	table.sort(visible, function(first, second)
+		return first.LayoutOrder < second.LayoutOrder
+	end)
+
+	return visible
+end
+
 function LoadoutItemList.Destroy(self: LoadoutItemList)
 	for _, card in self._cards do
 		card:Destroy()

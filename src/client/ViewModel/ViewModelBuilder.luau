@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UniformConfig = require(ReplicatedStorage.Shared.UniformConfig)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
+local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 
 -- source é o braço do personagem, de onde vem a cor de pele
 export type Arm = { part: BasePart, source: BasePart }
@@ -38,7 +39,13 @@ local function createCuff(arm: BasePart, distance: number, length: number, thick
 	return createPart(arm.Name, size, offset, arm.Parent :: Instance)
 end
 
-local function createSleeve(arm: BasePart)
+-- O uniforme VIP só aparece com a camisa VIP cadastrada
+local function hasVipShirt(character: Model): boolean
+	return character:GetAttribute(VipConfig.CharacterAttribute) == true
+		and UniformConfig.VipShirtTemplateId ~= ""
+end
+
+local function createSleeve(arm: BasePart, isVip: boolean)
 	-- Sem a camisa do jogo, o personagem não tem manga
 	if UniformConfig.ShirtTemplateId == "" then
 		return
@@ -47,7 +54,13 @@ local function createSleeve(arm: BasePart)
 	local sleeve = ViewModelConfig.Sleeve
 	local length = ViewModelConfig.Arm.Length - sleeve.HandLength
 	local part = createCuff(arm, sleeve.HandLength + length / 2, length, sleeve.Thickness)
-	part.Color = UniformConfig.SleeveColor
+	part.Color = if isVip then UniformConfig.VipSleeveColor else UniformConfig.SleeveColor
+
+	if isVip then
+		local distance = sleeve.HandLength + sleeve.CuffLength / 2
+		local cuff = createCuff(arm, distance, sleeve.CuffLength, sleeve.CuffThickness)
+		cuff.Color = UniformConfig.VipCuffColor
+	end
 end
 
 local function createArmBand(arm: BasePart)
@@ -61,14 +74,19 @@ local function createArmBand(arm: BasePart)
 	part.Color = team.TeamColor.Color
 end
 
-local function createArm(spec: ViewModelConfig.ArmSpec, source: BasePart, parent: Model): Arm
+local function createArm(
+	spec: ViewModelConfig.ArmSpec,
+	source: BasePart,
+	parent: Model,
+	isVip: boolean
+): Arm
 	local arm = ViewModelConfig.Arm
 	local size = Vector3.new(arm.Thickness, arm.Thickness, arm.Length)
 	-- Começa na mão e se estende na direção do cotovelo
 	local offset = CFrame.lookAt(spec.Hand, spec.Elbow) * CFrame.new(0, 0, -arm.Length / 2)
 	local part = createPart(spec.Limb, size, offset, parent)
 	part.Color = source.Color
-	createSleeve(part)
+	createSleeve(part, isVip)
 	createArmBand(part)
 
 	return { part = part, source = source }
@@ -101,7 +119,7 @@ function ViewModelBuilder.build(item: ViewModelConfig.Item, character: Model): (
 	for _, spec in item.Arms do
 		local source = character:FindFirstChild(spec.Limb)
 		if source and source:IsA("BasePart") then
-			table.insert(arms, createArm(spec, source, model))
+			table.insert(arms, createArm(spec, source, model, hasVipShirt(character)))
 		end
 	end
 	model.WorldPivot = CFrame.identity

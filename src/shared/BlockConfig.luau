@@ -25,6 +25,8 @@ local BlockConfig = {
 	-- A cor do bloco avança até DamageColor conforme perde vida. MaxTint é o quanto chega no fim
 	DamageColor = Color3.fromRGB(230, 50, 50),
 	MaxTint = 0.55,
+	-- Mudança menor que esta não se vê e não repinta as peças. Vale também para as construções
+	MinTintStep = 0.01,
 
 	-- A mola vai de 0 (parado) a 1 (abaixado) e balança até parar. Só o client a usa
 	HitSpring = table.freeze({

@@ -1,24 +1,33 @@
 --!strict
--- Menu do martelo: anterior, nome e custo no meio, próxima. Sutil no teclado e destacado no
--- toque.
+-- Menu do martelo: anterior, nome e custo no meio, próxima, nos blocos do placar e do widget de
+-- XP, logo acima da barra de itens. Sutil no teclado e destacado no toque.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
+local HudBox = require(script.Parent.Parent.Hud.HudBox)
+local InventoryHudLayout = require(script.Parent.Parent.Inventory.InventoryHudLayout)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
+local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local TouchButtonLayout = require(script.Parent.Parent.Input.TouchButtonLayout)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local CROUCH_BUTTON = "Crouch"
 
 local settings = ConstructionConfig.Menu
+local box = UiConfig.HudBox
+-- As setas levam o amarelo escurecido do bloco de nível
+local ARROW_COLOR = SettingsConfig.Menu.AccentColor:Lerp(Color3.new(), box.Shade)
 
 type State = {
 	_screen: ScreenGui,
 	_bar: Frame,
 	_isTouch: boolean,
+	_previousBox: Frame,
 	_previous: TextButton,
+	_nameBox: Frame,
 	_name: TextLabel,
+	_nextBox: Frame,
 	_next: TextButton,
 	_connections: { RBXScriptConnection },
 }
@@ -28,30 +37,32 @@ ConstructionMenu.__index = ConstructionMenu
 
 export type ConstructionMenu = typeof(setmetatable({} :: State, ConstructionMenu))
 
-local function setupText(label: TextLabel | TextButton, parent: Instance)
-	label.BackgroundTransparency = 1
-	label.FontFace = UiConfig.Font
-	label.TextColor3 = settings.TextColor
-	label.TextStrokeTransparency = 0.5
-	label.Parent = parent
-end
-
 local function createBar(parent: Instance): Frame
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -settings.BottomOffset)
-	bar.BackgroundColor3 = settings.BackgroundColor
-	bar.BorderSizePixel = 0
+	bar.BackgroundTransparency = 1
 	bar.Parent = parent
-
-	local corner = Instance.new("UICorner")
-	corner.Parent = bar
 
 	return bar
 end
 
+local function createArrow(parent: Instance): TextButton
+	local button = Instance.new("TextButton")
+	button.Size = UDim2.fromScale(1, 1)
+	button.BackgroundTransparency = 1
+	button.FontFace = UiConfig.Font
+	button.TextColor3 = SettingsConfig.Menu.TextColor
+	button.TextStrokeTransparency = box.TextStrokeTransparency
+	button.Parent = parent
+
+	return button
+end
+
 -- Centralizado. No toque, em tela estreita, desliza para a esquerda até não passar sob o "Crouch"
 local function placeBar(screen: ScreenGui, bar: Frame, isTouch: boolean)
+	-- A barra de itens tem fator próprio no celular: a distância é medida nos pixels dela
+	local ownScale = ScreenScaleModule.getTouchScale(settings.Touch.Height)
+	local bottom = InventoryHudLayout.getTop() / ownScale + settings.InventoryGap
 	local shift = 0
 	if isTouch then
 		local style = settings.Touch
@@ -61,7 +72,7 @@ local function placeBar(screen: ScreenGui, bar: Frame, isTouch: boolean)
 		shift = math.min(limit - (width + style.Width * scale) / 2, 0) / scale
 	end
 
-	bar.Position = UDim2.new(0.5, shift, 1, -settings.BottomOffset)
+	bar.Position = UDim2.new(0.5, shift, 1, -bottom)
 end
 
 -- onStep recebe -1 para a anterior e 1 para a próxima
@@ -77,13 +88,13 @@ function ConstructionMenu.new(
 	screen.Parent = playerGui
 
 	local bar = createBar(ScreenScaleModule.createRoot(screen, settings.Touch.Height))
-	local previous, name, nextButton =
-		Instance.new("TextButton"), Instance.new("TextLabel"), Instance.new("TextButton")
-	setupText(previous, bar)
-	setupText(name, bar)
-	setupText(nextButton, bar)
-	nextButton.AnchorPoint = Vector2.new(1, 0)
-	nextButton.Position = UDim2.fromScale(1, 0)
+	local previousBox = HudBox.createBox(bar, 0, 0, ARROW_COLOR)
+	local nameBox = HudBox.createBox(bar, 0, 0, box.Color)
+	local nextBox = HudBox.createBox(bar, 0, 0, ARROW_COLOR)
+	nextBox.AnchorPoint = Vector2.new(1, 0)
+	nextBox.Position = UDim2.fromScale(1, 0)
+	local previous, nextButton = createArrow(previousBox), createArrow(nextBox)
+	local name = HudBox.createText(nameBox, settings.Keyboard.TextSize)
 
 	local connections = {
 		previous.Activated:Connect(function()
@@ -98,8 +109,11 @@ function ConstructionMenu.new(
 		_screen = screen,
 		_bar = bar,
 		_isTouch = false,
+		_previousBox = previousBox,
 		_previous = previous,
+		_nameBox = nameBox,
 		_name = name,
+		_nextBox = nextBox,
 		_next = nextButton,
 		_connections = connections,
 	}, ConstructionMenu)
@@ -116,23 +130,19 @@ end
 function ConstructionMenu.setStyle(self: ConstructionMenu, isTouch: boolean)
 	local style = if isTouch then settings.Touch else settings.Keyboard
 	self._bar.Size = UDim2.fromOffset(style.Width, style.Height)
-	self._bar.BackgroundTransparency = style.BackgroundTransparency
 
-	local buttonSize = UDim2.new(0, style.ButtonWidth, 1, 0)
-	self._previous.Size = buttonSize
-	self._next.Size = buttonSize
+	local arrowSize = UDim2.fromOffset(style.ButtonWidth, style.Height)
+	self._previousBox.Size = arrowSize
+	self._nextBox.Size = arrowSize
 	self._previous.Text = if isTouch then "◀" else `‹ {settings.PreviousKey.Name}`
 	self._next.Text = if isTouch then "▶" else `{settings.NextKey.Name} ›`
-	self._name.Position = UDim2.fromOffset(style.ButtonWidth, 0)
-	self._name.Size = UDim2.new(1, -style.ButtonWidth * 2, 1, 0)
+	local inset = style.ButtonWidth + box.Gap
+	self._nameBox.Position = UDim2.fromOffset(inset, 0)
+	self._nameBox.Size = UDim2.new(1, -inset * 2, 0, style.Height)
 
 	for _, label in { self._previous :: TextLabel | TextButton, self._name, self._next } do
 		label.TextSize = style.TextSize
-		label.TextTransparency = style.TextTransparency
 	end
-	local arrowColor = if isTouch then settings.AccentColor else settings.TextColor
-	self._previous.TextColor3 = arrowColor
-	self._next.TextColor3 = arrowColor
 	self._isTouch = isTouch
 	placeBar(self._screen, self._bar, isTouch)
 end

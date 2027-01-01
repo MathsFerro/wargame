@@ -1,6 +1,6 @@
 # 001 - Starter Pack
 
-- **Status:** Dev Doing
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-31
 
 ## Descrição
@@ -146,27 +146,32 @@ Nada foi testado no Studio até a criação desta task. Com o ID em 0 não há c
 ## Checklist
 
 ### Implementação
-- [ ] 1. Dados: marca de entrega, saldo e boost
-- [ ] 2. `XpBoostService` e config
-- [ ] 3. Multiplicador na XP e valores mostrados
-- [ ] 4. `StarterPackService` e aviso de posse
-- [ ] 5. Ícone, explicação e `+N` da terra
-- [ ] 6. Card da loja
-- [ ] 7. GDD
-- [ ] 8. `stylua src`, `selene src` e `rojo build`
+- [x] 1. Dados: marca de entrega, saldo e boost
+- [x] 2. `XpBoostService` e config
+- [x] 3. Multiplicador na XP e valores mostrados
+- [x] 4. `StarterPackService` e aviso de posse
+- [x] 5. Ícone, explicação e `+N` da terra
+- [x] 6. Card da loja
+- [x] 7. GDD
+- [x] 8. `stylua src`, `selene src` e `rojo build`
 - [ ] 9. ID do passe, por último
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] `rojo build` sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] `rojo build` sem erros
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 - [ ] Compra real confirmada pelo usuário no jogo publicado
 
 ## Bugs encontrados
 
 - Nenhum.
+
+## QA
+
+- 31/12/2026, só pelo código (Studio não autorizado). Resultado: **incompleto**, sem bugs encontrados. `stylua --check`, `selene` e `rojo build` passaram. Nada foi executado em jogo.
+- Falta no Studio: ícone, explicação, hover e `+N` da terra em 667x375, tablet e PC, com a compra simulada. Só no jogo publicado: compra real, cancelamento, compra fora do jogo e persistência entre servidores.
 
 ## Pendências e observações
 

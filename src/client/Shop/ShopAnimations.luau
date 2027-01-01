@@ -1,14 +1,17 @@
 --!strict
--- Animações da loja: entrada dos blocos, reação ao toque, "x2" pulsando e, fora do gráfico Low, o
--- brilho no destaque e os ícones flutuando. Parada, nada roda.
+-- Animações da loja: entrada dos blocos, reação ao toque e, fora do gráfico Low, o brilho nos
+-- destaques, o contorno do VIP pulsando e os ícones flutuando. Parada, nada roda.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local EntranceModule = require(ReplicatedStorage.Shared.Modules.EntranceModule)
 local GraphicsQuality = require(script.Parent.Parent.Settings.GraphicsQuality)
 local ShopConfig = require(ReplicatedStorage.Shared.ShopConfig)
 local ShopContent = require(script.Parent.ShopContent)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = ShopConfig.Animation
 
@@ -17,19 +20,19 @@ local SHINE_END = Vector2.new(1, 0)
 
 type BlockMotion = {
 	block: ShopContent.Block,
-	entrance: SpringModule.Spring<number>, -- 0 fora do lugar, 1 no lugar
+	applyEntrance: EntranceModule.Apply,
 	press: SpringModule.Spring<number>, -- escala do toque, em repouso em 1
 }
 
 type State = {
 	_content: ShopContent.Content,
 	_motions: { BlockMotion },
-	_highlightScale: UIScale,
-	_pulse: Tween,
-	_shine: Tween,
+	_shines: { Tween },
+	_glow: Tween,
+	_pulses: { Tween },
 	_floats: { Tween },
 	_iconPositions: { UDim2 },
-	_entranceThreads: { thread },
+	_stopEntrance: (() -> ())?,
 	_connections: { RBXScriptConnection },
 	_isRunning: boolean,
 }
@@ -40,22 +43,25 @@ ShopAnimations.__index = ShopAnimations
 export type ShopAnimations = typeof(setmetatable({} :: State, ShopAnimations))
 
 local function createMotion(block: ShopContent.Block): BlockMotion
-	local entrance = SpringModule.new(1, config.EntranceSpring)
 	local press = SpringModule.new(1, config.PressSpring)
+	local progress = 1
 
 	-- Quanto a base sobe ao encolher: descer o mesmo tanto a deixa parada
-	local startOffset = block.height * (1 - config.EntranceScale) / 2
+	local startOffset = block.height * (1 - ui.Entrance.Scale) / 2
 
 	local function apply()
-		local progress = entrance:GetPosition()
-		local entranceScale = config.EntranceScale + (1 - config.EntranceScale) * progress
 		block.body.Position = UDim2.new(0.5, 0, 0.5, (1 - progress) * startOffset)
-		block.scale.Scale = entranceScale * press:GetPosition()
+		block.scale.Scale = EntranceModule.getScale(progress) * press:GetPosition()
 	end
-	entrance:Bind(apply)
 	press:Bind(apply)
 
-	return { block = block, entrance = entrance, press = press }
+	local function applyEntrance(entranceProgress: number, isShown: boolean)
+		progress = entranceProgress
+		block.body.Visible = isShown
+		apply()
+	end
+
+	return { block = block, applyEntrance = applyEntrance, press = press }
 end
 
 -- Ida e volta sem fim
@@ -80,8 +86,16 @@ local function createShine(gradient: UIGradient): Tween
 end
 
 local function stopDecorations(self: ShopAnimations)
-	self._shine:Cancel()
-	self._content.shine.Visible = false
+	for index, shine in self._content.shines do
+		self._shines[index]:Cancel()
+		shine.frame.Visible = false
+	end
+	self._glow:Cancel()
+	for index, badge in { self._content.vipBadge, self._content.starterPackBadge } do
+		self._pulses[index]:Cancel()
+		badge.scale.Scale = 1
+	end
+	self._content.vipBorder.Color = VipConfig.GoldColor
 	for index, icon in self._content.icons do
 		self._floats[index]:Cancel()
 		icon.Position = self._iconPositions[index]
@@ -94,9 +108,15 @@ local function playDecorations(self: ShopAnimations)
 		return
 	end
 
-	self._content.shineGradient.Offset = SHINE_START
-	self._content.shine.Visible = true
-	self._shine:Play()
+	for index, shine in self._content.shines do
+		shine.gradient.Offset = SHINE_START
+		shine.frame.Visible = true
+		self._shines[index]:Play()
+	end
+	self._glow:Play()
+	for _, pulse in self._pulses do
+		pulse:Play()
+	end
 
 	-- Parte de baixo do lugar e sobe até o mesmo tanto acima dele
 	local offset = UDim2.fromOffset(0, config.FloatDistance)
@@ -118,6 +138,24 @@ local function createFloats(icons: { GuiObject }): ({ Tween }, { UDim2 })
 	return floats, positions
 end
 
+local function createShines(shines: { ShopContent.Shine }): { Tween }
+	local tweens: { Tween } = {}
+	for index, shine in shines do
+		tweens[index] = createShine(shine.gradient)
+	end
+
+	return tweens
+end
+
+local function createPulses(content: ShopContent.Content): { Tween }
+	local goal = { Scale = config.BadgePulseScale }
+
+	return {
+		createLoop(content.vipBadge.scale, config.BadgePulseDuration, goal),
+		createLoop(content.starterPackBadge.scale, config.BadgePulseDuration, goal),
+	}
+end
+
 function ShopAnimations.new(content: ShopContent.Content): ShopAnimations
 	local motions: { BlockMotion } = {}
 	local connections: { RBXScriptConnection } = {}
@@ -134,23 +172,21 @@ function ShopAnimations.new(content: ShopContent.Content): ShopAnimations
 		end
 	end
 
-	local highlightScale = Instance.new("UIScale")
-	highlightScale.Parent = content.highlight
 	local floats, iconPositions = createFloats(content.icons)
 
 	return setmetatable({
 		_content = content,
 		_motions = motions,
-		_highlightScale = highlightScale,
-		_pulse = createLoop(
-			highlightScale,
-			config.HighlightPulseDuration,
-			{ Scale = config.HighlightPulseScale }
+		_shines = createShines(content.shines),
+		_glow = createLoop(
+			content.vipBorder,
+			config.GlowDuration,
+			{ Color = ShopConfig.VipGlowColor }
 		),
-		_shine = createShine(content.shineGradient),
+		_pulses = createPulses(content),
 		_floats = floats,
 		_iconPositions = iconPositions,
-		_entranceThreads = {} :: { thread },
+		_stopEntrance = nil :: (() -> ())?,
 		_connections = connections,
 		_isRunning = false,
 	}, ShopAnimations)
@@ -159,21 +195,16 @@ end
 -- Para tudo e deixa cada peça no lugar
 function ShopAnimations.stop(self: ShopAnimations)
 	self._isRunning = false
-	for _, thread in self._entranceThreads do
-		task.cancel(thread)
+	if self._stopEntrance then
+		self._stopEntrance()
+		self._stopEntrance = nil
 	end
-	table.clear(self._entranceThreads)
 
 	for _, motion in self._motions do
-		for _, spring in { motion.entrance, motion.press } do
-			spring:SetTarget(1)
-			spring:SetPosition(1)
-		end
-		motion.block.body.Visible = true
+		motion.press:SetTarget(1)
+		motion.press:SetPosition(1)
 	end
 
-	self._pulse:Cancel()
-	self._highlightScale.Scale = 1
 	stopDecorations(self)
 end
 
@@ -182,18 +213,12 @@ function ShopAnimations.play(self: ShopAnimations)
 	self:stop()
 	self._isRunning = true
 
+	local appliers: { EntranceModule.Apply } = {}
 	for index, motion in self._motions do
-		motion.block.body.Visible = false
-		motion.entrance:SetTarget(0)
-		motion.entrance:SetPosition(0)
-		local thread = task.delay((index - 1) * config.EntranceInterval, function()
-			motion.block.body.Visible = true
-			motion.entrance:SetTarget(1)
-		end)
-		table.insert(self._entranceThreads, thread)
+		appliers[index] = motion.applyEntrance
 	end
+	self._stopEntrance = EntranceModule.play(appliers)
 
-	self._pulse:Play()
 	playDecorations(self)
 end
 
@@ -211,7 +236,6 @@ function ShopAnimations.Destroy(self: ShopAnimations)
 	end
 	table.clear(self._connections)
 	for _, motion in self._motions do
-		motion.entrance:Destroy()
 		motion.press:Destroy()
 	end
 end

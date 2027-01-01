@@ -6,12 +6,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConstructionSiteConfig = require(ReplicatedStorage.Shared.ConstructionSiteConfig)
 local ConstructionSiteServiceClient = require(script.Parent.ConstructionSiteServiceClient)
+local HammerSwing = require(script.Parent.HammerSwing)
 local SiteTargeting = require(script.Parent.SiteTargeting)
-local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 local current: BasePart? = nil
 local lastRequestTime = 0
-local nextSwingTime = 0
 
 local SiteHammer = {}
 
@@ -49,18 +48,14 @@ function SiteHammer.update(character: Model, canStrike: boolean): boolean
 		request(site)
 	end
 
-	local now = os.clock()
-	if now >= nextSwingTime then
-		nextSwingTime = now + ConstructionSiteConfig.HitInterval
-		ViewModelHands.swing()
-	end
+	HammerSwing.update()
 
 	return true
 end
 
 -- O toque que posiciona já é uma batida
 function SiteHammer.notePlacement()
-	nextSwingTime = os.clock() + ConstructionSiteConfig.HitInterval
+	HammerSwing.restart()
 	SiteTargeting.notePlacement()
 end
 

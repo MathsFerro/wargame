@@ -138,7 +138,7 @@ local function selectSlot(index: number)
 	if not life or life.humanoid.Health <= 0 then
 		return
 	end
-	-- Na escada, o server guarda e devolve o item
+	-- Na escada, o item fica na mão e não se troca
 	if ActionLock.isLocked() or LadderState.isClimbing() then
 		return
 	end

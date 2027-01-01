@@ -1737,6 +1737,9 @@ local ViewModelConfig = {
 		BandDistance = 0.65,
 		BandLength = 0.18,
 		BandThickness = 0.48,
+		-- Punho dourado do VIP, na ponta da manga
+		CuffLength = 0.1,
+		CuffThickness = 0.47,
 	}),
 
 	-- Recuo do tiro (só visual, não desloca a mira)

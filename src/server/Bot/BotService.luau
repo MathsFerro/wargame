@@ -11,7 +11,8 @@ local Teams = game:GetService("Teams")
 local Bot = require(script.Parent.Bot)
 local BotBodyFactory = require(script.Parent.BotBodyFactory)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
-local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
+local BotProximity = require(script.Parent.BotProximity)
+local BotTerrainCosts = require(script.Parent.BotTerrainCosts)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local EXIT = BotConfig.Exit
@@ -92,23 +93,11 @@ local function removeBot(squad: Squad, bot: Bot.Bot)
 	bot:Destroy()
 end
 
-local function getPlayerDistance(position: Vector3): number
-	local nearest = math.huge
-	for _, player in Players:GetPlayers() do
-		local _, head = CharacterModule.findAlive(player)
-		if head then
-			nearest = math.min(nearest, (head.Position - position).Magnitude)
-		end
-	end
-
-	return nearest
-end
-
 -- Morto ou longe dos jogadores, ele não some no meio de um tiroteio
 local function isGoodMoment(bot: Bot.Bot): boolean
 	local position = bot:getPosition()
 
-	return not position or getPlayerDistance(position) > EXIT.SafeDistance
+	return not position or BotProximity.getPlayerDistance(position) > EXIT.SafeDistance
 end
 
 -- Um bot morto ou, sem nenhum, o mais longe dos jogadores
@@ -125,7 +114,7 @@ local function chooseLeaver(squad: Squad): Bot.Bot?
 			return bot
 		end
 
-		local distance = getPlayerDistance(position)
+		local distance = BotProximity.getPlayerDistance(position)
 		if distance > farthestDistance then
 			farthest, farthestDistance = bot, distance
 		end
@@ -224,6 +213,7 @@ function BotService.init()
 		return
 	end
 
+	BotTerrainCosts.init()
 	for index, settings in TeamConfig.Teams do
 		local team = Teams:WaitForChild(settings.Name) :: Team
 		local squad: Squad = {

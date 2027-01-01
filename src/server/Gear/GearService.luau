@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GearPool = require(script.Parent.GearPool)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local VipService = require(script.Parent.Parent.Vip.VipService)
 
 local kits: { [Model]: { Accessory } } = {}
 local playerConnections: { [Player]: { RBXScriptConnection } } = {}
@@ -23,14 +24,15 @@ local function findTeamColor(teamName: string): Color3?
 	return nil
 end
 
-function GearService.equip(character: Model, teamName: string)
+-- "isVip" é nil nos bots e bonecos de teste
+function GearService.equip(character: Model, teamName: string, isVip: boolean?)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local color = findTeamColor(teamName)
 	if not humanoid or humanoid.Health <= 0 or not color or kits[character] then
 		return
 	end
 
-	local kit = GearPool.acquireKit(color)
+	local kit = GearPool.acquireKit(color, isVip == true)
 	kits[character] = kit
 	for _, accessory in kit do
 		humanoid:AddAccessory(accessory)
@@ -50,6 +52,9 @@ function GearService.recover(character: Model)
 end
 
 local function onCharacterAdded(player: Player, character: Model)
+	-- Antes de qualquer espera: uma compra durante ela não muda este personagem
+	local isVip = VipService.isVipCharacter(player, character)
+
 	-- O AddAccessory só prende a peça com o personagem já no Workspace
 	if not character:IsDescendantOf(workspace) then
 		character.AncestryChanged:Wait()
@@ -67,7 +72,7 @@ local function onCharacterAdded(player: Player, character: Model)
 		return
 	end
 
-	GearService.equip(character, team.Name)
+	GearService.equip(character, team.Name, isVip)
 end
 
 local function addPlayer(player: Player)

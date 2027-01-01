@@ -23,14 +23,24 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
-- [001 - Ração](tasks/racao/001-racao.md) · Release 1.0.0
+- [003 - Combate](tasks/bots/003-combate.md) · Release 1.0.0
+- [004 - Captura a Bandeira](tasks/bots/004-captura-a-bandeira.md) · Release 1.0.0
 
 ## Dev Doing
 
-- [006 - Construção com hits do martelo](tasks/martelo-de-construcao/006-construcao-com-hits-do-martelo.md) · Release 1.0.0
-- [001 - Starter Pack](tasks/starter-pack/001-starter-pack.md) · Release 1.0.0
+- [002 - Navegação](tasks/bots/002-navegacao.md) · Release 1.0.0
+
+
+
+
+
 
 - [005 - Parede com porta e Escada vertical](tasks/martelo-de-construcao/005-parede-com-porta-e-escada-vertical.md) · Release 1.0.0
+
+
+
+
+
 
 
 
@@ -102,7 +112,13 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 
 
+
 ## Test Pending (code)
+
+
+
+
+- [001 - Participantes e preenchimento](tasks/bots/001-participantes-e-preenchimento.md) · Release 1.0.0
 
 
 
@@ -127,7 +143,16 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Doing (code)
 
-- [001 - Participantes e preenchimento](tasks/bots/001-participantes-e-preenchimento.md) · Release 1.0.0
+
+
+
+
+
+
+
+
+
+
 
 
 - [004 - Chão de madeira e Parede com janela](tasks/martelo-de-construcao/004-chao-de-madeira-e-parede-com-janela.md) · Release 1.0.0
@@ -189,6 +214,19 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
+
+- [001 - Pá com terra em dobro](tasks/pa-com-terra-em-dobro/001-pa-com-terra-em-dobro.md) · Release 1.0.0
+
+- [001 - Passe VIP](tasks/vip/001-passe-vip.md) · Release 1.0.0
+
+
+- [001 - Mais capacidade de terra (compra com Robux)](tasks/capacidade-de-terra/001-capacidade-de-terra.md) · Release 1.0.0
+- [006 - Construção com hits do martelo](tasks/martelo-de-construcao/006-construcao-com-hits-do-martelo.md) · Release 1.0.0
+- [001 - Starter Pack](tasks/starter-pack/001-starter-pack.md) · Release 1.0.0
+
+- [001 - Ração](tasks/racao/001-racao.md) · Release 1.0.0
+- [002 - 2x XP pessoal](tasks/racao/002-xp-pessoal.md) · Release 1.0.0
+
 - [008 - Arma Vector](tasks/novas-armas/008-arma-vector.md) · Release 1.0.0
 
 - [007 - Novas armas primárias](tasks/novas-armas/007-novas-armas-primarias.md) · Release 1.0.0
@@ -231,6 +269,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Done
 
+- [007 - Reparo de construções com o martelo](tasks/martelo-de-construcao/007-reparo-de-construcoes.md) · Release 1.0.0 · Concluída em 31/12/2026 20:07
 - [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0 · Concluída em 31/12/2026 14:29
 - [002 - Monte central escavável](tasks/mapa/002-monte-central-escavavel.md) · Release 1.0.0 · Concluída em 31/12/2026 14:14
 - [004 - Morro central com túnel](tasks/mapa/004-morro-central-com-tunel.md) · Release 1.0.0 · Concluída em 31/12/2026 14:14

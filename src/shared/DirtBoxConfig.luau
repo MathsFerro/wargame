@@ -11,7 +11,7 @@ local DirtBoxConfig = {
 	StockAttribute = "Stock", -- terra que resta, escrita só pelo server
 
 	Stock = 200,
-	DirtPerHit = 1,
+	DirtPerHit = 1, -- o que sai do estoque por golpe; com o passe de terra em dobro, o jogador recebe mais
 
 	-- Volume em volta do ponto golpeado em que os pedacinhos nascem
 	DebrisSourceSize = Vector3.new(1.875, 1.875, 1.875),

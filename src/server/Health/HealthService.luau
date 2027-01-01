@@ -167,8 +167,8 @@ function HealthService.registerDamage(participant: Participant)
 end
 
 -- Em os.clock(). nil sem dano nesta vida
-function HealthService.getLastDamageTime(player: Player): number?
-	local life = lives[player]
+function HealthService.getLastDamageTime(participant: Participant): number?
+	local life = lives[participant]
 
 	return if life then life.lastDamageTime else nil
 end

@@ -19,6 +19,9 @@ local DirtCounterConfig = {
 	SpendColor = Color3.fromRGB(255, 60, 50),
 	GainColor = Color3.fromRGB(150, 235, 120), -- do "+N"
 	GainRise = 22, -- quanto o "+N" sobe enquanto some
+	-- Com o ícone do boost de XP no lugar dele, o "+N" vai para a direita da quantidade
+	AsideGainGap = 6,
+	AsideGainRise = 8,
 
 	-- O número parte de 1 e recebe um empurrão: para cima no ganho, para baixo no gasto
 	PulseSpring = table.freeze({ Frequency = 4, DampingRatio = 0.4 }),

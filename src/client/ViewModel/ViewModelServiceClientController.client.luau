@@ -16,6 +16,7 @@ local ScopeOverlay = require(script.Parent.Parent.Weapon.ScopeOverlay)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.ViewModelHands)
+local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 local WeaponSpin = require(script.Parent.Parent.Weapon.WeaponSpin)
 
 local RENDER_STEP_NAME = "ViewModel"
@@ -112,6 +113,13 @@ local function watchItem(character: Model): { RBXScriptConnection }
 	end
 
 	return {
+		-- Pode replicar depois de o item já estar na tela
+		character:GetAttributeChangedSignal(VipConfig.CharacterAttribute):Connect(function()
+			-- O braço comum já está certo para quem não é VIP
+			if character:GetAttribute(VipConfig.CharacterAttribute) == true then
+				refreshItem(character)
+			end
+		end),
 		character.ChildAdded:Connect(onChildChanged),
 		character.ChildRemoved:Connect(onChildChanged),
 	}

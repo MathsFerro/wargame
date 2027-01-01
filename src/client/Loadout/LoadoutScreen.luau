@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local EntranceModule = require(ReplicatedStorage.Shared.Modules.EntranceModule)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutDeployButton = require(script.Parent.LoadoutDeployButton)
@@ -40,6 +41,7 @@ type State = {
 	_viewedId: string,
 	_level: number, -- só para a tela; quem decide o bloqueio é o server
 	_darkenTween: Tween,
+	_stopEntrance: (() -> ())?,
 }
 
 local LoadoutScreen = {}
@@ -71,6 +73,23 @@ local function updateWarning(self: LoadoutScreen)
 	self._warning:setVisible(self._isNextRespawn and self._tab == "Loadout")
 end
 
+local function stopEntrance(self: LoadoutScreen)
+	if self._stopEntrance then
+		self._stopEntrance()
+		self._stopEntrance = nil
+	end
+end
+
+-- A mesma entrada da loja: as seções, os cartões à vista e o painel do item
+local function playEntrance(self: LoadoutScreen)
+	local objects = self._slots:getObjects()
+	for _, card in self._items:getVisibleCards() do
+		table.insert(objects, card)
+	end
+	table.insert(objects, self._layout.detailColumn)
+	self._stopEntrance = EntranceModule.playObjects(objects)
+end
+
 -- Abrir o Profile pede os dados de novo; sair dele descarta o pedido pendente
 local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	local isLoadout = tab == "Loadout"
@@ -85,6 +104,11 @@ local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	layout.profileColumn.Visible = isProfile
 	layout.shopColumn.Visible = isShop
 	updateWarning(self)
+
+	stopEntrance(self)
+	if isLoadout then
+		playEntrance(self)
+	end
 
 	if isProfile then
 		self._profile:load()
@@ -149,6 +173,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		_slot = "Primary" :: LoadoutConfig.Slot,
 		_viewedId = LoadoutConfig.DefaultLoadout.Primary,
 		_level = UnlockConfig.BaseLevel,
+		_stopEntrance = nil :: (() -> ())?,
 		_darkenTween = TweenService:Create(
 			layout.backdrop,
 			TweenInfo.new(config.DarkenDuration),
@@ -176,6 +201,7 @@ end
 
 function LoadoutScreen.close(self: LoadoutScreen)
 	self._layout.screen.Enabled = false
+	stopEntrance(self)
 	self._profile:cancel()
 	self._shop:hide()
 	-- No toque o aviso é de outra ScreenGui: não some junto com a tela
@@ -195,14 +221,15 @@ end
 -- Redesenha depois de chegar a posse ou o preço de um item
 function LoadoutScreen.refresh(self: LoadoutScreen)
 	render(self)
+	self._shop:refreshPasses()
 end
 
--- Marca um item no slot dele, sem mudar o que está sendo visto
+-- Marca um item recém-comprado no slot dele, sem mudar o que está sendo visto
 function LoadoutScreen.equip(self: LoadoutScreen, itemId: string)
 	local slot = LoadoutCatalog.Items[itemId].Slot
 	local equipped = self._equipped :: any
 	equipped[slot] = itemId
-	render(self)
+	self:refresh()
 end
 
 function LoadoutScreen.onBuyPressed(self: LoadoutScreen, callback: (itemId: string) -> ())
@@ -252,6 +279,7 @@ function LoadoutScreen.onDeployPressed(self: LoadoutScreen, callback: () -> ())
 end
 
 function LoadoutScreen.Destroy(self: LoadoutScreen)
+	stopEntrance(self)
 	for _, connection in self._layout.connections do
 		connection:Disconnect()
 	end

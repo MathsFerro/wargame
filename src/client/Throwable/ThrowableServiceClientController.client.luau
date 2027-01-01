@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local ExplosionEffect = require(script.Parent.ExplosionEffect)
 local ExplosionSound = require(script.Parent.ExplosionSound)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local ThrowableProjectiles = require(script.Parent.ThrowableProjectiles)
@@ -46,7 +47,7 @@ end
 
 local function throw(throwableId: string)
 	local now = os.clock()
-	if ActionLock.isLocked() or now < nextThrowTime then
+	if ActionLock.isLocked() or LadderState.isClimbing() or now < nextThrowTime then
 		return
 	end
 
@@ -71,7 +72,8 @@ end
 
 local function updateLine()
 	local throwable = findHeldThrowable()
-	if not throwable then
+	-- Na escada o item fica na mão, sem arremesso nem linha
+	if not throwable or LadderState.isClimbing() then
 		line:hide()
 		return
 	end

@@ -9,6 +9,7 @@ local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantMo
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ScoreConfig = require(ReplicatedStorage.Shared.ScoreConfig)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
+local VipStatus = require(script.Parent.Parent.Vip.VipStatus)
 
 local ATTRIBUTES = ScoreConfig.Attributes
 
@@ -24,6 +25,7 @@ export type Entry = {
 	deaths: number,
 	isBot: boolean,
 	isLocal: boolean,
+	isVip: boolean,
 }
 
 export type TeamColumn = { title: string, color: Color3, entries: { Entry } }
@@ -47,6 +49,7 @@ local function createEntry(participant: Participant): Entry
 		deaths = readNumber(participant, ATTRIBUTES.Deaths),
 		isBot = ParticipantModule.isBot(participant),
 		isLocal = participant == localPlayer,
+		isVip = VipStatus.isVip(participant),
 	}
 end
 

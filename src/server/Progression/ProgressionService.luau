@@ -15,6 +15,8 @@ local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantMo
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
+local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
+local VipService = require(script.Parent.Parent.Vip.VipService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local XpBoostService = require(script.Parent.XpBoostService)
 
@@ -27,6 +29,8 @@ export type RewardSource = SupportSource | "TimePlayed"
 type SupportObserver = (player: Player, source: RewardSource, xp: number) -> ()
 
 local supportObservers: { SupportObserver } = {}
+-- Centésimos de XP que ainda não fecharam 1, por userId. Fica ao sair, para quem voltar ao servidor
+local xpRemainders: { [number]: number } = {}
 
 local ProgressionService = {}
 
@@ -39,9 +43,17 @@ local function publish(player: Player)
 	player:SetAttribute(ATTRIBUTES.Xp, xp)
 end
 
--- Único crédito de XP do jogador, e por isso onde o boost se aplica. Devolve a XP creditada
+-- Único crédito de XP do jogador, e por isso onde o boost e o VIP se aplicam. Devolve a XP
+-- creditada, sempre inteira. A conta é em centésimos para o bônus não se perder nos ganhos pequenos
 local function addXp(player: Player, xp: number): number
-	local creditedXp = xp * XpBoostService.getMultiplier(player)
+	local percent = XpBoostService.getMultiplier(player) * 100
+	if VipService.isVip(player) then
+		percent += VipConfig.XpBonusPercent
+	end
+
+	local total = xp * percent + (xpRemainders[player.UserId] or 0)
+	xpRemainders[player.UserId] = total % 100
+	local creditedXp = total // 100
 	DataService.addXp(player.UserId, creditedXp)
 	publish(player)
 

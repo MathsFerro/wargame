@@ -1,6 +1,6 @@
 --!strict
 -- Entrada do contador de terra: acompanha o estoque que o server informa. Quando ele aparece é
--- decidido pelo HudVisibility.
+-- decidido pelo HudVisibility. Monta sobre ele o ícone do boost de XP.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,9 +12,12 @@ local DirtCounterHud = require(script.Parent.DirtCounterHud)
 local HealthConfig = require(ReplicatedStorage.Shared.HealthConfig)
 local HealthHudLayout = require(script.Parent.Parent.Health.HealthHudLayout)
 local HudVisibility = require(script.Parent.Parent.Hud.HudVisibility)
+local XpBoostHud = require(script.Parent.Parent.XpBoost.XpBoostHud)
+local XpBoostServiceClient = require(script.Parent.Parent.XpBoost.XpBoostServiceClient)
 
 local player = Players.LocalPlayer
 local hud = DirtCounterHud.new(player:WaitForChild("PlayerGui"))
+local boostHud = XpBoostHud.new(hud:getContainer())
 
 local previousCount: number? = nil
 
@@ -43,6 +46,17 @@ end
 
 hud:onScreenSizeChanged(applyPosition)
 
+XpBoostServiceClient.observe(function(state)
+	boostHud:show(state)
+	hud:setGainAside(state ~= nil)
+end)
+XpBoostServiceClient.observeStart(function()
+	boostHud:announce()
+end)
+XpBoostServiceClient.observeAnnouncement(function(name, isExtra)
+	boostHud:queueAnnouncement(name, isExtra)
+end)
+
 BlockPlacementServiceClient.onCountChanged(onCountChanged)
 HudVisibility.observe(function(_humanoid, isVisible)
 	hud:setVisible(isVisible)
@@ -50,4 +64,5 @@ HudVisibility.observe(function(_humanoid, isVisible)
 	if isVisible then
 		applyPosition()
 	end
+	boostHud:setOnScreen(isVisible)
 end)

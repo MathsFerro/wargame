@@ -46,6 +46,10 @@ export type Construction = {
 	BuilderStep: number?,
 	-- Não colide: o tiro atravessa, nada se sobrepõe a ela e ela não serve de apoio
 	IsPassable: boolean?,
+	-- No reparo, mirar em qualquer ponto do volume conta, inclusive nos vãos: o raio passaria por eles
+	RepairsByVolume: boolean?,
+	-- Sem o tranco a cada hit de reparo: peças demais para mover sem parar no celular
+	SkipsRepairKnock: boolean?,
 	-- Quanto pode entrar no chão. Se o desnível exigir mais, o lugar é recusado. Sem ele, vale o
 	-- limite comum, e em um desnível maior a peça sobra no ar do lado baixo
 	MaxEmbed: number?,
@@ -63,7 +67,7 @@ local CATALOG: { [string]: Construction } = {
 	Wall = define({
 		Id = "Wall",
 		DisplayName = "Metal Wall",
-		Cost = 8,
+		Cost = 5,
 		Size = Vector3.new(6, 6, 0.9),
 		MaxHealth = 450,
 		UpwardSnap = "Stack",
@@ -76,7 +80,7 @@ local CATALOG: { [string]: Construction } = {
 	WindowWall = define({
 		Id = "WindowWall",
 		DisplayName = "Window Wall",
-		Cost = 10,
+		Cost = 8,
 		Size = Vector3.new(6, 6, 0.9),
 		MaxHealth = 450,
 		UpwardSnap = "Stack",
@@ -90,7 +94,7 @@ local CATALOG: { [string]: Construction } = {
 	DoorWall = define({
 		Id = "DoorWall",
 		DisplayName = "Door Wall",
-		Cost = 8,
+		Cost = 5,
 		Size = Vector3.new(6, 6, 0.9),
 		MaxHealth = 450,
 		UpwardSnap = "Stack",
@@ -105,7 +109,7 @@ local CATALOG: { [string]: Construction } = {
 	Ramp = define({
 		Id = "Ramp",
 		DisplayName = "Wood Ramp",
-		Cost = 6,
+		Cost = 3,
 		Size = Vector3.new(6, 6, 6),
 		MaxHealth = 300,
 		UpwardSnap = "Climb",
@@ -118,7 +122,7 @@ local CATALOG: { [string]: Construction } = {
 	Floor = define({
 		Id = "Floor",
 		DisplayName = "Wood Floor",
-		Cost = 6,
+		Cost = 2,
 		Size = Vector3.new(6, 0.5, 6), -- quadrado: as quatro bordas se encaixam
 		MaxHealth = 300,
 		FloorAnchor = "Edges",
@@ -130,15 +134,16 @@ local CATALOG: { [string]: Construction } = {
 	Ladder = define({
 		Id = "Ladder",
 		DisplayName = "Wood Ladder",
-		Cost = 4,
+		Cost = 2,
 		Size = Vector3.new(2, 6, 0.5),
 		MaxHealth = 150,
 		NeedsFace = true,
+		RepairsByVolume = true,
 	}),
 	Sandbags = define({
 		Id = "Sandbags",
 		DisplayName = "Sandbags",
-		Cost = 4,
+		Cost = 6,
 		Size = Vector3.new(6, 3, 1.5),
 		MaxHealth = 1200,
 		UpwardSnap = "Stack",
@@ -154,6 +159,8 @@ local CATALOG: { [string]: Construction } = {
 		MaxHealth = 225, -- só a pá tira: o tiro atravessa
 		SideGroup = "Line",
 		IsPassable = true,
+		RepairsByVolume = true,
+		SkipsRepairKnock = true,
 	}),
 }
 
@@ -222,10 +229,11 @@ local ConstructionConfig = {
 		Distance = 0.12, -- recuo com a mola em 1, em studs
 	}),
 
-	-- A vida volta devagar, só nas construções. Tempos em segundos
+	-- A vida volta bem devagar, só nas construções: durante a partida, quem conserta é o martelo
+	-- (RepairConfig). Tempos em segundos
 	Regeneration = table.freeze({
-		Delay = 10, -- sem tomar dano até a vida começar a voltar
-		Amount = 3, -- de vida a cada intervalo
+		Delay = 60, -- sem tomar dano até a vida começar a voltar
+		Amount = 1, -- de vida a cada intervalo
 		Interval = 1,
 	}),
 
@@ -237,19 +245,15 @@ local ConstructionConfig = {
 	Menu = table.freeze({
 		PreviousKey = Enum.KeyCode.Q,
 		NextKey = Enum.KeyCode.E,
-		BottomOffset = 98, -- acima da barra de itens e do nome do item equipado
+		InventoryGap = 2, -- até o nome do item equipado, sobre a barra de itens
 		TextColor = Color3.fromRGB(255, 255, 255),
 		MissingColor = Color3.fromRGB(255, 120, 110), -- terra insuficiente
-		BackgroundColor = Color3.fromRGB(12, 12, 16),
-		AccentColor = Color3.fromRGB(255, 205, 50),
 		-- No teclado, sutil
 		Keyboard = table.freeze({
 			Width = 240,
 			Height = 24,
 			TextSize = 13,
 			ButtonWidth = 40,
-			BackgroundTransparency = 0.8,
-			TextTransparency = 0.15,
 		}),
 		-- No toque, destacado e com alvos grandes
 		Touch = table.freeze({
@@ -258,8 +262,6 @@ local ConstructionConfig = {
 			Height = 46,
 			TextSize = 14,
 			ButtonWidth = 52,
-			BackgroundTransparency = 0.25,
-			TextTransparency = 0,
 		}),
 	}),
 }

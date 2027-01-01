@@ -16,6 +16,7 @@ local BinocularsState = require(script.Parent.BinocularsState)
 local BinocularsZoom = require(script.Parent.BinocularsZoom)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local MatchState = require(script.Parent.Parent.Match.MatchState)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 
@@ -38,11 +39,11 @@ local isZoomRequested = false
 local drawEndTime = 0
 local nextAimTime = 0
 
--- O personagem, se o jogador está vivo com o binóculo na mão
+-- O personagem, se o jogador está vivo com o binóculo na mão e pode usá-lo: em uma escada, não
 local function findHolder(): Model?
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if not character or not humanoid or humanoid.Health <= 0 then
+	if not character or not humanoid or humanoid.Health <= 0 or LadderState.isClimbing() then
 		return nil
 	end
 

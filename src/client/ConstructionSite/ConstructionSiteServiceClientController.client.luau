@@ -42,7 +42,7 @@ end
 RunService.Heartbeat:Connect(function()
 	local now = workspace:GetServerTimeNow()
 	for _, view in views do
-		view:blink(now)
+		view:update(now)
 	end
 end)
 

@@ -21,6 +21,8 @@ type OwnershipObserver = (player: Player, itemId: string) -> ()
 local ownedItems: { [Player]: { [string]: boolean } } = {}
 local checkCycles: { [Player]: { [string]: CheckCycle } } = {}
 local ownershipObservers: { OwnershipObserver } = {}
+-- Quando cada passe foi consultado de novo pela última vez
+local recheckTimes: { [Player]: { [string]: number } } = {}
 
 local PlayerPremiumItemsService = {}
 
@@ -76,6 +78,27 @@ end
 -- Uma falha na consulta conta como "não tem"
 function PlayerPremiumItemsService.ownsItem(player: Player, itemId: string): boolean
 	return queryOwnership(player, itemId) == true
+end
+
+-- Consulta de novo, sem pausar, um passe ainda não confirmado: a consulta da entrada pode ter falhado.
+-- A posse que chegar é avisada aos observadores
+function PlayerPremiumItemsService.recheckOwnership(player: Player, itemId: string)
+	if
+		not UnlockModule.getPassId(itemId) or PlayerPremiumItemsService.isConfirmed(player, itemId)
+	then
+		return
+	end
+
+	local times = recheckTimes[player] or {}
+	local now = os.clock()
+	local lastTime = times[itemId]
+	if lastTime and now - lastTime < config.RecheckInterval then
+		return
+	end
+
+	times[itemId] = now
+	recheckTimes[player] = times
+	task.spawn(queryOwnership, player, itemId)
 end
 
 -- Insiste enquanto a consulta falhar: o client não envia item bloqueado, então sem o atributo não
@@ -148,6 +171,7 @@ function PlayerPremiumItemsService.init()
 	Players.PlayerRemoving:Connect(function(player)
 		ownedItems[player] = nil
 		checkCycles[player] = nil
+		recheckTimes[player] = nil
 	end)
 
 	for _, player in Players:GetPlayers() do

@@ -11,6 +11,7 @@ local DeathCamService = require(script.Parent.Parent.DeathCam.DeathCamService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local KillFeedService = require(script.Parent.Parent.KillFeed.KillFeedService)
+local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
 local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local Magazine = require(script.Parent.Magazine)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
@@ -95,6 +96,11 @@ end
 
 WeaponService.findUsableWeapon = findUsableWeapon
 
+-- Em uma escada não se recarrega. Lido do atributo: o LadderService depende deste service
+local function isOnLadder(character: Model): boolean
+	return character:GetAttribute(LadderConfig.CharacterAttribute) == true
+end
+
 -- Guardar uma arma cancela a recarga e zera a rajada dela. Se o pente ficou vazio, a recarga
 -- recomeça no saque
 local function refreshWeapons(state: PlayerState, character: Model)
@@ -104,7 +110,7 @@ local function refreshWeapons(state: PlayerState, character: Model)
 		if not heldWeapon or heldWeapon.Id ~= weaponId then
 			weaponState.magazine:cancelReload()
 			weaponState.bloom = SpreadModule.NO_BLOOM
-		elseif weaponState.magazine:getState() == 0 then
+		elseif weaponState.magazine:getState() == 0 and not isOnLadder(character) then
 			weaponState.magazine:reload()
 		end
 	end
@@ -434,7 +440,7 @@ end
 
 function WeaponService.reload(player: Player): Response
 	local character = CharacterModule.findAlive(player)
-	if not character then
+	if not character or isOnLadder(character) then
 		return { Success = false, Message = "You can't reload right now" }
 	end
 
@@ -448,6 +454,19 @@ function WeaponService.reload(player: Player): Response
 	end
 
 	return { Success = true, Message = "Reloading" }
+end
+
+-- Recomeça a recarga que não pôde acontecer com o pente vazio, como em um novo saque
+function WeaponService.reloadIfEmpty(player: Player)
+	local character = CharacterModule.findAlive(player)
+	if not character then
+		return
+	end
+
+	local _, weaponState = findHeldWeapon(player, character)
+	if weaponState and weaponState.magazine:getState() == 0 then
+		WeaponService.reload(player)
+	end
 end
 
 return table.freeze(WeaponService)

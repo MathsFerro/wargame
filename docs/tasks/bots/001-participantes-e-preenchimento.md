@@ -1,6 +1,6 @@
 # 001 - Participantes e preenchimento
 
-- **Status:** Test Doing (code)
+- **Status:** Test Pending (code)
 - **Criada em:** 2026-12-31
 
 ## Descrição
@@ -170,9 +170,23 @@ Esta task não cria Remote e não muda o que o client envia, então não há ped
 - [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
+## QA
+
+31/12/2026, agente `qa`, com teste no Studio (1 client). **Resultado: erro**, com 2 bugs de gravidade baixa. Relatório parcial: o Studio foi cedido a outra sessão.
+
+- **Passaram no Studio:** 1, 5, 6, 7, 9, 10 e 11 (o 5 por aproximação, mudando `Player.Team` no server).
+- **Passaram em parte:** 12 (fim de partida antecipado no server; falta o Canyon), 14 (falta um nome longo de jogador) e 15 (sem sobras no server; falta uma medição longa de memória, e no client há o BUG-1).
+- **Só por código, sem teste em jogo:** 3, 4, 8, 13 e 16.
+- **Não testado:** 2 (exige 2 a 4 clients).
+- **Falta também:** reler o console e o Profile depois dos fins de partida e conferir a olho o losango dos aliados.
+- **Bots nos spawns:** em 4 de 5 nascimentos completos, um par ficou a menos de 4 studs (o menor, 1,31).
+
 ## Bugs encontrados
 
-- Nenhum.
+- [x] BUG-1 (baixa): ao escolher o time, o client pode ficar com uma thread presa esperando a cabeça do bot que saiu, com o aviso `Infinite yield possible on '<bot>:WaitForChild("Head")'`. Reproduzir: entrar, escolher um time, esperar alguns segundos e abrir o console do client. `src/client/Team/AllyMarker.luau:57`, chamado por `src/client/Team/AllyHighlights.luau`. Corrigido (o marcador passou a esperar as peças do corpo por evento, sem prender a thread). Retestado em 2026-12-31: não reapareceu em 5 escolhas de time.
+- [x] BUG-2 (baixa): os bots têm a pele preta e o rosto não aparece. Reproduzir: olhar um bot de perto. `src/server/Bot/BotBodyFactory.luau:21`. Corrigido (cada bot tem um dos seis tons de pele de `BotConfig.SkinTones`). Retestado em 2026-12-31 pelos dados do client (os seis tons aparecem); falta conferir o visual.
+
+Junto com os bugs, a pedido do usuário: distância mínima de 4 studs entre os bots ao nascer e lista de spawns guardada por mapa. Falta testar no Studio.
 
 ## Pendências e observações
 

@@ -58,11 +58,13 @@ local TeamConfig = {
 		LookAt = Vector3.new(0, 10, 0),
 		LapDuration = 120, -- segundos por volta
 	}),
-	-- Só o contorno, na cor forte do time, sem atravessar paredes
+	-- Só o contorno, na cor forte do time, através das paredes (valores iniciais)
 	AllyHighlight = table.freeze({
 		OutlineTransparency = 0,
 		FillTransparency = 1,
-		DepthMode = Enum.HighlightDepthMode.Occluded,
+		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
+		MaxDistance = 300, -- studs a partir da câmera
+		VisibilityInterval = 0.1, -- segundos entre as conferências de distância e fumaça
 	}),
 	-- Losango sobre a cabeça dos aliados, através das paredes (valores iniciais)
 	AllyMarker = table.freeze({

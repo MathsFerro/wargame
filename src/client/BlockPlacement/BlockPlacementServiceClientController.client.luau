@@ -13,13 +13,12 @@ local BlockTargeting = require(script.Parent.BlockTargeting)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionMenu = require(script.Parent.Parent.Construction.ConstructionMenu)
 local ConstructionSelection = require(script.Parent.Parent.Construction.ConstructionSelection)
-local ConstructionSiteConfig = require(ReplicatedStorage.Shared.ConstructionSiteConfig)
-local ConstructionSiteModule = require(ReplicatedStorage.Shared.Modules.ConstructionSiteModule)
 local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
 local PromptState = require(script.Parent.Parent.Input.PromptState)
+local RepairHammer = require(script.Parent.Parent.Repair.RepairHammer)
 local SiteHammer = require(script.Parent.Parent.ConstructionSite.SiteHammer)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
@@ -45,29 +44,38 @@ local function canAfford(): boolean
 	return blockCount >= ConstructionSelection.get().Cost
 end
 
--- Só com o martelo na mão e sem tela ou menu por cima
+-- Com um menu aberto ou em uma escada
+local function isBlocked(): boolean
+	return ActionLock.isLocked() or LadderState.isClimbing()
+end
+
+-- Só com o martelo na mão, sem tela ou menu por cima e fora de escada
 local function warnIfMissingDirt()
-	if next(toolConnections) == nil or ActionLock.isLocked() or canAfford() then
+	if next(toolConnections) == nil or isBlocked() or canAfford() then
 		return
 	end
 
 	notification:show(BlockPlacementConfig.MissingDirtMessage)
 end
 
--- O server recusa tudo com o teto de construções cheio ou com obras demais do jogador
+-- O server recusa tudo com o teto de construções cheio
 local function isLimitReached(): boolean
 	return workspace:GetAttribute(BlockPlacementConfig.LimitReachedAttribute) == true
-		or ConstructionSiteModule.countOwned(player.UserId)
-			>= ConstructionSiteConfig.MaxPerPlayer
 end
 
 local function canStrike(): boolean
-	return not ActionLock.isLocked() and os.clock() >= drawEndTime and not LadderState.isClimbing()
+	return not isBlocked() and os.clock() >= drawEndTime
 end
 
 local function findPlacement(character: Model): BlockGhost.Placement?
-	-- Batendo em uma obra, não há fantasma nem outra peça a posicionar
+	-- Batendo em uma obra ou reparando, não há fantasma nem outra peça a posicionar. Na escada, também
+	-- não
 	if SiteHammer.update(character, canStrike()) then
+		RepairHammer.yieldToSite()
+		target = nil
+		return nil
+	end
+	if RepairHammer.update(character, canStrike()) or LadderState.isClimbing() then
 		target = nil
 		return nil
 	end
@@ -88,11 +96,11 @@ end
 
 local function refreshMenu()
 	menu:show(ConstructionSelection.get(), canAfford())
-	menu:setVisible(next(toolConnections) ~= nil and not ActionLock.isLocked())
+	menu:setVisible(next(toolConnections) ~= nil and not isBlocked())
 end
 
 local function place()
-	if SiteHammer.isHammering() then
+	if SiteHammer.isHammering() or LadderState.isClimbing() then
 		return
 	end
 	if not canAfford() then
@@ -123,7 +131,8 @@ end
 
 -- Uma peça por toque: segurar não repete
 local function onActivated()
-	if ActionLock.isLocked() then
+	-- No reparo o toque não faz nada, nem com a corrida: sai antes de segurá-la
+	if isBlocked() or RepairHammer.isRepairing() then
 		return
 	end
 
@@ -140,9 +149,9 @@ local function stopTouchHolding()
 	SprintState.setActionHeld("HammerTouch", false)
 end
 
--- No toque, o dedo segurado não passa pela Tool. Não coloca peça, só segura a corrida
+-- No toque, o dedo segurado não passa pela Tool. Não coloca peça, só segura a corrida, menos no reparo
 WorldTouchHold.new(function()
-	if next(toolConnections) ~= nil then
+	if next(toolConnections) ~= nil and not RepairHammer.isRepairing() then
 		SprintState.setActionHeld("HammerTouch", true)
 	end
 end, stopTouchHolding)
@@ -180,6 +189,7 @@ local function unwatchTool(child: Instance)
 	toolConnections[child] = nil
 	ghost:stop()
 	SiteHammer.stop()
+	RepairHammer.stop()
 	target = nil
 	notification:hide()
 	refreshMenu()
@@ -248,6 +258,13 @@ ActionLock.onLocked(function()
 	notification:hide()
 end)
 ActionLock.onChanged(refreshMenu)
+LadderState.onChanged(function()
+	if LadderState.isClimbing() then
+		stopHolding()
+		notification:hide()
+	end
+	refreshMenu()
+end)
 
 ConstructionSelection.onChanged(function()
 	target = nil

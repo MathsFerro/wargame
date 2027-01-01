@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local DirtBoxModule = require(ReplicatedStorage.Shared.Modules.DirtBoxModule)
 local DirtBoxReaction = require(script.Parent.Parent.DirtBox.DirtBoxReaction)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 local ShovelServiceClient = require(script.Parent.ShovelServiceClient)
@@ -28,6 +29,11 @@ local characterConnections: { RBXScriptConnection } = {}
 local toolConnections: { [Instance]: { RBXScriptConnection } } = {}
 local holdConnection: RBXScriptConnection? = nil
 
+-- Com um menu aberto ou em uma escada
+local function isBlocked(): boolean
+	return ActionLock.isLocked() or LadderState.isClimbing()
+end
+
 -- Balança a Caixa de Terra do próprio time
 local function playDigReaction(part: BasePart)
 	local box = DirtBoxModule.findTeamBox(player, part)
@@ -38,7 +44,7 @@ end
 
 local function swing(character: Model)
 	local now = os.clock()
-	if ActionLock.isLocked() or now < nextSwingTime or now < drawEndTime then
+	if isBlocked() or now < nextSwingTime or now < drawEndTime then
 		return
 	end
 
@@ -70,6 +76,10 @@ end
 -- Segurando, o golpe se repete na cadência da pá
 local function startDigging(character: Model)
 	stopDigging()
+	-- O dedo segurado na escada não vira golpe ao sair dela
+	if isBlocked() then
+		return
+	end
 	SprintState.setActionHeld("Shovel", true)
 	swing(character)
 	holdConnection = RunService.Heartbeat:Connect(function()
@@ -91,11 +101,13 @@ local function watchTool(character: Model, child: Instance)
 	end
 
 	drawEndTime = os.clock() + ShovelConfig.DrawDuration
-	-- A ativação replica para o server, que toca o golpe para os outros: com o menu aberto a
-	-- Tool fica desativada, e não só o golpe deste client
+	-- A ativação replica para o server, que toca o golpe para os outros: bloqueada, a Tool fica
+	-- desativada, e não só o golpe deste client
 	local tool = child :: Tool
-	tool.Enabled = not ActionLock.isLocked()
-	targetHighlight:start(character)
+	tool.Enabled = not isBlocked()
+	if not LadderState.isClimbing() then
+		targetHighlight:start(character)
+	end
 	toolConnections[child] = {
 		tool.Activated:Connect(function()
 			if not touchHold:isHandlingTouch() then
@@ -171,9 +183,21 @@ end
 -- Fora da janela, o soltar do clique não chega
 UserInputService.WindowFocusReleased:Connect(stopDigging)
 ActionLock.onLocked(stopDigging)
-ActionLock.onChanged(function(isLocked)
+local function refreshTools()
 	for tool in toolConnections do
-		(tool :: Tool).Enabled = not isLocked
+		(tool :: Tool).Enabled = not isBlocked()
+	end
+end
+
+ActionLock.onChanged(refreshTools)
+LadderState.onChanged(function()
+	refreshTools()
+	local character = player.Character
+	if LadderState.isClimbing() then
+		stopDigging()
+		targetHighlight:stop()
+	elseif character and next(toolConnections) ~= nil then
+		targetHighlight:start(character)
 	end
 end)
 

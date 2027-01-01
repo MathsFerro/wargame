@@ -368,9 +368,7 @@ function DataService.grantStarterPack(
 	xpBoostSeconds: number
 ): boolean
 	local purchases = findPurchases(userId)
-	if
-		not purchases or not DataSchema.grantStarterPack(purchases, selfRevives, xpBoostSeconds)
-	then
+	if not purchases or not DataSchema.grantStarterPack(purchases, selfRevives, xpBoostSeconds) then
 		return false
 	end
 
@@ -409,11 +407,25 @@ function DataService.spendXpBoost(userId: number, seconds: number)
 	end
 end
 
+-- 0 sem sessão
+function DataService.getRationSeconds(userId: number): number
+	local purchases = findPurchases(userId)
+
+	return if purchases then purchases.RationSeconds else 0
+end
+
+function DataService.spendRation(userId: number, seconds: number)
+	local purchases = findPurchases(userId)
+	if purchases then
+		purchases.RationSeconds = math.max(0, purchases.RationSeconds - seconds)
+	end
+end
+
 -- Pausa a thread enquanto os dados carregam: na entrada, um recibo pendente pode chegar antes deles
-function DataService.creditSelfRevives(
+function DataService.creditProduct(
 	userId: number,
 	purchaseId: string,
-	amount: number
+	credit: DataSchema.Credit
 ): CreditResult
 	local record = records[userId]
 	if record then
@@ -425,7 +437,7 @@ function DataService.creditSelfRevives(
 		return "NoSession"
 	end
 
-	return if DataSchema.creditSelfRevives(purchases, purchaseId, amount)
+	return if DataSchema.creditProduct(purchases, purchaseId, credit)
 		then "Credited"
 		else "AlreadyCredited"
 end

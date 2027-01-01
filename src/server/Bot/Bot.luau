@@ -7,10 +7,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotBodyFactory = require(script.Parent.BotBodyFactory)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
+local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig)
+local BotNavigator = require(script.Parent.BotNavigator)
+local BotProximity = require(script.Parent.BotProximity)
 local BotSpawn = require(script.Parent.BotSpawn)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local GearService = require(script.Parent.Parent.Gear.GearService)
 local HealthService = require(script.Parent.Parent.Health.HealthService)
+local MapService = require(script.Parent.Parent.Map.MapService)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
@@ -18,6 +22,7 @@ local WaterService = require(script.Parent.Parent.Water.WaterService)
 local WeaponToolFactory = require(script.Parent.Parent.Weapon.WeaponToolFactory)
 
 local ATTRIBUTES = BotConfig.Attributes
+local TRAPPED = BotNavigationConfig.Trapped
 
 export type Options = { id: number, name: string, team: Team }
 
@@ -27,6 +32,7 @@ type Life = {
 	humanoid: Humanoid,
 	connections: { RBXScriptConnection },
 	hasDied: boolean,
+	navigator: BotNavigator.BotNavigator?, -- só com o bot vivo
 }
 
 type State = {
@@ -70,6 +76,13 @@ local function cancelSpawn(self: Bot)
 	end
 end
 
+local function stopNavigator(life: Life)
+	if life.navigator then
+		life.navigator:Destroy()
+		life.navigator = nil
+	end
+end
+
 -- Tira o corpo e tudo o que os services guardam da vida dele
 local function endLife(self: Bot)
 	local life = self._life
@@ -82,6 +95,8 @@ local function endLife(self: Bot)
 	for _, connection in life.connections do
 		connection:Disconnect()
 	end
+	-- Antes de a água soltar o corpo, para a velocidade dele não ficar pedida
+	stopNavigator(life)
 	HealthService.unwatchBot(self._identity)
 	WaterService.forget(self._identity)
 	StatsService.forgetDamage(self._identity)
@@ -98,6 +113,7 @@ local function onDeath(self: Bot, life: Life)
 	end
 
 	life.hasDied = true
+	stopNavigator(life)
 	StatsService.reportDeath(self._identity)
 	self:spawnAfter(TeamConfig.RespawnDelay)
 end
@@ -120,6 +136,44 @@ local function protect(character: Model)
 	local forceField = Instance.new("ForceField")
 	forceField.Parent = character
 	Debris:AddItem(forceField, TeamConfig.SpawnProtectionDuration)
+end
+
+-- Um bot preso nasce de novo na base, sem contar morte. Perto de um jogador ele sumiria na frente
+-- dele, e ferido há pouco tempo apagaria a assistência de quem o feriu
+local function tryReturnToBase(self: Bot): boolean
+	local position = self:getPosition()
+	if not position or BotProximity.getPlayerDistance(position) <= TRAPPED.SafeDistance then
+		return false
+	end
+
+	local lastDamageTime = HealthService.getLastDamageTime(self._identity)
+	if lastDamageTime and os.clock() - lastDamageTime < TRAPPED.DamageDelay then
+		return false
+	end
+
+	-- Em outra thread: o nascimento destrói o navegador que chamou aqui
+	self:spawnAfter(0)
+
+	return true
+end
+
+-- direction é a do nascimento, da base para o centro
+local function startNavigator(self: Bot, life: Life, direction: Vector3)
+	local root = life.character:FindFirstChild("HumanoidRootPart") :: BasePart
+	-- Senão o Roblox passaria a física ao client mais próximo
+	root:SetNetworkOwner(nil)
+	life.navigator = BotNavigator.new({
+		botId = self._id,
+		teamName = self._team.Name,
+		mapId = MapService.getCurrent(),
+		direction = direction,
+		character = life.character,
+		humanoid = life.humanoid,
+		root = root,
+		tryReturnToBase = function()
+			return tryReturnToBase(self)
+		end,
+	})
 end
 
 -- Nada aqui pausa a thread: a partida não acaba com um corpo pela metade
@@ -148,6 +202,7 @@ local function startLife(self: Bot)
 	)
 	watchDeath(self, life)
 	HealthService.watchBot(self._identity, humanoid)
+	startNavigator(self, life, rootCFrame.LookVector)
 end
 
 -- Um novo pedido substitui o anterior

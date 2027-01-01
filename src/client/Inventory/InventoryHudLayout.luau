@@ -20,4 +20,15 @@ function InventoryHudLayout.getWidth(): number
 	return InventoryConfig.BarWidth * InventoryHudLayout.getScale()
 end
 
+-- Da borda de baixo ao alto do nome do item equipado, em pixels da tela
+function InventoryHudLayout.getTop(): number
+	local name = InventoryConfig.Name
+	local height = InventoryConfig.MarginBottom
+		+ InventoryConfig.EquippedSize
+		+ name.Gap
+		+ name.Height
+
+	return height * InventoryHudLayout.getScale()
+end
+
 return table.freeze(InventoryHudLayout)

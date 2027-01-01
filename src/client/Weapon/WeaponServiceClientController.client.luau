@@ -13,6 +13,7 @@ local AutoFire = require(script.Parent.Parent.AimAssist.AutoFire)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local Crosshair = require(script.Parent.Crosshair)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local ReloadState = require(script.Parent.ReloadState)
 local ShotEffects = require(script.Parent.Parent.ShotEffects.ShotEffects)
@@ -136,6 +137,11 @@ local function syncReloadState(weapon: WeaponConfig.Weapon)
 	ReloadState.setReloading(state.isReloading)
 end
 
+-- Sem arma na mão ou em uma escada, onde ela fica na mão sem agir
+local function refreshButtons()
+	hud:setStowed(heldWeapon == nil or LadderState.isClimbing())
+end
+
 local function refreshHeldWeapon(character: Model)
 	heldWeapon = HeldItemModule.findWeapon(character)
 	WeaponSpin.setWeapon(heldWeapon)
@@ -144,7 +150,7 @@ local function refreshHeldWeapon(character: Model)
 	reloadResponseDeadline = 0
 	burstShotsLeft = 0
 	stopAutoFire()
-	hud:setStowed(heldWeapon == nil)
+	refreshButtons()
 	-- Trocar de item zera a rajada, como no server
 	bloom = SpreadModule.NO_BLOOM
 
@@ -256,7 +262,8 @@ local function updateSpin()
 
 	local state = getAmmoState(weapon)
 	local isWanted = triggerInput ~= nil or AimDownSightsState.isAiming() or hasAutoTarget
-	WeaponSpin.setOn(isWanted and state.ammo > 0 and not state.isReloading)
+	local canSpin = state.ammo > 0 and not state.isReloading and not LadderState.isClimbing()
+	WeaponSpin.setOn(isWanted and canSpin)
 end
 
 local function tryFire(life: Life, weapon: WeaponConfig.Weapon)
@@ -427,7 +434,7 @@ end
 
 local function requestReload()
 	local weapon = heldWeapon
-	if not currentLife or not weapon or ActionLock.isLocked() then
+	if not currentLife or not weapon or ActionLock.isLocked() or LadderState.isClimbing() then
 		return
 	end
 
@@ -444,7 +451,7 @@ local function requestReload()
 end
 
 local function pressTrigger(input: InputObject)
-	if not currentLife or not heldWeapon or ActionLock.isLocked() then
+	if not currentLife or not heldWeapon or ActionLock.isLocked() or LadderState.isClimbing() then
 		return
 	end
 
@@ -498,6 +505,13 @@ end)
 UserInputService.InputEnded:Connect(releaseTrigger)
 UserInputService.WindowFocusReleased:Connect(stopFiring)
 ActionLock.onLocked(stopFiring)
+LadderState.onChanged(function()
+	if LadderState.isClimbing() then
+		stopFiring()
+		stopAutoFire()
+	end
+	refreshButtons()
+end)
 
 hud:onFirePressed(pressTrigger)
 hud:onReloadPressed(requestReload)

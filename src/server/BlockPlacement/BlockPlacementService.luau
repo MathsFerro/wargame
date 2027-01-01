@@ -13,6 +13,7 @@ local ConstructionSiteService =
 	require(script.Parent.Parent.ConstructionSite.ConstructionSiteService)
 local MovementTrail = require(script.Parent.MovementTrail)
 local PlacedRegistry = require(script.Parent.PlacedRegistry)
+local RepairService = require(script.Parent.Parent.Repair.RepairService)
 
 export type Response = { Success: boolean, Message: string }
 -- A intenção do client, com tipos e valores já validados
@@ -71,6 +72,7 @@ end
 
 -- Construções, arames e obras
 function BlockPlacementService.removeAll()
+	RepairService.stopAll()
 	ConstructionSiteService.removeAll()
 	PlacedRegistry.removeAll()
 end
@@ -94,10 +96,6 @@ function BlockPlacementService.place(player: Player, order: Order): Response
 		return reject("Server block limit reached")
 	end
 
-	if not ConstructionSiteService.canOpen(player) then
-		return reject("Finish your other structures first")
-	end
-
 	local construction = order.construction
 	local cframe, problem = BlockPlacementModule.evaluate({
 		character = character,
@@ -119,7 +117,11 @@ function BlockPlacementService.place(player: Player, order: Order): Response
 		return reject("Not enough dirt")
 	end
 
-	ConstructionSiteService.open(player, head, construction, cframe)
+	ConstructionSiteService.open(player, {
+		construction = construction,
+		cframe = cframe,
+		point = order.point,
+	})
 	for _, observer in buildObservers do
 		observer(player, construction.Id)
 	end

@@ -32,8 +32,7 @@ local function canReach(aim: Aim, site: BasePart): boolean
 	return ConstructionSiteReachModule.canReach({
 		character = aim.character,
 		head = aim.head,
-		maxDistance = ConstructionSiteModule.getReach(site),
-	}, ConstructionSiteModule.getVolume(site))
+	}, site)
 end
 
 local function findAimDistance(aim: Aim, site: BasePart, isHeld: boolean): number?

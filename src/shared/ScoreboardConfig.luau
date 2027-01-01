@@ -37,4 +37,8 @@ return table.freeze({
 	NameInset = 4,
 
 	LocalBarWidth = 3, -- marca da linha do próprio jogador
+
+	-- Coroa antes do nome de quem é VIP
+	CrownSize = Vector2.new(14, 10),
+	CrownGap = 3,
 })

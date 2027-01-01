@@ -168,7 +168,7 @@ local function strikeBlock(player: Player, block: BasePart): Response
 	end
 
 	if response.Success then
-		BlockInventoryService.add(player, BlockPlacementConfig.BlocksPerDig)
+		BlockInventoryService.addDug(player, BlockPlacementConfig.BlocksPerDig)
 	end
 	if response.HasBroken then
 		StatsService.reportBlockDestroyed(player)

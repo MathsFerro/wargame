@@ -26,7 +26,7 @@ Hoje não dá para entrar e sair de uma base fechada sem derrubar uma parede, e 
 
 - `Door Wall` e `Wood Ladder` no catálogo, no menu, no modelo e no fantasma.
 - Porta: vão atravessável, limite próprio de entrada no chão e encaixe com as outras paredes.
-- Escada: encaixe em face vertical, continuação para cima, subida, e item guardado e devolvido.
+- Escada: encaixe em face vertical, continuação para cima, subida, e item mantido na mão.
 - Bloqueio das ações na escada, validado no server.
 - Atualização do GDD.
 
@@ -47,7 +47,7 @@ Hoje não dá para entrar e sair de uma base fechada sem derrubar uma parede, e 
 - Os tiros passam entre os degraus: só trilhos e degraus param a bala.
 - A escada encaixa em construções, terra e cenário, menos nos muros do limite do mapa.
 - Os dois times sobem em qualquer escada.
-- O item fica guardado durante a subida.
+- O item continua na mão e visível durante a subida, com as ações bloqueadas. Mudança pedida pelo usuário em 2026-12-31: antes, o item era guardado.
 
 **Valores iniciais (sugeridos, ainda não confirmados pelo usuário; todos em config)**
 
@@ -89,12 +89,13 @@ O ângulo vem da face, e não do olhar. Sem face vertical na mira, o fantasma fi
 
 - Sobe-se andando contra ela e desce-se andando para trás, com teclado ou analógico. No alto, continuar andando leva para cima da estrutura.
 - Pular solta o jogador. Não se corre, inclina nem deita, e quem já está deitado não sobe.
-- O item sai da mão ao entrar e volta ao sair, com o tempo de saque normal. Quem estava de mãos vazias continua assim. Um gadget em recarga ou um arremessável sem unidades dá lugar à primária.
-- Não se atira, mira, recarrega, cava, constrói, usa gadget, arremessa nem troca de item. A recarga em andamento é cancelada, como ao guardar a arma.
-- Pular ou andar ao lado de uma escada não guarda o item.
+- O item fica na mão ao entrar e ao sair, sem novo saque. Quem estava de mãos vazias continua assim. A última unidade de um arremessável, jogada já na escada, dá lugar à primária.
+- Não se atira, mira, dá zoom, gira os canos, recarrega, cava, constrói, usa gadget, arremessa nem troca de item. A recarga em andamento é cancelada, e a de pente vazio recomeça ao sair.
+- No client, os botões e os desenhos dessas ações somem na escada (suposição).
+- Pular ou andar ao lado de uma escada não bloqueia as ações.
 - Pegar arma do chão fica bloqueado. Os prompts da bandeira e da Caixa de Shields funcionam (suposições).
 - O portador da bandeira sobe normalmente, pois o GDD não lhe dá limitações.
-- Escada destruída com alguém nela: a pessoa cai, e o item volta.
+- Escada destruída com alguém nela: a pessoa cai, e as ações voltam.
 
 **Segurança**
 
@@ -157,10 +158,10 @@ O ângulo vem da face, e não do olhar. Sem face vertical na mira, o fantasma fi
      - Morte, escada destruída, deitar e o começo do intervalo encerram a subida e devolvem a física normal.
      - Vale a mesma tabela de critérios do passo 1.
 8. **Server** (novos `src/server/Ladder/LadderService.luau` e `src/shared/LadderConfig.luau`, iniciado em `src/server/init.server.luau`), no padrão do `WaterService`, com conferência a cada 0,1 s:
-   - **Está na escada:** raiz junto ao volume de uma escada, pés sem apoio (`BlockSpaceModule.isStanding`) e, além disso, o estado `Climbing` visto pelo server ou mais de 0,6 s nessa situação (valor inicial). Um pulo ao lado é mais curto que isso, e quem esconder o estado cai na regra do tempo. No plano B, vale só a posição, com o tempo calibrado no Studio.
-   - **Ao entrar:** atributo `IsClimbing` no personagem, item memorizado e guardado, corrida e inclinação paradas (`LeanService.stop`).
-   - **Durante:** uma `Tool` que apareça na mão volta para a mochila.
-   - **Ao sair:** devolve o item. O `GadgetService` precisa informar se o gadget está em recarga; `ThrowableService.getCount` já existe.
+   - **Está na escada:** raiz junto ao volume de uma escada, pés sem apoio (`BlockSpaceModule.isStanding`) e, além disso, a menos de 12 studs/s na vertical, medidos pela mudança de altura entre duas conferências, por mais de 0,15 s (valores iniciais, em `LadderConfig`). No alto de um pulo ao lado, a velocidade só fica assim por cerca de 0,12 s. Vale só a posição, como no plano B; o estado do Humanoid não é usado.
+   - **Ao entrar:** atributo `IsClimbing` no personagem, item memorizado, corrida, inclinação, mira, giro e recarga parados.
+   - **Durante:** o item memorizado continua na mão, e uma troca é desfeita.
+   - **Ao sair:** recomeça a recarga de pente vazio e troca o arremessável sem unidades pela primária.
    - **Limpeza:** morte, saída do servidor e troca de personagem.
 9. **Bloqueios no server:**
    - `DrawService.isDrawn` (87) recusa com o atributo. Tiro, pá, construção, gadget, arremesso e Binóculo já passam por ele. Ler só o atributo evita dependência circular.
@@ -195,14 +196,14 @@ Não há Remote nem dado salvo novo. Dano de tiro, pá e granada já vale para p
 | 10 | Faces recusadas | Rampa, arame, ponta de parede, céu e os quatro muros do limite, nos três mapas | Fantasma vermelho, nada construído |
 | 11 | Escada em porta e janela | Mirar perto do vão, dos dois lados | Fica na lateral; a porta continua passável |
 | 12 | Ações na escada | Tentar atirar, mirar, recarregar, cavar, construir, usar gadget, arremessar, trocar de item, pegar arma, correr, inclinar e deitar | Nada acontece |
-| 13 | Volta do item | Sair com cada item, em recarga, com gadget em recarga, sem granadas e de mãos vazias | Volta o certo, com o saque normal |
-| 14 | Ao lado da escada | Pular e atirar encostado nela, por 30 s | O item não é guardado |
+| 13 | Item na mão | Subir e sair com cada item, recarregando, com pente vazio, com gadget em recarga, arremessando a última granada e de mãos vazias | O item fica visível na mão; sem saque ao sair; a recarga de pente vazio recomeça; a granada vazia dá lugar à primária |
+| 14 | Ao lado da escada | Pular e atirar encostado nela, por 30 s | O tiro não é recusado |
 | 15 | Tiro na escada | Atirar nos degraus, entre eles e em quem sobe | Só trilhos e degraus param; quem sobe leva dano |
-| 16 | Interrupções | Destruir a escada, morrer nela, usar Self-revive e acabar a partida durante a subida | Cai, renasce ou é recolhido sem ficar preso; o item volta |
+| 16 | Interrupções | Destruir a escada, morrer nela, usar Self-revive e acabar a partida durante a subida | Cai, renasce ou é recolhido sem ficar preso; as ações voltam |
 | 17 | Bandeira e escudo | Subir com a bandeira; usar os dois prompts na escada | Funcionam |
-| 18 | Outro jogador | Dois clients: um sobe, o outro assiste; escada do time inimigo | Subida visível, sem item na mão; os dois times sobem |
+| 18 | Outro jogador | Dois clients: um sobe, o outro assiste; escada do time inimigo | Subida visível, com o item na mão; os dois times sobem |
 | 19 | Pedido inválido de construção | Pelo console do client: `NaN`, ponto sem face, face de muro do limite, alvo falso, fora de alcance | Recusado, sem gastar terra |
-| 20 | Ação forjada na escada | Pelo console do client: equipar uma Tool e enviar tiro, golpe, construção, gadget e arremesso | Recusado; a Tool volta para a mochila |
+| 20 | Ação forjada na escada | Pelo console do client: equipar uma Tool e enviar tiro, golpe, construção, gadget e arremesso | Recusado; a troca de Tool é desfeita |
 | 21 | Mobile | Em 667x375, construir as duas peças e percorrer as oito do menu | Um toque por peça; nomes e custos cabem |
 | 22 | Regressão | Construir, danificar e encaixar as seis peças atuais, inclusive em encostas | Sem mudança |
 
@@ -214,29 +215,29 @@ Não há Remote nem dado salvo novo. Dano de tiro, pá e granada já vale para p
 - [ ] A escada continua fina e cumpre a tabela de critérios do passo 1 na versão final.
 - [ ] A escada encaixa em construções, terra e cenário, e nunca nos muros do limite.
 - [ ] Os tiros passam entre os degraus.
-- [ ] Na escada, nenhuma ação com item é aceita pelo server, e o item volta à mão ao sair.
+- [ ] Na escada, nenhuma ação com item é aceita pelo server, e o item continua visível na mão.
 - [ ] O server recalcula e valida face, posição, apoio e ocupação.
 - [ ] As peças atuais não mudam de comportamento.
 
 ## Checklist
 
 ### Implementação
-- [ ] 1. Protótipo da escada, com o resultado registrado
+- [x] 1. Protótipo da escada, com o resultado registrado
 - [x] 2. Catálogo
 - [x] 3. Modelo da porta
 - [x] 4. Limite de entrada no chão
 - [x] 5. Modelo da escada
 - [x] 6. Encaixe da escada
-- [ ] 7. Subida (nativa ou plano B)
+- [x] 7. Subida (nativa ou plano B)
 - [x] 8. `LadderService`
 - [x] 9. Bloqueios no server
 - [x] 10. Client
 - [x] 11. GDD e ferramentas
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] `rojo build` sem erros
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] `rojo build` sem erros
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
@@ -246,16 +247,15 @@ Não há Remote nem dado salvo novo. Dano de tiro, pá e granada já vale para p
 
 ## Pendências e observações
 
+- **Item na mão (2026-12-31):** o usuário pediu que a escada não esconda mais o item. As medições abaixo que citam guardar e devolver o item são da regra anterior. A mudança passou em `stylua`, `selene` e build, sem teste no Studio; conferir os cenários 12, 13, 14, 18 e 20, e como o item na mão se sobrepõe à escada e à animação de subida.
 - **Dependência da 004:** ela está em revisão de código e ainda pode mudar. As linhas citadas são as do código em 2026-12-31; reconferir antes de começar.
 - **Mudanças sem commit:** há muitas no repositório. Convém um commit antes de implementar.
 - **Protótipo:** o passo 1 exige o Studio. O comportamento da subida do Roblox em uma escada fina ainda não foi testado, e os 70% de velocidade vêm só de relato da comunidade.
-- **Protótipo parcial (2026-12-31), caminho ainda não escolhido:** só a 1ª geometria foi medida (6 degraus de 0,4 de altura por 0,3 de profundidade, um por stud, o último rente ao topo; `WalkSpeed` 11,4), com R6 em 1ª pessoa e o movimento enviado por script no client. O Play foi encerrado por fora antes das outras duas, e o Studio passou para outra sessão. Montagens: parede com chão de madeira atrás, parede sozinha, barricada, terra, borda de chão e três escadas empilhadas.
-  - **Começar a subir:** 10 de 10 em todas, em até 0,25 s. **Sair no alto:** 10 de 10, em até 0,15 s. **Descer do meio:** 10 de 10.
-  - **Velocidade:** cerca de 8,5 studs/s nas três empilhadas (17 studs em 2 s).
-  - **Entrar pelo topo para descer:** 0 de 10 em parede com chão, terra, borda de chão e empilhadas; não medido na parede sozinha nem na barricada. O jogador passa da escada e cai.
-  - **Pular, com o comando para a frente ainda segurado:** soltou sem agarrar de novo em 4, 2, 7, 3, 4 e 0 de 10 (na ordem das montagens).
-  - **Não medidos:** toque emulado, lado de trás da parede, outro client, item guardado, se o server enxerga `Climbing`, e as geometrias 2 (degraus de 0,3, um por stud) e 3 (0,5, a cada 1,5 stud).
-  - O código está no caminho nativo. Se as outras geometrias também falharem nesses dois critérios, vale o plano B.
+- **Protótipo (2026-12-31): a subida nativa falhou, e vale o plano B.** Medido no Studio com R6 em 1ª pessoa e movimento enviado por script no client, com degraus de 0,4, 0,3 (um por stud) e 0,5 (a cada 1,5 stud).
+  - **Nativa:** começar e sair passaram nas três geometrias; descer do meio (10 de 10) e a velocidade (cerca de 8,5 studs/s) foram medidos só na primeira. Entrar pelo topo falhou sempre nas três, inclusive andando devagar, e pular agarrava de novo na maioria das vezes.
+  - **Plano B (`LadderClimb`), na geometria de 0,4:** nas seis montagens (parede com chão atrás, parede sozinha, barricada, terra, borda de chão e três empilhadas), começar, sair e descer 10 de 10, em até 0,1 s e 0,36 s; entrar pelo topo 10 de 10 (5 de 5 nas empilhadas; não se aplica à barricada, mais baixa que a escada); velocidade de 7,9 studs/s; pular pelo teclado 10 de 10, com 0,35 s até agarrar de novo; pelas costas, nunca sobe (15 de 15).
+  - **`LadderService`:** com a regra atual (passo 8), guardou e devolveu a MP5 em 10 de 10 e, em uma passada cada, pistola, pá, martelo, granada e Caixa de Terra; as mãos vazias continuaram vazias; nenhum item guardado em 30 s de pulos ao lado. A regra pede 0,15 s, mas, com as conferências a cada 0,1 s e a rede, o item sumiu na tela 0,55 a 0,70 s depois do comando de andar, a 4 a 5 studs de altura: até lá, o server ainda pode aceitar ações.
+  - **Não medidos:** toque, um segundo client de verdade (o server vê a animação tocando) e a construção das duas peças pelo martelo.
 - **Altura alcançável (a confirmar com o usuário):** não se constrói na escada, e o alcance é de 10 studs. Pelas contas, do chão chega-se a cerca de 24 studs (4 escadas). O paredão do Canyon, com 45, pede um apoio no meio, como um nicho cavado ou um chão de madeira.
 - **A confirmar com o usuário:** os valores iniciais e as suposições marcadas em "Regras e decisões".
 - **Terra em degraus:** a escada é reta e não acompanha a face que recua. É esperado.

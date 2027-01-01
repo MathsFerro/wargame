@@ -5,13 +5,24 @@
 export type Piece = {
 	TemplateName: string, -- Accessory em src/shared/Models
 	TeamColoredPartNames: { string },
+	-- Douradas em quem é VIP; nos demais voltam à cor e à transparência do modelo
+	VipPartNames: { string },
 }
 
 local PIECES: { Piece } = {
-	{ TemplateName = "Helmet", TeamColoredPartNames = { "Shell" } },
-	{ TemplateName = "SoldierBackpack", TeamColoredPartNames = { "Handle", "Flap" } },
-	{ TemplateName = "LeftArmBand", TeamColoredPartNames = { "Handle" } },
-	{ TemplateName = "RightArmBand", TeamColoredPartNames = { "Handle" } },
+	{
+		TemplateName = "Helmet",
+		TeamColoredPartNames = { "Shell" },
+		VipPartNames = { "Rim", "Buckle" },
+	},
+	{
+		TemplateName = "SoldierBackpack",
+		TeamColoredPartNames = { "Handle", "Flap" },
+		-- Invisíveis no modelo: só o VIP as vê
+		VipPartNames = { "TrimBuckle", "TrimLeftStrip", "TrimRightStrip" },
+	},
+	{ TemplateName = "LeftArmBand", TeamColoredPartNames = { "Handle" }, VipPartNames = {} },
+	{ TemplateName = "RightArmBand", TeamColoredPartNames = { "Handle" }, VipPartNames = {} },
 }
 
 local GearConfig = {

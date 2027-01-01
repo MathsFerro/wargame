@@ -1,6 +1,6 @@
 # 001 - Ração (2x XP para o time)
 
-- **Status:** Pending
+- **Status:** Test Pending (studio)
 - **Criada em:** 2026-12-31
 
 ## Descrição
@@ -146,22 +146,22 @@ Nada foi testado no Studio até a criação desta task. Com o ID em 0, simular o
 ## Checklist
 
 ### Implementação
-- [ ] 1. Produto, dados e crédito dos dois produtos
-- [ ] 2. Fila por time
-- [ ] 3. Multiplicador e pausa do boost pessoal
-- [ ] 4. Fim e começo da partida
-- [ ] 5. Estado e anúncios para o client
-- [ ] 6. Ícone e anúncio na tela
-- [ ] 7. Destaque da loja
-- [ ] 8. GDD
-- [ ] 9. `stylua src`, `selene src` e `rojo build`
+- [x] 1. Produto, dados e crédito dos dois produtos
+- [x] 2. Fila por time
+- [x] 3. Multiplicador e pausa do boost pessoal
+- [x] 4. Fim e começo da partida
+- [x] 5. Estado e anúncios para o client
+- [x] 6. Ícone e anúncio na tela
+- [x] 7. Destaque da loja
+- [x] 8. GDD
+- [x] 9. `stylua src`, `selene src` e `rojo build`
 - [ ] 10. ID do produto, por último
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
-- [ ] `rojo build` sem erros
-- [ ] Code review do `code-reviewer` aprovado
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
+- [x] `rojo build` sem erros
+- [x] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 - [ ] Self-revive retestado
 - [ ] Compra real confirmada pelo usuário no jogo publicado
@@ -170,10 +170,17 @@ Nada foi testado no Studio até a criação desta task. Com o ID em 0, simular o
 
 - Nenhum.
 
+## QA
+
+- 31/12/2026, só pelo código (Studio não autorizado). Resultado: **incompleto**, sem bugs encontrados. `stylua --check`, `selene` e `rojo build` passaram. Nada foi executado em jogo.
+- As quatro correções do code review foram conferidas pelo código e passaram.
+- Falta no Studio, com 2 ou mais clientes: fila de dois compradores, Ração sobre o boost pessoal, anúncio, fim de partida com troca de time e reteste do Self-revive. Só no jogo publicado: compra real.
+- Sugestões não aplicadas: `getActive` devolver nil quando o próximo da fila tem 0 s; isolar cada observador do laço da Ração, que agora também move o boost pessoal.
+
 ## Pendências e observações
 
 **Ações do usuário**
-- Criar o Developer Product no Creator Hub por 79 Robux e informar o ID **só depois** da validação com o crédito simulado.
+- Criar o Developer Product no Creator Hub por 89 Robux (preço revisto em 31/12/2026) e informar o ID **só depois** da validação com o crédito simulado.
 - Testar a compra real no jogo publicado, depois de cadastrado o ID.
 
 **Riscos e observações**

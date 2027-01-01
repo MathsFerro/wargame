@@ -1,5 +1,6 @@
 --!strict
--- Some com o corpo de quem morre, jogador ou boneco de teste.
+-- Colisão dos personagens (jogadores, bots e bonecos de teste): os vivos se atravessam, e o corpo
+-- de quem morre some.
 
 local PhysicsService = game:GetService("PhysicsService")
 
@@ -8,6 +9,8 @@ local GearService = require(script.Parent.Parent.Gear.GearService)
 -- CanCollide não basta: no client, o Humanoid morto volta a ligá-lo nos membros, e o corpo
 -- invisível barraria quem passa por cima, como para pegar a arma. O grupo ele não mexe
 local CORPSE_GROUP = "Corpse"
+-- Continua colidindo com "Default": o mapa segura o personagem, e tiros e golpes o acertam
+local CHARACTER_GROUP = "Character"
 
 local BodyService = {}
 
@@ -38,9 +41,27 @@ local function hideBody(body: Instance)
 	end
 end
 
-local function watchDeath(instance: Instance)
+local function joinCharacterGroup(instance: Instance)
+	if instance:IsA("BasePart") then
+		instance.CollisionGroup = CHARACTER_GROUP
+	end
+end
+
+local function letOthersThrough(body: Instance)
+	-- Antes de varrer: o que entra depois, como a roupa e o item na mão, também precisa do grupo
+	body.DescendantAdded:Connect(joinCharacterGroup)
+	for _, descendant in body:GetDescendants() do
+		joinCharacterGroup(descendant)
+	end
+end
+
+local function watchCharacter(instance: Instance)
 	if not instance:IsA("Humanoid") then
 		return
+	end
+
+	if instance.Parent then
+		letOthersThrough(instance.Parent)
 	end
 
 	instance.Died:Once(function()
@@ -58,9 +79,12 @@ function BodyService.init()
 	PhysicsService:RegisterCollisionGroup(CORPSE_GROUP)
 	PhysicsService:CollisionGroupSetCollidable(CORPSE_GROUP, "Default", false)
 	PhysicsService:CollisionGroupSetCollidable(CORPSE_GROUP, CORPSE_GROUP, false)
-	workspace.DescendantAdded:Connect(watchDeath)
+	PhysicsService:RegisterCollisionGroup(CHARACTER_GROUP)
+	PhysicsService:CollisionGroupSetCollidable(CHARACTER_GROUP, CHARACTER_GROUP, false)
+	PhysicsService:CollisionGroupSetCollidable(CHARACTER_GROUP, CORPSE_GROUP, false)
+	workspace.DescendantAdded:Connect(watchCharacter)
 	for _, descendant in workspace:GetDescendants() do
-		watchDeath(descendant)
+		watchCharacter(descendant)
 	end
 end
 

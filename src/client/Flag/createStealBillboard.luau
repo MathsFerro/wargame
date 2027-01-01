@@ -51,6 +51,10 @@ local function createCircle(color: Color3, parent: Instance)
 	glyph.BackgroundTransparency = 1
 	glyph.Parent = circle
 	createFlagGlyph(CALLOUT.GlyphColor, CALLOUT.GlyphColor, glyph)
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = CALLOUT.GlyphScale
+	scale.Parent = glyph
 end
 
 local function createStealBillboard(color: Color3, parent: Instance): BillboardGui

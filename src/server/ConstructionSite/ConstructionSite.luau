@@ -8,6 +8,12 @@ local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionService = require(script.Parent.Parent.Construction.ConstructionService)
 local ConstructionSiteConfig = require(ReplicatedStorage.Shared.ConstructionSiteConfig)
 
+export type Placement = {
+	construction: ConstructionConfig.Construction,
+	cframe: CFrame, -- o centro do volume da peça
+	point: Vector3, -- o do pedido, já validado
+}
+
 type State = {
 	part: Part,
 	owner: ConstructionService.Owner,
@@ -48,14 +54,13 @@ local function renew(self: ConstructionSite)
 	)
 end
 
--- cframe é o centro do volume da peça. A Part vem ainda sem pai
+-- A Part vem ainda sem pai
 function ConstructionSite.new(
 	owner: ConstructionService.Owner,
-	construction: ConstructionConfig.Construction,
-	cframe: CFrame,
-	reach: number
+	placement: Placement
 ): ConstructionSite
-	local part = createPart(construction.Size, cframe)
+	local construction = placement.construction
+	local part = createPart(construction.Size, placement.cframe)
 	local self = setmetatable({
 		part = part,
 		owner = owner,
@@ -70,7 +75,7 @@ function ConstructionSite.new(
 	part:SetAttribute(ConstructionSiteConfig.OwnerAttribute, owner.userId)
 	part:SetAttribute(ConstructionSiteConfig.TeamAttribute, owner.teamName)
 	part:SetAttribute(ConstructionSiteConfig.HitsAttribute, 0)
-	part:SetAttribute(ConstructionSiteConfig.ReachAttribute, reach)
+	part:SetAttribute(ConstructionSiteConfig.PointAttribute, placement.point)
 	renew(self)
 	part:AddTag(ConstructionSiteConfig.Tag)
 

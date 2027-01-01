@@ -38,20 +38,8 @@ function ConstructionSiteModule.isOfTeam(site: BasePart, team: Team?): boolean
 	return team ~= nil and site:GetAttribute(ConstructionSiteConfig.TeamAttribute) == team.Name
 end
 
-function ConstructionSiteModule.getReach(site: BasePart): number
-	return site:GetAttribute(ConstructionSiteConfig.ReachAttribute) :: number?
-		or ConstructionSiteConfig.Range
-end
-
-function ConstructionSiteModule.countOwned(userId: number): number
-	local count = 0
-	for _, site in ConstructionSiteModule.getAll() do
-		if site:GetAttribute(ConstructionSiteConfig.OwnerAttribute) == userId then
-			count += 1
-		end
-	end
-
-	return count
+function ConstructionSiteModule.findPoint(site: BasePart): Vector3?
+	return site:GetAttribute(ConstructionSiteConfig.PointAttribute) :: Vector3?
 end
 
 -- O próprio ponto, se ele está dentro

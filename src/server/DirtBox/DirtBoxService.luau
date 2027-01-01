@@ -58,10 +58,11 @@ function DirtBoxService.dig(player: Player, model: Model, point: Vector3)
 		return
 	end
 
-	local amount = math.min(DirtBoxConfig.DirtPerHit, stock)
-	BlockInventoryService.add(player, amount)
-	model:SetAttribute(DirtBoxConfig.StockAttribute, stock - amount)
-	if stock - amount <= 0 then
+	-- A caixa gasta o mesmo de qualquer jogador; o passe só muda o que ele recebe
+	local spent = math.min(DirtBoxConfig.DirtPerHit, stock)
+	BlockInventoryService.addDug(player, spent)
+	model:SetAttribute(DirtBoxConfig.StockAttribute, stock - spent)
+	if stock - spent <= 0 then
 		DeployableBoxService.destroy(box.owner)
 	end
 end

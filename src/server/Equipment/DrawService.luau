@@ -86,8 +86,8 @@ function DrawService.init()
 end
 
 -- Um personagem ainda não registrado conta como não sacado. O item também: o aviso da troca chega
--- depois dela, e um pedido no meio usaria o item novo com o horário do anterior. Em uma escada, nada
--- está sacado: é o que recusa todas as ações com item
+-- depois dela, e um pedido no meio usaria o item novo com o horário do anterior. Em uma escada o item
+-- fica na mão, mas nada conta como sacado: é o que recusa todas as ações com item
 function DrawService.isDrawn(player: Player, character: Model, minimumAge: number): boolean
 	local state = states[player]
 	if not state or state.character ~= character then
