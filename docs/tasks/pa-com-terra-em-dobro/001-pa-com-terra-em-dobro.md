@@ -1,6 +1,6 @@
 # 001 - Pá com terra em dobro
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

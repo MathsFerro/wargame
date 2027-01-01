@@ -1,6 +1,6 @@
 # 002 - Liberação de itens com Robux
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição

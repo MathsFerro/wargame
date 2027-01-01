@@ -1,6 +1,6 @@
 # 002 - XP por arma (só salvamento)
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

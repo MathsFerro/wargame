@@ -1,10 +1,12 @@
 --!strict
 -- O que os caminhos evitam sem proibir: a água e o arame farpado do time inimigo. Cada um leva um
--- PathfindingModifier, e o custo do rótulo entra em cada cálculo. Também avisa das rampas prontas.
+-- PathfindingModifier, e o custo do rótulo entra em cada cálculo. Também avisa das rampas e das portas
+-- prontas.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotDoorLinks = require(script.Parent.BotDoorLinks)
 local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig)
 local BotPathShapes = require(script.Parent.BotPathShapes)
 local BotRampWedges = require(script.Parent.BotRampWedges)
@@ -19,6 +21,7 @@ local WATER_LABEL = "BotWater"
 local WIRE_LABEL_PREFIX = "BotBarbedWire"
 local WIRE_ID = ConstructionConfig.Catalog.BarbedWire.Id
 local RAMP_ID = ConstructionConfig.Catalog.Ramp.Id
+local DOOR_ID = ConstructionConfig.Catalog.DoorWall.Id
 
 local BotTerrainCosts = {}
 
@@ -48,6 +51,10 @@ local function onConstructionAdded(part: Instance)
 	end
 	if construction.Id == RAMP_ID then
 		BotRampWedges.add(part)
+		return
+	end
+	if construction.Id == DOOR_ID then
+		BotDoorLinks.add(part :: BasePart)
 		return
 	end
 

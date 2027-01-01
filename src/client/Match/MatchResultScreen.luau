@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
+local MatchResultState = require(script.Parent.MatchResultState)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
@@ -14,12 +15,15 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local config = MatchConfig.Screen
 local menu = SettingsConfig.Menu
 
+local WINDOW_HEIGHT = config.WindowSize.Y + MapConfig.Vote.Height
+
 export type Outcome = "Victory" | "Defeat" | "Draw"
 
 type Score = { box: Frame, number: TextLabel }
 
 type State = {
 	_screen: ScreenGui,
+	_scale: UIScale,
 	_footer: Frame,
 	_title: TextLabel,
 	_scores: { [string]: Score },
@@ -91,6 +95,22 @@ local function createScores(window: Frame): { [string]: Score }
 	return scores
 end
 
+-- A janela fica no centro da tela: o que sobra abaixo dela
+local function publishFreeArea(screen: ScreenGui, scale: number)
+	if not screen.Enabled then
+		MatchResultState.setFreeArea(nil)
+		return
+	end
+
+	local top = screen.AbsolutePosition.Y
+	local height = screen.AbsoluteSize.Y
+	MatchResultState.setFreeArea({
+		top = top + (height + WINDOW_HEIGHT * scale) / 2,
+		bottom = top + height,
+		width = config.WindowSize.X * scale,
+	})
+end
+
 -- Nasce escondida: quem decide quando aparece é o controller
 function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 	local screen = Instance.new("ScreenGui")
@@ -105,7 +125,7 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 	local window = SettingsElements.createCard(ui.BodyColor, backdrop)
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.Size = UDim2.fromOffset(config.WindowSize.X, config.WindowSize.Y + MapConfig.Vote.Height)
+	window.Size = UDim2.fromOffset(config.WindowSize.X, WINDOW_HEIGHT)
 
 	local title = createText(config.TitleTextSize, createRow(0, config.TitleHeight, window))
 	local scores = createScores(window)
@@ -120,12 +140,14 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 	scale.Parent = window
 	local function applyScale()
 		scale.Scale = math.clamp(screen.AbsoluteSize.Y / config.ReferenceHeight, 1, config.MaxScale)
+		publishFreeArea(screen, scale.Scale)
 	end
 	screen.Parent = playerGui
 	applyScale()
 
 	return setmetatable({
 		_screen = screen,
+		_scale = scale,
 		_footer = footer,
 		_title = title,
 		_scores = scores,
@@ -164,13 +186,16 @@ function MatchResultScreen.show(
 	end
 
 	self._screen.Enabled = true
+	publishFreeArea(self._screen, self._scale.Scale)
 end
 
 function MatchResultScreen.hide(self: MatchResultScreen)
 	self._screen.Enabled = false
+	publishFreeArea(self._screen, self._scale.Scale)
 end
 
 function MatchResultScreen.Destroy(self: MatchResultScreen)
+	self:hide()
 	self._connection:Disconnect()
 	self._screen:Destroy()
 end

@@ -1,6 +1,6 @@
 # 001 - Respawn em 8 segundos e Self-revive
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 

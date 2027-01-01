@@ -1,6 +1,7 @@
 --!strict
 -- Aviso de subida de nível, um pouco acima do centro da tela: o nível novo e, abaixo, um cartão
--- com a miniatura e o nome de cada item liberado. Não captura toques.
+-- com a miniatura e o nome de cada item liberado. Com o resultado da partida na tela, vai para
+-- baixo da janela dele. Não captura toques.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,20 +10,26 @@ local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local LevelUpState = require(script.Parent.LevelUpState)
 local LoadoutCatalog = require(script.Parent.Parent.Loadout.LoadoutCatalog)
+local MatchResultState = require(script.Parent.Parent.Match.MatchResultState)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 local config = ProgressionConfig.LevelUp
 local menu = SettingsConfig.Menu
 
-local BLOCK_HEIGHT = config.TitleHeight + config.UnlockedHeight + config.CardSize.Y
+local TEXT_HEIGHT = config.TitleHeight + config.UnlockedHeight
+local BLOCK_HEIGHT = TEXT_HEIGHT + config.CardSize.Y
 
 type State = {
 	_screen: ScreenGui,
+	_block: Frame,
+	_scale: UIScale,
+	_panel: Frame,
 	_title: TextLabel,
 	_unlockedLabel: TextLabel,
 	_row: Frame,
@@ -37,15 +44,8 @@ LevelUpNotification.__index = LevelUpNotification
 
 export type LevelUpNotification = typeof(setmetatable({} :: State, LevelUpNotification))
 
-local function createText(
-	textSize: number,
-	height: number,
-	top: number,
-	parent: Instance
-): TextLabel
+local function createText(textSize: number, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
-	label.Position = UDim2.fromOffset(0, top)
-	label.Size = UDim2.new(1, 0, 0, height)
 	label.BackgroundTransparency = 1
 	label.FontFace = menu.TitleFont
 	label.TextSize = textSize
@@ -58,11 +58,10 @@ local function createText(
 	return label
 end
 
-local function createRow(top: number, parent: Instance): Frame
+local function createRow(parent: Instance): Frame
 	local row = Instance.new("Frame")
-	row.Position = UDim2.fromOffset(0, top)
-	row.Size = UDim2.new(1, 0, 0, config.CardSize.Y)
 	row.BackgroundTransparency = 1
+	row.ZIndex = 2
 	row.Parent = parent
 
 	local layout = Instance.new("UIListLayout")
@@ -75,23 +74,96 @@ local function createRow(top: number, parent: Instance): Frame
 	return row
 end
 
--- Acompanha o tamanho da tela e fica acima da mira ou, se fosse cobrir os botões da tela de morte, abaixo deles
-local function fitToScreen(screen: ScreenGui, block: Frame, scale: UIScale)
-	local height = screen.AbsoluteSize.Y
-	local hudScale = ScreenScaleModule.getScale()
-	local ownScale = math.clamp(height / config.ReferenceHeight, 1, config.MaxScale)
-	scale.Scale = ScreenScaleModule.combine(ownScale)
-	local blockHeight = BLOCK_HEIGHT * scale.Scale
+-- O fator do aviso sem limite de espaço: acompanha o tamanho da tela
+local function getOwnScale(screen: ScreenGui): number
+	local ownScale = math.clamp(screen.AbsoluteSize.Y / config.ReferenceHeight, 1, config.MaxScale)
+
+	return ScreenScaleModule.combine(ownScale)
+end
+
+-- Fica acima da mira ou, se fosse cobrir os botões da tela de morte, abaixo deles
+local function fitAboveCenter(self: LevelUpNotification)
+	self._panel.Visible = false
+	self._block.Size = UDim2.new(1, 0, 0, BLOCK_HEIGHT)
+	self._title.Position = UDim2.new()
+	self._title.Size = UDim2.new(1, 0, 0, config.TitleHeight)
+	self._unlockedLabel.Position = UDim2.fromOffset(0, config.TitleHeight)
+	self._unlockedLabel.Size = UDim2.new(1, 0, 0, config.UnlockedHeight)
+	self._row.Position = UDim2.fromOffset(0, TEXT_HEIGHT)
+	self._row.Size = UDim2.new(1, 0, 0, config.CardSize.Y)
+
+	local scale = getOwnScale(self._screen)
+	self._scale.Scale = scale
+	local blockHeight = BLOCK_HEIGHT * scale
 	-- O widget de XP cresce com o HUD, e o limite do topo acompanha
-	local top = math.max(config.MinTop * hudScale, height * config.BottomScale - blockHeight)
+	local top = math.max(
+		config.MinTop * ScreenScaleModule.getScale(),
+		self._screen.AbsoluteSize.Y * config.BottomScale - blockHeight
+	)
 
 	local buttons = DeathButtonsState.getBounds()
 	if buttons and top < buttons.bottom and top + blockHeight > buttons.top then
 		top = buttons.bottom + config.DeathButtonsGap
 	end
-	block.Position = UDim2.new(0.5, 0, 0, top)
+	self._block.Position = UDim2.new(0.5, 0, 0, top)
 end
 
+-- Em uma linha, para não cobrir o resultado nem a votação: os cartões ao lado do texto
+local function fitBelowResult(self: LevelUpNotification, area: MatchResultState.FreeArea)
+	local layout = config.BelowResult
+	local padding = layout.Padding
+	local cardCount = #self._cards
+	local cardsWidth = cardCount * (config.CardSize.X + config.CardSpacing) - config.CardSpacing
+	local contentWidth = layout.TextWidth
+	local contentHeight = config.TitleHeight
+	local textTop = padding
+	if cardCount > 0 then
+		contentWidth += layout.Gap + cardsWidth
+		contentHeight = config.CardSize.Y
+		textTop += (contentHeight - TEXT_HEIGHT) / 2
+	end
+
+	local width = contentWidth + padding * 2
+	local height = contentHeight + padding * 2
+	self._panel.Visible = true
+	self._block.Size = UDim2.fromOffset(width, height)
+	self._title.Position = UDim2.fromOffset(padding, textTop)
+	self._title.Size = UDim2.fromOffset(layout.TextWidth, config.TitleHeight)
+	self._unlockedLabel.Position = UDim2.fromOffset(padding, textTop + config.TitleHeight)
+	self._unlockedLabel.Size = UDim2.fromOffset(layout.TextWidth, config.UnlockedHeight)
+	self._row.Position = UDim2.fromOffset(padding + layout.TextWidth + layout.Gap, padding)
+	self._row.Size = UDim2.fromOffset(math.max(cardsWidth, 0), config.CardSize.Y)
+
+	local freeHeight = area.bottom - area.top - layout.Margin * 2
+	local scale = math.min(getOwnScale(self._screen), area.width / width, freeHeight / height)
+	self._scale.Scale = scale
+	local top = (area.top + area.bottom - height * scale) / 2 - self._screen.AbsolutePosition.Y
+	self._block.Position = UDim2.new(0.5, 0, 0, top)
+end
+
+local function fitToScreen(self: LevelUpNotification)
+	local area = MatchResultState.getFreeArea()
+	if area then
+		fitBelowResult(self, area)
+		return
+	end
+
+	fitAboveCenter(self)
+end
+
+local function createBlock(screen: ScreenGui): (Frame, UIScale)
+	local block = Instance.new("Frame")
+	block.AnchorPoint = Vector2.new(0.5, 0)
+	block.BackgroundTransparency = 1
+	block.Parent = screen
+
+	local scale = Instance.new("UIScale")
+	scale.Parent = block
+
+	return block, scale
+end
+
+-- A posição e o tamanho de cada parte vêm do fitToScreen
 function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LevelUpNotification"
@@ -102,43 +174,43 @@ function LevelUpNotification.new(playerGui: Instance): LevelUpNotification
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.Enabled = false
 
-	local block = Instance.new("Frame")
-	block.AnchorPoint = Vector2.new(0.5, 0)
-	block.Size = UDim2.new(1, 0, 0, BLOCK_HEIGHT)
-	block.BackgroundTransparency = 1
-	block.Parent = screen
-
-	local title = createText(config.TitleTextSize, config.TitleHeight, 0, block)
+	local block, scale = createBlock(screen)
+	-- O fundo da linha abaixo do resultado, que pode ter a tela de loadout por trás
+	local panel = SettingsElements.createCard(UiConfig.BodyColor, block)
+	panel.Size = UDim2.fromScale(1, 1)
+	local title = createText(config.TitleTextSize, block)
 	title.TextColor3 = config.TitleColor
-	local unlockedLabel =
-		createText(config.UnlockedTextSize, config.UnlockedHeight, config.TitleHeight, block)
+	local unlockedLabel = createText(config.UnlockedTextSize, block)
 	unlockedLabel.Text = config.UnlockedText
-	local row = createRow(config.TitleHeight + config.UnlockedHeight, block)
+	local row = createRow(block)
 	screen.Parent = playerGui
 
-	local scale = Instance.new("UIScale")
-	scale.Parent = block
-	local function fit()
-		fitToScreen(screen, block, scale)
-	end
-	-- A conexão é desfeita junto com a tela, no Destroy
-	screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	local connections = {
-		ScreenScaleModule.observe(fit),
-		-- Morrer ou renascer com o aviso na tela também o move
-		DeathButtonsState.onChanged(fit),
-	}
-
-	return setmetatable({
+	local self = setmetatable({
 		_screen = screen,
+		_block = block,
+		_scale = scale,
+		_panel = panel,
 		_title = title,
 		_unlockedLabel = unlockedLabel,
 		_row = row,
 		_cards = {} :: { Frame },
 		_icons = {} :: { ItemIcon.ItemIcon },
 		_hideThread = nil :: thread?,
-		_connections = connections,
+		_connections = {} :: { RBXScriptConnection },
 	}, LevelUpNotification)
+
+	local function fit()
+		fitToScreen(self)
+	end
+	self._connections = {
+		screen:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit),
+		ScreenScaleModule.observe(fit),
+		-- Morrer, renascer ou a partida acabar com o aviso na tela também o move
+		DeathButtonsState.onChanged(fit),
+		MatchResultState.onChanged(fit),
+	}
+
+	return self
 end
 
 local function addCard(self: LevelUpNotification, itemId: string)
@@ -204,6 +276,7 @@ function LevelUpNotification.show(self: LevelUpNotification, previousLevel: numb
 
 	self._title.Text = (string.gsub(config.Text, "{level}", tostring(level)))
 	self._unlockedLabel.Visible = #self._cards > 0
+	fitToScreen(self)
 	self._screen.Enabled = true
 	LevelUpState.setVisible(true)
 	self._hideThread = task.delay(config.Duration, function()

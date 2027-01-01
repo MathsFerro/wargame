@@ -1,6 +1,6 @@
 # 005 - Parede com porta e Escada vertical
 
-- **Status:** Test Done (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 

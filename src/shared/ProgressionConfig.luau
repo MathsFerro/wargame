@@ -73,6 +73,15 @@ local ProgressionConfig = {
 		IconTop = -6,
 		NameTextSize = 11,
 		NameHeight = 18,
+
+		-- Com o resultado da partida na tela: uma linha só, na faixa livre abaixo da janela, com os
+		-- cartões ao lado do texto
+		BelowResult = table.freeze({
+			TextWidth = 220, -- cabe "LEVEL UP! 100"
+			Gap = 12, -- entre o texto e os cartões
+			Padding = 4, -- entre o conteúdo e a borda do painel
+			Margin = 4, -- até a janela e a borda da tela, em pixels da tela
+		}),
 	}),
 
 	-- Nos mesmos blocos do placar (UiConfig.HudBox): barra com a XP dentro e o nível

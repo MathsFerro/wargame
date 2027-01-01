@@ -1,6 +1,6 @@
 # 001 - Starter Pack
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

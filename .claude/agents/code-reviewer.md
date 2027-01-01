@@ -25,7 +25,7 @@ Rode `stylua --check` nos arquivos alterados e `selene src`. Se uma ferramenta n
 
 ## Desempenho
 
-Busque sempre a versão mais otimizada possível do código, considerando um celular fraco e um servidor cheio (30 jogadores). Segurança e correção continuam na frente: não sugira otimização que as enfraqueça. Procure por:
+Busque sempre a versão mais otimizada possível do código, considerando um celular fraco e um servidor cheio (24 jogadores). Segurança e correção continuam na frente: não sugira otimização que as enfraqueça. Procure por:
 
 - trabalho pesado ou repetido em `Heartbeat`, `RenderStepped` e loops, e polling onde caberia um evento;
 - `Instance.new`/`Destroy` frequente sem o `ObjectPoolModule`;

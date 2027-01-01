@@ -1,6 +1,6 @@
 # 007 - Novas armas primárias
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

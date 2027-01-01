@@ -1,6 +1,6 @@
 # 004 - Chão de madeira e Parede com janela
 
-- **Status:** Test Done (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 

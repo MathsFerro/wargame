@@ -1,6 +1,6 @@
 # 006 - Novas armas secundárias
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 
 ## Descrição

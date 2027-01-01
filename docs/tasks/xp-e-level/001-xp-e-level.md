@@ -1,6 +1,6 @@
 # 001 - XP e Level
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-28
 
 ## Descrição
@@ -132,6 +132,7 @@ Usar o servidor local com 2 jogadores e o acesso à API de DataStore habilitado.
 - 2026-12-30, Studio (3 a 5 clients locais): resultado **incompleto**. Passou também: a XP volta igual ao reabrir a sessão, prefixo `[nível]` no chat e nenhum nível sem sessão. Ainda falta: o som, que não existe no place.
 
 - **2027-01-01, código e Studio:** **passou, sem bugs**. Conferidos com 3 jogadores: +50 no corpo, +75 na cabeça, +20 na assistência e +5 em construção inimiga. Falta o som: `LevelUpSound` não existe no place. Observação: ao subir de nível com a XP do fim da partida, o `LEVEL UP!` fica cerca de 3,5 s por cima do `VICTORY`; o GDD não trata esse caso, a decidir pelo usuário. `stylua`, `selene` e `rojo build` passaram.
+- **2027-01-01, ajuste pedido pelo usuário:** com o resultado da partida na tela, o `LEVEL UP!` vai para um painel de uma linha na faixa livre abaixo da janela (`MatchResultState`, `BelowResult` em `ProgressionConfig`). Conferido no Studio, com partida e XP simuladas só no client, em 667x375, 800x360, 844x390, 640x480, 1024x768, 1378x772 e 1920x1080: nunca cobre a janela nem sai da tela, com e sem itens liberados, e fora do resultado continua no lugar de antes. `stylua`, `selene` e `rojo build` passaram. Sem code review.
 
 ## Bugs encontrados
 

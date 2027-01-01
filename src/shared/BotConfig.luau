@@ -3,8 +3,8 @@
 
 local BotConfig = {
 	IsEnabled = true,
-	-- Fora do jogo publicado até o combate dos bots estar pronto
-	IsStudioOnly = true,
+	-- true os tira do jogo publicado, deixando-os só no Studio
+	IsStudioOnly = false,
 
 	-- Um por vaga, para baixo. Longe de -1 porque os jogadores de um teste local do Studio têm
 	-- UserId negativo pequeno

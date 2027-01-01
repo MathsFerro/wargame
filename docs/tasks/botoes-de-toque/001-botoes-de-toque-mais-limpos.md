@@ -1,6 +1,6 @@
 # 001 - Botões de toque mais limpos no Mobile
 
-- **Status:** Test Done (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 

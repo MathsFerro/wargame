@@ -1,6 +1,6 @@
 # 001 - Binóculo
 
-- **Status:** Test Done (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição

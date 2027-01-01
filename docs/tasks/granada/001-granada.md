@@ -1,6 +1,6 @@
 # 001 - Granada
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-28
 
 ## Descrição

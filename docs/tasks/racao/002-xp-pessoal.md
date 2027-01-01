@@ -1,6 +1,6 @@
 # 002 - 2x XP pessoal
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

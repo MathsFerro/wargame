@@ -1,6 +1,6 @@
 # 001 - Aim assist e tiro automático no Mobile
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-30
 - **Release:** 1.0.0
 

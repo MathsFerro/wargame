@@ -1,6 +1,6 @@
 # 004 - Captura a Bandeira
 
-- **Status:** Test Done (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 - **Release:** 1.0.0
 

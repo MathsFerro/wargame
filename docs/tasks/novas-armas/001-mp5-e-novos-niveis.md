@@ -1,6 +1,6 @@
 # 001 - MP5 e novos níveis das primárias
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-29
 
 ## Descrição

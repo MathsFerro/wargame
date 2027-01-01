@@ -1,6 +1,6 @@
 # 001 - Mais capacidade de terra (compra com Robux)
 
-- **Status:** Test Pending (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

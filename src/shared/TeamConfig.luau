@@ -17,7 +17,7 @@ local TeamConfig = {
 			SpawnDirection = -Vector3.zAxis,
 		}),
 	}),
-	MaxPlayersPerTeam = 15,
+	MaxPlayersPerTeam = 12,
 	-- Vantagem máxima, já contando quem entra, para um time aceitar a escolha
 	MaxTeamAdvantage = 2,
 	-- Quantos jogadores a menos o outro time precisa ter para liberar a troca

@@ -25,6 +25,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Doing
 
+- [002 - Navegação](tasks/bots/002-navegacao.md) · Release 1.0.0
+
 ## Dev Done
 
 ## Test Pending (code)
@@ -33,41 +35,38 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
-- [008 - Arma Vector](tasks/novas-armas/008-arma-vector.md) · Release 1.0.0
-- [007 - Novas armas primárias](tasks/novas-armas/007-novas-armas-primarias.md) · Release 1.0.0
-- [006 - Novas armas secundárias](tasks/novas-armas/006-novas-armas-secundarias.md) · Release 1.0.0
-- [005 - Rifle de ferrolho Kar98k](tasks/novas-armas/005-kar98k.md) · Release 1.0.0
-- [004 - Rifle de precisão AWM](tasks/novas-armas/004-awm.md) · Release 1.0.0
-- [003 - Escopeta M870](tasks/novas-armas/003-m870.md) · Release 1.0.0
-- [002 - Metralhadora M249](tasks/novas-armas/002-m249.md) · Release 1.0.0
-- [001 - MP5 e novos níveis das primárias](tasks/novas-armas/001-mp5-e-novos-niveis.md) · Release 1.0.0
-- [001 - Granada](tasks/granada/001-granada.md) · Release 1.0.0
-- [002 - Liberação de itens com Robux](tasks/desbloqueio-de-itens/002-liberacao-com-robux.md) · Release 1.0.0
-- [001 - Respawn em 8 segundos e Self-revive](tasks/self-revive/001-respawn-em-8-segundos-e-self-revive.md) · Release 1.0.0
-- [002 - XP por arma (só salvamento)](tasks/xp-e-level/002-xp-por-arma.md) · Release 1.0.0
-- [001 - XP e Level](tasks/xp-e-level/001-xp-e-level.md) · Release 1.0.0
-- [001 - Aim assist e tiro automático no Mobile](tasks/assistencia-de-mira/001-aim-assist-e-tiro-automatico.md) · Release 1.0.0
-- [002 - 2x XP pessoal](tasks/racao/002-xp-pessoal.md) · Release 1.0.0
-- [001 - Ração](tasks/racao/001-racao.md) · Release 1.0.0
-- [001 - Starter Pack](tasks/starter-pack/001-starter-pack.md) · Release 1.0.0
-- [001 - Mais capacidade de terra (compra com Robux)](tasks/capacidade-de-terra/001-capacidade-de-terra.md) · Release 1.0.0
-- [001 - Passe VIP](tasks/vip/001-passe-vip.md) · Release 1.0.0
-- [001 - Pá com terra em dobro](tasks/pa-com-terra-em-dobro/001-pa-com-terra-em-dobro.md) · Release 1.0.0
-
 ## Test Done (studio)
-
-- [001 - Participantes e preenchimento](tasks/bots/001-participantes-e-preenchimento.md) · Release 1.0.0
-- [001 - Botões de toque mais limpos no Mobile](tasks/botoes-de-toque/001-botoes-de-toque-mais-limpos.md) · Release 1.0.0
-- [001 - Binóculo](tasks/binoculo/001-binoculo.md) · Release 1.0.0
-- [006 - Construção com hits do martelo](tasks/martelo-de-construcao/006-construcao-com-hits-do-martelo.md) · Release 1.0.0
-- [005 - Parede com porta e Escada vertical](tasks/martelo-de-construcao/005-parede-com-porta-e-escada-vertical.md) · Release 1.0.0
-- [004 - Chão de madeira e Parede com janela](tasks/martelo-de-construcao/004-chao-de-madeira-e-parede-com-janela.md) · Release 1.0.0
-- [004 - Captura a Bandeira](tasks/bots/004-captura-a-bandeira.md) · Release 1.0.0
-- [003 - Combate](tasks/bots/003-combate.md) · Release 1.0.0
-- [002 - Navegação](tasks/bots/002-navegacao.md) · Release 1.0.0
 
 ## Done
 
+- [008 - Arma Vector](tasks/novas-armas/008-arma-vector.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [007 - Novas armas primárias](tasks/novas-armas/007-novas-armas-primarias.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [006 - Novas armas secundárias](tasks/novas-armas/006-novas-armas-secundarias.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [005 - Rifle de ferrolho Kar98k](tasks/novas-armas/005-kar98k.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [004 - Rifle de precisão AWM](tasks/novas-armas/004-awm.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [003 - Escopeta M870](tasks/novas-armas/003-m870.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [002 - Metralhadora M249](tasks/novas-armas/002-m249.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - MP5 e novos níveis das primárias](tasks/novas-armas/001-mp5-e-novos-niveis.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Granada](tasks/granada/001-granada.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [002 - Liberação de itens com Robux](tasks/desbloqueio-de-itens/002-liberacao-com-robux.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Respawn em 8 segundos e Self-revive](tasks/self-revive/001-respawn-em-8-segundos-e-self-revive.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [002 - XP por arma (só salvamento)](tasks/xp-e-level/002-xp-por-arma.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - XP e Level](tasks/xp-e-level/001-xp-e-level.md) · Release 1.0.0 · Testada em 01/01/2027 08:23 · Concluída em 01/01/2027 09:06
+- [001 - Aim assist e tiro automático no Mobile](tasks/assistencia-de-mira/001-aim-assist-e-tiro-automatico.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [002 - 2x XP pessoal](tasks/racao/002-xp-pessoal.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Ração](tasks/racao/001-racao.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Starter Pack](tasks/starter-pack/001-starter-pack.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Mais capacidade de terra (compra com Robux)](tasks/capacidade-de-terra/001-capacidade-de-terra.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Passe VIP](tasks/vip/001-passe-vip.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Pá com terra em dobro](tasks/pa-com-terra-em-dobro/001-pa-com-terra-em-dobro.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Participantes e preenchimento](tasks/bots/001-participantes-e-preenchimento.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Botões de toque mais limpos no Mobile](tasks/botoes-de-toque/001-botoes-de-toque-mais-limpos.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [001 - Binóculo](tasks/binoculo/001-binoculo.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [006 - Construção com hits do martelo](tasks/martelo-de-construcao/006-construcao-com-hits-do-martelo.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [005 - Parede com porta e Escada vertical](tasks/martelo-de-construcao/005-parede-com-porta-e-escada-vertical.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [004 - Chão de madeira e Parede com janela](tasks/martelo-de-construcao/004-chao-de-madeira-e-parede-com-janela.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
+- [004 - Captura a Bandeira](tasks/bots/004-captura-a-bandeira.md) · Release 1.0.0 · Testada em 01/01/2027 04:20 · Concluída em 01/01/2027 09:06
+- [003 - Combate](tasks/bots/003-combate.md) · Release 1.0.0 · Testada em 01/01/2027 01:42 · Concluída em 01/01/2027 09:06
 - [007 - Reparo de construções com o martelo](tasks/martelo-de-construcao/007-reparo-de-construcoes.md) · Release 1.0.0 · Concluída em 31/12/2026 20:07
 - [001 - Killfeed](tasks/killfeed/001-killfeed.md) · Release 1.0.0 · Concluída em 31/12/2026 14:29
 - [002 - Monte central escavável](tasks/mapa/002-monte-central-escavavel.md) · Release 1.0.0 · Concluída em 31/12/2026 14:14

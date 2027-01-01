@@ -32,8 +32,8 @@ local DIFFICULTIES: { Difficulty } = table.freeze({
 	table.freeze({
 		Weight = 60,
 		Reaction = range(0.8, 1.2),
-		Error = 6,
-		MaxError = 12,
+		Error = 5.5,
+		MaxError = 11,
 		IsMobile = false,
 		Bursts = table.freeze({
 			MP5 = burst(range(2, 3), range(1, 1.4)),
@@ -44,8 +44,8 @@ local DIFFICULTIES: { Difficulty } = table.freeze({
 	table.freeze({
 		Weight = 40,
 		Reaction = range(0.5, 0.8),
-		Error = 5.5,
-		MaxError = 11,
+		Error = 5,
+		MaxError = 10,
 		IsMobile = true,
 		Bursts = table.freeze({
 			MP5 = burst(range(3, 5), range(1, 1.4)),

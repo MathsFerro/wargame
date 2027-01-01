@@ -22,7 +22,7 @@ return table.freeze({
 	NameTitle = "PLAYER",
 	MissingValueText = "-", -- número que o server não publicou, como o nível sem dados
 
-	-- Com 15 linhas por coluna, a janela cabe sem rolagem em 667x375
+	-- Com 12 linhas por coluna, a janela cabe sem rolagem em 667x375
 	Width = 656,
 	RowHeight = 17,
 	TitleHeight = 24,

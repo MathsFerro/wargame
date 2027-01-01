@@ -1,5 +1,6 @@
 --!strict
--- Caveira brava em pixels, no estilo da fonte do jogo, desenhada com poucos retângulos sobrepostos.
+-- Caveira de soldado, com capacete, em pixels, no estilo da fonte do jogo. É desenhada com poucos
+-- retângulos sobrepostos.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,25 +14,31 @@ type Block = { x: number, y: number, width: number, height: number }
 
 -- Um dentro do outro, e não lado a lado, para não abrir frestas quando a caveira gira ou encolhe
 local SILHOUETTE: { Block } = {
-	{ x = 2, y = 0, width = 7, height = 11 },
-	{ x = 1, y = 1, width = 9, height = 8 },
-	{ x = 0, y = 2, width = 11, height = 5 },
+	{ x = 3, y = 0, width = 5, height = 11 },
+	{ x = 2, y = 1, width = 7, height = 10 },
+	{ x = 1, y = 2, width = 9, height = 7 },
+	{ x = 0, y = 4, width = 11, height = 2 },
+}
+
+local HELMET: { Block } = {
+	{ x = 3, y = 0, width = 5, height = 5 },
+	{ x = 2, y = 1, width = 7, height = 4 },
+	{ x = 1, y = 2, width = 9, height = 3 },
+	{ x = 0, y = 4, width = 11, height = 1 },
 }
 
 local HOLES: { Block } = {
-	-- Olhos bravos, inclinados para o nariz
-	{ x = 1, y = 3, width = 1, height = 3 },
-	{ x = 1, y = 4, width = 3, height = 2 },
-	{ x = 2, y = 5, width = 3, height = 2 },
-	{ x = 9, y = 3, width = 1, height = 3 },
-	{ x = 7, y = 4, width = 3, height = 2 },
-	{ x = 6, y = 5, width = 3, height = 2 },
+	-- Sombra da aba do capacete
+	{ x = 0, y = 5, width = 11, height = 1 },
+	-- Olhos, que começam na sombra da aba
+	{ x = 2, y = 5, width = 2, height = 3 },
+	{ x = 7, y = 5, width = 2, height = 3 },
 	-- Nariz
-	{ x = 5, y = 7, width = 1, height = 1 },
+	{ x = 5, y = 8, width = 1, height = 1 },
 	-- Vãos entre os dentes
-	{ x = 3, y = 9, width = 1, height = 2 },
-	{ x = 5, y = 9, width = 1, height = 2 },
-	{ x = 7, y = 9, width = 1, height = 2 },
+	{ x = 3, y = 10, width = 1, height = 1 },
+	{ x = 5, y = 10, width = 1, height = 1 },
+	{ x = 7, y = 10, width = 1, height = 1 },
 }
 
 local SkullIcon = {}
@@ -61,6 +68,7 @@ function SkullIcon.draw(parent: Instance)
 
 	drawBlocks(canvas, SILHOUETTE, CONFIG.OutlineColor, CONFIG.OutlineThickness)
 	drawBlocks(canvas, SILHOUETTE, CONFIG.Color, 0)
+	drawBlocks(canvas, HELMET, CONFIG.HelmetColor, 0)
 	drawBlocks(canvas, HOLES, CONFIG.HoleColor, 0)
 end
 

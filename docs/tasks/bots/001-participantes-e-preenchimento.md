@@ -1,6 +1,6 @@
 # 001 - Participantes e preenchimento
 
-- **Status:** Test Done (studio)
+- **Status:** Done
 - **Criada em:** 2026-12-31
 
 ## Descrição

@@ -116,6 +116,11 @@ local BotNavigationConfig = {
 	}),
 	-- Quanto a cunha que torna a rampa visível para os caminhos fica abaixo da face da tábua
 	RampWedgeDrop = 0.1,
+	-- As duas pontas da ligação que leva os caminhos pelo vão da Door Wall
+	DoorLink = table.freeze({
+		Distance = 2, -- do centro da parede até cada uma
+		Rise = 0.5, -- acima do pé dela, que pode estar enterrado até este tanto
+	}),
 	-- De lado: os postes que mostram ao cálculo uma parede girada que ele não viu
 	SealPostSize = 1.5,
 	-- Só uma parede inteira os ganha: os da lateral de uma porta ou janela invadiriam o vão
