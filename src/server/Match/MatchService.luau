@@ -65,7 +65,8 @@ local function recordResults(winner: Instance?)
 		if winner then
 			result = if team == winner then "Wins" else "Losses"
 		end
-		StatsService.reportMatchResult(player, result)
+		local hasEnemyPlayer = ParticipantModule.hasPlayerOnEnemyTeam(player)
+		StatsService.reportMatchResult(player, result, hasEnemyPlayer)
 		ProgressionService.rewardMatch(player, result)
 	end
 end
@@ -175,7 +176,8 @@ end
 local function onCapture(participant: ParticipantModule.Participant, captures: number)
 	ScoreService.rewardAgainstTeam(participant, ScoreConfig.Points.FlagCapture)
 	if participant:IsA("Player") then
-		StatsService.reportFlagCaptured(participant)
+		local hasEnemyPlayer = ParticipantModule.hasPlayerOnEnemyTeam(participant)
+		StatsService.reportFlagCaptured(participant, hasEnemyPlayer)
 	end
 	if captures >= MatchConfig.CaptureLimit then
 		endMatch()

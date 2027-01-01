@@ -13,6 +13,7 @@ local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 export type Item = {
 	Id: string,
 	DisplayName: string,
+	Category: string, -- classe do item, ao lado do nome no painel
 	Slot: LoadoutConfig.Slot,
 	-- Posição na seção: pelo nível exigido e, no empate, pelo MenuOrder. Os de pacote vêm no fim
 	SortOrder: number,
@@ -21,6 +22,10 @@ export type Item = {
 	Weapon: WeaponConfig.Weapon?, -- com ele, o painel mostra os atributos
 	Description: string?, -- sem atributos, o painel mostra este texto
 }
+
+-- Classe dos itens que não são armas
+local GADGET_CATEGORY = "GADGET"
+local THROWABLE_CATEGORY = "THROWABLE"
 
 -- Maior que qualquer MenuOrder, para o nível sempre pesar mais
 local LEVEL_WEIGHT = 1000
@@ -41,6 +46,7 @@ for id, weapon in WeaponConfig.Weapons do
 	items[id] = table.freeze({
 		Id = id,
 		DisplayName = weapon.DisplayName,
+		Category = weapon.Category,
 		Slot = weapon.Slot :: LoadoutConfig.Slot,
 		SortOrder = getSortOrder(id, weapon.MenuOrder),
 		RequiredLevel = UnlockModule.getRequiredLevel(id),
@@ -53,6 +59,7 @@ for id, gadget in GadgetConfig.Gadgets do
 	items[id] = table.freeze({
 		Id = id,
 		DisplayName = gadget.DisplayName,
+		Category = GADGET_CATEGORY,
 		Slot = "Gadget" :: LoadoutConfig.Slot,
 		SortOrder = getSortOrder(id, gadget.MenuOrder),
 		RequiredLevel = UnlockModule.getRequiredLevel(id),
@@ -65,6 +72,7 @@ for id, throwable in ThrowableConfig.Throwables do
 	items[id] = table.freeze({
 		Id = id,
 		DisplayName = throwable.DisplayName,
+		Category = THROWABLE_CATEGORY,
 		Slot = "Throwable" :: LoadoutConfig.Slot,
 		SortOrder = getSortOrder(id, throwable.MenuOrder),
 		RequiredLevel = UnlockModule.getRequiredLevel(id),

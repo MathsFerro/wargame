@@ -1,7 +1,7 @@
 --!strict
--- Único acesso aos dados salvos. O ProfileStore trava a sessão, grava periodicamente, na saída e
--- no desligamento do servidor. Sem sessão, os dados ficam só em memória, para nunca sobrescrever
--- o que está salvo.
+-- Único acesso ao registro salvo dos jogadores. O ProfileStore trava a sessão, grava
+-- periodicamente, na saída e no desligamento do servidor. Sem sessão, os dados ficam só em memória,
+-- para nunca sobrescrever o que está salvo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -35,6 +35,8 @@ export type CounterName =
 	| "Losses"
 	| "Draws"
 	| "FlagsCaptured"
+	| "RankedWins"
+	| "RankedFlagsCaptured"
 
 export type CreditResult = "Credited" | "AlreadyCredited" | "NoSession"
 
@@ -332,14 +334,41 @@ function DataService.getWeaponXp(userId: number): { [string]: number }?
 	return if record then table.clone(record.data.Progress.WeaponXp) else nil
 end
 
--- As compras só mudam com a sessão ativa: fora dela, a mudança não seria gravada
-local function findPurchases(userId: number): DataSchema.Purchases?
+-- Para o que só muda com a sessão ativa: fora dela, a mudança não seria gravada
+local function findActiveData(userId: number): DataSchema.Data?
 	local record = records[userId]
 	if not record or not record.profile or not record.profile:IsActive() then
 		return nil
 	end
 
-	return record.data.Purchases
+	return record.data
+end
+
+local function findPurchases(userId: number): DataSchema.Purchases?
+	local data = findActiveData(userId)
+
+	return if data then data.Purchases else nil
+end
+
+-- nil sem sessão: carregando, falhou ou foi perdida. O valor salvo pode ter sido editado fora do
+-- jogo: o que não é texto vale como vazio, sem invalidar o registro
+function DataService.getLastSeenUpdate(userId: number): string?
+	local data = findActiveData(userId)
+	if not data then
+		return nil
+	end
+
+	local version: unknown = data.Meta.LastSeenUpdate
+
+	return if typeof(version) == "string" then version else ""
+end
+
+-- version já chega validada pelo UpdatesService
+function DataService.setLastSeenUpdate(userId: number, version: string)
+	local data = findActiveData(userId)
+	if data then
+		data.Meta.LastSeenUpdate = version
+	end
 end
 
 -- nil sem sessão: carregando, falhou ou foi perdida

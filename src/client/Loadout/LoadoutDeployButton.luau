@@ -6,8 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutElements = require(script.Parent.LoadoutElements)
+local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
@@ -75,8 +77,12 @@ function LoadoutDeployButton.setDeploying(self: LoadoutDeployButton)
 	self._button.Text = DEPLOYING_TEXT
 end
 
+-- A recusa de um pedido; vazia, limpa a anterior
 function LoadoutDeployButton.setMessage(self: LoadoutDeployButton, message: string)
 	self._messageLabel.Text = message
+	if message ~= "" then
+		StudioSounds.playPersonal(NotificationConfig.ErrorSoundName)
+	end
 end
 
 function LoadoutDeployButton.setNextRespawn(self: LoadoutDeployButton)

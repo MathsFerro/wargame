@@ -32,10 +32,18 @@ local function registerBlock(block: Instance)
 	block:SetAttribute(BlockConfig.HealthAttribute, BlockHealthModule.getHealth(block))
 end
 
+local function reportBreak(brokenBlock: BlockConfig.BrokenBlock)
+	if groupedBreaks then
+		table.insert(groupedBreaks, brokenBlock)
+	elseif breakObserver then
+		breakObserver({ brokenBlock })
+	end
+end
+
 local function breakBlock(block: BasePart, isDug: boolean, attacker: Player?)
 	if breakObserver then
 		local volume = ConstructionModule.findSolidVolume(block) or VolumeModule.fromPart(block)
-		local brokenBlock: BlockConfig.BrokenBlock = {
+		reportBreak({
 			cframe = volume.cframe,
 			size = volume.size,
 			color = block.Color,
@@ -43,12 +51,7 @@ local function breakBlock(block: BasePart, isDug: boolean, attacker: Player?)
 			isHollow = block.Transparency >= 1,
 			-- O som de terra é só dos blocos
 			isDug = isDug and not BlockHealthModule.isConstruction(block),
-		}
-		if groupedBreaks then
-			table.insert(groupedBreaks, brokenBlock)
-		else
-			breakObserver({ brokenBlock })
-		end
+		})
 	end
 	for _, observer in destroyedObservers do
 		observer(block, attacker)
@@ -71,6 +74,12 @@ end
 
 -- Junta em um só aviso tudo o que quebrar durante a ação, que não pode pausar a thread
 function DestructibleBlockService.groupBreaks(action: () -> ())
+	-- Dentro de outra junção, o aviso é o dela
+	if groupedBreaks then
+		action()
+		return
+	end
+
 	local broken: { BlockConfig.BrokenBlock } = {}
 	groupedBreaks = broken
 	action()
@@ -84,6 +93,24 @@ end
 -- Chamado antes de o bloco sumir. O observador não pode pausar a thread
 function DestructibleBlockService.observeDestroyed(observer: DestroyedObserver)
 	table.insert(destroyedObservers, observer)
+end
+
+-- Cenário que some junto com o apoio: só o efeito de quebra, sem vida nem quem ganhe algo por ele
+function DestructibleBlockService.breakScenery(scenery: Model)
+	DestructibleBlockService.groupBreaks(function()
+		for _, part in scenery:GetDescendants() do
+			if part:IsA("BasePart") then
+				reportBreak({
+					cframe = part.CFrame,
+					size = part.Size,
+					color = part.Color,
+					material = part.Material,
+					isDug = false,
+				})
+			end
+		end
+	end)
+	scenery:Destroy()
 end
 
 DestructibleBlockService.canBeDamaged = BlockHealthModule.canBeDamaged

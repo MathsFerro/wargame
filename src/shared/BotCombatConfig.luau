@@ -5,7 +5,7 @@
 -- Sorteado entre os dois a cada uso
 export type Range = { read Min: number, read Max: number }
 
--- Quantos tiros saem seguidos e quanto o bot espera até os próximos
+-- Quantos tiros saem seguidos, na cadência da arma, e quanto o bot solta o gatilho até os próximos
 export type Burst = { read Shots: Range, read Pause: Range }
 
 export type Difficulty = {
@@ -14,8 +14,8 @@ export type Difficulty = {
 	-- Raio do cone em que o tiro é sorteado, com a mira assentada, e o teto com todos os fatores
 	read Error: number,
 	read MaxError: number,
-	-- Anda de lado e recua para recarregar. Sem isto, luta parado
-	read IsMobile: boolean,
+	-- Pula no meio da luta e recua para recarregar. Sem isto, só anda de lado
+	read IsAgile: boolean,
 	read Bursts: { [string]: Burst }, -- pelo id da arma
 }
 
@@ -31,25 +31,25 @@ local DIFFICULTIES: { Difficulty } = table.freeze({
 	-- Fácil
 	table.freeze({
 		Weight = 60,
-		Reaction = range(0.8, 1.2),
+		Reaction = range(0.45, 0.75),
 		Error = 5.5,
-		MaxError = 11,
-		IsMobile = false,
+		MaxError = 13,
+		IsAgile = false,
 		Bursts = table.freeze({
-			MP5 = burst(range(2, 3), range(1, 1.4)),
-			M14 = burst(range(1, 1), range(1.3, 1.7)),
+			MP5 = burst(range(6, 12), range(0.3, 0.6)),
+			M14 = burst(range(2, 3), range(0.8, 1.2)),
 		}),
 	}),
 	-- Médio
 	table.freeze({
 		Weight = 40,
-		Reaction = range(0.5, 0.8),
+		Reaction = range(0.25, 0.45),
 		Error = 5,
-		MaxError = 10,
-		IsMobile = true,
+		MaxError = 12,
+		IsAgile = true,
 		Bursts = table.freeze({
-			MP5 = burst(range(3, 5), range(1, 1.4)),
-			M14 = burst(range(1, 1), range(1.1, 1.5)),
+			MP5 = burst(range(10, 18), range(0.2, 0.45)),
+			M14 = burst(range(2, 4), range(0.7, 1.1)),
 		}),
 	}),
 })
@@ -74,7 +74,7 @@ local BotCombatConfig = {
 	}),
 
 	Target = table.freeze({
-		MemoryDuration = 3, -- olhando para onde o alvo sumiu, sem atirar
+		MemoryDuration = 2, -- de olho em onde o alvo sumiu, sem atirar
 		AttackerMemory = 3, -- quem o feriu há até isto tem prioridade
 		MinHoldTime = 1.5, -- com um alvo, antes de trocar por outro
 		MaxBotsPerPlayer = 2, -- atirando nele; em outro bot, não há limite
@@ -91,31 +91,46 @@ local BotCombatConfig = {
 		SettleTime = 1.5,
 		MovingTargetScale = 1.3,
 		MovingSelfScale = 1.25,
+		-- Com o gatilho segurado, o erro cresce em linha reta até SprayScale ao longo de SprayShots tiros
+		-- seguidos, e volta ao normal quando o bot o solta
+		SprayScale = 1.6,
+		SprayShots = 5,
 		BlockedRetryDelay = 0.2, -- com um aliado ou uma parede na linha de tiro
 	}),
 
 	-- O corpo virado para o alvo
 	Facing = table.freeze({
-		MaxShootingAngle = 25, -- mais virado que isto para o lado, ainda não atira
-		Responsiveness = 20, -- do giro do corpo
+		MaxShootingAngle = 30, -- mais virado que isto para o lado, ainda não atira
+		Responsiveness = 20, -- do giro do corpo, de olho em um alvo
+		CalmResponsiveness = 6, -- só vigiando o lugar
+		MaxTurnSpeed = 9, -- em rad/s: o corpo não vira de uma vez
 		PitchInterval = 0.2, -- entre dois avisos da inclinação da mira aos clients
 	}),
 
 	-- Atirando há Delay no mesmo alvo sem causar dano, ou lutando há tanto tempo sem sair de Radius, o
 	-- bot segue pela rota por RouteDuration, ainda atirando
-	Standoff = table.freeze({ Delay = 12, Radius = 8, RouteDuration = 5 }),
+	Standoff = table.freeze({ Delay = 12, Radius = 12, RouteDuration = 5 }),
 
-	-- Passos curtos, fora do caminho
+	-- Passos curtos, fora do caminho. Atirando, o bot fica onde está; entre uma rajada e outra, na
+	-- recarga e antes do primeiro tiro, anda de lado, um passo emendado no outro
 	Maneuver = table.freeze({
-		StrafeDistance = range(3, 6),
-		Pause = range(0.2, 0.7), -- entre um passo e outro
+		StrafeDistance = range(5, 10),
+		-- Quanto do passo de lado vai também para a frente ou para trás, sorteado entre -Depth e Depth
+		StrafeDepth = 0.5,
+		-- Mais perto do alvo que isto, o passo de lado vai sempre um pouco para trás
+		CrowdedDistance = 12,
+		KeepSideChance = 0.35, -- de o próximo passo continuar para o mesmo lado
+		JumpChance = 0.12, -- por passo de lado, só de quem é ágil
+		-- Em vez de ficar parado durante a rajada, um passinho de lado antes
+		ShuffleChance = 0.3,
+		ShuffleDistance = range(2, 3.5),
 		RetreatDistance = 8, -- uma vez por recarga
 		ApproachStep = 8,
 		ApproachDistance = 30, -- da construção que fecha a passagem
 		MaxStep = 2, -- diferença de altura do chão até onde ele anda
 		ArrivalDistance = 1,
 		GoalTimeout = 1.5,
-		RetryDelay = 0.5, -- sem lugar para onde andar
+		RetryDelay = 0.25, -- sem lugar para onde andar
 	}),
 
 	-- Passagem fechada por uma construção inimiga
@@ -131,6 +146,10 @@ local BotCombatConfig = {
 		GiveUpDelay = 10, -- até procurar de novo
 		AimOvershoot = 2, -- studs além do ponto, para o raio não acabar antes da face
 	}),
+
+	-- Parado sem alvo, o bot olha em volta: de tempos em tempos, outro ponto até MaxTurn graus para
+	-- cada lado de para onde estava virado ao parar
+	Lookout = table.freeze({ MaxTurn = 70, Interval = range(0.9, 2.2), Distance = 20 }),
 
 	IdleReloadRatio = 0.3, -- sem alvo, recarrega com esta parte do pente ou menos
 }

@@ -97,7 +97,7 @@ local CombatHudConfig = {
 	}),
 	-- Só visual: o sistema de moedas ainda não existe
 	CoinReward = table.freeze({
-		-- Os mesmos valores dos pontos do Scoreboard, até existir economia
+		-- Os mesmos valores dos pontos do Scoreboard; com um 2x XP valendo, a tela os mostra em dobro
 		PerElimination = ScoreConfig.Points.Kill,
 		PerAssist = ScoreConfig.Points.Assist,
 		PerHeadshot = ScoreConfig.Points.HeadshotBonus, -- bônus somado ao da eliminação

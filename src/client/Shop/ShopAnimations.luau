@@ -1,6 +1,7 @@
 --!strict
--- Animações da loja: entrada dos blocos, reação ao toque e, fora do gráfico Low, o brilho nos
--- destaques, o contorno do VIP pulsando e os ícones flutuando. Parada, nada roda.
+-- Animações da loja: entrada dos blocos, reação ao toque e, fora do gráfico Low, o brilho e o
+-- pulso nos destaques e nos selos, o contorno do VIP pulsando e os ícones flutuando. Parada, nada
+-- roda. Anima qualquer conjunto de cards da loja, como os do menu de compra da tela de morte.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -25,10 +26,10 @@ type BlockMotion = {
 }
 
 type State = {
-	_content: ShopContent.Content,
+	_animated: ShopContent.Animated,
 	_motions: { BlockMotion },
 	_shines: { Tween },
-	_glow: Tween,
+	_glow: Tween?, -- só com um contorno que pulsa
 	_pulses: { Tween },
 	_floats: { Tween },
 	_iconPositions: { UDim2 },
@@ -86,17 +87,20 @@ local function createShine(gradient: UIGradient): Tween
 end
 
 local function stopDecorations(self: ShopAnimations)
-	for index, shine in self._content.shines do
+	for index, shine in self._animated.shines do
 		self._shines[index]:Cancel()
 		shine.frame.Visible = false
 	end
-	self._glow:Cancel()
-	for index, badge in { self._content.vipBadge, self._content.starterPackBadge } do
+	local glowBorder = self._animated.glowBorder
+	if self._glow and glowBorder then
+		self._glow:Cancel()
+		glowBorder.Color = VipConfig.GoldColor
+	end
+	for index, badge in self._animated.badges do
 		self._pulses[index]:Cancel()
 		badge.scale.Scale = 1
 	end
-	self._content.vipBorder.Color = VipConfig.GoldColor
-	for index, icon in self._content.icons do
+	for index, icon in self._animated.icons do
 		self._floats[index]:Cancel()
 		icon.Position = self._iconPositions[index]
 	end
@@ -108,19 +112,21 @@ local function playDecorations(self: ShopAnimations)
 		return
 	end
 
-	for index, shine in self._content.shines do
+	for index, shine in self._animated.shines do
 		shine.gradient.Offset = SHINE_START
 		shine.frame.Visible = true
 		self._shines[index]:Play()
 	end
-	self._glow:Play()
+	if self._glow then
+		self._glow:Play()
+	end
 	for _, pulse in self._pulses do
 		pulse:Play()
 	end
 
 	-- Parte de baixo do lugar e sobe até o mesmo tanto acima dele
 	local offset = UDim2.fromOffset(0, config.FloatDistance)
-	for index, icon in self._content.icons do
+	for index, icon in self._animated.icons do
 		icon.Position = self._iconPositions[index] + offset
 		self._floats[index]:Play()
 	end
@@ -147,19 +153,24 @@ local function createShines(shines: { ShopContent.Shine }): { Tween }
 	return tweens
 end
 
-local function createPulses(content: ShopContent.Content): { Tween }
+local function createPulses(badges: { ShopContent.Badge }): { Tween }
 	local goal = { Scale = config.BadgePulseScale }
+	local tweens: { Tween } = {}
+	for index, badge in badges do
+		tweens[index] = createLoop(badge.scale, config.BadgePulseDuration, goal)
+	end
 
-	return {
-		createLoop(content.vipBadge.scale, config.BadgePulseDuration, goal),
-		createLoop(content.starterPackBadge.scale, config.BadgePulseDuration, goal),
-	}
+	return tweens
 end
 
-function ShopAnimations.new(content: ShopContent.Content): ShopAnimations
+local function createGlow(border: UIStroke): Tween
+	return createLoop(border, config.GlowDuration, { Color = ShopConfig.VipGlowColor })
+end
+
+function ShopAnimations.new(animated: ShopContent.Animated): ShopAnimations
 	local motions: { BlockMotion } = {}
 	local connections: { RBXScriptConnection } = {}
-	for _, block in content.blocks do
+	for _, block in animated.blocks do
 		local motion = createMotion(block)
 		table.insert(motions, motion)
 		if block.hitbox then
@@ -172,18 +183,14 @@ function ShopAnimations.new(content: ShopContent.Content): ShopAnimations
 		end
 	end
 
-	local floats, iconPositions = createFloats(content.icons)
+	local floats, iconPositions = createFloats(animated.icons)
 
 	return setmetatable({
-		_content = content,
+		_animated = animated,
 		_motions = motions,
-		_shines = createShines(content.shines),
-		_glow = createLoop(
-			content.vipBorder,
-			config.GlowDuration,
-			{ Color = ShopConfig.VipGlowColor }
-		),
-		_pulses = createPulses(content),
+		_shines = createShines(animated.shines),
+		_glow = if animated.glowBorder then createGlow(animated.glowBorder) else nil,
+		_pulses = createPulses(animated.badges),
 		_floats = floats,
 		_iconPositions = iconPositions,
 		_stopEntrance = nil :: (() -> ())?,

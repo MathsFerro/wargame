@@ -30,6 +30,11 @@ local function readState(): State?
 	return { endsAt = endsAt, source = source :: any, buyerName = buyerName :: string? }
 end
 
+-- Quanto a XP ganha agora é multiplicada, para as telas que a mostram
+function XpBoostServiceClient.getMultiplier(): number
+	return if readState() then XpBoostConfig.Multiplier else 1
+end
+
 -- Chama na hora e a cada mudança. nil com o relógio parado
 function XpBoostServiceClient.observe(callback: (state: State?) -> ())
 	local function notify()

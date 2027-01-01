@@ -9,6 +9,7 @@ local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConf
 local BlockPlacementModule = require(ReplicatedStorage.Shared.Modules.BlockPlacementModule)
 local Builder = require(script.Parent.Builder)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
+local ConstructionService = require(script.Parent.Parent.Construction.ConstructionService)
 local ConstructionSiteService =
 	require(script.Parent.Parent.ConstructionSite.ConstructionSiteService)
 local MovementTrail = require(script.Parent.MovementTrail)
@@ -24,6 +25,8 @@ export type Order = {
 	target: BasePart?,
 }
 export type BuildObserver = (player: Player, constructionId: ConstructionConfig.Id) -> ()
+-- Quem posiciona sem ser jogador, como um bot
+export type Stand = { character: Model, head: BasePart }
 
 local MAXIMUM_DISTANCE = BlockPlacementConfig.Range + BlockPlacementConfig.RangeTolerance
 -- A folga de um encaixe já feito vale sempre aqui
@@ -127,6 +130,38 @@ function BlockPlacementService.place(player: Player, order: Order): Response
 	end
 
 	return { Success = true, Message = "Placed" }
+end
+
+-- A obra de quem não é jogador, como um bot: o martelo, o intervalo e a terra ficam com quem chama, e o
+-- lugar e o teto são conferidos aqui, pela mesma regra. Retorna a obra, ou nil se o pedido não vale
+function BlockPlacementService.placeAs(
+	owner: ConstructionService.Owner,
+	stand: Stand,
+	order: Order
+): BasePart?
+	if PlacedRegistry.isFull() then
+		return nil
+	end
+
+	local cframe, problem = BlockPlacementModule.evaluate({
+		character = stand.character,
+		head = stand.head,
+		construction = order.construction,
+		point = order.point,
+		yaw = order.yaw,
+		target = order.target,
+		reach = SNAP_REACH,
+		maxDistance = MAXIMUM_DISTANCE,
+	})
+	if problem or not cframe then
+		return nil
+	end
+
+	return ConstructionSiteService.openAs(owner, {
+		construction = order.construction,
+		cframe = cframe,
+		point = order.point,
+	})
 end
 
 return table.freeze(BlockPlacementService)

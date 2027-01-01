@@ -54,7 +54,7 @@ local LadderConfig = {
 	}),
 
 	MaxFaceTilt = 0.1, -- componente vertical da normal; acima disso, a face não é vertical
-	-- Junto aos muros do limite do mapa não há encaixe na terra nem no cenário
+	-- Junto às barreiras do limite do mapa não há encaixe na terra nem no cenário
 	MapLimitMargin = 2,
 }
 

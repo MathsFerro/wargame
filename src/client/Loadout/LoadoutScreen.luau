@@ -6,12 +6,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local EntranceModule = require(ReplicatedStorage.Shared.Modules.EntranceModule)
+local LeaderboardPanel = require(script.Parent.Parent.Leaderboard.LeaderboardPanel)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutDeployButton = require(script.Parent.LoadoutDeployButton)
 local LoadoutDetails = require(script.Parent.LoadoutDetails)
 local LoadoutItemList = require(script.Parent.LoadoutItemList)
 local LoadoutLayout = require(script.Parent.LoadoutLayout)
+local LoadoutLevelBadge = require(script.Parent.LoadoutLevelBadge)
 local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
 local LoadoutSlots = require(script.Parent.LoadoutSlots)
 local LoadoutTabs = require(script.Parent.LoadoutTabs)
@@ -20,6 +22,7 @@ local ProfilePanel = require(script.Parent.Parent.Profile.ProfilePanel)
 local ShopPanel = require(script.Parent.Parent.Shop.ShopPanel)
 local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
+local UpdatesPanel = require(script.Parent.Parent.Updates.UpdatesPanel)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = LoadoutConfig.Screen
@@ -31,8 +34,11 @@ type State = {
 	_details: LoadoutDetails.LoadoutDetails,
 	_deployButton: LoadoutDeployButton.LoadoutDeployButton,
 	_tabs: LoadoutTabs.LoadoutTabs,
+	_levelBadge: LoadoutLevelBadge.LoadoutLevelBadge,
 	_profile: ProfilePanel.ProfilePanel,
 	_shop: ShopPanel.ShopPanel,
+	_leaderboard: LeaderboardPanel.LeaderboardPanel,
+	_updates: UpdatesPanel.UpdatesPanel,
 	_warning: LoadoutWarning.LoadoutWarning,
 	_tab: LoadoutTabs.Tab,
 	_isNextRespawn: boolean, -- aberta em vida: a troca só vale no próximo nascimento
@@ -57,7 +63,6 @@ local function render(self: LoadoutScreen)
 	end
 	local isViewedLocked = isLocked(self._viewedId)
 
-	self._slots:setEquipped(self._equipped)
 	self._slots:setSelected(self._slot)
 	self._items:show(self._slot, self._viewedId, equippedId, isLocked)
 	self._details:show(
@@ -90,11 +95,13 @@ local function playEntrance(self: LoadoutScreen)
 	self._stopEntrance = EntranceModule.playObjects(objects)
 end
 
--- Abrir o Profile pede os dados de novo; sair dele descarta o pedido pendente
+-- Abrir o Profile ou o Top 100 pede os dados de novo; sair descarta o pedido pendente
 local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	local isLoadout = tab == "Loadout"
 	local isProfile = tab == "Profile"
 	local isShop = tab == "Shop"
+	local isLeaderboard = tab == "Leaderboard"
+	local isUpdates = tab == "Updates"
 	local layout = self._layout
 	self._tab = tab
 	self._tabs:setSelected(tab)
@@ -103,6 +110,8 @@ local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	layout.detailColumn.Visible = isLoadout
 	layout.profileColumn.Visible = isProfile
 	layout.shopColumn.Visible = isShop
+	layout.leaderboardColumn.Visible = isLeaderboard
+	layout.updatesColumn.Visible = isUpdates
 	updateWarning(self)
 
 	stopEntrance(self)
@@ -121,9 +130,20 @@ local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	else
 		self._shop:hide()
 	end
+
+	if isLeaderboard then
+		self._leaderboard:show()
+	else
+		self._leaderboard:hide()
+	end
+
+	if isUpdates then
+		self._updates:show()
+	end
 end
 
--- Um slot abre mostrando o item equipado nele ou, sem nenhum, o primeiro da seção
+-- Um slot abre mostrando o item equipado nele ou, sem nenhum, o primeiro da seção, com a lista
+-- já rolada até ele
 local function selectSlot(self: LoadoutScreen, slot: LoadoutConfig.Slot)
 	local equippedId = self._equipped[slot]
 	self._slot = slot
@@ -131,6 +151,7 @@ local function selectSlot(self: LoadoutScreen, slot: LoadoutConfig.Slot)
 		then equippedId
 		else LoadoutCatalog.findFirstId(slot)
 	render(self)
+	self._items:scrollTo(self._viewedId)
 end
 
 local function view(self: LoadoutScreen, itemId: string)
@@ -162,10 +183,15 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 				showTab(self, tab)
 			elseif tab == "Profile" then
 				self._profile:retry()
+			elseif tab == "Leaderboard" then
+				self._leaderboard:retry()
 			end
 		end),
+		_levelBadge = LoadoutLevelBadge.new(layout.header),
 		_profile = ProfilePanel.new(layout.profileColumn, Players.LocalPlayer),
 		_shop = ShopPanel.new(layout.shopColumn),
+		_leaderboard = LeaderboardPanel.new(layout.leaderboardColumn, Players.LocalPlayer),
+		_updates = UpdatesPanel.new(layout.updatesColumn),
 		_warning = LoadoutWarning.new(playerGui, layout.panel),
 		_tab = "Loadout" :: LoadoutTabs.Tab,
 		_isNextRespawn = false,
@@ -183,6 +209,9 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 
 	self._details:onEquipPressed(function()
 		equipViewed(self)
+	end)
+	self._updates:onBadgeChanged(function(isVisible)
+		self._tabs:setBadgeVisible("Updates", isVisible)
 	end)
 	self:setCountdown(0)
 
@@ -204,6 +233,7 @@ function LoadoutScreen.close(self: LoadoutScreen)
 	stopEntrance(self)
 	self._profile:cancel()
 	self._shop:hide()
+	self._leaderboard:hide()
 	-- No toque o aviso é de outra ScreenGui: não some junto com a tela
 	self._warning:setVisible(false)
 end
@@ -212,9 +242,16 @@ function LoadoutScreen.isOpen(self: LoadoutScreen): boolean
 	return self._layout.screen.Enabled
 end
 
--- Destrava os cartões na hora, inclusive com a tela aberta. Não equipa nada
-function LoadoutScreen.setLevel(self: LoadoutScreen, level: number)
-	self._level = level
+-- Destrava os cartões na hora, inclusive com a tela aberta. Não equipa nada. Sem nível (dados
+-- não carregados), valem só os itens livres e o header fica sem ele
+-- fraction: quanto do nível atual já foi feito, de 0 a 1. Só mexe na barra do header
+function LoadoutScreen.setLevelProgress(self: LoadoutScreen, fraction: number)
+	self._levelBadge:setProgress(fraction)
+end
+
+function LoadoutScreen.setLevel(self: LoadoutScreen, level: number?)
+	self._level = level or UnlockConfig.BaseLevel
+	self._levelBadge:show(level)
 	render(self)
 end
 
@@ -290,6 +327,8 @@ function LoadoutScreen.Destroy(self: LoadoutScreen)
 	self._tabs:Destroy()
 	self._profile:Destroy()
 	self._shop:Destroy()
+	self._leaderboard:Destroy()
+	self._updates:Destroy()
 	self._warning:Destroy()
 	self._layout.screen:Destroy()
 end

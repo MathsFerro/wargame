@@ -83,7 +83,8 @@ local knob: WeaponPartModule.PartSpec = {
 }
 
 local parts: { WeaponPartModule.PartSpec } = {
-	part("Receiver", METAL, Vector3.new(0.2, 0.18, 0.56), Vector3.new(0, 0.14, -0.12)),
+	-- Mais largo que o Forestock, que o atravessa: com as laterais no mesmo plano, as cores piscam
+	part("Receiver", METAL, Vector3.new(0.22, 0.18, 0.56), Vector3.new(0, 0.14, -0.12)),
 	part("Forestock", WOOD, Vector3.new(0.2, 0.16, 1.6), Vector3.new(0, 0.04, -0.7)),
 	part("Grip", WOOD, Vector3.new(0.17, 0.3, 0.24), Vector3.new(0, -0.05, 0.24), -35),
 	part("Stock", WOOD, Vector3.new(0.18, 0.26, 0.6), Vector3.new(0, -0.03, 0.66), 6),

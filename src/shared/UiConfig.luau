@@ -7,6 +7,10 @@ return table.freeze({
 	Font = Font.new("rbxasset://fonts/families/PressStart2P.json"),
 	FontCharacterWidth = 0.6, -- maior largura de uma letra, em fração do TextSize
 
+	-- Sound montado no Studio, em ReplicatedStorage.Sounds, ouvido só por quem clica em um botão dos
+	-- menus
+	ClickSoundName = "UIShowSound",
+
 	BackdropColor = Color3.fromRGB(38, 44, 60), -- fundo de tela cheia
 	BackdropTransparency = 0.35,
 	HeaderColor = Color3.fromRGB(72, 80, 102),
@@ -22,6 +26,13 @@ return table.freeze({
 	HighlightButtonColor = Color3.fromRGB(255, 204, 0), -- ação em destaque
 	DeployColor = Color3.fromRGB(46, 184, 76), -- confirmar e comprar
 	DisabledButtonColor = Color3.fromRGB(98, 103, 116),
+	BadgeColor = Color3.fromRGB(224, 48, 56), -- selo que chama atenção
+
+	-- Rolagem das abas da tela de loadout (LoadoutScrollArea)
+	ScrollBar = table.freeze({
+		Thickness = 6,
+		Gap = 4, -- entre a barra e os blocos
+	}),
 
 	-- Entrada dos blocos da loja e do loadout: surgem um depois do outro, crescendo
 	Entrance = table.freeze({

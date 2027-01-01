@@ -42,6 +42,10 @@ return table.freeze({
 		RationDescription = "Your WHOLE TEAM gets it. 15 minutes",
 		Price = "{price} ROBUX",
 		Saving = "SAVE {percent}%",
+		-- O selo de economia de um pacote, em duas linhas
+		SavingTitle = "SAVE",
+		SavingPercent = "{percent}%",
+		Balance = "You have: {count}", -- saldo de Self-revive
 		VipName = "VIP",
 		VipBadge = "PAY ONCE, KEEP FOREVER",
 		VipDetail = VIP_DETAIL,
@@ -108,8 +112,6 @@ return table.freeze({
 	-- linhas passam dela e a aba rola
 	ContentPadding = 2, -- para a rolagem não cortar o contorno dos blocos
 	ContentGap = 5,
-	ScrollBarThickness = 6,
-	ScrollBarGap = 4, -- entre a barra e os blocos
 	TextStrokeTransparency = 0.4,
 
 	FeaturedBaseColor = Color3.new(1, 1, 1), -- o degradê verde multiplica esta cor
@@ -121,6 +123,12 @@ return table.freeze({
 	TileTitleTextSize = 18,
 	TileDetailHeight = 42, -- três linhas, nos cards de meia largura
 	TileDetailTextSize = 12,
+
+	-- Cards do Self-revive: a explicação em duas linhas dá lugar ao saldo, na mesma altura total
+	ReviveDetailHeight = 28,
+	BalanceHeight = 14,
+	BalanceTextSize = 11,
+
 	PeopleIconScale = 1,
 	SmgIconScale = 1.15,
 	SyringeIconScale = 1.5,
@@ -150,7 +158,6 @@ return table.freeze({
 
 	-- Selo grande dos destaques, no canto de cima, à direita. Só diz o que é verdade: a economia do
 	-- Starter Pack é calculada pelos preços do Roblox, sobre os itens vendidos separados
-	BadgeColor = Color3.fromRGB(224, 48, 56),
 	BadgeHeight = 30,
 	BadgeTextSize = 14,
 	BadgePadding = 8,
@@ -159,11 +166,11 @@ return table.freeze({
 	ButtonHeight = 44,
 	ButtonTextSize = 16,
 
-	-- Selo de economia, montado sobre a borda de cima do card, à direita
-	SavingBadgeHeight = 20,
-	SavingBadgeTextSize = 11,
-	SavingBadgePadding = 6, -- de cada lado do texto
-	SavingBadgeInset = 6, -- da borda direita do card
+	-- Selo de economia de um pacote: dentro do card, à direita dos textos, com a porcentagem grande
+	SavingBadgeSize = Vector2.new(60, 54),
+	SavingTitleHeight = 22,
+	SavingTitleTextSize = 14,
+	SavingPercentTextSize = 26,
 
 	Animation = table.freeze({
 		-- Toque em um card: encolhe e volta. O impulso é em escala por segundo

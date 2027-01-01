@@ -14,19 +14,19 @@ local NO_PRODUCT_ID = 0
 
 local PRODUCTS: { [string]: Product } = {
 	SelfReviveSingle = {
-		Id = NO_PRODUCT_ID,
+		Id = 3758325439,
 		SelfRevives = 1,
 		RationSeconds = 0,
 		XpBoostSeconds = 0,
 	},
 	SelfReviveTriple = {
-		Id = NO_PRODUCT_ID,
+		Id = 3758325756,
 		SelfRevives = 3,
 		RationSeconds = 0,
 		XpBoostSeconds = 0,
 	},
-	Ration = { Id = NO_PRODUCT_ID, SelfRevives = 0, RationSeconds = 15 * 60, XpBoostSeconds = 0 },
-	XpBoost = { Id = NO_PRODUCT_ID, SelfRevives = 0, RationSeconds = 0, XpBoostSeconds = 15 * 60 },
+	Ration = { Id = 3758327300, SelfRevives = 0, RationSeconds = 15 * 60, XpBoostSeconds = 0 },
+	XpBoost = { Id = 3758327008, SelfRevives = 0, RationSeconds = 0, XpBoostSeconds = 15 * 60 },
 }
 
 for _, product in PRODUCTS do

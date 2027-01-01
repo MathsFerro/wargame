@@ -128,7 +128,7 @@ return { Success = false, Message = "Not enough coins" }
 
 ## Dados
 - O schema dos dados, a lógica e o gerenciamento ficam em `src/server/Data/DataService.luau`, em conjunto com `src/server/Player/PlayerController.server.luau`.
-- Nunca acessar DataStore fora do `DataService`.
+- Nunca acessar DataStore fora do `DataService`. Única exceção: `src/server/Data/LeaderboardStore.luau`, só para os `OrderedDataStore` dos rankings globais, que são cópias dos totais do `DataService`.
 - Todo DataStore do jogo usa `player.UserId` como chave.
 
 ## Áudio

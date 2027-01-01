@@ -12,8 +12,9 @@ local DECISION_INTERVAL = BotNavigationConfig.DecisionInterval
 local STANDOFF = BotCombatConfig.Standoff
 local PRESS = BotFlagConfig.Press
 
--- Largam o caminho. Approach vai em linha reta até a distância de abrir uma passagem
-export type Maneuver = "Hold" | "Strafe" | "Retreat" | "Approach"
+-- Largam o caminho. Plant fica onde está, atirando, e Approach vai em linha reta até a distância de
+-- abrir uma passagem
+export type Maneuver = "Plant" | "Strafe" | "Retreat" | "Approach"
 
 -- Route é a rota de sempre; Advance, a rota sem correr, e Run, correndo em qualquer lugar. Em Stay ele
 -- fica parado de propósito, o que não conta como travamento
@@ -35,6 +36,7 @@ export type Situation = {
 	position: Vector3,
 	targetPoint: Vector3?,
 	isInRange: boolean, -- se a arma alcança o alvo
+	isFiring: boolean, -- no meio de uma rajada
 	isReloading: boolean,
 	memoryPoint: Vector3?, -- onde o último alvo sumiu
 	breachPoint: Vector3?, -- da construção que fecha a passagem
@@ -42,7 +44,7 @@ export type Situation = {
 }
 
 type State = {
-	_isMobile: boolean,
+	_isAgile: boolean,
 	_fruitlessSince: number, -- desde quando atira no alvo sem causar dano
 	_heldPoint: Vector3?, -- em volta de onde ele luta
 	_heldTime: number, -- somado ali, só em luta
@@ -69,9 +71,9 @@ BotTactics.__index = BotTactics
 
 export type BotTactics = typeof(setmetatable({} :: State, BotTactics))
 
-function BotTactics.new(isMobile: boolean): BotTactics
+function BotTactics.new(isAgile: boolean): BotTactics
 	return setmetatable({
-		_isMobile = isMobile,
+		_isAgile = isAgile,
 		_fruitlessSince = math.huge,
 		_heldPoint = nil :: Vector3?,
 		_heldTime = 0,
@@ -113,15 +115,17 @@ local function isLeavingStandoff(self: BotTactics, now: number): boolean
 	return now < self._routeUntil
 end
 
+-- Quem alcança o alvo para para atirar e anda de lado entre uma rajada e outra; quem não alcança segue
+-- a rota
 local function chooseMove(self: BotTactics, situation: Situation): Move
 	if not situation.isInRange then
 		return "Advance"
 	end
-	if not self._isMobile then
-		return "Hold"
+	if situation.isFiring then
+		return "Plant"
 	end
 
-	return if situation.isReloading then "Retreat" else "Strafe"
+	return if self._isAgile and situation.isReloading then "Retreat" else "Strafe"
 end
 
 -- Uma construção inimiga no caminho ainda precisa ser aberta. Correndo, ele olha para onde vai
@@ -137,19 +141,28 @@ local function decideDuty(situation: Situation, move: Move): Intent
 	}
 end
 
+-- Perdido o alvo, ele segue a rota de olho em onde o viu. Quem espera em um lugar continua nele
+local function watch(situation: Situation): Intent?
+	local memoryPoint = situation.memoryPoint
+	if not memoryPoint then
+		return nil
+	end
+
+	return { move = if situation.duty == "Pause" then "Stay" else "Advance", focus = memoryPoint }
+end
+
 local function decideFight(self: BotTactics, situation: Situation, now: number): Intent?
 	local targetPoint = situation.targetPoint
-	local focus = targetPoint or situation.memoryPoint
-	if not focus then
-		return nil
+	if not targetPoint then
+		return watch(situation)
 	end
 
 	updateHeldTime(self, situation.position, now)
 	if isLeavingStandoff(self, now) then
-		return { move = "Advance", focus = focus }
+		return { move = "Advance", focus = targetPoint }
 	end
 
-	return { move = if targetPoint then chooseMove(self, situation) else "Hold", focus = focus }
+	return { move = chooseMove(self, situation), focus = targetPoint }
 end
 
 -- Parou o bastante nesta luta: avança pela rota, atirando em quem vê. Até lá, luta sem recuar

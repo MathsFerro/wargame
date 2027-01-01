@@ -12,11 +12,11 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
-local LABEL_WIDTH = 92
-local VALUE_WIDTH = 64
-local BAR_GAP = 8
+local LABEL_WIDTH = 44
+local VALUE_WIDTH = 52
+local BAR_GAP = 6
 local BAR_HEIGHT = 6
-local TEXT_SIZE = 14
+local TEXT_SIZE = 11
 local MISSING_VALUE = "-"
 
 type Row = { value: TextLabel, fill: Frame }
@@ -50,7 +50,7 @@ local function createRow(stat: LoadoutConfig.Stat, order: number, parent: Instan
 	value.Size = UDim2.new(0, VALUE_WIDTH, 1, 0)
 	value.TextXAlignment = Enum.TextXAlignment.Right
 
-	return { value = value, fill = SettingsElements.createFrame(menu.TextColor, 0, track) }
+	return { value = value, fill = SettingsElements.createFrame(menu.AccentColor, 0, track) }
 end
 
 -- Com vários projéteis, o dano é o do tiro inteiro; na recarga por bala, o tempo é o do pente todo;

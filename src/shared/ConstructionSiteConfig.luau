@@ -72,8 +72,8 @@ local ConstructionSiteConfig = {
 	}),
 
 	Sounds = table.freeze({
-		HitName = "HammerHitSound",
-		CompleteName = "ConstructionCompleteSound",
+		HitName = "HammerMetalHitSound",
+		CompleteName = "SuccessBuildSound",
 		MinDistance = 8, -- até aqui, no volume cheio
 		MaxDistance = 40, -- da câmera; além disso, nem toca
 		MaxActive = 12, -- emissores simultâneos, somando os dois sons; o mais antigo dá lugar ao novo

@@ -32,6 +32,8 @@ export type Options = {
 	findEnemyCarrier: () -> Model?,
 	-- O que a bandeira exige dele agora
 	readDuty: () -> BotTactics.Duty,
+	-- Sem a arma na mão, como ao construir: ele não atira nem recarrega
+	isBusy: () -> boolean,
 }
 
 type State = {
@@ -158,7 +160,7 @@ local function step(self: BotCombat)
 	else
 		self._targeting:update(now)
 	end
-	if duty == "Touch" then
+	if duty == "Touch" or self._options.isBusy() then
 		return
 	end
 
@@ -230,7 +232,7 @@ function BotCombat.new(options: Options): BotCombat
 			head = head,
 			weaponId = options.weaponId,
 		}),
-		_tactics = BotTactics.new(options.difficulty.IsMobile),
+		_tactics = BotTactics.new(options.difficulty.IsAgile),
 		_breach = BotBreach.new(character, head, options.teamName),
 		_engaged = nil :: BotTargeting.Target?,
 		_connection = nil :: RBXScriptConnection?,
@@ -257,6 +259,7 @@ function BotCombat.getIntent(self: BotCombat): BotTactics.Intent
 		position = self._root.Position,
 		targetPoint = targetPoint,
 		isInRange = targetPoint ~= nil and isInRange(self, targetPoint),
+		isFiring = target ~= nil and not isReloading and not self._aim:isBurstOver(),
 		isReloading = isReloading,
 		memoryPoint = self._targeting:getMemoryPoint(now),
 		breachPoint = self._breach:getPoint(now),
@@ -267,6 +270,11 @@ end
 -- O bot não consegue seguir até target: se é uma construção inimiga que o impede, atira nela
 function BotCombat.openPassage(self: BotCombat, target: Vector3)
 	self._breach:search(target)
+end
+
+-- A arma voltou à mão depois de outro item
+function BotCombat.drawWeapon(self: BotCombat)
+	self._weapon:draw()
 end
 
 -- A arma e as balas que ele tem agora

@@ -34,10 +34,32 @@ Terminados os testes de código (code review e, se o usuário quiser, o QA), mov
 
 Pergunte se a implementação foi bem-sucedida e espere a resposta.
 
-- **Confirmou:** mova a task para **Test Done (studio)**, se ainda não estiver, e então para **Done**. Marque na task os critérios de aceite e testes que o usuário validou.
+- **Confirmou:** mova a task para **Test Done (studio)**, se ainda não estiver, e então para **Done**. Marque na task os critérios de aceite e testes que o usuário validou. Em seguida, registre a novidade (abaixo).
 - **Não confirmou:** registre o problema na seção de pendências da task e pergunte se ele quer corrigir. Se sim, repita este fluxo a partir da etapa 1. Se não, a task volta para **Test Pending (studio)**.
 
 Sem resposta clara de sucesso, nunca mova para **Done**.
+
+### Registrar a novidade
+
+Logo depois de mover para **Done** e antes da etapa 6, para ir no mesmo commit. A aba `UPDATES` do jogo mostra o que está em `src/shared/UpdatesConfig.luau`, e a versão do topo é a em andamento.
+
+Siga os passos na ordem. Até o passo 5, não altere a config. O resultado vai no campo **Novidade para o jogador** da task (crie-o no cabeçalho se ela não tiver).
+
+1. **O jogador percebe a mudança?** Mudança interna, otimização sem efeito visível e documentação não contam. Se não percebe, escreva "nenhuma" no campo e vá para a etapa 6.
+2. **Já está coberta?** A `1.0.0` é um resumo do jogo. Se ela for a do topo e o texto dela já descrever a mudança, escreva "já coberta pelo resumo da 1.0.0" no campo e vá para a etapa 6. Task concluída de novo (voltou de **Done**) não para aqui: segue para o passo 3.
+3. **A versão do topo já foi publicada?** Pergunte com `AskUserQuestion`. Se não, a linha vai nela. Se sim, vai em uma versão nova, com o número confirmado pelo usuário (formato `X.Y.Z`, maior que o anterior).
+4. **Linha:** proponha o texto ao usuário e espere a aprovação: em inglês, curto, fácil para crianças e com no máximo 60 letras. Parta do que já estiver no campo da task. Se ele não quiser a linha, não grave nada nem abra versão, escreva "nenhuma" no campo e vá para a etapa 6.
+5. **Gravar:** só agora altere a config. A versão nova entra no topo da lista já com a primeira linha dela. Escreva o texto final no campo da task.
+
+Regras:
+
+- **Nunca deixe uma versão sem linhas:** no topo, ela acenderia o selo `NEW` sem novidade.
+- **Task concluída de novo:** depende de a versão em que está a linha dela, ou o resumo que a cobre, já ter sido publicada. Toda versão abaixo do topo já foi.
+  - **Não publicada:** revise a linha que já existe, se o texto precisar mudar, sem duplicar. Se não precisar, ou se o usuário recusar a revisão, a linha e o campo da task ficam como estão.
+  - **Publicada:** a linha antiga fica como está. Se o jogador percebe a correção, entra uma linha nova na versão em andamento, pelos passos 3 a 5. Se ele não percebe, ou se o usuário recusar a linha, nada é gravado, e o campo da task mantém o texto antigo.
+- **Enquanto a `1.0.0` estiver em andamento:** ela tem no máximo 15 linhas. Com o resumo cheio, troque ou junte linhas.
+- **Depois da `1.0.0`:** a versão pode ser uma lista simples (uma seção sem `Title`) ou ter categorias.
+- **Quem grava:** você mesmo, sem acionar o `roblox-developer`, mas só os textos e as versões dessa config. Rode `stylua src/shared/UpdatesConfig.luau` e `selene src` depois. Qualquer outra mudança de código continua sendo do `roblox-developer`.
 
 ## 6. Commit e push
 

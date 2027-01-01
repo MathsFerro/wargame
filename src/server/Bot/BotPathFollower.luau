@@ -108,7 +108,8 @@ end
 
 -- Um pouco antes do ponto, pelo que ele anda até a próxima decisão, para não parar em cada um, mas só
 -- se já dá para ir direto ao seguinte: com uma parede ou o batente de uma porta no meio, o bot bateria
--- neles. Em um ponto mais alto, só depois de subir
+-- neles. Em um ponto mais alto, só depois de subir. O primeiro ponto é de onde o cálculo partiu: quem
+-- continuou andando enquanto esperava por ele não volta até lá
 local function isReached(self: BotPathFollower, route: Route): boolean
 	local target = route.waypoints[route.index].Position
 	local distance = getFlatDistance(self, target)
@@ -117,7 +118,8 @@ local function isReached(self: BotPathFollower, route: Route): boolean
 		return distance <= route.arrivalDistance and not isAbove(self, target)
 	end
 	local stride = self._humanoid.WalkSpeed * BotNavigationConfig.DecisionInterval
-	if distance > stride + BotNavigationConfig.Clearance.ReachMargin then
+	local isOrigin = route.index == 1
+	if not isOrigin and distance > stride + BotNavigationConfig.Clearance.ReachMargin then
 		return false
 	end
 	if isAbove(self, target) then

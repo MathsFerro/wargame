@@ -57,6 +57,9 @@
         "SelfReviveSaved": {
           "$className": "RemoteEvent"
         },
+        "ReviveMenu": {
+          "$className": "RemoteEvent"
+        },
         "PlayerEliminated": {
           "$className": "RemoteEvent"
         },
@@ -167,6 +170,12 @@
         },
         "GetProfile": {
           "$className": "RemoteFunction"
+        },
+        "GetLeaderboard": {
+          "$className": "RemoteFunction"
+        },
+        "UpdatesSeen": {
+          "$className": "RemoteEvent"
         },
         "SupportXpGained": {
           "$className": "RemoteEvent"

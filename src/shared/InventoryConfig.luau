@@ -74,6 +74,14 @@ local WEAPON_FRAMING: Framing = {
 	Zoom = 1,
 }
 
+-- De lado e quase reta, para a arma encher um painel largo, como o do loadout
+local WIDE_WEAPON_FRAMING: Framing = table.freeze({
+	Yaw = math.rad(-90),
+	Pitch = math.rad(-8),
+	Roll = math.rad(6),
+	Zoom = 0.92,
+})
+
 local BOX_FRAMING: Framing = {
 	Yaw = math.rad(-25),
 	Pitch = math.rad(-40),
@@ -185,6 +193,7 @@ local InventoryConfig = {
 		LightColor = Color3.fromRGB(255, 255, 255),
 		LightDirection = Vector3.new(1, -1, -0.5),
 		DefaultFraming = table.freeze(WEAPON_FRAMING),
+		WideWeaponFraming = WIDE_WEAPON_FRAMING,
 		Framings = table.freeze(FRAMINGS),
 	}),
 

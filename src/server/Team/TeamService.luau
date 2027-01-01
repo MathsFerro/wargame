@@ -32,6 +32,8 @@ type PlayerState = {
 	-- O personagem só nasce com um "Deploy": na entrada e depois de "Edit Loadout"
 	isAwaitingDeploy: boolean,
 	diedAt: number?,
+	-- Desde quando o tempo do respawn está parado. nil com ele correndo
+	pausedAt: number?,
 	-- O personagem cuja morte ainda não passou pelo "onDeath". "diedAt" não serve: zera antes de o
 	-- corpo morto ser trocado
 	unreportedCharacter: Model?,
@@ -67,7 +69,16 @@ end
 -- Publicado porque, na queda do mapa, o Humanoid não avisa a morte ao client
 local function setDiedAt(player: Player, state: PlayerState, diedAt: number?)
 	state.diedAt = diedAt
+	state.pausedAt = nil
 	player:SetAttribute(TeamConfig.DeadAttribute, if diedAt then true else nil)
+end
+
+-- O tempo que passou parado não conta na espera: a hora da morte anda junto
+local function endPause(state: PlayerState)
+	if state.pausedAt and state.diedAt then
+		state.diedAt += os.clock() - state.pausedAt
+	end
+	state.pausedAt = nil
 end
 
 -- O client mostra o botão "Revive" por este atributo
@@ -185,6 +196,7 @@ function scheduleRespawn(player: Player, state: PlayerState)
 		return
 	end
 
+	endPause(state)
 	-- Depois de uma compra cancelada, só falta o resto da espera. Sem a hora da morte, a criação do
 	-- personagem falhou, e a nova tentativa espera o tempo inteiro
 	local elapsed = if state.diedAt then os.clock() - state.diedAt else 0
@@ -421,7 +433,20 @@ function TeamService.delayRespawn(player: Player, death: Death, duration: number
 	end)
 end
 
--- Desfaz o delayRespawn: o jogador renasce no tempo que falta ou, se já passou, na hora
+-- Como o delayRespawn, mas com o tempo do respawn parado: o que passar até o resumeRespawn, ou até o
+-- fim da espera, não conta. Um delayRespawn durante a pausa a mantém
+function TeamService.pauseRespawn(player: Player, death: Death, duration: number)
+	if TeamService.getDeath(player) ~= death then
+		return
+	end
+
+	local state = states[player]
+	state.pausedAt = state.pausedAt or os.clock()
+	TeamService.delayRespawn(player, death, duration)
+end
+
+-- Desfaz o delayRespawn e o pauseRespawn: o jogador renasce no tempo que falta ou, se já passou, na
+-- hora
 function TeamService.resumeRespawn(player: Player, death: Death)
 	if TeamService.getDeath(player) ~= death then
 		return
@@ -461,6 +486,8 @@ function TeamService.holdRespawn(player: Player)
 
 	state.isAwaitingDeploy = true
 	cancelRespawn(state)
+	-- O "Deploy" confere a espera pela hora da morte
+	endPause(state)
 	setDeath(player, state, nil)
 end
 

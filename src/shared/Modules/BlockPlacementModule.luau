@@ -2,6 +2,7 @@
 -- Regra de onde uma construção fica e se pode ser feita ali. O server decide com ela, e o client a
 -- usa para pintar o fantasma conforme o pedido seria aceito ou não.
 
+local BlockConfig = require(script.Parent.Parent.BlockConfig)
 local BlockPlacementConfig = require(script.Parent.Parent.BlockPlacementConfig)
 local BlockSpaceModule = require(script.Parent.BlockSpaceModule)
 local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
@@ -28,6 +29,9 @@ export type Request = {
 local CORNER_INSET = 0.2
 -- Folga do arredondamento na conta do desnível
 local HEIGHT_TOLERANCE = 1e-3
+
+-- Do centro do mapa até a barreira do limite. Impede construir além dela, sobre o vazio
+local MAP_HALF_SIZE = BlockConfig.Mound.BlockCount * BlockConfig.BlockSize / 2
 
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -177,6 +181,17 @@ local function getDistance(request: Request): number
 	return (request.point - (from + drift * alpha)).Magnitude
 end
 
+-- A ponta pode passar da borda o mesmo que entra em outra peça, para fechar a lateral
+local function isOutsideMap(cframe: CFrame, size: Vector3): boolean
+	local right, look = cframe.RightVector, cframe.LookVector
+	local reachX = (math.abs(right.X) * size.X + math.abs(look.X) * size.Z) / 2
+	local reachZ = (math.abs(right.Z) * size.X + math.abs(look.Z) * size.Z) / 2
+	local overlap = BlockPlacementConfig.EndOverlap
+
+	return math.abs(cframe.Position.X) + reachX > MAP_HALF_SIZE.X + overlap
+		or math.abs(cframe.Position.Z) + reachZ > MAP_HALF_SIZE.Z + overlap
+end
+
 local function findSpaceProblem(request: Request, cframe: CFrame): string?
 	local construction = request.construction
 	local volume = { cframe = cframe, size = construction.Size }
@@ -185,6 +200,9 @@ local function findSpaceProblem(request: Request, cframe: CFrame): string?
 
 	if top > BlockPlacementConfig.MaxHeight or bottom < -BlockPlacementConfig.MaxEmbed then
 		return "Too high to build"
+	end
+	if isOutsideMap(cframe, construction.Size) then
+		return "Outside the map"
 	end
 	if BlockSpaceModule.isNearSpawn(volume) then
 		return "Too close to a spawn"

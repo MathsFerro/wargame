@@ -9,6 +9,7 @@ local BotCombatConfig = require(ReplicatedStorage.Shared.BotCombatConfig)
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 
 local PITCH = CameraConfig.AimPitch
+local FACING = BotCombatConfig.Facing
 
 type State = {
 	_character: Model,
@@ -44,7 +45,7 @@ local function publishPitch(self: BotFacing, pitch: number)
 	end
 
 	self._pitch = pitch
-	self._nextPitchAt = now + BotCombatConfig.Facing.PitchInterval
+	self._nextPitchAt = now + FACING.PitchInterval
 	self._character:SetAttribute(PITCH.AttributeName, pitch)
 end
 
@@ -53,8 +54,8 @@ local function setTurning(self: BotFacing, isTurning: boolean)
 	self._turner.Enabled = isTurning
 end
 
--- nil devolve o giro ao Humanoid
-function BotFacing.update(self: BotFacing, focus: Vector3?)
+-- nil devolve o giro ao Humanoid. isCalm vira devagar, como quem só olha em volta
+function BotFacing.update(self: BotFacing, focus: Vector3?, isCalm: boolean?)
 	if not focus then
 		setTurning(self, false)
 		publishPitch(self, 0)
@@ -67,6 +68,9 @@ function BotFacing.update(self: BotFacing, focus: Vector3?)
 		return
 	end
 
+	self._turner.Responsiveness = if isCalm
+		then FACING.CalmResponsiveness
+		else FACING.Responsiveness
 	self._turner.CFrame = CFrame.lookAlong(Vector3.zero, flatOffset)
 	setTurning(self, true)
 	publishPitch(

@@ -39,7 +39,7 @@ Task fora de `## Done` com o checklist todo marcado é uma inconsistência: avis
 
 Leia [implementation.md](implementation.md) (`.claude/skills/start-dev-pending/implementation.md`) e siga o fluxo para a task escolhida, a partir da etapa que corresponde à coluna dela e dos itens ainda desmarcados.
 
-- Toda implementação ou correção é feita pelo agente `roblox-developer` (ferramenta `Agent`, `subagent_type: "roblox-developer"`). Não escreva o código você mesmo.
+- Toda implementação ou correção é feita pelo agente `roblox-developer` (ferramenta `Agent`, `subagent_type: "roblox-developer"`). Não escreva o código você mesmo. A única exceção são os textos de `src/shared/UpdatesConfig.luau`, na etapa 5 do fluxo.
 - Não peça para refazer o que já está marcado.
 - Task em `Test Pending (studio)` ou `Test Done (studio)`: não acione o desenvolvedor. Mostre como testar, vá para a etapa 4 do fluxo (QA) e siga para a validação.
 

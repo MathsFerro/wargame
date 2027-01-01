@@ -64,22 +64,28 @@ local function setLane(self: BotRoutes, lane: number)
 	self._laneOffset = random:NextNumber(-spread, spread)
 end
 
-local function findNearestLane(self: BotRoutes, x: number): number
+-- A do nível mais perto da altura do ponto e, entre elas, a mais perto em X: quem está no alto de uma
+-- encosta é alcançado por cima, e quem está no pé do paredão, pelo campo
+local function findNearestLane(self: BotRoutes, point: Vector3): number
 	local lanes = self._routes.Lanes
-	local nearest = 1
+	local nearest, nearestRise, nearestSide = 1, math.huge, math.huge
 	for index, lane in lanes do
-		if math.abs(lane.X - x) < math.abs(lanes[nearest].X - x) then
-			nearest = index
+		local rise, side = math.abs(lane.Level - point.Y), math.abs(lane.X - point.X)
+		if rise < nearestRise or (rise == nearestRise and side < nearestSide) then
+			nearest, nearestRise, nearestSide = index, rise, side
 		end
 	end
 
 	return nearest
 end
 
+-- Só as do mesmo nível: entre o alto de uma encosta e o campo não há passagem
 local function findNeighborLanes(self: BotRoutes): { number }
+	local all = self._routes.Lanes
+	local level = all[self._lane].Level
 	local lanes: { number } = {}
 	for _, lane in { self._lane - 1, self._lane + 1 } do
-		if self._routes.Lanes[lane] then
+		if all[lane] and all[lane].Level == level then
 			table.insert(lanes, lane)
 		end
 	end
@@ -366,7 +372,7 @@ function BotRoutes.setDestination(
 		return nil
 	end
 	if destination and destination.usesNearestLane then
-		setLane(self, findNearestLane(self, destination.point.X))
+		setLane(self, findNearestLane(self, destination.point))
 	end
 
 	return if isSame then "Moved" else "New"
@@ -384,10 +390,17 @@ function BotRoutes.changeLane(self: BotRoutes, position: Vector3)
 		self._stop -= 1
 		self._isRerouted = true
 	end
-	local lanes = findNeighborLanes(self)
-	if #lanes > 0 then
-		setLane(self, lanes[random:NextInteger(1, #lanes)])
+
+	-- Quem saiu do nível da faixa, como ao cair de uma encosta, segue pela de onde está
+	local here = findNearestLane(self, position)
+	if self._routes.Lanes[here].Level ~= self._routes.Lanes[self._lane].Level then
+		setLane(self, here)
+		return
 	end
+
+	-- Sem vizinha, a mesma faixa com outro desvio
+	local lanes = findNeighborLanes(self)
+	setLane(self, if #lanes > 0 then lanes[random:NextInteger(1, #lanes)] else self._lane)
 end
 
 return BotRoutes

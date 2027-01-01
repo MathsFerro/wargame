@@ -1,6 +1,7 @@
 --!strict
 -- Regra do Self-revive: valida o pedido, faz o jogador voltar no local da morte com os itens daquela
--- vida e só então gasta o item. Sem saldo, abre a compra.
+-- vida e só então gasta o item. Sem saldo, o menu de compra para o tempo do respawn, e o pedido abre
+-- a compra do pacote escolhido.
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -32,10 +33,17 @@ type PendingPurchase = {
 }
 
 local NO_ROOM_MESSAGE = "No room to revive here"
-local PRODUCT = ProductConfig.Products[ReviveConfig.ProductKey]
+
+-- Ids do que a tela de morte vende
+local PRODUCT_IDS: { [number]: boolean } = {}
+for _, productKey in ReviveConfig.ProductKeys do
+	PRODUCT_IDS[ProductConfig.Products[productKey].Id] = true
+end
 
 -- Da mais antiga para a mais nova: o recibo não diz de que morte veio, e pode atrasar ou não chegar
 local pendingPurchases: { [Player]: { PendingPurchase } } = {}
+-- Quem está com o menu de compra aberto, pelo id da morte em que o abriu
+local openMenus: { [Player]: number } = {}
 local savedPurchaseObservers: { (player: Player) -> () } = {}
 
 local ReviveService = {}
@@ -184,9 +192,33 @@ local function takePurchase(player: Player): PendingPurchase?
 	return table.remove(purchases, index)
 end
 
+-- Sem compra em andamento: com o menu ainda aberto, o tempo do respawn continua parado; senão, volta
+-- a correr
+local function restoreWait(player: Player, death: TeamService.Death)
+	if openMenus[player] == death.id then
+		TeamService.pauseRespawn(player, death, ReviveConfig.MenuTimeout)
+		return
+	end
+
+	TeamService.resumeRespawn(player, death)
+end
+
+-- nil fora do que a tela de morte vende
+local function findProduct(productKey: string?): ProductConfig.Product?
+	if not productKey or not table.find(ReviveConfig.ProductKeys, productKey) then
+		return nil
+	end
+
+	return ProductConfig.Products[productKey]
+end
+
 -- O respawn espera a compra, até o limite
-local function openPurchase(player: Player, death: TeamService.Death): Response
-	if PRODUCT.Id == ProductConfig.NoProductId then
+local function openPurchase(
+	player: Player,
+	death: TeamService.Death,
+	product: ProductConfig.Product
+): Response
+	if product.Id == ProductConfig.NoProductId then
 		return reject("Self-Revive isn't available yet")
 	end
 
@@ -203,12 +235,12 @@ local function openPurchase(player: Player, death: TeamService.Death): Response
 	TeamService.delayRespawn(player, death, ReviveConfig.PurchaseTimeout)
 
 	local isOk, message = pcall(function()
-		MarketplaceService:PromptProductPurchase(player, PRODUCT.Id)
+		MarketplaceService:PromptProductPurchase(player, product.Id)
 	end)
 	if not isOk then
-		warn(`[Revive] falha ao abrir a compra do produto {PRODUCT.Id}: {message}`)
+		warn(`[Revive] falha ao abrir a compra do produto {product.Id}: {message}`)
 		removeOpenPurchase(player)
-		TeamService.resumeRespawn(player, death)
+		restoreWait(player, death)
 		return reject("Couldn't open the purchase")
 	end
 
@@ -218,7 +250,7 @@ end
 -- O client pode forjar este aviso: ele só controla a espera. Quem credita é o recibo
 local function onPromptFinished(userId: number, productId: number, isPurchased: boolean)
 	local player = Players:GetPlayerByUserId(userId)
-	if not player or productId ~= PRODUCT.Id then
+	if not player or not PRODUCT_IDS[productId] then
 		return
 	end
 
@@ -245,7 +277,7 @@ local function onPromptFinished(userId: number, productId: number, isPurchased: 
 		return
 	end
 
-	TeamService.resumeRespawn(player, death)
+	restoreWait(player, death)
 end
 
 local function reviveFromPurchase(player: Player, pending: PendingPurchase): boolean
@@ -262,10 +294,11 @@ local function reviveFromPurchase(player: Player, pending: PendingPurchase): boo
 	return response.Success
 end
 
--- A compra aberta na tela de morte revive sozinha. Se aquela morte já não aceita, ou o revive falha,
--- fica no saldo, e o jogador é avisado. A da loja só soma ao saldo
+-- A compra aberta na tela de morte revive sozinha, gastando um item do que foi creditado. Se aquela
+-- morte já não aceita, ou o revive falha, fica tudo no saldo, e o jogador é avisado. A da loja só
+-- soma ao saldo
 local function onCredit(player: Player, productId: number)
-	local pending = if productId == PRODUCT.Id then takePurchase(player) else nil
+	local pending = if PRODUCT_IDS[productId] then takePurchase(player) else nil
 	if not pending or reviveFromPurchase(player, pending) then
 		return
 	end
@@ -280,6 +313,7 @@ function ReviveService.init()
 	MarketplaceService.PromptProductPurchaseFinished:Connect(onPromptFinished)
 	Players.PlayerRemoving:Connect(function(player)
 		pendingPurchases[player] = nil
+		openMenus[player] = nil
 	end)
 end
 
@@ -288,8 +322,36 @@ function ReviveService.observeSavedPurchase(observer: (player: Player) -> ())
 	table.insert(savedPurchaseObservers, observer)
 end
 
--- Usa um item do saldo ou, sem nenhum, abre a compra do x1
-function ReviveService.request(player: Player): Response
+-- O menu de compra abriu: o tempo do respawn para, até o limite. Só para quem está sem saldo, em
+-- uma morte que aceita o revive. O client pode forjar o aviso, que só atrasa o próprio respawn
+function ReviveService.openMenu(player: Player)
+	local death = TeamService.getDeath(player)
+	if not death or PlayerProductsService.getSelfRevives(player) ~= 0 then
+		return
+	end
+
+	-- Com uma compra desta morte em andamento, a espera já é a dela
+	if findByDeath(readPurchases(player), death) then
+		return
+	end
+
+	openMenus[player] = death.id
+	TeamService.pauseRespawn(player, death, ReviveConfig.MenuTimeout)
+end
+
+-- O menu fechou: o tempo volta a correr, e quem já o esgotou renasce. Uma compra em andamento
+-- continua segurando o respawn
+function ReviveService.closeMenu(player: Player)
+	openMenus[player] = nil
+
+	local death = TeamService.getDeath(player)
+	if death and not findByDeath(readPurchases(player), death) then
+		TeamService.resumeRespawn(player, death)
+	end
+end
+
+-- Usa um item do saldo ou, sem nenhum, abre a compra do pacote escolhido, que só vale nesse caso
+function ReviveService.request(player: Player, productKey: string?): Response
 	local death = TeamService.getDeath(player)
 	if not death then
 		return reject("You can't revive right now")
@@ -300,11 +362,16 @@ function ReviveService.request(player: Player): Response
 		return reject("Your data isn't loaded yet")
 	end
 
-	if balance <= 0 then
-		return openPurchase(player, death)
+	if balance > 0 then
+		return useRevive(player, death)
 	end
 
-	return useRevive(player, death)
+	local product = findProduct(productKey)
+	if not product then
+		return reject("Choose a Self-Revive pack")
+	end
+
+	return openPurchase(player, death, product)
 end
 
 return table.freeze(ReviveService)

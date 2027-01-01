@@ -11,6 +11,7 @@ local ExplosionEffect = require(script.Parent.ExplosionEffect)
 local ExplosionSound = require(script.Parent.ExplosionSound)
 local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
+local ThrowSound = require(script.Parent.ThrowSound)
 local ThrowableConfig = require(ReplicatedStorage.Shared.ThrowableConfig)
 local ThrowableProjectiles = require(script.Parent.ThrowableProjectiles)
 local ThrowableServiceClient = require(script.Parent.ThrowableServiceClient)
@@ -137,7 +138,10 @@ local function watchCharacter(character: Model)
 	end
 end
 
-ThrowableServiceClient.onThrown(ThrowableProjectiles.add)
+ThrowableServiceClient.onThrown(function(flight)
+	ThrowableProjectiles.add(flight)
+	ThrowSound.play(flight.Position)
+end)
 ThrowableServiceClient.onExploded(function(flightId, position, throwableId)
 	ThrowableProjectiles.remove(flightId)
 	-- A nuvem de fumaça é desenhada pelo client/Smoke, a partir do objeto que o server replica

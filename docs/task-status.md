@@ -18,14 +18,12 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - Quem move a task é quem conduz a skill, não os subagentes. A cada mudança, mova a linha e atualize o campo **Status** da task com o nome da coluna.
 - A task passa por todas as colunas, mesmo que fique pouco tempo em uma delas.
 - Se um teste ou a validação falhar e houver correção, a task volta para **Dev Doing** e percorre o fluxo de novo.
-- Nenhuma task vai para **Done** sem a confirmação do usuário.
+- Nenhuma task vai para **Done** sem a confirmação do usuário. Ao ir para **Done**, a novidade dela para o jogador é registrada em `src/shared/UpdatesConfig.luau`, ou a task recebe "nenhuma" ou "já coberta pelo resumo da 1.0.0" (etapa 5 de `.claude/skills/start-dev-pending/implementation.md`).
 - Todo bug registrado pelo QA entra na seção **Bugs encontrados** da task.
 
 ## Pending
 
 ## Dev Doing
-
-- [002 - Navegação](tasks/bots/002-navegacao.md) · Release 1.0.0
 
 ## Dev Done
 
@@ -35,10 +33,15 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (studio)
 
+- [001 - Aba de Updates](tasks/novidades-por-versao/001-aba-de-updates.md) · Release 1.0.0
+
 ## Test Done (studio)
+
+- [002 - Navegação](tasks/bots/002-navegacao.md) · Release 1.0.0
 
 ## Done
 
+- [001 - Leaderboard global (Top 100)](tasks/leaderboard/001-leaderboard-global.md) · Release 1.0.0 · Testada em 01/01/2027 10:20 · Concluída em 01/01/2027 10:20
 - [008 - Arma Vector](tasks/novas-armas/008-arma-vector.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
 - [007 - Novas armas primárias](tasks/novas-armas/007-novas-armas-primarias.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06
 - [006 - Novas armas secundárias](tasks/novas-armas/006-novas-armas-secundarias.md) · Release 1.0.0 · Testada em 01/01/2027 05:48 · Concluída em 01/01/2027 09:06

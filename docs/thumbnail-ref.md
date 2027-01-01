@@ -72,3 +72,60 @@ DO NOT include: any other text, logos, UI, health bars, tanks, vehicles, aircraf
 - **Personagem realista demais:** peça `make the characters blockier, exactly like Roblox R6, less realistic textures`.
 - **Imagem poluída:** peça `fewer background elements, make the main character bigger`.
 - **Fidelidade ao jogo:** deixei de fora o tanque e a barra de vida das suas referências porque o jogo não tem nenhum dos dois, e a thumbnail deve mostrar o que o jogador vai encontrar.
+
+## Thumbnail única
+
+> Gere um prompt para eu criar a thumbnail do nosso jogo
+
+Prompt único, que junta cavar, construir, atirar e a captura da bandeira.
+
+```
+Create a 16:9 video game thumbnail for a Roblox war game about digging, building and shooting. Keep all important elements inside the central area, with safe margins at top and bottom.
+
+STYLE: high quality 3D render, Roblox blocky aesthetic, very saturated vivid colors, bright blue sky, warm sunlight with strong rim light, shallow depth of field, exaggerated fun expressions, energetic and instantly readable even at very small size.
+
+CHARACTERS: classic Roblox R6 blocky characters (cylindrical yellow head, box torso, straight block arms and legs, no fingers, no joints), simple cartoon Roblox faces. All soldiers wear a plain khaki uniform, military helmet, small backpack and armband. Helmet, backpack and armband are in the team color: bright blue or bright red.
+
+SCENE:
+- Center foreground (the hero): a blue team soldier bursts out of a wall of cubic brown dirt blocks, huge confident grin, carrying a large waving RED flag on a pole, dirt cubes flying toward the camera.
+- Left: a second blue soldier swings a construction hammer at a half-built rusty corrugated metal wall with wooden posts, next to a wooden plank ramp and rounded sandbags.
+- Right: two red team soldiers, shocked and angry, aiming chunky low-poly rifles, with small muzzle flashes and short red tracers.
+- Background: a battlefield with trenches, a tall mound made of cubic dirt blocks, blocky trees, one cartoon explosion and a thick red smoke cloud.
+
+COMPOSITION: hero very large, filling about 65% of the height, low camera angle, strong diagonal movement, clear blue side on the left versus red side on the right, background slightly blurred.
+
+DO NOT include: any text, logos, UI, health bars, tanks, vehicles, aircraft, blood, gore, realistic human anatomy.
+```
+
+### Como usar
+
+- Anexe as imagens de referência e diga `Use these only as a reference for rendering style and energy, do not copy characters or composition`.
+- A thumbnail do Roblox é 1920x1080. Se a imagem sair em 3:2, corte em cima e embaixo.
+- **Com o nome do jogo (opcional):** tire `any text, ` da última linha e acrescente `Add the title "DIG WARS" in big bold blocky yellow letters with a thick dark outline at the top, with no other text.` O nome no GDD ainda é provisório (`Dig Wars: Build & Shoot`).
+
+## Ícone do jogo
+
+> Para gerar o icon do nosso jogo para eu adicionar no Roblox Hub
+
+```
+Create a square 1:1 game icon for a Roblox war game about digging, building and shooting.
+
+STYLE: high quality 3D render, Roblox blocky aesthetic, very saturated vivid colors, bold simple shapes, strong rim light, thick contrast between character and background. It must be instantly readable at very small size, like 64x64 pixels.
+
+CHARACTER: one classic Roblox R6 blocky soldier (cylindrical yellow head, box torso, straight block arms, no fingers), simple cartoon Roblox face with a huge confident grin. Plain khaki uniform, bright blue military helmet and bright blue armband.
+
+SCENE: close-up of the head and upper body bursting out of a wall of cubic brown dirt blocks, holding a shovel over one shoulder and a chunky low-poly rifle in the other arm, a few dirt cubes flying toward the camera.
+
+BACKGROUND: very simple, an orange and red explosion glow fading into blue sky, slightly blurred, with no small details.
+
+COMPOSITION: the face is the focal point, centered, filling about 60% of the image, slight three-quarter angle, low camera. Keep the face and weapons away from the corners, which may be rounded.
+
+DO NOT include: any text, letters, numbers, logos, UI, borders, frames, other characters, blood, gore, realistic human anatomy.
+```
+
+### Como enviar
+
+- Anexe a thumbnail escolhida e diga `Match the character and rendering style of this image`, para o ícone e a thumbnail parecerem do mesmo jogo.
+- Salve em PNG, 512x512.
+- No [Creator Hub](https://create.roblox.com), abra a experiência, vá em **Configure** e procure a opção de **Icon**. A imagem passa pela moderação antes de aparecer.
+- Antes de enviar, reduza a imagem no computador até ficar bem pequena. Se o rosto ou a pá sumirem, peça `make the head bigger and remove background details`.

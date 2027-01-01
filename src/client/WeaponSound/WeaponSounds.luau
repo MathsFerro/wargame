@@ -9,11 +9,16 @@ local SoundGroups = require(script.Parent.Parent.Settings.SoundGroups)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponSoundConfig = require(ReplicatedStorage.Shared.WeaponSoundConfig)
 
-type Voices = { sounds: { Sound }, nextIndex: number }
+type Voices = {
+	sounds: { Sound },
+	nextIndex: number,
+	kind: WeaponSoundConfig.Kind?, -- nil nos sons sem posição
+}
 
 type CharacterSounds = {
 	attachment: Attachment,
 	voices: { [string]: Voices }, -- pelo nome do Sound no Studio
+	shootStopThreads: { [string]: thread }, -- corte do tiro pendente, pelo nome do Sound
 }
 
 -- O que decide o som de um acerto confirmado pelo server
@@ -75,7 +80,8 @@ local function findCharacterSounds(character: Model): CharacterSounds?
 	attachment.Name = "WeaponSounds"
 	attachment.Parent = root
 
-	local characterSounds: CharacterSounds = { attachment = attachment, voices = {} }
+	local characterSounds: CharacterSounds =
+		{ attachment = attachment, voices = {}, shootStopThreads = {} }
 	characters[character] = characterSounds
 
 	return characterSounds
@@ -89,7 +95,7 @@ local function createVoices(
 	local sounds = {}
 	for _ = 1, settings.Voices do
 		local sound = template:Clone()
-		sound.Looped = settings.IsLooped == true
+		sound.Looped = false
 		sound.RollOffMode = Enum.RollOffMode.Linear
 		sound.RollOffMinDistance = settings.MinDistance
 		sound.RollOffMaxDistance = settings.MaxDistance
@@ -124,6 +130,30 @@ local function playNextVoice(voices: Voices)
 	voices.nextIndex = voices.nextIndex % #voices.sounds + 1
 end
 
+local function stopVoices(voices: Voices)
+	for _, sound in voices.sounds do
+		sound:Stop()
+	end
+end
+
+-- Cada tiro adia o corte: o som só para quando os tiros param, sejam os próprios ou os de outros
+local function scheduleShootStop(
+	characterSounds: CharacterSounds,
+	soundName: string,
+	voices: Voices,
+	delay: number
+)
+	local threads = characterSounds.shootStopThreads
+	if threads[soundName] then
+		task.cancel(threads[soundName])
+	end
+
+	threads[soundName] = task.delay(delay, function()
+		threads[soundName] = nil
+		stopVoices(voices)
+	end)
+end
+
 local function playSound(
 	character: Model,
 	folderName: string?,
@@ -145,6 +175,7 @@ local function playSound(
 
 		local settings = findSettings(kind, weapon)
 		voices = createVoices(template, settings, characterSounds.attachment)
+		voices.kind = kind
 		characterSounds.voices[soundName] = voices
 
 		if weapon and kind == "Reload" then
@@ -153,6 +184,9 @@ local function playSound(
 	end
 
 	playNextVoice(voices)
+	if weapon and kind == "Shoot" and weapon.ShootSoundStopDelay then
+		scheduleShootStop(characterSounds, soundName, voices, weapon.ShootSoundStopDelay)
+	end
 end
 
 -- Arma sem SoundName no catálogo é silenciosa
@@ -163,6 +197,18 @@ function WeaponSounds.play(character: Model, weaponId: string, kind: WeaponSound
 	end
 
 	playSound(character, weapon.SoundName, weapon.SoundName .. kind, kind, weapon)
+end
+
+-- O começo do giro corta o fim do anterior, e o contrário
+function WeaponSounds.playSpin(character: Model, weaponId: string, isStarting: boolean)
+	local weapon = WeaponConfig.Weapons[weaponId]
+	if not weapon or not weapon.SoundName or not weapon.Spin then
+		return
+	end
+
+	local soundName = if isStarting then weapon.Spin.UpSoundName else weapon.Spin.DownSoundName
+	WeaponSounds.stopSpin(character)
+	playSound(character, weapon.SoundName, soundName, "Spin", weapon)
 end
 
 function WeaponSounds.playSwing(character: Model)
@@ -240,11 +286,9 @@ local function stopKind(character: Model, kind: WeaponSoundConfig.Kind)
 		return
 	end
 
-	for soundName, voices in characterSounds.voices do
-		if string.match(soundName, `{kind}$`) then
-			for _, sound in voices.sounds do
-				sound:Stop()
-			end
+	for _, voices in characterSounds.voices do
+		if voices.kind == kind then
+			stopVoices(voices)
 		end
 	end
 end
@@ -264,6 +308,9 @@ function WeaponSounds.release(character: Model)
 	end
 
 	characters[character] = nil
+	for _, thread in characterSounds.shootStopThreads do
+		task.cancel(thread)
+	end
 	characterSounds.attachment:Destroy()
 end
 

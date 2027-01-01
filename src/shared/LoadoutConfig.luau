@@ -30,10 +30,10 @@ export type Stat = {
 }
 
 local STATS: { Stat } = {
-	{ Attribute = "BodyDamage", Label = "DAMAGE", Unit = "", Empty = 0, Full = 100 },
-	{ Attribute = "FireRate", Label = "FIRE RATE", Unit = "/s", Empty = 0, Full = 10 },
-	{ Attribute = "ReloadDuration", Label = "RELOAD", Unit = " s", Empty = 6, Full = 0 },
-	{ Attribute = "MagazineSize", Label = "MAGAZINE", Unit = "", Empty = 0, Full = 100 },
+	{ Attribute = "BodyDamage", Label = "DMG", Unit = "", Empty = 0, Full = 100 },
+	{ Attribute = "FireRate", Label = "RATE", Unit = "/s", Empty = 0, Full = 10 },
+	{ Attribute = "ReloadDuration", Label = "LOAD", Unit = "s", Empty = 6, Full = 0 },
+	{ Attribute = "MagazineSize", Label = "MAG", Unit = "", Empty = 0, Full = 100 },
 }
 
 for _, stat in STATS do
@@ -75,25 +75,26 @@ local LoadoutConfig = {
 	}),
 
 	-- Linha de botões da tela de morte: o da esquerda é o "Revive", e o da direita, o "Edit
-	-- Loadout", que não muda de lugar. Position é o canto inferior direito da linha
+	-- Loadout", que não muda de lugar. A linha fica centralizada na tela: Position é o meio da
+	-- borda de baixo dela
 	DeathButtons = table.freeze({
 		Gap = 12,
 		MaxTextSize = 20,
 		TextPadding = 6,
-		-- Contagem do respawn, centrada no "Edit Loadout"
+		-- Contagem do respawn, centrada na linha
 		CountdownText = "Respawn in {seconds}",
 		CountdownTextSize = 20,
 		CountdownSize = Vector2.new(300, 24),
 		CountdownGap = 8, -- até os botões
 		Default = table.freeze({
-			Position = UDim2.new(0.5, 100, 1, -100), -- o da direita fica no centro da tela
+			Position = UDim2.new(0.5, 0, 1, -100),
 			Size = Vector2.new(412, 50),
 			IsCountdownAbove = true,
 		}),
-		-- No terço de cima, acima da área do analógico, entre a segunda linha de botões do topo e
-		-- a coluna do "Crouch" e dos "Lean". Conferir em 667x375 ao mudar
+		-- No terço de cima, acima da área do analógico e da coluna do "Crouch" e dos "Lean".
+		-- Conferir em 667x375 ao mudar
 		Touch = table.freeze({
-			Position = UDim2.new(0.5, 79, 1 / 3, -5),
+			Position = UDim2.new(0.5, 0, 1 / 3, -5),
 			Size = Vector2.new(252, 50),
 			-- Embaixo: acima dos botões ficaria sobre o placar
 			IsCountdownAbove = false,
@@ -107,24 +108,50 @@ local LoadoutConfig = {
 		MinSize = Vector2.new(600, 354),
 		ReferenceSize = Vector2.new(900, 494),
 		HeaderHeight = 32,
-		TabWidth = 110,
+		TabWidth = 82, -- cabem cinco, com o selo, ao lado do canto livre para o killfeed
 		TabHeight = 26,
 		TabHitHeight = 44, -- área de toque: passa do header sem cobrir as colunas
-		TabGap = 8,
+		TabGap = 6,
 		TabTextSize = 18,
+		-- Selo à direita de uma aba, no lugar da seguinte: só para a última
+		TabBadgeText = "NEW",
+		TabBadgeSize = Vector2.new(28, 16),
+		TabBadgeGap = 4,
+		TabBadgeTextSize = 11,
+		-- Nível do jogador, no canto direito do header, sobre a barra da XP dentro do nível: cabe
+		-- depois das abas e do selo
+		LevelBadgeText = "LEVEL {level}",
+		LevelBadgeTextSize = 12,
+		LevelBadgeWidth = 108, -- cabe "LEVEL 100"
 		Padding = 10, -- entre as colunas e até as bordas da janela
 		Gap = 6, -- acima e abaixo das colunas
-		CardGap = 8,
-		SlotColumnWidth = 144,
-		SlotGap = 6,
-		DetailColumnWidth = 212,
-		TrailHeight = 22,
-		CardHeight = 160,
+		-- Fração da janela da coluna da lista (seções e itens); o resto é do painel do item
+		ListColumnScale = 0.42,
+		SectionHeight = 32,
+		SectionHitHeight = 44, -- área de toque: passa um pouco por cima da lista
+		SectionGap = 4,
+		SectionTextSize = 11,
+		RowHeight = 56,
+		RowGap = 4,
+		RowIconSize = Vector2.new(70, 48),
+		LockTagSize = Vector2.new(58, 22), -- etiqueta de bloqueio na linha da lista
+		LockBandHeight = 26, -- faixa de bloqueio no pé do palco
+		LockBandOverlap = 0.5, -- fração da faixa que pode passar por cima do item bloqueado
+		-- Largura sobre altura da arma no palco. Não cresce além do espaço que tem
+		PreviewAspectRatio = 2.4,
+		PreviewInset = 4,
+		DetailInset = 8, -- dos botões até as bordas do painel do item
+		DetailTextInset = 12, -- do nome e dos atributos até as bordas do painel
+		DetailGap = 6, -- entre os atributos e os botões, e dos botões até o pé do painel
+		ActionGap = 8, -- entre o botão de bloqueio e o de compra
+		LockButtonScale = 0.6, -- fração da linha do botão de bloqueio, ao lado do de compra
 		DeployHeight = 44,
 		DeployWidth = 360,
 		DeployGap = 8, -- entre a janela e o que fica solto acima e abaixo dela
-		NameHeight = 24,
-		StatRowHeight = 17,
+		NameHeight = 20,
+		CategoryTextSize = 11, -- classe do item, ao lado do nome
+		CategoryGap = 10,
+		StatRowHeight = 15,
 		EquipHeight = 44,
 		ViewedBorderThickness = 3,
 
@@ -145,6 +172,8 @@ local LoadoutConfig = {
 		LockedColor = Color3.fromRGB(216, 58, 48), -- faixa do que libera o item: o nível ou o pacote
 		LockedShadeColor = Color3.fromRGB(20, 22, 30),
 		LockedShadeTransparency = 0.65,
+		LockedIconColor = Color3.fromRGB(115, 115, 115), -- multiplica a miniatura do palco
+		DetailPanelColor = Color3.fromRGB(58, 66, 87), -- painel do item, entre o corpo e o card
 	}),
 }
 

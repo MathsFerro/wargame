@@ -26,7 +26,7 @@ local END_MARGIN = 0.3
 local COLUMN_DEPTH_TOLERANCE = 0.2
 local COLUMN_MIN_ALIGNMENT = 0.99
 local CLEARANCE_TOLERANCE = 0.01
--- A área jogável vai do centro do mapa até os muros do limite
+-- A área jogável vai do centro do mapa até as barreiras do limite
 local MAP_HALF_SIZE = BlockConfig.Mound.BlockCount * BlockConfig.BlockSize / 2
 
 local LadderSnapModule = {}
@@ -118,7 +118,7 @@ local function mountOnEdge(volume: Volume, face: Face, size: Vector3): CFrame
 	return attach(volume, size, Vector3.zAxis * getSide(normal.Z), along, height)
 end
 
--- Não há outra forma de reconhecer os muros: o que está junto do limite não aceita escada
+-- As barreiras são invisíveis: o que está junto do limite não aceita escada
 local function isAtMapLimit(point: Vector3): boolean
 	local margin = LadderConfig.MapLimitMargin
 

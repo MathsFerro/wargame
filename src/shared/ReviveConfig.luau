@@ -3,7 +3,8 @@
 -- Distâncias em studs, tempos em segundos e medidas em pixels.
 
 local ReviveConfig = {
-	ProductKey = "SelfReviveSingle", -- o que o botão da tela de morte vende
+	-- O que a tela de morte vende, na ordem do menu
+	ProductKeys = table.freeze({ "SelfReviveSingle", "SelfReviveTriple" }),
 
 	-- Atributos do Player que o server publica para a tela
 	AvailableAttribute = "CanRevive", -- a morte atual aceita o revive
@@ -12,6 +13,9 @@ local ReviveConfig = {
 	RequestCooldown = 0.5,
 	PurchaseTimeout = 30, -- quanto o respawn espera com a janela de compra aberta
 	ReceiptTimeout = 10, -- quanto ainda espera pelo recibo depois de ela fechar com a compra
+	-- Quanto o tempo do respawn fica parado com o menu de compra aberto. Depois disso, volta a correr
+	MenuTimeout = 60,
+	MenuOpenCooldown = 0.5, -- entre dois avisos de menu aberto; o de fechado nunca é descartado
 
 	-- Quanto uma compra feita na tela de morte é lembrada à espera do recibo. Depois disso, ele só
 	-- soma ao saldo, sem aviso
@@ -38,9 +42,22 @@ local ReviveConfig = {
 		TextPadding = 6,
 		TapDelay = 0.5, -- toques ignorados depois que ele aparece, de quem morreu atirando
 		StockText = "REVIVE x{count}",
-		PriceText = "REVIVE\n{price} ROBUX",
+		BuyText = "Self Revive", -- sem saldo: os pacotes e os preços ficam no menu de compra
 		BusyText = "REVIVING...",
 		FailureMessage = "Couldn't revive. Try again",
+	}),
+
+	-- Menu de compra de quem não tem saldo: janela no centro da tela, com os cards dos pacotes da
+	-- loja (medidas deles no ShopConfig)
+	Menu = table.freeze({
+		DisplayOrder = 13, -- acima da tela de morte e abaixo do Settings (15) e do killfeed (20)
+		Title = "SELF REVIVE",
+		Width = 580, -- cabe em um celular de 667x375
+		HeaderHeight = 48,
+		Padding = 8, -- das bordas da janela aos cards
+		Gap = 6, -- entre os dois cards
+		-- Fração da tela que a janela pode ocupar; acima disso, ela é reduzida
+		ScreenFraction = 0.9,
 	}),
 }
 

@@ -26,10 +26,10 @@ Todos os textos do jogo usam uma só fonte, a Press Start 2P, em `UiConfig.Font`
 | Título da janela, nome do item no painel | `TitleFont` | 22 |
 | Faixa de bloqueio | `TitleFont` | 13 |
 | Nome no card | `Font` | 14 (até 10 em nomes longos) |
-| Nome do item em uma lista | `Font` | 14 (até 11 em nomes longos) |
+| Nome do item em uma lista | `Font` | 13 (até 11 em nomes longos) |
 | Título de seção do conteúdo | `Font` | 16 |
 | Descrição | `Font` | 15 |
-| Atributos | `Font` | 14 |
+| Atributos | `Font` | 11 |
 | Rótulo secundário e selo | `Font` | 11 a 13 |
 
 Nada menor que 11, menos um nome longo no card (10). Texto sobre fundo claro ou sobre miniatura leva `TextStrokeTransparency` de 0,4 a 0,5.
@@ -48,6 +48,7 @@ As cores comuns às janelas ficam em `src/shared/UiConfig.luau`. A fonte também
 | Fundo de miniatura | `PreviewColor` | 128, 139, 168 | 0 |
 | Borda | `BorderColor` | 24, 28, 40 | 0 |
 | Trilho de barra | `TrackColor` | 28, 32, 44 | 0 |
+| Painel do item (loadout) | `DetailPanelColor` | 58, 66, 87 | 0 |
 | Texto principal | `Menu.TextColor` | 240, 240, 240 | 0 |
 | Texto secundário | `MutedTextColor` | 218, 223, 236 | 0 |
 | Destaque de seleção | `Menu.AccentColor` | 255, 198, 36 | 0 |
@@ -58,6 +59,7 @@ As cores comuns às janelas ficam em `src/shared/UiConfig.luau`. A fonte também
 | Bloqueado | `LockedColor` | 216, 58, 48 | 0 |
 | Desativado | `DisabledButtonColor` | 98, 103, 116 | 0 |
 | Fechar janela | `CloseColor` | 255, 118, 26 | 0 |
+| Selo que chama atenção | `BadgeColor` | 224, 48, 56 | 0 |
 
 **Reuso:** uma cor que passe a ser usada por uma segunda tela vai para o `UiConfig`. Não copie valores.
 
@@ -78,8 +80,8 @@ De trás para a frente:
 
 1. Fundo de tela cheia.
 2. Janela centralizada, com 90% da largura da tela e borda escura.
-3. Cabeçalho com o título à esquerda. O canto direito fica livre para o killfeed.
-4. Colunas. No loadout: seções à esquerda, cards no centro e detalhes à direita.
+3. Cabeçalho com o título à esquerda. No loadout, o canto direito tem a barra de nível: um trilho `TrackColor` de 108 px, da altura das abas, que enche com a XP dentro do nível no amarelo escurecido do bloco de nível do HUD, com `LEVEL N` em `TitleFont` 12 por cima (`LoadoutLevelBadge.luau`). Sem os dados carregados, não aparece.
+4. Colunas. No loadout: à esquerda (42% da largura), as seções em uma linha e, abaixo delas, a lista de itens; à direita, o painel do item.
 5. Botão principal (verde, largo) abaixo da janela, solto dela.
 
 A tela é montada em uma medida mínima de 600x354 e referência de 900x494, ajustada por `UIScale` (ver `LoadoutLayout.luau`). `ScreenInsets` segue o [architecture.md](../architecture.md#ui).
@@ -99,28 +101,46 @@ A ação que o jogador deve tocar no painel (ex.: `EQUIP`).
 
 O botão que pulsa é ancorado no centro, para crescer sem sair do lugar, e o tween é cancelado fora do estado disponível e no `Destroy`.
 
+### Aba da janela
+
+No cabeçalho, à esquerda: 82 px de largura, 26 de altura desenhada, 44 de área de toque e vão de 6 px, com até 7 letras em `TitleFont` 18 (`TabWidth` e as demais medidas em `LoadoutConfig.Screen`). A marcada fica amarela com texto escuro; as outras, em `SelectedCardColor` com texto branco.
+
+**Selo de aba:** `NEW` em branco, tamanho 11, sobre `BadgeColor`, com 28x16 px e borda escura, 4 px à direita da aba, parado e sem capturar toques. Só cabe na última aba, porque ocupa o lugar da seguinte.
+
+**Blocos empilhados com rolagem** (loja e `Updates`): usam o `src/client/Loadout/LoadoutScrollArea.luau`, cuja barra só ocupa lugar quando o conteúdo não cabe.
+
 ### Card de oferta
 
-Usado na loja: ícone e, à direita, título e uma linha de explicação; embaixo, o botão de compra na largura toda. Os cards formam uma grade 2x2 que enche a área; as ofertas principais levam o botão amarelo e as demais, o verde. Um card com desconto leva um selo amarelo de texto escuro (`SAVE 22%`), montado sobre a borda de cima, à direita. As ofertas em destaque ocupam a linha inteira e são mais altas: no topo o VIP (degradê dourado, contorno de 4 px em ouro que pulsa, brilho atravessando, título grande em ouro, coroa de `src/client/Vip/CrownIcon.luau` no lugar do ícone e uma vantagem com estrela por linha, com as palavras principais coloridas) e, abaixo, o Starter Pack. No `Low`, sem brilho nem pulso.
+Usado na loja: ícone e, à direita, título e uma linha de explicação; embaixo, o botão de compra na largura toda. Os cards formam uma grade 2x2 que enche a área; as ofertas principais levam o botão amarelo e as demais, o verde. Um card com desconto leva, dentro dele, à direita dos textos e acima do botão, um selo `BadgeColor` de 60x54 px em duas linhas: `SAVE` em branco, tamanho 14, e a porcentagem em amarelo, tamanho 26. Ele pulsa e é atravessado por um brilho (parado no `Low`); nunca passa da borda do card. O card de um consumível com saldo mostra, abaixo da explicação, `You have: N` em amarelo, tamanho 11. As ofertas em destaque ocupam a linha inteira e são mais altas: no topo o VIP (degradê dourado, contorno de 4 px em ouro que pulsa, brilho atravessando, título grande em ouro, coroa de `src/client/Vip/CrownIcon.luau` no lugar do ícone e uma vantagem com estrela por linha, com as palavras principais coloridas) e, abaixo, o Starter Pack. No `Low`, sem brilho nem pulso.
 
-### Card de item
+### Linha de item
 
-- Miniatura no centro, nome embaixo à esquerda.
-- **Visto:** fundo `SelectedCardColor` e contorno amarelo de 3 px.
-- **Ativo:** selo verde no canto superior esquerdo (ex.: `EQUIPPED`).
-- **Bloqueado:** miniatura escurecida (`LockedShadeColor`, transparência 0,65) e faixa vermelha de 32 px em toda a largura, logo acima do nome, com cadeado e o requisito (ex.: `LEVEL 8`). O nome de um pacote vai com uma palavra por linha (ex.: `STARTER` / `PACK`). A faixa não cobre o item nem o nome.
+Cartão em linha da lista do loadout (`LoadoutCard.luau`), com 56 px de altura e 4 px entre as linhas.
 
-A lista que corta o conteúdo (`ScrollingFrame`) precisa de `UIPadding` da espessura do maior contorno.
+- Miniatura larga (70x48) sobre `PreviewColor` à esquerda e o nome no meio da altura, à direita dela.
+- **Visto:** fundo `SelectedCardColor`, contorno amarelo de 3 px e barra amarela de 5 px na borda esquerda.
+- **Ativo:** `✔` verde (`EquippedMarkColor`) à direita.
+- **Bloqueado:** miniatura escurecida (`LockedShadeColor`, transparência 0,65) e, à direita, uma etiqueta vermelha de 58x22 com cadeado e o requisito curto (`LV 8`; de um pacote, `PACK`).
 
-### Item de lista lateral
+A lista que corta o conteúdo (`ScrollingFrame`) precisa de `UIPadding` da espessura do maior contorno. Ao trocar de seção, ela rola até o item visto, deixando uma linha acima dele.
 
-- Miniatura sobre `PreviewColor` à esquerda; rótulo e nome juntos no meio da altura, à direita dela.
-- **Selecionado:** fundo `SelectedCardColor` e barra amarela de 5 px na borda esquerda.
-- **Vazio:** `NONE`, sem o fundo da miniatura.
+### Seções da lista
+
+Uma linha de botões acima da lista, no padrão de **Escolha entre opções**: desenho de 32 px de altura em uma área de toque de 44, que passa por cima do começo da lista, com o nome em `TitleFont` 11. Com quatro na largura da lista, cabem até 7 letras.
+
+### Painel do item
+
+À direita da lista (`LoadoutDetails.luau`): um painel `DetailPanelColor` com borda, montado de baixo para cima, para o palco ficar com a altura que sobra.
+
+- **Palco:** em cima, a miniatura grande direto sobre o painel, sem fundo próprio, em uma área de proporção 2,4 (as armas de lado, pelo `WideWeaponFraming` do `InventoryConfig`).
+- **Nome:** abaixo do palco, em `TitleFont` 18, com a classe do item ao lado, em `MutedTextColor` 11 (`ASSAULT RIFLE`, `GADGET`, `THROWABLE`).
+- **Atributos (ou a descrição):** na largura toda do painel.
+- **Botões:** uma linha de 44 px no pé. O botão de ação ocupa a linha inteira (texto até 15); quando há compra, fica com 60% dela (`REACH LEVEL 8`), com o botão verde de compra nos outros 40% (`BUY R$ 149`), os dois com texto até 12.
+- **Bloqueado:** a miniatura escurece pela própria cor (`LockedIconColor`), sobe e encolhe um pouco, e uma faixa vermelha de 26 px cruza o pé do palco de borda a borda, com cadeado e `LOCKED · LEVEL 8` (de um pacote, `LOCKED · STARTER PACK`).
 
 ### Barra de atributo
 
-Rótulo à esquerda, barra de 6 px no meio e valor à direita. Mais cheia é sempre melhor.
+Rótulo à esquerda, barra de 6 px no meio e valor à direita. Mais cheia é sempre melhor. No painel do item do loadout, os rótulos são curtos (`DMG`, `RATE`, `LOAD`, `MAG`) e a barra é amarela (`AccentColor`).
 
 ### Janela sem tela cheia
 
@@ -129,6 +149,16 @@ Como o menu de Settings e o Scoreboard: borda e canto na própria janela, cabeç
 ### Linha de tabela
 
 `CardColor` opaco, com 1 px entre as linhas. A linha do próprio jogador usa `SelectedCardColor` e uma barra amarela de 3 px à esquerda. Texto mínimo de 13.
+
+### Ranking
+
+Aba `Top 100` (`src/client/Leaderboard/`, medidas em `LeaderboardConfig.Panel`).
+
+- **Categorias:** à esquerda, botões de 86x54 em grade de 2 colunas, com vão de 6 px e texto 13, no padrão de **Escolha entre opções**. Embaixo, os avisos em `MutedTextColor`, tamanho 11.
+- **Linhas:** as de **Linha de tabela**, com 22 px de altura: posição (`#1`) à esquerda, nome no meio (cortado com reticências) e valor à direita. Um detalhe do valor vai ao lado dele, em `MutedTextColor`, tamanho 11.
+- **3 primeiros:** linhas de 32 px, com a foto do avatar (28x28, sobre `PreviewColor`) antes do nome.
+- **Linha própria:** fixa abaixo da lista, com 28 px, no destaque do próprio jogador.
+- **Títulos das colunas:** em `MutedTextColor`, tamanho 11. Carregando, vazio e indisponível são um texto de 16 no centro da lista.
 
 ### Escolha entre opções
 
@@ -166,7 +196,7 @@ Para os elementos fora da janela, o formato vem das imagens; as cores e fontes a
 
 | Elemento | Imagem | Formato |
 | --- | --- | --- |
-| Janela e loadout | `ui/Loadout/LoadoutRef1.png` | Colunas de seções, cards e detalhes; amarelo na seleção; cadeado no bloqueado. |
+| Janela e loadout | `ui/Loadout/LoadoutRef1.png` | Janela, abas, amarelo na seleção e cadeado no bloqueado. A disposição do loadout é a de lista e palco, acima, e não a de três colunas da imagem. |
 | Barra de itens | `ui/Inventario/InventoryRef1.png` e `InventoryRef2.png` | Slots quadrados com miniatura, número no canto, equipado com contorno branco e nome junto. |
 | Recarga de item | `ui/Inventario/InventoryRef3_ItemCooldown.png` | Anel sobre o item escurecido, com os segundos no centro. |
 | Killfeed | `ui/KillFeed/KillFeedUIRef1.png` | Faixa escura: nome, ícone da arma, nome, nas cores dos times. |
@@ -178,4 +208,4 @@ As barras de vida e escudo não seguem a `Progressbar`: são retas, nos blocos d
 
 ## Entrada das telas
 
-Na loja e na aba `Loadout`, os blocos surgem um depois do outro, crescendo, pelo `src/shared/Modules/EntranceModule.luau` (valores em `UiConfig.Entrance`).
+Na loja e nas abas `Loadout` e `Top 100`, os blocos surgem um depois do outro, crescendo, pelo `src/shared/Modules/EntranceModule.luau` (valores em `UiConfig.Entrance`).

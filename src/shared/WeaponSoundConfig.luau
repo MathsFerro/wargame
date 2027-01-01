@@ -10,15 +10,14 @@ export type Settings = {
 	-- Daqui em diante não se ouve. No tiro, a arma pode ter o próprio (ShootSoundMaxDistance)
 	MaxDistance: number,
 	Voices: number, -- cópias por personagem, para um disparo não cortar o anterior
-	IsLooped: boolean?, -- repete até ser parado
 }
 
 local KINDS: { [Kind]: Settings } = {
 	Equip = table.freeze({ MinDistance = 5, MaxDistance = 40, Voices = 1 }),
 	Shoot = table.freeze({ MinDistance = 15, MaxDistance = 250, Voices = 5 }),
 	Reload = table.freeze({ MinDistance = 5, MaxDistance = 40, Voices = 1 }),
-	-- Canos girando, só na arma com Spin no WeaponConfig
-	Spin = table.freeze({ MinDistance = 8, MaxDistance = 60, Voices = 1, IsLooped = true }),
+	-- Começo e fim do giro dos canos, só na arma com Spin no WeaponConfig
+	Spin = table.freeze({ MinDistance = 8, MaxDistance = 60, Voices = 1 }),
 	Swing = table.freeze({ MinDistance = 5, MaxDistance = 40, Voices = 2 }),
 }
 

@@ -45,8 +45,8 @@ local BotFlagConfig = {
 	Guard = table.freeze({
 		MinDistance = 12,
 		MaxDistance = 30,
-		MinPause = 5,
-		MaxPause = 10,
+		MinPause = 2,
+		MaxPause = 4,
 		ArrivalDistance = 8, -- o lugar exato pode estar ocupado
 	}),
 

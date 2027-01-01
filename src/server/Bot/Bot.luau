@@ -6,6 +6,8 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotBodyFactory = require(script.Parent.BotBodyFactory)
+local BotBuildConfig = require(ReplicatedStorage.Shared.BotBuildConfig)
+local BotBuilder = require(script.Parent.BotBuilder)
 local BotCombat = require(script.Parent.BotCombat)
 local BotCombatConfig = require(ReplicatedStorage.Shared.BotCombatConfig)
 local BotConfig = require(ReplicatedStorage.Shared.BotConfig)
@@ -49,6 +51,7 @@ type Life = {
 	navigator: BotNavigator.BotNavigator?,
 	combat: BotCombat.BotCombat?,
 	flagAction: BotFlagAction.BotFlagAction?,
+	builder: BotBuilder.BotBuilder?,
 }
 
 type State = {
@@ -112,6 +115,10 @@ local function stopActing(life: Life)
 	if life.flagAction then
 		life.flagAction:Destroy()
 		life.flagAction = nil
+	end
+	if life.builder then
+		life.builder:Destroy()
+		life.builder = nil
 	end
 end
 
@@ -200,6 +207,19 @@ local function tryReturnToBase(self: Bot): boolean
 	return true
 end
 
+-- Quem cuida de uma bandeira não constrói: só quem luta no meio ou espera no posto de defesa
+local function updateBuild(life: Life, isCalm: boolean, isStopped: boolean): Vector3?
+	local builder = life.builder
+	if not builder then
+		return nil
+	end
+
+	local duty = if life.flagAction then life.flagAction:getDuty() else "None"
+	local isFree = duty == "None" or duty == "Pause"
+
+	return builder:update(isCalm and isFree, isStopped and isFree)
+end
+
 local function startNavigator(self: Bot, life: Life)
 	local root = life.character:FindFirstChild("HumanoidRootPart") :: BasePart
 	-- Senão o Roblox passaria a física ao client mais próximo
@@ -211,6 +231,7 @@ local function startNavigator(self: Bot, life: Life)
 		character = life.character,
 		humanoid = life.humanoid,
 		root = root,
+		isAgile = self._difficulty.IsAgile,
 		tryReturnToBase = function()
 			return tryReturnToBase(self)
 		end,
@@ -225,12 +246,38 @@ local function startNavigator(self: Bot, life: Life)
 				life.combat:openPassage(target)
 			end
 		end,
+		updateBuild = function(isCalm, isStopped)
+			return updateBuild(life, isCalm, isStopped)
+		end,
+	})
+end
+
+local function startBuilder(self: Bot, life: Life, weaponTool: Tool)
+	if not BotBuildConfig.IsEnabled then
+		return
+	end
+
+	local character = life.character
+	life.builder = BotBuilder.new({
+		botId = self._id,
+		teamName = self._team.Name,
+		character = character,
+		root = character:FindFirstChild("HumanoidRootPart") :: BasePart,
+		head = character:FindFirstChild("Head") :: BasePart,
+		weaponTool = weaponTool,
+		onWeaponDrawn = function()
+			if life.combat then
+				life.combat:drawWeapon()
+			end
+		end,
 	})
 end
 
 local function startCombat(self: Bot, life: Life)
 	local weaponId = BotConfig.Weapons[random:NextInteger(1, #BotConfig.Weapons)]
-	life.humanoid:EquipTool(WeaponToolFactory.create(weaponId))
+	local weaponTool = WeaponToolFactory.create(weaponId)
+	life.humanoid:EquipTool(weaponTool)
+	startBuilder(self, life, weaponTool)
 	life.combat = BotCombat.new({
 		identity = self._identity,
 		teamName = self._team.Name,
@@ -248,6 +295,9 @@ local function startCombat(self: Bot, life: Life)
 		end,
 		readDuty = function()
 			return if life.flagAction then life.flagAction:getDuty() else "None"
+		end,
+		isBusy = function()
+			return life.builder ~= nil and life.builder:isBuilding()
 		end,
 	})
 end

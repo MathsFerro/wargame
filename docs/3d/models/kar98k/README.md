@@ -19,7 +19,7 @@ Frente `-Z`, cima `+Y`, direita `+X`, em studs a partir da empunhadura (pivô do
 
 | Name | Size (X, Y, Z) | Posição (X, Y, Z) | Giro | Cor |
 | --- | --- | --- | --- | --- |
-| Receiver | 0,2 · 0,18 · 0,56 | 0 · 0,14 · -0,12 | - | Metal |
+| Receiver | 0,22 · 0,18 · 0,56 | 0 · 0,14 · -0,12 | - | Metal |
 | Forestock | 0,2 · 0,16 · 1,6 | 0 · 0,04 · -0,7 | - | Madeira |
 | Grip | 0,17 · 0,3 · 0,24 | 0 · -0,05 · 0,24 | X -35° | Madeira |
 | Stock | 0,18 · 0,26 · 0,6 | 0 · -0,03 · 0,66 | X 6° | Madeira |

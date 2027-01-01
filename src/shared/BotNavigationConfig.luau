@@ -2,8 +2,9 @@
 -- Como os bots andam: por onde vão pelo mapa, quando correm e o que fazem ao travar. Tempos
 -- em segundos, distâncias em studs e velocidades em studs/s.
 
--- Uma posição em X que leva da base ao meio. Spread é o desvio lateral máximo, sorteado
-export type Lane = { read X: number, read Spread: number }
+-- Uma posição em X que leva da base ao meio. Spread é o desvio lateral máximo, sorteado. Level é a
+-- altura do chão dela entre as bases: faixas de níveis diferentes não têm passagem direta entre si
+export type Lane = { read X: number, read Spread: number, read Level: number }
 
 -- Uma parada no caminho entre uma base e o meio. Vale dos dois lados, porque os mapas são simétricos
 export type Row = {
@@ -14,17 +15,20 @@ export type Row = {
 }
 
 export type MapRoutes = {
-	read Lanes: { Lane }, -- em ordem, porque a vizinha é a seguinte na lista
+	read Lanes: { Lane }, -- em ordem, porque a vizinha é a seguinte na lista, se for do mesmo nível
 	read Rows: { Row }, -- da base para o meio
 }
 
-local function lane(x: number, spread: number): Lane
-	return table.freeze({ X = x, Spread = spread })
+local function lane(x: number, spread: number, level: number?): Lane
+	return table.freeze({ X = x, Spread = spread, Level = level or 0 })
 end
 
 local function row(distance: number, avoidsJumps: boolean?): Row
 	return table.freeze({ Distance = distance, AvoidsJumps = avoidsJumps })
 end
+
+-- O topo plano das encostas do Canyon
+local CANYON_RIDGE_LEVEL = 45
 
 local OPEN_ROWS: { Row } = table.freeze({
 	row(300),
@@ -48,7 +52,16 @@ local ROUTES: { [string]: MapRoutes } = {
 		}),
 	}),
 	Canyon = table.freeze({
-		Lanes = table.freeze({ lane(-30, 6), lane(-10, 6), lane(10, 6), lane(30, 6) }),
+		-- As das pontas vão por cima das encostas, perto do paredão, de onde se vê o campo. Sobem e
+		-- descem pelos degraus da ponta de cada base
+		Lanes = table.freeze({
+			lane(-64, 6, CANYON_RIDGE_LEVEL),
+			lane(-30, 6),
+			lane(-10, 6),
+			lane(10, 6),
+			lane(30, 6),
+			lane(64, 6, CANYON_RIDGE_LEVEL),
+		}),
 		Rows = OPEN_ROWS,
 	}),
 	Forest = table.freeze({
@@ -63,8 +76,8 @@ local BotNavigationConfig = {
 	-- Pontos entre os quais os bots circulam, em Z, na própria faixa ou em uma vizinha
 	Middle = table.freeze({
 		Rows = table.freeze({ -55, 0, 55 }),
-		MinPause = 2,
-		MaxPause = 5,
+		MinPause = 1,
+		MaxPause = 3,
 	}),
 
 	MaxLegDistance = 100, -- de cada trecho calculado
@@ -81,7 +94,7 @@ local BotNavigationConfig = {
 	}),
 
 	Ground = table.freeze({
-		ProbeHeight = 190, -- de onde o chão é procurado, abaixo do teto do mapa
+		ProbeHeight = 190, -- de onde o chão é procurado, acima de qualquer construção
 		MinHeight = -1, -- mais fundo que isto é um laguinho: só serve a quem busca algo nele
 		BodyRadius = 1.5, -- o chão em volta do ponto precisa ter quase a mesma altura
 		-- Do ponto ocupado até os que o substituem
@@ -130,6 +143,8 @@ local BotNavigationConfig = {
 
 	Steps = table.freeze({
 		JumpDistance = 5, -- do ponto mais alto até onde o pulo começa
+		-- O cálculo planeja saltos de 6, acima do pulo do bot, mas não de 7
+		MaxPlannedJump = 6.5,
 		ClimbTolerance = 2.5, -- com ele mais que isto acima dos pés, ainda falta subir
 		SupportProbeRise = 1, -- acima de um ponto do caminho, de onde se procura o apoio dele
 		ProfileSpacing = 1, -- entre as medidas de altura ao longo de um pulo alto
@@ -171,6 +186,7 @@ local BotNavigationConfig = {
 
 	-- No client, com as animações do R6 padrão do Roblox
 	Animation = table.freeze({
+		IdleId = "rbxassetid://180435571",
 		WalkId = "rbxassetid://180426354",
 		JumpId = "rbxassetid://125750702",
 		FallId = "rbxassetid://180436148",

@@ -66,14 +66,18 @@ local BlockConfig = {
 		MaxDistance = 60, -- daqui em diante, silêncio
 	}),
 
-	-- Terra do mapa (monte, trincheiras ou encostas), pré-montada no place em faixas que
-	-- são recortadas em blocos onde são atingidas. Color e Material valem para todo bloco de terra
+	-- Terra do mapa (monte, trincheiras, encostas e colinas da borda), pré-montada no place em faixas
+	-- que são recortadas em blocos onde são atingidas. O bloco herda a cor e o material da faixa, que
+	-- pode ser de grama; Color e Material são os da terra comum
 	Mound = table.freeze({
 		ModelName = "DirtMound",
 		StripTag = "DirtMoundStrip", -- a faixa não tem a tag dos blocos: não tem vida
+		-- As árvores das colinas, dentro do monte para voltarem com ele. Cada uma é um Model com o
+		-- tronco no centro de um bloco, que é o apoio dela
+		TreesName = "Trees",
 		-- Volume onde pode haver faixas: largura, altura e comprimento, em blocos. Centrado na
-		-- origem, apoiado no chão, do tamanho da área jogável
-		BlockCount = Vector3.new(100, 16, 266),
+		-- origem, apoiado no chão. É também o contorno do mapa, onde ficam as barreiras do limite
+		BlockCount = Vector3.new(156, 16, 324),
 		SlopeTag = "HillSlope", -- as encostas lisas, que são WedgeParts
 		BumpTag = "GroundBump", -- os morrinhos do chão, esferas quase todas enterradas
 		-- Quando o bloco foi recortado, para o client dar o quique que o dano já aplicado não dá

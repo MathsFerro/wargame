@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local DataService = require(script.Parent.Parent.Data.DataService)
+local LeaderboardService = require(script.Parent.Parent.Leaderboard.LeaderboardService)
 
 local function onPlayerAdded(player: Player)
 	DataService.load(player.UserId)
@@ -17,6 +18,7 @@ Players.PlayerRemoving:Connect(function(player)
 		print(`[Stats] {player.Name}:`, DataService.getStats(player.UserId))
 		print(`[WeaponXp] {player.Name}:`, DataService.getWeaponXp(player.UserId))
 	end
+	LeaderboardService.publishOnLeave(player.UserId)
 	DataService.release(player.UserId)
 end)
 for _, player in Players:GetPlayers() do

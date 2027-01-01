@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
 local DeathCamState = require(script.Parent.Parent.DeathCam.DeathCamState)
+local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutChat = require(script.Parent.LoadoutChat)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
@@ -22,11 +23,11 @@ local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchState = require(script.Parent.Parent.Match.MatchState)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
+local RespawnPauseState = require(script.Parent.Parent.Revive.RespawnPauseState)
 local ReviveButton = require(script.Parent.Parent.Revive.ReviveButton)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
-local UnlockConfig = require(ReplicatedStorage.Shared.UnlockConfig)
 
 local COUNTDOWN_STEP = 0.1
 
@@ -40,6 +41,8 @@ local topbarButton = LoadoutTopbarButton.new(playerGui)
 local usedLoadout: LoadoutConfig.Loadout = LoadoutConfig.DefaultLoadout
 -- nil com o personagem vivo ou antes do primeiro nascimento
 local deathTime: number? = nil
+-- Desde quando o tempo do respawn está parado pelo menu de compra do Self-revive. nil com ele correndo
+local pausedAt: number? = nil
 local countdownThread: thread? = nil
 -- Ativa enquanto um "Deploy" aceito espera o personagem
 local spawnTimeoutThread: thread? = nil
@@ -70,7 +73,7 @@ local function getRemainingTime(): number
 
 	local delay = TeamConfig.RespawnDelay + LoadoutConfig.CountdownMargin
 
-	return math.max(0, delay - (os.clock() - diedAt))
+	return math.max(0, delay - ((pausedAt or os.clock()) - diedAt))
 end
 
 -- A folga não aparece no número: a contagem começa no tempo de respawn
@@ -98,6 +101,20 @@ local function startCountdown()
 		end
 		countdownThread = nil
 	end)
+end
+
+-- O tempo que passou parado não conta na espera: a hora da morte anda junto, como no server
+local function onRespawnPauseChanged()
+	if RespawnPauseState.isPaused() then
+		pausedAt = pausedAt or os.clock()
+		return
+	end
+
+	if pausedAt and deathTime then
+		deathTime += os.clock() - pausedAt
+		startCountdown()
+	end
+	pausedAt = nil
 end
 
 local function stopWaitingSpawn()
@@ -368,13 +385,25 @@ local function updateTopbarButton()
 	topbarButton:setVisible(isTouch and player.Team ~= nil)
 end
 
--- Sem o atributo (carregando ou sem sessão), só os itens livres
+-- Sem o atributo (carregando ou sem sessão), só os itens livres, e o header fica sem o nível
 local function updateLevel()
-	local level = player:GetAttribute(ProgressionConfig.Attributes.Level) :: number?
-	screen:setLevel(level or UnlockConfig.BaseLevel)
+	screen:setLevel(player:GetAttribute(ProgressionConfig.Attributes.Level) :: number?)
+end
+
+-- A barra do header mostra a XP já feita dentro do nível atual
+local function updateLevelProgress()
+	local totalXp = player:GetAttribute(ProgressionConfig.Attributes.Xp)
+	if typeof(totalXp) ~= "number" then
+		return
+	end
+
+	local progress = LevelModule.fromXp(totalXp)
+	screen:setLevelProgress(progress.xpInLevel / progress.xpToNext)
 end
 
 player:GetAttributeChangedSignal(ProgressionConfig.Attributes.Level):Connect(updateLevel)
+player:GetAttributeChangedSignal(ProgressionConfig.Attributes.Xp):Connect(updateLevelProgress)
+updateLevelProgress()
 updateLevel()
 
 -- O item comprado já fica marcado; vale no "Deploy" ou no "Confirm", como qualquer escolha
@@ -399,6 +428,7 @@ MatchState.onChanged(function()
 	end
 end)
 
+RespawnPauseState.onChanged(onRespawnPauseChanged)
 editButton:onPressed(editAfterDeath)
 -- Some junto com o "Edit Loadout": tocar nele, usar a tecla ou morrer com a tela aberta desiste do revive
 ReviveButton.mount(editButton:getRow())

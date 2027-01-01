@@ -1,12 +1,13 @@
 --!strict
--- Linha de botões da tela de morte, com o botão provisório "Edit Loadout" sempre na vaga da direita.
--- A da esquerda é do "Revive", que pode aparecer e sumir sem mover o outro. Junto da linha fica a
--- contagem do respawn.
+-- Linha de botões da tela de morte, centralizada na tela, com o botão provisório "Edit Loadout"
+-- sempre na vaga da direita. A da esquerda é do "Revive", que pode aparecer e sumir sem mover o
+-- outro. Junto da linha fica a contagem do respawn.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DeathButtonsState = require(script.Parent.DeathButtonsState)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
+local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
@@ -58,7 +59,7 @@ end
 local function createRow(parent: Instance): Frame
 	local row = Instance.new("Frame")
 	row.Name = "Buttons"
-	row.AnchorPoint = Vector2.one
+	row.AnchorPoint = Vector2.new(0.5, 1)
 	row.BackgroundTransparency = 1
 	row.Parent = parent
 
@@ -80,13 +81,13 @@ local function createCountdownLabel(row: Frame): TextLabel
 	return label
 end
 
--- O centro do "Edit Loadout", que ocupa a metade direita da linha
+-- No centro da linha, que é o da tela
 local function placeCountdownLabel(label: TextLabel, isAbove: boolean)
 	local edge = if isAbove then 0 else 1
 	local gap = if isAbove then -config.CountdownGap else config.CountdownGap
 
 	label.AnchorPoint = Vector2.new(0.5, 1 - edge)
-	label.Position = UDim2.new(0.75, config.Gap / 4, edge, gap)
+	label.Position = UDim2.new(0.5, 0, edge, gap)
 end
 
 -- Cobre a linha e a contagem, para o "LEVEL UP!" desviar das duas
@@ -114,6 +115,8 @@ function LoadoutEditButton.new(playerGui: Instance): LoadoutEditButton
 	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	screen.Enabled = false
 	screen.Parent = playerGui
+	-- Vale também para o "Revive", que entra na mesma linha
+	MenuClickSound.watch(screen)
 
 	local row = createRow(ScreenScaleModule.createRoot(screen, config.Touch.Size.Y))
 

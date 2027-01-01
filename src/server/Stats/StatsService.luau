@@ -208,12 +208,24 @@ function StatsService.reportBlockDestroyed(player: Player)
 	DataService.addStat(player.UserId, "BlocksDestroyed")
 end
 
-function StatsService.reportFlagCaptured(player: Player)
+-- Sem jogador no time inimigo, não conta para o ranking global
+function StatsService.reportFlagCaptured(player: Player, hasEnemyPlayer: boolean)
 	DataService.addStat(player.UserId, "FlagsCaptured")
+	if hasEnemyPlayer then
+		DataService.addStat(player.UserId, "RankedFlagsCaptured")
+	end
 end
 
-function StatsService.reportMatchResult(player: Player, result: "Wins" | "Losses" | "Draws")
+-- Idem para a vitória
+function StatsService.reportMatchResult(
+	player: Player,
+	result: "Wins" | "Losses" | "Draws",
+	hasEnemyPlayer: boolean
+)
 	DataService.addStat(player.UserId, result)
+	if result == "Wins" and hasEnemyPlayer then
+		DataService.addStat(player.UserId, "RankedWins")
+	end
 end
 
 -- O campo salvo mantém o nome antigo, de quando só os blocos contavam, para não perder o número

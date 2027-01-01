@@ -5,11 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 
 type State = {
 	_screen: ScreenGui,
 	_label: TextLabel,
 	_duration: number,
+	_soundName: string?,
 	_hideThread: thread?,
 }
 
@@ -48,6 +50,7 @@ function Notification.new(playerGui: Instance, style: NotificationConfig.Style):
 		_screen = screen,
 		_label = createLabel(style, ScreenScaleModule.createRoot(screen)),
 		_duration = style.Duration,
+		_soundName = style.SoundName,
 		_hideThread = nil :: thread?,
 	}, Notification)
 end
@@ -73,6 +76,9 @@ function Notification.show(self: Notification, text: string)
 	cancelHide(self)
 	self._label.Text = text
 	self._screen.Enabled = true
+	if self._soundName then
+		StudioSounds.playPersonal(self._soundName)
+	end
 	self._hideThread = task.delay(self._duration, function()
 		self._hideThread = nil
 		self._screen.Enabled = false

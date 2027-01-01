@@ -2,6 +2,7 @@
 
 - **Status:** Pending (nome da coluna em `docs/task-status.md`)
 - **Criada em:** AAAA-MM-DD
+- **Novidade para o jogador:** a linha em inglês para a aba `UPDATES` (até 60 letras), "nenhuma" se ele não percebe a mudança, ou "já coberta pelo resumo da 1.0.0"
 
 ## Descrição
 

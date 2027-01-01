@@ -108,7 +108,7 @@ local function createPiece(strip: BasePart, area: Area)
 end
 
 local function createBlock(strip: BasePart, cell: Vector3, carvedAt: number): Part
-	local block = DirtBlockFactory.create(BlockGridModule.toPosition(cell))
+	local block = DirtBlockFactory.create(BlockGridModule.toPosition(cell), strip)
 	block:SetAttribute(MOUND.CarvedAtAttribute, carvedAt)
 	block.Parent = strip.Parent
 

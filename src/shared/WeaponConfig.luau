@@ -31,11 +31,15 @@ export type Burst = {
 export type Spin = {
 	UpDuration: number, -- do repouso até poder atirar
 	DownDuration: number, -- do giro completo até parar
+	-- Sounds da pasta da arma em ReplicatedStorage.Sounds, ao começar e ao parar de girar
+	UpSoundName: string,
+	DownSoundName: string,
 }
 
 export type Weapon = {
 	Id: string, -- também é o nome da Tool
 	DisplayName: string,
+	Category: string, -- classe da arma, em caixa alta, ao lado do nome na tela de loadout
 	Slot: Slot,
 	MenuOrder: number, -- desempate na tela de loadout entre armas do mesmo nível
 	SoundName: string?, -- pasta dos sons em ReplicatedStorage.Sounds; sem ela, não há som
@@ -63,6 +67,9 @@ export type Weapon = {
 	HeldWalkSpeed: number?,
 	-- Até onde se ouve o tiro. Sem ela, o alcance de todas as armas (ver WeaponSoundConfig)
 	ShootSoundMaxDistance: number?,
+	-- Para áudios de tiro longos: sem outro tiro neste tempo, em segundos, o som é cortado. Precisa
+	-- ser maior que o intervalo entre tiros, com folga para o atraso da rede
+	ShootSoundStopDelay: number?,
 	-- Só quem atira vê o clarão e o rastro; o impacto e o som dele continuam para todos
 	HidesShotFromOthers: boolean?,
 	-- Desvio do tiro, em graus, como raio do cone em volta da direção pedida (ver Spread)
@@ -75,6 +82,7 @@ export type Weapon = {
 local MP5: Weapon = {
 	Id = "MP5",
 	DisplayName = "MP5",
+	Category = "SMG",
 	Slot = "Primary",
 	MenuOrder = 1,
 	SoundName = "MP5",
@@ -98,6 +106,7 @@ local MP5: Weapon = {
 local M870: Weapon = {
 	Id = "M870",
 	DisplayName = "M870",
+	Category = "SHOTGUN",
 	Slot = "Primary",
 	MenuOrder = 3,
 	SoundName = "M870",
@@ -123,6 +132,7 @@ local M870: Weapon = {
 local RIFLE: Weapon = {
 	Id = "Rifle",
 	DisplayName = "M4A1",
+	Category = "ASSAULT RIFLE",
 	Slot = "Primary",
 	MenuOrder = 2,
 	SoundName = "M4A1",
@@ -145,6 +155,7 @@ local RIFLE: Weapon = {
 local AK47: Weapon = {
 	Id = "AK47",
 	DisplayName = "AK47",
+	Category = "ASSAULT RIFLE",
 	Slot = "Primary",
 	MenuOrder = 4,
 	SoundName = "AK47",
@@ -167,6 +178,7 @@ local AK47: Weapon = {
 local M249: Weapon = {
 	Id = "M249",
 	DisplayName = "M249",
+	Category = "MACHINE GUN",
 	Slot = "Primary",
 	MenuOrder = 5,
 	SoundName = "M249",
@@ -189,6 +201,7 @@ local M249: Weapon = {
 local AWM: Weapon = {
 	Id = "AWM",
 	DisplayName = "AWM",
+	Category = "SNIPER RIFLE",
 	Slot = "Primary",
 	MenuOrder = 6,
 	SoundName = "AWM",
@@ -211,6 +224,7 @@ local AWM: Weapon = {
 local KAR98K: Weapon = {
 	Id = "Kar98k",
 	DisplayName = "Kar98k",
+	Category = "BOLT RIFLE",
 	Slot = "Primary",
 	MenuOrder = 7,
 	SoundName = "Kar98k",
@@ -234,6 +248,7 @@ local KAR98K: Weapon = {
 local M14: Weapon = {
 	Id = "M14",
 	DisplayName = "M14",
+	Category = "RIFLE",
 	Slot = "Primary",
 	MenuOrder = 8,
 	SoundName = "M14",
@@ -256,6 +271,7 @@ local M14: Weapon = {
 local P90: Weapon = {
 	Id = "P90",
 	DisplayName = "P90",
+	Category = "SMG",
 	Slot = "Primary",
 	MenuOrder = 9,
 	SoundName = "P90",
@@ -279,6 +295,7 @@ local P90: Weapon = {
 local FAMAS: Weapon = {
 	Id = "FAMAS",
 	DisplayName = "FAMAS",
+	Category = "BURST RIFLE",
 	Slot = "Primary",
 	MenuOrder = 10,
 	SoundName = "FAMAS",
@@ -302,6 +319,7 @@ local FAMAS: Weapon = {
 local AA12: Weapon = {
 	Id = "AA12",
 	DisplayName = "AA-12",
+	Category = "AUTO SHOTGUN",
 	Slot = "Primary",
 	MenuOrder = 11,
 	SoundName = "AA12",
@@ -326,6 +344,7 @@ local AA12: Weapon = {
 local VSS: Weapon = {
 	Id = "VSS",
 	DisplayName = "VSS",
+	Category = "SILENT RIFLE",
 	Slot = "Primary",
 	MenuOrder = 12,
 	SoundName = "VSS",
@@ -351,6 +370,7 @@ local VSS: Weapon = {
 local MINIGUN: Weapon = {
 	Id = "Minigun",
 	DisplayName = "Minigun",
+	Category = "HEAVY GUN",
 	Slot = "Primary",
 	MenuOrder = 13,
 	SoundName = "Minigun",
@@ -359,7 +379,13 @@ local MINIGUN: Weapon = {
 	BlockDamage = 15,
 	DamageFalloff = table.freeze({ StartDistance = 80, EndDistance = 200, MinScale = 0.6 }),
 	FireRate = 12,
-	Spin = table.freeze({ UpDuration = 0.8, DownDuration = 1.2 }),
+	Spin = table.freeze({
+		UpDuration = 0.8,
+		DownDuration = 1.2,
+		UpSoundName = "minigun_windup",
+		DownSoundName = "minigun_windstop",
+	}),
+	ShootSoundStopDelay = 0.2,
 	MagazineSize = 200,
 	ReloadDuration = 7,
 	Range = 1800,
@@ -376,6 +402,7 @@ local MINIGUN: Weapon = {
 local VECTOR: Weapon = {
 	Id = "Vector",
 	DisplayName = "Vector",
+	Category = "SMG",
 	Slot = "Primary",
 	MenuOrder = 14,
 	SoundName = "Vector",
@@ -399,6 +426,7 @@ local VECTOR: Weapon = {
 local PISTOL: Weapon = {
 	Id = "Pistol",
 	DisplayName = "Pistol",
+	Category = "HANDGUN",
 	Slot = "Secondary",
 	MenuOrder = 1,
 	BodyDamage = 13.359375,
@@ -419,6 +447,7 @@ local PISTOL: Weapon = {
 local GLOCK18: Weapon = {
 	Id = "Glock18",
 	DisplayName = "Glock 18",
+	Category = "AUTO PISTOL",
 	Slot = "Secondary",
 	MenuOrder = 2,
 	SoundName = "Glock18",
@@ -442,6 +471,7 @@ local GLOCK18: Weapon = {
 local M1911: Weapon = {
 	Id = "M1911",
 	DisplayName = "M1911",
+	Category = "PISTOL",
 	Slot = "Secondary",
 	MenuOrder = 3,
 	SoundName = "M1911",
@@ -464,6 +494,7 @@ local M1911: Weapon = {
 local MAUSER_C96: Weapon = {
 	Id = "MauserC96",
 	DisplayName = "Mauser C96",
+	Category = "PISTOL",
 	Slot = "Secondary",
 	MenuOrder = 4,
 	SoundName = "MauserC96",
@@ -486,6 +517,7 @@ local MAUSER_C96: Weapon = {
 local MK23: Weapon = {
 	Id = "MK23",
 	DisplayName = "MK23",
+	Category = "SILENT PISTOL",
 	Slot = "Secondary",
 	MenuOrder = 5,
 	SoundName = "MK23",
@@ -510,6 +542,7 @@ local MK23: Weapon = {
 local REVOLVER: Weapon = {
 	Id = "Revolver",
 	DisplayName = "Revolver",
+	Category = "MAGNUM",
 	Slot = "Secondary",
 	MenuOrder = 6,
 	SoundName = "Revolver",
@@ -534,6 +567,7 @@ local REVOLVER: Weapon = {
 local SAWED_OFF: Weapon = {
 	Id = "SawedOff",
 	DisplayName = "Sawed-Off",
+	Category = "SHOTGUN",
 	Slot = "Secondary",
 	MenuOrder = 7,
 	SoundName = "SawedOff",
@@ -558,6 +592,7 @@ local SAWED_OFF: Weapon = {
 local DESERT_EAGLE: Weapon = {
 	Id = "DesertEagle",
 	DisplayName = "Desert Eagle",
+	Category = "HEAVY PISTOL",
 	Slot = "Secondary",
 	MenuOrder = 8,
 	SoundName = "DesertEagle",

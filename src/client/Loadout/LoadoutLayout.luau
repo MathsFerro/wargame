@@ -1,10 +1,11 @@
 --!strict
--- Estrutura da tela de loadout: fundo em tela cheia, janela central com o topo, as três colunas do
--- loadout, as áreas do Profile e da loja e o rodapé do "Deploy" abaixo dela.
+-- Estrutura da tela de loadout: fundo em tela cheia, janela central com o topo, as áreas do
+-- loadout (seções, lista e painel do item), as das outras abas e o rodapé do "Deploy" abaixo dela.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
+local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
@@ -16,13 +17,15 @@ local SIDE_BAND = config.DeployHeight + config.DeployGap
 export type Layout = {
 	screen: ScreenGui,
 	backdrop: TextButton,
-	slotColumn: Frame,
-	cardColumn: Frame,
-	detailColumn: Frame,
+	slotColumn: Frame, -- linha das seções, acima da lista
+	cardColumn: Frame, -- lista de itens da seção
+	detailColumn: Frame, -- painel do item visto
 	panel: Frame, -- posiciona e escala o que fica na janela e solto em volta dela
 	header: Frame,
 	profileColumn: Frame, -- ocupa o lugar das três colunas
 	shopColumn: Frame, -- idem
+	leaderboardColumn: Frame, -- idem
+	updatesColumn: Frame, -- idem
 	footer: Frame,
 	connections: { RBXScriptConnection },
 }
@@ -145,33 +148,54 @@ local function createColumn(name: string, x: UDim, width: UDim, window: Instance
 	return column
 end
 
+-- Lado esquerdo do loadout: a linha das seções e, abaixo dela, a lista de itens
+local function createListColumns(width: UDim, window: Instance): (Frame, Frame)
+	local x = UDim.new(0, config.Padding)
+	local listTop = config.SectionHeight + config.Gap
+
+	local sections = createColumn("Slots", x, width, window)
+	sections.Size = UDim2.new(width.Scale, width.Offset, 0, config.SectionHeight)
+	-- A área de toque das seções passa por cima do começo da lista
+	sections.ZIndex = 2
+
+	local items = createColumn("Weapons", x, width, window)
+	items.Position += UDim2.fromOffset(0, listTop)
+	items.Size -= UDim2.fromOffset(0, listTop)
+
+	return sections, items
+end
+
 function LoadoutLayout.create(playerGui: Instance): Layout
 	local screen = createScreen(playerGui)
 	local connections: { RBXScriptConnection } = {}
 	local backdrop = createBackdrop(screen)
+	MenuClickSound.watch(screen, { backdrop })
 	local panel = createPanel(backdrop, connections)
 	local window = createWindow(panel)
 	local header = createHeader(window)
 
+	-- A lista e o painel do item dividem a janela, com um padding entre eles e até as bordas
 	local padding = config.Padding
-	local slotWidth = config.SlotColumnWidth
-	local detailWidth = config.DetailColumnWidth
-	local cardsLeft = padding * 2 + slotWidth
-	local cardsWidth = UDim.new(1, -(cardsLeft + detailWidth + padding * 2))
-	local detailLeft = UDim.new(1, -(detailWidth + padding))
+	local listScale = config.ListColumnScale
+	local listWidth = UDim.new(listScale, -padding * 1.5)
+	local detailLeft = UDim.new(listScale, padding / 2)
+	local detailWidth = UDim.new(1 - listScale, -padding * 1.5)
+	local slotColumn, cardColumn = createListColumns(listWidth, window)
 
 	local fullWidth = UDim.new(1, -padding * 2)
 
 	return {
 		screen = screen,
 		backdrop = backdrop,
-		slotColumn = createColumn("Slots", UDim.new(0, padding), UDim.new(0, slotWidth), window),
-		cardColumn = createColumn("Weapons", UDim.new(0, cardsLeft), cardsWidth, window),
-		detailColumn = createColumn("Details", detailLeft, UDim.new(0, detailWidth), window),
+		slotColumn = slotColumn,
+		cardColumn = cardColumn,
+		detailColumn = createColumn("Details", detailLeft, detailWidth, window),
 		panel = panel,
 		header = header,
 		profileColumn = createColumn("Profile", UDim.new(0, padding), fullWidth, window),
 		shopColumn = createColumn("Shop", UDim.new(0, padding), fullWidth, window),
+		leaderboardColumn = createColumn("Leaderboard", UDim.new(0, padding), fullWidth, window),
+		updatesColumn = createColumn("Updates", UDim.new(0, padding), fullWidth, window),
 		footer = createFooter(panel),
 		connections = connections,
 	}

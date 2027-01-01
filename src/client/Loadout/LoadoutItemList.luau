@@ -1,21 +1,21 @@
 --!strict
--- Centro da tela: um cartão por item do catálogo, mostrando só os do slot escolhido.
+-- Lista da esquerda: um cartão em linha por item do catálogo, mostrando só os do slot escolhido.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutCard = require(script.Parent.LoadoutCard)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
-local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = LoadoutConfig.Screen
 
-local COLUMN_COUNT = 2
-local TRAIL_SIZE = 16
-local SCROLL_BAR_THICKNESS = 4
+local ROW_STEP = config.RowHeight + config.RowGap
+-- Cartões que continuam à vista acima do que a lista procura
+local ROWS_ABOVE = 1
 
 type State = {
-	_trail: TextLabel,
+	_list: ScrollingFrame,
 	_cards: { [string]: LoadoutCard.LoadoutCard },
 }
 
@@ -26,42 +26,34 @@ export type LoadoutItemList = typeof(setmetatable({} :: State, LoadoutItemList))
 
 local function createList(parent: Instance): ScrollingFrame
 	local list = Instance.new("ScrollingFrame")
-	list.Position = UDim2.fromOffset(0, config.TrailHeight)
-	list.Size = UDim2.new(1, 0, 1, -config.TrailHeight)
+	list.Name = "Items"
+	list.Size = UDim2.fromScale(1, 1)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.CanvasSize = UDim2.new()
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.ScrollBarThickness = SCROLL_BAR_THICKNESS
+	list.ScrollBarThickness = ui.ScrollBar.Thickness
+	list.Selectable = false
 	list.Parent = parent
 
-	local layout = Instance.new("UIGridLayout")
+	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.CellPadding = UDim2.fromOffset(config.CardGap, config.CardGap)
-	layout.CellSize = UDim2.new(
-		1 / COLUMN_COUNT,
-		-config.CardGap * (COLUMN_COUNT - 1) / COLUMN_COUNT,
-		0,
-		config.CardHeight
-	)
+	layout.Padding = UDim.new(0, config.RowGap)
 	layout.Parent = list
 
 	-- Sem a folga, a lista corta a borda dos cartões
+	local border = config.ViewedBorderThickness
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, config.ViewedBorderThickness)
-	padding.PaddingBottom = UDim.new(0, config.ViewedBorderThickness)
-	padding.PaddingLeft = UDim.new(0, config.ViewedBorderThickness)
-	padding.PaddingRight = UDim.new(0, SCROLL_BAR_THICKNESS + config.ViewedBorderThickness)
+	padding.PaddingTop = UDim.new(0, border)
+	padding.PaddingBottom = UDim.new(0, border)
+	padding.PaddingLeft = UDim.new(0, border)
+	padding.PaddingRight = UDim.new(0, ui.ScrollBar.Thickness + ui.ScrollBar.Gap)
 	padding.Parent = list
 
 	return list
 end
 
 function LoadoutItemList.new(parent: Instance, onViewed: (itemId: string) -> ()): LoadoutItemList
-	local trail = SettingsElements.createLabel("", TRAIL_SIZE, parent)
-	trail.Size = UDim2.new(1, 0, 0, config.TrailHeight)
-
 	local list = createList(parent)
 	local cards: { [string]: LoadoutCard.LoadoutCard } = {}
 	for itemId, item in LoadoutCatalog.Items do
@@ -72,7 +64,7 @@ function LoadoutItemList.new(parent: Instance, onViewed: (itemId: string) -> ())
 		cards[itemId] = card
 	end
 
-	return setmetatable({ _trail = trail, _cards = cards }, LoadoutItemList)
+	return setmetatable({ _list = list, _cards = cards }, LoadoutItemList)
 end
 
 function LoadoutItemList.show(
@@ -82,17 +74,22 @@ function LoadoutItemList.show(
 	equippedId: string,
 	isLocked: (itemId: string) -> boolean
 )
-	self._trail.Text = string.upper(slot)
-
+	local count = 0
 	for itemId, card in self._cards do
-		card:setVisible(LoadoutCatalog.Items[itemId].Slot == slot)
+		local isInSlot = LoadoutCatalog.Items[itemId].Slot == slot
+		count += if isInSlot then 1 else 0
+		card:setVisible(isInSlot)
 		card:setViewed(itemId == viewedId)
 		card:setEquipped(itemId == equippedId)
 		card:setLocked(isLocked(itemId))
 	end
+
+	-- Definida aqui, e não pelo layout, para a rolagem até um cartão valer logo depois da troca
+	local height = count * ROW_STEP - config.RowGap + config.ViewedBorderThickness * 2
+	self._list.CanvasSize = UDim2.fromOffset(0, height)
 end
 
--- Os cartões à vista, na ordem da grade
+-- Os cartões à vista, de cima para baixo
 function LoadoutItemList.getVisibleCards(self: LoadoutItemList): { GuiObject }
 	local visible: { GuiObject } = {}
 	for _, card in self._cards do
@@ -106,6 +103,23 @@ function LoadoutItemList.getVisibleCards(self: LoadoutItemList): { GuiObject }
 	end)
 
 	return visible
+end
+
+-- Rola até o cartão de um item da seção à vista, deixando um acima dele. A posição vem da ordem
+-- dos cartões, porque o layout ainda não se refez logo depois de trocar de seção. O Roblox limita
+-- a rolagem ao fim da lista
+function LoadoutItemList.scrollTo(self: LoadoutItemList, itemId: string)
+	local target = self._cards[itemId]:getObject()
+	local index = table.find(self:getVisibleCards(), target)
+	if not index then
+		return
+	end
+
+	-- A rolagem é em pixels da tela, e a janela é ampliada em telas grandes
+	local height = target.AbsoluteSize.Y
+	local screenScale = if height > 0 then height / config.RowHeight else 1
+	local rowsAbove = math.max(index - 1 - ROWS_ABOVE, 0)
+	self._list.CanvasPosition = Vector2.new(0, rowsAbove * ROW_STEP * screenScale)
 end
 
 function LoadoutItemList.Destroy(self: LoadoutItemList)

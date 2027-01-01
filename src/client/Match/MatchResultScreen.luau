@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local MatchResultState = require(script.Parent.MatchResultState)
+local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
@@ -122,6 +123,7 @@ function MatchResultScreen.new(playerGui: Instance): MatchResultScreen
 	screen.Enabled = false
 
 	local backdrop = createBackdrop(screen)
+	MenuClickSound.watch(screen, { backdrop })
 	local window = SettingsElements.createCard(ui.BodyColor, backdrop)
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)

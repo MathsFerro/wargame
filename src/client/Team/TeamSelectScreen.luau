@@ -4,7 +4,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
+local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
@@ -90,6 +93,7 @@ function TeamSelectScreen.new(playerGui: Instance): TeamSelectScreen
 	screen.Enabled = false
 
 	local backdrop = createBackdrop(screen)
+	MenuClickSound.watch(screen, { backdrop })
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(0.5, 0.5)
 	container.Position = UDim2.fromScale(0.5, 0.5)
@@ -156,8 +160,12 @@ function TeamSelectScreen.setAvailable(
 	card.note.Visible = not isAvailable
 end
 
+-- A recusa de uma escolha; vazia, limpa a anterior
 function TeamSelectScreen.setMessage(self: TeamSelectScreen, message: string)
 	self._message.Text = message
+	if message ~= "" then
+		StudioSounds.playPersonal(NotificationConfig.ErrorSoundName)
+	end
 end
 
 function TeamSelectScreen.onChosen(self: TeamSelectScreen, callback: (teamName: string) -> ())

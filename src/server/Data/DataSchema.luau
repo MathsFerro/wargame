@@ -19,6 +19,9 @@ export type Stats = {
 	Losses: number,
 	Draws: number,
 	FlagsCaptured: number,
+	-- Só com jogador real no time inimigo, para o ranking global
+	RankedWins: number,
+	RankedFlagsCaptured: number,
 	PlayTimeSeconds: number,
 }
 
@@ -48,13 +51,19 @@ export type Credit = {
 	XpBoostSeconds: number,
 }
 
+export type Meta = {
+	FirstLoginAt: number, -- os.time()
+	LastLoginAt: number, -- os.time()
+	LastSeenUpdate: string, -- última versão vista na aba de novidades; vazia se nenhuma
+}
+
 export type Data = {
 	Version: number, -- para converter registros antigos quando o formato mudar
 	Settings: SettingsConfig.Settings,
 	Stats: Stats,
 	Progress: Progress,
 	Purchases: Purchases,
-	Meta: { FirstLoginAt: number, LastLoginAt: number }, -- os.time()
+	Meta: Meta,
 }
 
 local VERSION = 1
@@ -81,6 +90,8 @@ function DataSchema.getDefaults(): Data
 			Losses = 0,
 			Draws = 0,
 			FlagsCaptured = 0,
+			RankedWins = 0,
+			RankedFlagsCaptured = 0,
 			PlayTimeSeconds = 0,
 		},
 		Progress = { Xp = 0, WeaponXp = {} },
@@ -91,7 +102,7 @@ function DataSchema.getDefaults(): Data
 			XpBoost = { SecondsLeft = 0, HasStarted = false },
 			RationSeconds = 0,
 		},
-		Meta = { FirstLoginAt = 0, LastLoginAt = 0 },
+		Meta = { FirstLoginAt = 0, LastLoginAt = 0, LastSeenUpdate = "" },
 	}
 end
 

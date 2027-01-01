@@ -10,6 +10,7 @@ local ExpiryBar = require(script.Parent.ExpiryBar)
 local KillImpact = require(script.Parent.KillImpact)
 local RewardList = require(script.Parent.RewardList)
 local SkullRow = require(script.Parent.SkullRow)
+local XpBoostServiceClient = require(script.Parent.Parent.Parent.XpBoost.XpBoostServiceClient)
 
 local CONFIG = CombatHudConfig.EliminationStreak
 local REWARDS = CombatHudConfig.CoinReward
@@ -40,6 +41,11 @@ export type EliminationFeedback = typeof(setmetatable({} :: State, EliminationFe
 -- Os nomes entram em um texto com RichText
 local function escapeRichText(text: string): string
 	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+end
+
+-- Os pontos aparecem dobrados com um 2x XP valendo. A XP de apoio já chega do server multiplicada
+local function applyBoost(points: number): number
+	return points * XpBoostServiceClient.getMultiplier()
 end
 
 function EliminationFeedback.new(parent: Instance): EliminationFeedback
@@ -127,19 +133,19 @@ function EliminationFeedback.showKill(
 	scheduleSkullExpiry(self)
 	self._impact:play()
 
-	local amount = REWARDS.PerElimination
+	local amount = applyBoost(REWARDS.PerElimination)
 	local name = escapeRichText(victimName)
 	addReward(self, amount, KILL_FORMAT:format(amount, NAME_COLOR, name))
 
 	if isHeadshot then
-		local bonus = REWARDS.PerHeadshot
+		local bonus = applyBoost(REWARDS.PerHeadshot)
 		addReward(self, bonus, HEADSHOT_FORMAT:format(HEADSHOT_COLOR, bonus))
 	end
 end
 
 -- Assistência não dá caveira nem impacto: quem eliminou foi outro jogador
 function EliminationFeedback.showAssist(self: EliminationFeedback, victimName: string)
-	local amount = REWARDS.PerAssist
+	local amount = applyBoost(REWARDS.PerAssist)
 	local name = escapeRichText(victimName)
 	addReward(self, amount, ASSIST_FORMAT:format(amount, NAME_COLOR, name))
 	-- A assistência também dá mais tempo às caveiras que já estão na tela

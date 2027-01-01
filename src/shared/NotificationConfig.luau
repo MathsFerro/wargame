@@ -12,8 +12,11 @@ export type Style = {
 	StrokeColor: Color3,
 	Duration: number,
 	DisplayOrder: number,
+	SoundName: string?, -- toca a cada aviso, só para o próprio jogador; sem ele, o aviso é mudo
 }
 
+-- Sound montado no Studio, em ReplicatedStorage.Sounds: uma ação recusada
+local ERROR_SOUND_NAME = "ErrorSound"
 local ERROR_FONT = UiConfig.Font
 local ERROR_COLOR = Color3.fromRGB(255, 80, 70)
 local ERROR_STROKE_COLOR = Color3.fromRGB(20, 0, 0)
@@ -23,6 +26,8 @@ local BELOW_CROSSHAIR = 0.645
 
 local NotificationConfig = {
 	StrokeTransparency = 0.2,
+	-- Também das recusas que não passam por um aviso: peça em lugar inválido e mensagens dos menus
+	ErrorSoundName = ERROR_SOUND_NAME,
 
 	-- Uma ação recusada. Um pouco acima da mira
 	Error = table.freeze({
@@ -34,6 +39,7 @@ local NotificationConfig = {
 		StrokeColor = ERROR_STROKE_COLOR,
 		Duration = 1.8,
 		DisplayOrder = 0,
+		SoundName = ERROR_SOUND_NAME,
 	}) :: Style,
 	-- Igual, com o jogador morto: abaixo dos botões da tela de morte, que no toque ficam no alto
 	DeathError = table.freeze({
@@ -45,6 +51,19 @@ local NotificationConfig = {
 		StrokeColor = ERROR_STROKE_COLOR,
 		Duration = 1.8,
 		DisplayOrder = 0,
+		SoundName = ERROR_SOUND_NAME,
+	}) :: Style,
+	-- Igual, com o menu de compra do Self-revive aberto: abaixo da janela e por cima do fundo dela
+	ReviveMenuError = table.freeze({
+		VerticalScale = 0.84,
+		Size = Vector2.new(360, 22),
+		Font = ERROR_FONT,
+		TextSize = 16,
+		TextColor = ERROR_COLOR,
+		StrokeColor = ERROR_STROKE_COLOR,
+		Duration = 1.8,
+		DisplayOrder = 14, -- acima do menu de compra (13)
+		SoundName = ERROR_SOUND_NAME,
 	}) :: Style,
 	-- Uma notícia, e não um erro. A largura não chega ao "Crouch" em 667x375, e o
 	-- texto quebra em duas linhas

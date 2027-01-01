@@ -83,15 +83,22 @@ local function createRig(character: Model): Rig?
 end
 
 -- A Tool guardada volta à mão depois, e um novo giro parte do C0 de repouso
-local function removeRig(character: Model, spinner: Spinner)
+local function releaseRig(spinner: Spinner)
 	local rig = spinner.rig
 	if not rig then
 		return
 	end
 
 	spinner.rig = nil
-	WeaponSounds.stopSpin(character)
 	rig.weld.C0 = rig.restC0
+end
+
+-- Giro interrompido (arma guardada, morte ou saída): o som dele é cortado junto
+local function removeRig(character: Model, spinner: Spinner)
+	if spinner.rig then
+		WeaponSounds.stopSpin(character)
+		releaseRig(spinner)
+	end
 end
 
 -- Em 1ª pessoa, a arma do próprio personagem não aparece
@@ -134,7 +141,6 @@ local function refreshRig(character: Model, spinner: Spinner): Rig?
 	local rig = if spinner.isOn then createRig(character) else nil
 	if rig then
 		spinner.rig = rig
-		WeaponSounds.play(character, rig.tool.Name, "Spin")
 	end
 
 	return rig
@@ -152,11 +158,13 @@ local function updateSpinner(character: Model, spinner: Spinner, deltaTime: numb
 	local now = os.clock()
 	if rig.state.isOn ~= spinner.isOn then
 		rig.state = SpinModule.setOn(rig.spin, rig.state, spinner.isOn, now)
+		WeaponSounds.playSpin(character, rig.tool.Name, spinner.isOn)
 	end
 
 	local progress = SpinModule.getProgress(rig.spin, rig.state, now)
 	if not spinner.isOn and progress <= 0 then
-		removeRig(character, spinner)
+		-- Parou sozinho: o som do fim do giro, mais longo que a parada, toca até o fim
+		releaseRig(spinner)
 		return false
 	end
 

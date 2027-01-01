@@ -25,10 +25,23 @@ export type Block = {
 	hitbox: TextButton?, -- só os cards reagem ao toque
 }
 
+-- Um selo que chama atenção
+export type Badge = {
+	frame: Frame,
+	label: TextLabel,
+	scale: UIScale, -- pulsa
+}
+
+-- A faixa clara que atravessa um destaque
+export type Shine = {
+	frame: Frame,
+	gradient: UIGradient,
+}
+
 -- O selo de economia de um pacote sobre outro de menor quantidade
 export type Saving = {
-	badge: Frame,
-	label: TextLabel,
+	badge: Badge,
+	shine: Shine,
 	comparedKey: string,
 }
 
@@ -38,6 +51,7 @@ export type Offer = {
 	buyButton: TextButton,
 	comingSoon: Frame,
 	saving: Saving?,
+	balance: TextLabel?, -- quantos o jogador já tem
 }
 
 -- De um Game Pass: um só dos três aparece por vez
@@ -54,20 +68,26 @@ export type DirtCapacity = {
 	buttons: PassButtons,
 }
 
--- A faixa clara que atravessa um destaque
-export type Shine = {
-	frame: Frame,
-	gradient: UIGradient,
+-- O que o ShopAnimations anima
+export type Animated = {
+	blocks: { Block }, -- na ordem de entrada
+	icons: { GuiObject },
+	badges: { Badge },
+	shines: { Shine },
+	glowBorder: UIStroke?, -- o contorno que pulsa, do VIP
 }
 
--- O selo grande de um destaque
-export type Badge = {
-	frame: Frame,
-	label: TextLabel,
-	scale: UIScale, -- pulsa
+-- Os cards do Self-revive, com o que se anima neles
+export type ReviveCards = {
+	blocks: { Block },
+	icons: { GuiObject },
+	badges: { Badge },
+	shines: { Shine },
+	offers: { Offer },
 }
 
 export type Content = {
+	badges: { Badge }, -- todos os que pulsam, inclusive os de economia
 	vipBadge: Badge,
 	starterPackBadge: Badge,
 	blocks: { Block }, -- na ordem de entrada
@@ -95,6 +115,7 @@ type Tile = {
 	titleTextSize: number?,
 	detailHeight: number?,
 	detailTextSize: number?,
+	balanceHeight: number?, -- só quem mostra o saldo, abaixo da explicação
 }
 
 type TileParts = {
@@ -103,6 +124,7 @@ type TileParts = {
 	icon: GuiObject,
 	title: TextLabel,
 	detail: TextLabel,
+	balance: TextLabel?,
 }
 
 -- Linhas de mesma altura, abaixo das do VIP e do Starter Pack
@@ -231,7 +253,7 @@ end
 
 -- No body, para acompanhar a animação do card, e acima do hitbox
 local function createBadge(text: string, parent: Instance): Badge
-	local frame = SettingsElements.createCard(ShopConfig.BadgeColor, parent)
+	local frame = SettingsElements.createCard(ui.BadgeColor, parent)
 	frame.Name = "Badge"
 	frame.AnchorPoint = Vector2.new(1, 0)
 	frame.Position = UDim2.new(1, -ShopConfig.BadgeInset, 0, ShopConfig.BadgeInset)
@@ -254,16 +276,29 @@ local function createBadge(text: string, parent: Instance): Badge
 	return { frame = frame, label = label, scale = scale }
 end
 
--- O título e, abaixo, a explicação, juntos no meio da altura, à direita do ícone
-local function createTileTexts(tile: Tile, area: Instance): (TextLabel, TextLabel)
+-- O texto vem do ShopPanel
+local function createBalance(top: number, height: number, parent: Instance): TextLabel
+	local label = createText("", menu.Font, ShopConfig.BalanceTextSize, parent)
+	label.Name = "Balance"
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextColor3 = ui.HighlightButtonColor
+	label.Position = UDim2.fromOffset(0, top)
+	label.Size = UDim2.new(1, 0, 0, height)
+
+	return label
+end
+
+-- O título e, abaixo, a explicação e o saldo, se houver, juntos no meio da altura, à direita do ícone
+local function createTileTexts(tile: Tile, area: Instance): (TextLabel, TextLabel, TextLabel?)
 	local left = ShopConfig.TileInset + (tile.iconWidth or ShopConfig.TileIconWidth)
 	local titleHeight = tile.titleHeight or ShopConfig.TileTitleHeight
 	local detailHeight = tile.detailHeight or ShopConfig.TileDetailHeight
-	local height = titleHeight + detailHeight
+	local textsHeight = titleHeight + detailHeight
+	local balanceHeight = tile.balanceHeight
 	local column = SettingsElements.createFrame(ui.BodyColor, 1, area)
 	column.AnchorPoint = Vector2.new(0, 0.5)
 	column.Position = UDim2.new(0, left, 0.5, 0)
-	column.Size = UDim2.new(1, -left, 0, height)
+	column.Size = UDim2.new(1, -left, 0, textsHeight + (balanceHeight or 0))
 
 	local titleTextSize = tile.titleTextSize or ShopConfig.TileTitleTextSize
 	local title = createText(tile.title, menu.TitleFont, titleTextSize, column)
@@ -278,7 +313,9 @@ local function createTileTexts(tile: Tile, area: Instance): (TextLabel, TextLabe
 	detail.Position = UDim2.fromOffset(0, titleHeight)
 	detail.Size = UDim2.new(1, 0, 0, detailHeight)
 
-	return title, detail
+	local balance = if balanceHeight then createBalance(textsHeight, balanceHeight, column) else nil
+
+	return title, detail, balance
 end
 
 -- Card com o ícone e os textos em cima; o lugar da compra, embaixo, é de quem chama
@@ -306,10 +343,17 @@ local function createTile(tile: Tile, parent: Instance): TileParts
 
 	icon.Position = UDim2.new(0, (tile.iconWidth or ShopConfig.TileIconWidth) / 2, 0.5, 0)
 
-	local title, detail = createTileTexts(tile, area)
+	local title, detail, balance = createTileTexts(tile, area)
 	block.hitbox = createHitbox(block.body)
 
-	return { block = block, card = card, icon = icon, title = title, detail = detail }
+	return {
+		block = block,
+		card = card,
+		icon = icon,
+		title = title,
+		detail = detail,
+		balance = balance,
+	}
 end
 
 -- Botão ou aviso, na largura toda, na base do card
@@ -504,29 +548,46 @@ local function createRow(order: number, parent: Instance): (Frame, Frame)
 	return createCell(0), createCell(1)
 end
 
--- No body, para acompanhar a animação do card, e acima do hitbox
+-- À direita dos textos, no meio da altura acima do botão. No body, para acompanhar a animação do card,
+-- e acima do hitbox
 local function createSaving(comparedKey: string, parent: Instance): Saving
-	local badge = SettingsElements.createCard(ui.HighlightButtonColor, parent)
-	badge.Name = "Saving"
-	badge.AnchorPoint = Vector2.new(1, 0.5)
-	badge.Position = UDim2.new(1, -ShopConfig.SavingBadgeInset, 0, 0)
-	badge.Size = UDim2.fromOffset(0, ShopConfig.SavingBadgeHeight)
-	badge.AutomaticSize = Enum.AutomaticSize.X
-	badge.Visible = false
-	badge.ZIndex = 7
+	local size = ShopConfig.SavingBadgeSize
+	local frame = SettingsElements.createCard(ui.BadgeColor, parent)
+	frame.Name = "Saving"
+	-- Ancorado no centro, para o pulso crescer por igual para os lados
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.new(
+		1,
+		-ShopConfig.BadgeInset - size.X / 2,
+		0.5,
+		-(ShopConfig.ButtonHeight + ShopConfig.TileInset) / 2
+	)
+	frame.Size = UDim2.fromOffset(size.X, size.Y)
+	frame.Visible = false
+	frame.ZIndex = 7
 
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, ShopConfig.SavingBadgePadding)
-	padding.PaddingRight = UDim.new(0, ShopConfig.SavingBadgePadding)
-	padding.Parent = badge
+	local shine = createShine(frame)
 
-	local label = SettingsElements.createLabel("", ShopConfig.SavingBadgeTextSize, badge)
-	label.FontFace = menu.TitleFont
-	label.TextColor3 = ui.DarkTextColor
-	label.Size = UDim2.fromScale(0, 1)
-	label.AutomaticSize = Enum.AutomaticSize.X
+	local titleHeight = ShopConfig.SavingTitleHeight
+	local title =
+		createText(texts.SavingTitle, menu.TitleFont, ShopConfig.SavingTitleTextSize, frame)
+	title.Size = UDim2.new(1, 0, 0, titleHeight)
+	title.ZIndex = 2
 
-	return { badge = badge, label = label, comparedKey = comparedKey }
+	local label = createText("", menu.TitleFont, ShopConfig.SavingPercentTextSize, frame)
+	label.Position = UDim2.fromOffset(0, titleHeight)
+	label.Size = UDim2.new(1, 0, 1, -titleHeight)
+	label.TextColor3 = ui.HighlightButtonColor
+	label.ZIndex = 2
+
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+
+	return {
+		badge = { frame = frame, label = label, scale = scale },
+		shine = shine,
+		comparedKey = comparedKey,
+	}
 end
 
 local function createRevive(
@@ -545,14 +606,39 @@ local function createRevive(
 		color = ui.CardColor,
 		createIcon = ShopIcons.createSyringe,
 		iconScale = ShopConfig.SyringeIconScale,
+		detailHeight = ShopConfig.ReviveDetailHeight,
+		balanceHeight = ShopConfig.BalanceHeight,
 	}, parent)
 
 	local offer = createOffer(settings.ProductKey, parts)
+	offer.balance = parts.balance
 	if settings.ComparedTo then
 		offer.saving = createSaving(settings.ComparedTo, parts.block.body)
 	end
 
 	return parts, offer
+end
+
+-- Os cards do Self-revive, um por célula, na ordem do ShopConfig. Servem também ao menu de compra da
+-- tela de morte
+function ShopContent.createReviveCards(cells: { Frame }): ReviveCards
+	local cards: ReviveCards = { blocks = {}, icons = {}, badges = {}, shines = {}, offers = {} }
+	for index, settings in ShopConfig.SelfReviveOffers do
+		local revive, offer = createRevive(settings, cells[index])
+		table.insert(cards.blocks, revive.block)
+		table.insert(cards.icons, revive.icon)
+		table.insert(cards.offers, offer)
+		if offer.saving then
+			table.insert(cards.badges, offer.saving.badge)
+			table.insert(cards.shines, offer.saving.shine)
+		end
+	end
+
+	return cards
+end
+
+local function append<T>(list: { T }, items: { T })
+	table.move(items, 1, #items, #list + 1, list)
 end
 
 -- O parent organiza as linhas pela LayoutOrder
@@ -571,19 +657,23 @@ function ShopContent.create(parent: Instance): Content
 	local blocks = { vip.block, pack.block, double.block, dirt.block, boost.block, ration.block }
 	local icons = { vip.icon, pack.icon, double.icon, dirt.icon, boost.icon, ration.icon }
 	local offers = { boostOffer, rationOffer }
-	local reviveCells = { createRow(5, parent) }
-	for index, settings in ShopConfig.SelfReviveOffers do
-		local revive, offer = createRevive(settings, reviveCells[index])
-		table.insert(blocks, revive.block)
-		table.insert(icons, revive.icon)
-		table.insert(offers, offer)
-	end
+	local shines = { vipShine, rationShine }
 
+	local vipBadge = createBadge(texts.VipBadge, vip.block.body)
 	local starterPackBadge = createBadge("", pack.block.body)
 	starterPackBadge.frame.Visible = false
+	local badges = { vipBadge, starterPackBadge }
+
+	local revives = ShopContent.createReviveCards({ createRow(5, parent) })
+	append(blocks, revives.blocks)
+	append(icons, revives.icons)
+	append(offers, revives.offers)
+	append(badges, revives.badges)
+	append(shines, revives.shines)
 
 	return {
-		vipBadge = createBadge(texts.VipBadge, vip.block.body),
+		badges = badges,
+		vipBadge = vipBadge,
 		starterPackBadge = starterPackBadge,
 		blocks = blocks,
 		icons = icons,
@@ -592,7 +682,7 @@ function ShopContent.create(parent: Instance): Content
 		starterPack = starterPack,
 		dirtCapacity = dirtCapacity,
 		doubleDirt = doubleDirt,
-		shines = { vipShine, rationShine },
+		shines = shines,
 		vipBorder = vipBorder,
 	}
 end

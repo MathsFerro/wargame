@@ -149,7 +149,15 @@ local ThrowableConfig = {
 		}),
 	}),
 
-	-- Sound montado no Studio, em ReplicatedStorage.Sounds
+	-- Sound montado no Studio, em ReplicatedStorage.Sounds: o arremesso, de onde o item sai
+	ThrowSound = table.freeze({
+		Name = "SwishSound",
+		MinDistance = 5,
+		MaxDistance = 40, -- da câmera; além disso, nem toca
+		Voices = 3,
+	}),
+
+	-- Sound montado no Studio, em ReplicatedStorage.Sounds: a explosão
 	Sound = table.freeze({
 		Name = "ExplosionSound",
 		MinDistance = 15,

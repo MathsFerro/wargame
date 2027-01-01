@@ -51,7 +51,7 @@ local TeamConfig = {
 		NoteTextSize = 30, -- do "FULL" e da mensagem de recusa
 		NoteHeight = 36,
 	}),
-	-- Volta elíptica em torno do centro do mapa, dentro dos muros
+	-- Volta elíptica em torno do centro do mapa, por dentro das colinas
 	OverviewCamera = table.freeze({
 		Radius = Vector2.new(110, 250), -- em X e em Z, studs
 		Height = 95,

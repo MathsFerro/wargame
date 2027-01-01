@@ -16,11 +16,13 @@ local ConstructionSelection = require(script.Parent.Parent.Construction.Construc
 local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
+local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
 local PlaceSmoke = require(script.Parent.PlaceSmoke)
 local PromptState = require(script.Parent.Parent.Input.PromptState)
 local RepairHammer = require(script.Parent.Parent.Repair.RepairHammer)
 local SiteHammer = require(script.Parent.Parent.ConstructionSite.SiteHammer)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WorldTouchHold = require(script.Parent.Parent.Input.WorldTouchHold)
@@ -116,17 +118,24 @@ local function place()
 	end
 
 	local current = target
-	if current and current.isValid and not isLimitReached() then
-		nextPlaceTime = now + BlockPlacementConfig.PlaceInterval
-		BlockPlacementServiceClient.place(
-			ConstructionSelection.get().Id,
-			current.point,
-			current.yaw,
-			current.snap
-		)
-		SiteHammer.notePlacement()
-		ViewModelHands.swing()
+	if not current then
+		return
 	end
+	-- O fantasma está vermelho: o toque não constrói
+	if not current.isValid or isLimitReached() then
+		StudioSounds.playPersonal(NotificationConfig.ErrorSoundName)
+		return
+	end
+
+	nextPlaceTime = now + BlockPlacementConfig.PlaceInterval
+	BlockPlacementServiceClient.place(
+		ConstructionSelection.get().Id,
+		current.point,
+		current.yaw,
+		current.snap
+	)
+	SiteHammer.notePlacement()
+	ViewModelHands.swing()
 end
 
 -- Uma peça por toque: segurar não repete

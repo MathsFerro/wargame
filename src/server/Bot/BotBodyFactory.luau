@@ -81,6 +81,7 @@ local function addTurner(root: BasePart)
 	turner.Attachment0 = attachment
 	turner.MaxTorque = math.huge
 	turner.Responsiveness = BotCombatConfig.Facing.Responsiveness
+	turner.MaxAngularVelocity = BotCombatConfig.Facing.MaxTurnSpeed
 	turner.Enabled = false
 	turner.Parent = root
 end

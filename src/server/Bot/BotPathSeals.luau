@@ -40,22 +40,47 @@ local function canSeal(piece: BasePart): boolean
 		and not BotPathShapes.has(piece)
 end
 
+-- A altura em que fica o alto do que o caminho pula. A terra e o cenário não têm volume de construção
+local function getTop(part: BasePart): number
+	local volume = ConstructionModule.findVolume(ConstructionModule.findRoot(part))
+	if volume then
+		return volume.cframe.Position.Y + volume.size.Y / 2
+	end
+
+	return part.Position.Y + part.Size.Y / 2
+end
+
+-- O que fecha o trecho entre dois pontos do chão. Um pulo passa por cima do que é baixo, e quem o fecha
+-- é a peça em pé sobre ele
+local function findBarrier(from: Vector3, waypoint: PathWaypoint): BasePart?
+	local displacement = waypoint.Position - from
+	local hit = SceneryModule.castRay(from + PROBE_RISE, displacement)
+	if not hit then
+		return nil
+	end
+
+	local obstacle = hit.Instance :: BasePart
+	local top = getTop(obstacle)
+	-- Em um pulo que sobe, o raio já passa por cima do apoio e bate direto na peça de cima
+	local isJumped = waypoint.Action == Enum.PathWaypointAction.Jump
+		and top - from.Y <= BotNavigationConfig.Steps.MaxPlannedJump
+	if not isJumped then
+		return obstacle
+	end
+
+	local above = SceneryModule.castRay(Vector3.new(from.X, top, from.Z) + PROBE_RISE, displacement)
+
+	return if above then above.Instance :: BasePart else nil
+end
+
 -- Retorna se tapou algum furo: o caminho não serve, e o próximo cálculo já vê a peça
 function BotPathSeals.seal(waypoints: { PathWaypoint }): boolean
 	debug.profilebegin("BotPathSeals.seal")
 	local hasSealed = false
 	for index = 2, #waypoints do
-		local waypoint = waypoints[index]
-		-- Um pulo passa por cima
-		if waypoint.Action == Enum.PathWaypointAction.Jump then
-			continue
-		end
-
-		local from = waypoints[index - 1].Position
-		local hit = SceneryModule.castRay(from + PROBE_RISE, waypoint.Position - from)
-		if hit and canSeal(hit.Instance :: BasePart) then
-			local piece = hit.Instance :: BasePart
-			BotPathShapes.add(piece, createPosts(piece))
+		local barrier = findBarrier(waypoints[index - 1].Position, waypoints[index])
+		if barrier and canSeal(barrier) then
+			BotPathShapes.add(barrier, createPosts(barrier))
 			hasSealed = true
 		end
 	end

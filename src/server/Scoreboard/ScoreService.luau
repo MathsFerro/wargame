@@ -4,7 +4,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Teams = game:GetService("Teams")
 
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
@@ -34,13 +33,14 @@ end
 
 -- Uma ação contra um time só de bots vale parte da XP. Contra um time vazio, vale inteira
 local function getTeamXpScale(participant: Participant): number
+	if ParticipantModule.hasPlayerOnEnemyTeam(participant) then
+		return 1
+	end
+
 	local ownTeam = ParticipantModule.getTeam(participant)
 	for _, settings in TeamConfig.Teams do
-		local team = Teams:FindFirstChild(settings.Name) :: Team?
-		if not team or team == ownTeam then
-			continue
-		end
-		if #team:GetPlayers() == 0 and ParticipantModule.hasBotOnTeam(settings.Name) then
+		local isOwnTeam = ownTeam ~= nil and ownTeam.Name == settings.Name
+		if not isOwnTeam and ParticipantModule.hasBotOnTeam(settings.Name) then
 			return ProgressionConfig.BotXpScale
 		end
 	end

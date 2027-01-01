@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutScreenState = require(script.Parent.Parent.Loadout.LoadoutScreenState)
+local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
@@ -77,6 +78,7 @@ local MenuButtons = {}
 -- O botão vem do SettingsElements.createTopbarButton e vive enquanto o jogo durar
 function MenuButtons.add(button: TextButton, face: Frame, slot: number, screen: ScreenGui)
 	table.insert(entries, { button = button, face = face, screen = screen, slot = slot })
+	MenuClickSound.watch(screen)
 	refresh()
 end
 

@@ -86,6 +86,11 @@ function BotWeapon.fire(self: BotWeapon, direction: Vector3): boolean
 	return #result.Hits > 0
 end
 
+-- A arma voltou à mão: o saque conta de novo
+function BotWeapon.draw(self: BotWeapon)
+	self._nextShotTime = math.max(self._nextShotTime, os.clock() + self._weapon.DrawDuration)
+end
+
 function BotWeapon.getState(self: BotWeapon): (number, boolean)
 	return self._magazine:getState()
 end

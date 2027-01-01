@@ -1,6 +1,6 @@
 --!strict
--- Animação de um bot vivo: andar, pular e cair, conforme a velocidade do corpo. Os braços com arma
--- continuam com a pose do AimPose, que é escrita depois da animação.
+-- Animação de um bot vivo: parado, andando, pulando ou caindo, conforme a velocidade do corpo. Os
+-- braços com arma continuam com a pose do AimPose, que é escrita depois da animação.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,7 +11,7 @@ local settings = BotNavigationConfig.Animation
 
 local WAIT_TIMEOUT = 10
 
-type Motion = "Walk" | "Jump" | "Fall"
+type Motion = "Idle" | "Walk" | "Jump" | "Fall"
 
 type State = {
 	_character: Model,
@@ -51,6 +51,7 @@ function BotAnimation.new(character: Model): BotAnimation?
 		_humanoid = humanoid :: Humanoid,
 		_root = root :: BasePart,
 		_tracks = {
+			Idle = loadTrack(animator :: Animator, settings.IdleId, true),
 			Walk = loadTrack(animator :: Animator, settings.WalkId, true),
 			Jump = loadTrack(animator :: Animator, settings.JumpId, false),
 			Fall = loadTrack(animator :: Animator, settings.FallId, true),
@@ -96,7 +97,7 @@ function BotAnimation.update(self: BotAnimation)
 
 	local speed = Vector2.new(velocity.X, velocity.Z).Magnitude
 	if speed < settings.MinMovingSpeed then
-		play(self, nil)
+		play(self, "Idle")
 		return
 	end
 

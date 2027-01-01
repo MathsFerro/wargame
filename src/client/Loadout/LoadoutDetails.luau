@@ -1,10 +1,13 @@
 --!strict
--- Painel da direita: preview parado, nome, atributos (ou descrição) e o botão "Equip" do item
--- visto, com o de compra ao lado quando ele está bloqueado e à venda.
+-- Painel da direita, no formato de lista e palco: em cima, o palco com o item visto; abaixo dele, o
+-- nome com a classe, os atributos (ou a descrição) na largura toda e, no pé, a linha dos botões.
+-- Bloqueado, o item escurece sobre uma faixa do que o libera, e o botão de compra entra ao lado do
+-- de bloqueio quando ele está à venda.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
@@ -18,26 +21,47 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 local config = LoadoutConfig.Screen
 
-local MAX_PREVIEW_SIZE = 150
-local NAME_SIZE = 22
-local NAME_INSET = 8
+local NAME_SIZE = 18
 local EQUIP_TEXT = "EQUIP"
 local EQUIPPED_TEXT = "\u{2714} EQUIPPED"
-local LOCKED_TEXT = "Reach level {level}"
-local PACK_TEXT = "In {pack}"
-local BUY_TEXT = "BUY\n{price} ROBUX"
-local BUY_TEXT_SIZE = 14
-local SHARED_TEXT_SIZE = 12 -- máximo do texto de bloqueio quando divide a linha com a compra
-local DESCRIPTION_TEXT_SIZE = 15
-local EQUIP_TEXT_SIZE = 22
-local INNER_GAP = 6
-local SHARED_WIDTH = (config.DetailColumnWidth - INNER_GAP) / 2 -- de cada botão dessa linha
+local LOCKED_TEXT = "REACH LEVEL {level}"
+local PACK_TEXT = "IN {pack}"
+local BUY_TEXT = "BUY R$ {price}"
+local BAND_TEXT = "LOCKED \u{00B7} {requirement}"
+local BAND_LEVEL_TEXT = "LEVEL {level}"
+local BAND_TEXT_SIZE = 11
+local BAND_LOCK_WIDTH = 26 -- área do cadeado, à esquerda do texto da faixa
+local SHARED_TEXT_SIZE = 12 -- máximo dos textos quando a compra divide a linha com o bloqueio
+local DESCRIPTION_TEXT_SIZE = 12
+local EQUIP_TEXT_SIZE = 15
+local NAME_GAP = 4 -- entre o nome e os atributos
+local STAGE_GAP = 2 -- entre o palco e o nome
+local UNTINTED = Color3.new(1, 1, 1)
+
+-- Do pé do painel para cima: botões, atributos e nome. O palco fica com a altura que sobra
+local STATS_HEIGHT = #LoadoutConfig.Stats * config.StatRowHeight
+local ACTIONS_BOTTOM = config.DetailGap
+local STATS_BOTTOM = ACTIONS_BOTTOM + config.EquipHeight + config.DetailGap
+local NAME_BOTTOM = STATS_BOTTOM + STATS_HEIGHT + NAME_GAP
+local STAGE_BOTTOM = NAME_BOTTOM + config.NameHeight + STAGE_GAP
+-- Largura da linha dos botões na menor janela: o texto que cabe nela cabe em qualquer tela
+local MIN_ACTIONS_WIDTH = config.MinSize.X * (1 - config.ListColumnScale)
+	- config.Padding * 1.5
+	- config.DetailInset * 2
+
+type LockBand = {
+	band: Frame,
+	lock: Frame,
+	label: TextLabel,
+}
 
 type State = {
 	_preview: Frame,
 	_icon: ItemIcon.ItemIcon?,
 	_itemId: string?,
 	_nameLabel: TextLabel,
+	_categoryLabel: TextLabel,
+	_lockBand: LockBand,
 	_statsFrame: Frame,
 	_stats: LoadoutStats.LoadoutStats,
 	_description: TextLabel,
@@ -59,54 +83,146 @@ LoadoutDetails.__index = LoadoutDetails
 
 export type LoadoutDetails = typeof(setmetatable({} :: State, LoadoutDetails))
 
--- O preview ocupa a altura que sobra acima dos atributos e do botão. O nome fica por cima dele,
--- para a arma ter mais altura no celular. Devolve onde entra a miniatura e o nome
-local function createPreview(heightBelow: number, parent: Instance): (Frame, TextLabel)
-	local background = SettingsElements.createFrame(ui.PreviewColor, 0, parent)
-	background.Name = "Preview"
-	background.Size = UDim2.new(1, 0, 1, -heightBelow)
-	background.ClipsDescendants = true
-	SettingsElements.addCorner(background)
+local function createPanel(parent: Instance): Frame
+	local panel = SettingsElements.createCard(config.DetailPanelColor, parent)
+	panel.Name = "Panel"
+	panel.Size = UDim2.fromScale(1, 1)
 
-	-- Quadrado, como o enquadramento do ItemIcon espera, e da altura do preview para não cortar a
-	-- arma no celular
-	local holder = Instance.new("Frame")
-	holder.AnchorPoint = Vector2.one / 2
-	holder.Position = UDim2.fromScale(0.5, 0.5)
-	holder.Size = UDim2.fromScale(1, 1)
-	holder.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	holder.BackgroundTransparency = 1
-	holder.Parent = background
-
-	local constraint = Instance.new("UISizeConstraint")
-	constraint.MaxSize = Vector2.one * MAX_PREVIEW_SIZE
-	constraint.Parent = holder
-
-	local nameLabel = SettingsElements.createLabel("", NAME_SIZE, background)
-	nameLabel.FontFace = menu.TitleFont
-	nameLabel.Position = UDim2.fromOffset(NAME_INSET, 0)
-	nameLabel.Size = UDim2.new(1, -NAME_INSET * 2, 0, config.NameHeight)
-	nameLabel.TextStrokeTransparency = 0.4
-	nameLabel.ZIndex = 2
-
-	return holder, nameLabel
+	return panel
 end
 
--- Preso ao pé da coluna, a uma distância dada
-local function placeAtBottom(object: GuiObject, offset: number, height: number)
+-- Preso ao pé do painel, a bottom pixels dele e a inset das laterais
+local function placeAboveFoot(object: GuiObject, bottom: number, height: number, inset: number)
 	object.AnchorPoint = Vector2.new(0, 1)
-	object.Position = UDim2.new(0, 0, 1, -offset)
-	object.Size = UDim2.new(1, 0, 0, height)
+	object.Position = UDim2.new(0, inset, 1, -bottom)
+	object.Size = UDim2.new(1, -inset * 2, 0, height)
+end
+
+local function createArea(name: string, panel: Instance): Frame
+	local area = Instance.new("Frame")
+	area.Name = name
+	area.BackgroundTransparency = 1
+	area.Parent = panel
+
+	return area
+end
+
+-- O item fica direto sobre o painel, na altura que sobra acima do nome
+local function createStage(panel: Instance): Frame
+	local stage = createArea("Stage", panel)
+	stage.Size = UDim2.new(1, 0, 1, -STAGE_BOTTOM)
+	stage.ClipsDescendants = true
+
+	return stage
+end
+
+-- Bloqueado, o item sobe e encolhe para a faixa só passar por cima do pé dele
+local function placeIconHolder(holder: GuiObject, isLocked: boolean)
+	local inset = config.PreviewInset * 2
+	local reserved = if isLocked then config.LockBandHeight * (1 - config.LockBandOverlap) else 0
+
+	holder.Position = UDim2.new(0.5, 0, 0.5, -reserved / 2)
+	holder.Size = UDim2.new(1, -inset, 1, -(inset + reserved))
+end
+
+-- Onde entra a miniatura: larga como uma arma vista de lado e o maior que couber no palco
+local function createIconHolder(stage: Instance): Frame
+	local holder = createArea("Preview", stage)
+	holder.AnchorPoint = Vector2.one / 2
+	placeIconHolder(holder, false)
+
+	local constraint = Instance.new("UIAspectRatioConstraint")
+	constraint.AspectRatio = config.PreviewAspectRatio
+	constraint.Parent = holder
+
+	return holder
+end
+
+-- No pé do palco, de uma borda à outra do painel, com o cadeado e o que libera o item
+local function createLockBand(stage: Instance): LockBand
+	local band = SettingsElements.createFrame(config.LockedColor, 0, stage)
+	band.Name = "LockBand"
+	band.AnchorPoint = Vector2.new(0, 1)
+	band.Position = UDim2.fromScale(0, 1)
+	band.Size = UDim2.new(1, 0, 0, config.LockBandHeight)
+	band.ZIndex = 4
+	band.Visible = false
+
+	local lock = createArea("Lock", band)
+	lock.Size = UDim2.new(0, BAND_LOCK_WIDTH, 1, 0)
+	LoadoutElements.createLock(UDim.new(0.5, 0), lock)
+
+	local label = SettingsElements.createLabel("", BAND_TEXT_SIZE, band)
+	label.FontFace = menu.TitleFont
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextStrokeTransparency = 0.5
+
+	return { band = band, lock = lock, label = label }
+end
+
+-- Da largura do próprio texto, para a classe vir logo depois do nome
+local function createRowLabel(textSize: number, order: number, row: Instance): TextLabel
+	local label = SettingsElements.createLabel("", textSize, row)
+	label.LayoutOrder = order
+	label.Size = UDim2.fromScale(0, 1)
+	label.AutomaticSize = Enum.AutomaticSize.X
+
+	return label
+end
+
+-- O nome em destaque e, ao lado, a classe do item, menor e no meio da altura dele
+local function createNameRow(panel: Instance): (TextLabel, TextLabel)
+	local row = createArea("Name", panel)
+	placeAboveFoot(row, NAME_BOTTOM, config.NameHeight, config.DetailTextInset)
+
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, config.CategoryGap)
+	layout.Parent = row
+
+	local name = createRowLabel(NAME_SIZE, 1, row)
+	name.FontFace = menu.TitleFont
+	local category = createRowLabel(config.CategoryTextSize, 2, row)
+	category.TextColor3 = ui.MutedTextColor
+
+	return name, category
+end
+
+local function createStatsFrame(panel: Instance): Frame
+	local frame = createArea("Stats", panel)
+	placeAboveFoot(frame, STATS_BOTTOM, STATS_HEIGHT, config.DetailTextInset)
+
+	return frame
+end
+
+-- Ocupa o lugar dos atributos nos itens sem eles
+local function createDescription(panel: Instance): TextLabel
+	local label = SettingsElements.createLabel("", DESCRIPTION_TEXT_SIZE, panel)
+	label.Name = "Description"
+	label.TextColor3 = ui.MutedTextColor
+	label.TextWrapped = true
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	placeAboveFoot(label, STATS_BOTTOM, STATS_HEIGHT, config.DetailTextInset)
+
+	return label
+end
+
+-- Linha dos botões, no pé do painel
+local function createActions(panel: Instance): Frame
+	local actions = createArea("Actions", panel)
+	placeAboveFoot(actions, ACTIONS_BOTTOM, config.EquipHeight, config.DetailInset)
+
+	return actions
 end
 
 -- Ancorado no meio, para pulsar sem sair do lugar
-local function createEquipButton(parent: Instance): TextButton
-	local button = LoadoutElements.createCardButton("Equip", parent)
+local function createEquipButton(actions: Instance): TextButton
+	local button = LoadoutElements.createCardButton("Equip", actions)
 	button.AnchorPoint = Vector2.one / 2
-	button.Position = UDim2.new(0.5, 0, 1, -config.EquipHeight / 2)
-	button.Size = UDim2.new(1, 0, 0, config.EquipHeight)
 	button.FontFace = menu.TitleFont
-	button.TextSize = EQUIP_TEXT_SIZE
 
 	return button
 end
@@ -126,58 +242,42 @@ local function createPulse(button: GuiObject): Tween
 	return TweenService:Create(scale, info, { Scale = config.EquipPulseScale })
 end
 
--- Na metade direita da linha do "Equip", para o preview não perder altura no celular
-local function createBuyButton(parent: Instance): TextButton
-	local button = LoadoutElements.createCardButton("Buy", parent)
-	button.AnchorPoint = Vector2.one
-	button.Position = UDim2.fromScale(1, 1)
-	button.Size = UDim2.new(0.5, -INNER_GAP / 2, 0, config.EquipHeight)
+-- À direita do botão de bloqueio, com o resto da linha
+local function createBuyButton(actions: Instance): TextButton
+	local button = LoadoutElements.createCardButton("Buy", actions)
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = UDim2.fromScale(1, 0.5)
+	button.Size = UDim2.new(1 - config.LockButtonScale, -config.ActionGap / 2, 1, 0)
 	button.BackgroundColor3 = ui.DeployColor
 	button.BackgroundTransparency = 0
 	button.FontFace = menu.TitleFont
-	button.TextSize = BUY_TEXT_SIZE
-	button.ZIndex = 2
 	button.TextColor3 = menu.TextColor
 	button.Visible = false
+	SettingsElements.addBorder(ui.BorderColor, button)
 
 	return button
 end
 
--- Ocupa o lugar dos atributos nos itens sem eles
-local function createDescription(offset: number, height: number, parent: Instance): TextLabel
-	local label = SettingsElements.createLabel("", DESCRIPTION_TEXT_SIZE, parent)
-	label.Name = "Description"
-	label.TextColor3 = ui.MutedTextColor
-	label.TextWrapped = true
-	label.TextYAlignment = Enum.TextYAlignment.Top
-	placeAtBottom(label, offset, height)
-
-	return label
-end
-
 function LoadoutDetails.new(parent: Instance): LoadoutDetails
-	local statsHeight = #LoadoutConfig.Stats * config.StatRowHeight
-	local statsOffset = config.EquipHeight + INNER_GAP
-	local preview, nameLabel = createPreview(statsOffset + statsHeight + INNER_GAP, parent)
-
-	local statsFrame = Instance.new("Frame")
-	statsFrame.Name = "Stats"
-	statsFrame.BackgroundTransparency = 1
-	placeAtBottom(statsFrame, statsOffset, statsHeight)
-	statsFrame.Parent = parent
-
-	local equipButton = createEquipButton(parent)
+	local panel = createPanel(parent)
+	local stage = createStage(panel)
+	local nameLabel, categoryLabel = createNameRow(panel)
+	local statsFrame = createStatsFrame(panel)
+	local actions = createActions(panel)
+	local equipButton = createEquipButton(actions)
 
 	return setmetatable({
-		_preview = preview,
+		_preview = createIconHolder(stage),
 		_nameLabel = nameLabel,
+		_categoryLabel = categoryLabel,
+		_lockBand = createLockBand(stage),
 		_statsFrame = statsFrame,
 		_stats = LoadoutStats.new(statsFrame),
-		_description = createDescription(statsOffset, statsHeight, parent),
+		_description = createDescription(panel),
 		_equipButton = equipButton,
 		_equipStroke = SettingsElements.addBorder(ui.BorderColor, equipButton),
 		_equipPulse = createPulse(equipButton),
-		_buyButton = createBuyButton(parent),
+		_buyButton = createBuyButton(actions),
 		_price = nil :: number?,
 		_isEquipped = false,
 		_isLocked = false,
@@ -196,11 +296,15 @@ local function showItem(self: LoadoutDetails, item: LoadoutCatalog.Item)
 	if self._icon then
 		self._icon:Destroy()
 	end
-	self._itemId = item.Id
-	self._icon = ItemIcon.new(item.Id, ViewModelConfig.Items[item.Id], self._preview)
-	self._nameLabel.Text = string.upper(item.DisplayName)
-
 	local weapon = item.Weapon
+	self._itemId = item.Id
+	self._icon = ItemIcon.new(item.Id, ViewModelConfig.Items[item.Id], self._preview, {
+		Framing = if weapon then InventoryConfig.Icon.WideWeaponFraming else nil,
+		AspectRatio = config.PreviewAspectRatio,
+	})
+	self._nameLabel.Text = string.upper(item.DisplayName)
+	self._categoryLabel.Text = item.Category
+
 	self._statsFrame.Visible = weapon ~= nil
 	self._description.Visible = weapon == nil
 	self._description.Text = item.Description or ""
@@ -209,12 +313,39 @@ local function showItem(self: LoadoutDetails, item: LoadoutCatalog.Item)
 	end
 end
 
+local function getRequirementText(self: LoadoutDetails): string
+	if self._packName then
+		return string.upper(self._packName)
+	end
+
+	return (string.gsub(BAND_LEVEL_TEXT, "{level}", tostring(self._requiredLevel)))
+end
+
+-- A miniatura escurece, sem fundo atrás dela, e abre espaço para a faixa. O cadeado fica logo
+-- antes do texto dela, que é centralizado
+local function refreshLock(self: LoadoutDetails)
+	local lockBand = self._lockBand
+	lockBand.band.Visible = self._isLocked
+	placeIconHolder(self._preview, self._isLocked)
+	if self._icon then
+		self._icon:setTint(if self._isLocked then config.LockedIconColor else UNTINTED)
+	end
+	if not self._isLocked then
+		return
+	end
+
+	local text = (string.gsub(BAND_TEXT, "{requirement}", getRequirementText(self)))
+	local textWidth = (utf8.len(text) or #text) * BAND_TEXT_SIZE * ui.FontCharacterWidth
+	lockBand.label.Text = text
+	lockBand.lock.Position = UDim2.new(0.5, -(textWidth / 2 + BAND_LOCK_WIDTH), 0, 0)
+end
+
 local function getButtonText(self: LoadoutDetails): string
 	if self._isEquipped then
 		return EQUIPPED_TEXT
 	end
 	if self._isLocked and self._packName then
-		return (string.gsub(PACK_TEXT, "{pack}", self._packName))
+		return (string.gsub(PACK_TEXT, "{pack}", string.upper(self._packName)))
 	end
 	if self._isLocked then
 		return (string.gsub(LOCKED_TEXT, "{level}", tostring(self._requiredLevel)))
@@ -223,35 +354,35 @@ local function getButtonText(self: LoadoutDetails): string
 	return EQUIP_TEXT
 end
 
--- Sem compra durante o "Deploy", como o "Equip"
+-- Sozinho, o "Equip" ocupa a linha inteira; com a compra, divide a linha com ela. Sem compra
+-- durante o "Deploy", como o "Equip"
 local function refreshBuyButton(self: LoadoutDetails)
 	local price = if self._isLocked then self._price else nil
 	local isShared = price ~= nil
+	local widthScale = if isShared then config.LockButtonScale else 1
+	local widthOffset = if isShared then -config.ActionGap / 2 else 0
 	local equipButton = self._equipButton
+	local buyButton = self._buyButton
 
-	equipButton.Position = UDim2.new(
-		if isShared then 0.25 else 0.5,
-		if isShared then -INNER_GAP / 4 else 0,
-		1,
-		-config.EquipHeight / 2
-	)
-	equipButton.Size = UDim2.new(
-		if isShared then 0.5 else 1,
-		if isShared then -INNER_GAP / 2 else 0,
-		0,
-		config.EquipHeight
-	)
+	equipButton.Position = UDim2.new(widthScale / 2, widthOffset / 2, 0.5, 0)
+	equipButton.Size = UDim2.new(widthScale, widthOffset, 1, 0)
 	equipButton.TextSize = SettingsElements.getFittingTextSize(
 		getButtonText(self),
 		if isShared then SHARED_TEXT_SIZE else EQUIP_TEXT_SIZE,
-		if isShared then SHARED_WIDTH else config.DetailColumnWidth
+		MIN_ACTIONS_WIDTH * widthScale + widthOffset
 	)
 
-	self._buyButton.Visible = isShared
-	self._buyButton.Active = not self._isDeploying
-	self._buyButton.AutoButtonColor = not self._isDeploying
+	buyButton.Visible = isShared
+	buyButton.Active = not self._isDeploying
+	buyButton.AutoButtonColor = not self._isDeploying
 	if price then
-		self._buyButton.Text = (string.gsub(BUY_TEXT, "{price}", tostring(price)))
+		local text = (string.gsub(BUY_TEXT, "{price}", tostring(price)))
+		buyButton.Text = text
+		buyButton.TextSize = SettingsElements.getFittingTextSize(
+			text,
+			SHARED_TEXT_SIZE,
+			MIN_ACTIONS_WIDTH * (1 - widthScale) + widthOffset
+		)
 	end
 end
 
@@ -316,6 +447,7 @@ function LoadoutDetails.show(
 	self._requiredLevel = item.RequiredLevel
 	self._packName = item.PackName
 	self._price = price
+	refreshLock(self)
 	refreshButtons(self)
 end
 

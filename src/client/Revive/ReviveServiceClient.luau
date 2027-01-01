@@ -11,13 +11,14 @@ export type Response = { Success: boolean, Message: string }
 local events = ReplicatedStorage:WaitForChild("Events")
 local revive = events:WaitForChild("Revive") :: RemoteFunction
 local selfReviveSaved = events:WaitForChild("SelfReviveSaved") :: RemoteEvent
+local reviveMenu = events:WaitForChild("ReviveMenu") :: RemoteEvent
 
 local ReviveServiceClient = {}
 
--- Pausa a thread até o server responder
-function ReviveServiceClient.request(): Response
+-- productKey é o pacote a comprar, de quem não tem saldo. Pausa a thread até o server responder
+function ReviveServiceClient.request(productKey: string?): Response
 	local isOk, result = pcall(function()
-		return revive:InvokeServer()
+		return revive:InvokeServer(productKey)
 	end)
 	if not isOk then
 		warn(`[Revive] falha no pedido: {result}`)
@@ -25,6 +26,11 @@ function ReviveServiceClient.request(): Response
 	end
 
 	return result
+end
+
+-- O menu de compra abriu ou fechou: o server para e retoma o tempo do respawn
+function ReviveServiceClient.setMenuOpen(isOpen: boolean)
+	reviveMenu:FireServer(isOpen)
 end
 
 function ReviveServiceClient.onPurchaseSaved(callback: () -> ())

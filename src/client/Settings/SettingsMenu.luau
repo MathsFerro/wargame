@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
 local SettingsChoice = require(script.Parent.SettingsChoice)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.SettingsElements)
@@ -58,6 +59,7 @@ function SettingsMenu.new(playerGui: Instance): SettingsMenu
 	screen.Parent = playerGui
 
 	local area, panel = SettingsElements.createWindow(menu.MaxSize, screen)
+	MenuClickSound.watch(screen, { panel })
 	local body = createBody(panel)
 	local pages = SettingsPages.new(body)
 	SettingsSidebar.create(body, function(category)

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 
 local BotConfig = require(script.Parent.Parent.BotConfig)
+local TeamConfig = require(script.Parent.Parent.TeamConfig)
 
 local ATTRIBUTES = BotConfig.Attributes
 
@@ -77,6 +78,19 @@ end
 function ParticipantModule.hasBotOnTeam(teamName: string): boolean
 	for _, bot in botsFolder:GetChildren() do
 		if bot:GetAttribute(ATTRIBUTES.Team) == teamName then
+			return true
+		end
+	end
+
+	return false
+end
+
+-- Bots não contam: false contra um time só de bots ou vazio
+function ParticipantModule.hasPlayerOnEnemyTeam(participant: Participant): boolean
+	local ownTeam = ParticipantModule.getTeam(participant)
+	for _, settings in TeamConfig.Teams do
+		local team = Teams:FindFirstChild(settings.Name) :: Team?
+		if team and team ~= ownTeam and #team:GetPlayers() > 0 then
 			return true
 		end
 	end

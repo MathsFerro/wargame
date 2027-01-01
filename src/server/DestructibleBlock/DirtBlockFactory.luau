@@ -7,14 +7,15 @@ local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 
 local DirtBlockFactory = {}
 
-function DirtBlockFactory.create(position: Vector3): Part
+-- Com a aparência da faixa de onde sai: terra ou grama
+function DirtBlockFactory.create(position: Vector3, strip: BasePart): Part
 	local block = Instance.new("Part")
 	block.Name = "DirtBlock"
 	block.Anchored = true
 	block.Size = Vector3.one * BlockConfig.BlockSize
 	block.Position = position
-	block.Color = BlockConfig.Mound.Color
-	block.Material = BlockConfig.Mound.Material
+	block.Color = strip.Color
+	block.Material = strip.Material
 	-- São centenas de blocos: sem sombra, o jogo fica mais leve no celular
 	block.CastShadow = false
 	block:AddTag(BlockConfig.Tag)

@@ -7,11 +7,17 @@ local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local ViewModelBuilder = require(script.Parent.Parent.ViewModel.ViewModelBuilder)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
+export type Options = {
+	Framing: InventoryConfig.Framing?, -- no lugar do enquadramento do item
+	AspectRatio: number?, -- largura sobre altura de onde a miniatura fica; sem ele, um quadrado
+}
+
 type State = {
 	_viewport: ViewportFrame,
 	_camera: Camera,
 	_item: ViewModelConfig.Item,
 	_framing: InventoryConfig.Framing,
+	_aspectRatio: number,
 }
 
 local ItemIcon = {}
@@ -47,7 +53,9 @@ local function frameCamera(self: ItemIcon, extraRoll: number)
 		* CFrame.Angles(0, 0, framing.Roll + extraRoll)
 	local center, half = measure(self._item, rotation)
 	local tangent = math.tan(math.rad(InventoryConfig.Icon.FieldOfView / 2))
-	local distance = math.max(half.X, half.Y) / tangent / framing.Zoom + half.Z
+	-- O campo de visão é o vertical: na horizontal cabe mais quanto mais larga a miniatura
+	local fitted = math.max(half.X / self._aspectRatio, half.Y)
+	local distance = fitted / tangent / framing.Zoom + half.Z
 
 	self._camera.CFrame = rotation + rotation:PointToWorldSpace(center + Vector3.zAxis * distance)
 end
@@ -69,7 +77,13 @@ local function createViewport(parent: Instance): ViewportFrame
 	return viewport
 end
 
-function ItemIcon.new(toolName: string, item: ViewModelConfig.Item, parent: Instance): ItemIcon
+function ItemIcon.new(
+	toolName: string,
+	item: ViewModelConfig.Item,
+	parent: Instance,
+	options: Options?
+): ItemIcon
+	local icons = InventoryConfig.Icon
 	local viewport = createViewport(parent)
 	ViewModelBuilder.buildParts(item).Parent = viewport
 
@@ -82,7 +96,10 @@ function ItemIcon.new(toolName: string, item: ViewModelConfig.Item, parent: Inst
 		_viewport = viewport,
 		_camera = camera,
 		_item = item,
-		_framing = InventoryConfig.Icon.Framings[toolName] or InventoryConfig.Icon.DefaultFraming,
+		_framing = (options and options.Framing)
+			or icons.Framings[toolName]
+			or icons.DefaultFraming,
+		_aspectRatio = (options and options.AspectRatio) or 1,
 	}, ItemIcon)
 	frameCamera(self, 0)
 
@@ -101,6 +118,11 @@ function ItemIcon.setDimmed(self: ItemIcon, isDimmed: boolean)
 	self._viewport.ImageTransparency = if isDimmed
 		then InventoryConfig.DimmedIconTransparency
 		else 0
+end
+
+-- Multiplica a cor da miniatura: branco a deixa como é, e um cinza a escurece sem mexer no fundo
+function ItemIcon.setTint(self: ItemIcon, color: Color3)
+	self._viewport.ImageColor3 = color
 end
 
 function ItemIcon.Destroy(self: ItemIcon)

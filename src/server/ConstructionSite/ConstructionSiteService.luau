@@ -28,6 +28,9 @@ export type Order = {
 	cframe: CFrame, -- o centro do volume da peça
 	point: Vector3, -- o mirado, já validado
 }
+-- O que uma batida de quem não é jogador fez: contou, deixou a peça pronta, esbarrou no lugar ocupado
+-- ou não achou mais a obra
+export type StrikeResult = "Hit" | "Done" | "Blocked" | "Gone"
 export type HitObserver = (player: Player) -> ()
 -- owner é nil se o dono já saiu; base é o pé da peça
 export type CompletionObserver = (owner: Player?, base: Vector3) -> ()
@@ -99,19 +102,20 @@ local function isOccupied(site: Site, character: Model): boolean
 	})
 end
 
-local function complete(site: Site)
+-- Retorna a peça pronta
+local function complete(site: Site): BasePart
 	local volume = ConstructionSiteModule.getVolume(site.part)
+	local piece = ConstructionService.create(site.owner, site.construction, volume.cframe)
 	forget(site)
-	PlacedRegistry.replace(
-		site.part,
-		ConstructionService.create(site.owner, site.construction, volume.cframe)
-	)
+	PlacedRegistry.replace(site.part, piece)
 
 	local owner = Players:GetPlayerByUserId(site.owner.userId)
 	local base = volume.cframe.Position - Vector3.yAxis * volume.size.Y / 2
 	for _, observer in completionObservers do
 		observer(owner, base)
 	end
+
+	return piece
 end
 
 local function canHit(player: Player, character: Model, head: BasePart, site: Site): boolean
@@ -206,13 +210,8 @@ function ConstructionSiteService.observeCompletion(observer: CompletionObserver)
 	table.insert(completionObservers, observer)
 end
 
--- O lugar, a terra e os limites já foram conferidos por quem chama
-function ConstructionSiteService.open(player: Player, order: Order)
-	-- O time é gravado agora: a obra continua no original se o dono trocar de time ou sair
-	local site = ConstructionSite.new({
-		userId = player.UserId,
-		teamName = if player.Team then player.Team.Name else nil,
-	}, {
+local function openSite(owner: ConstructionService.Owner, order: Order): Site
+	local site = ConstructionSite.new(owner, {
 		construction = order.construction,
 		cframe = order.cframe,
 		point = order.point,
@@ -220,8 +219,45 @@ function ConstructionSiteService.open(player: Player, order: Order)
 	sites[site.part] = site
 	PlacedRegistry.add(site.part)
 
+	return site
+end
+
+-- O lugar, a terra e os limites já foram conferidos por quem chama
+function ConstructionSiteService.open(player: Player, order: Order)
+	-- O time é gravado agora: a obra continua no original se o dono trocar de time ou sair
+	openSite({
+		userId = player.UserId,
+		teamName = if player.Team then player.Team.Name else nil,
+	}, order)
+
 	-- Posicionar já é uma batida
 	HammerRhythm.spend(player, os.clock())
+end
+
+-- A obra de quem não é jogador, como um bot. O lugar e os limites já foram conferidos por quem chama
+function ConstructionSiteService.openAs(owner: ConstructionService.Owner, order: Order): BasePart
+	return openSite(owner, order).part
+end
+
+-- Uma batida de quem não é jogador. O ritmo, o alcance e o time são de quem chama; aqui, só a obra e o
+-- lugar dela. Com a peça pronta, retorna também ela
+function ConstructionSiteService.strikeAs(
+	part: BasePart,
+	character: Model
+): (StrikeResult, BasePart?)
+	local site = sites[part]
+	if not site then
+		return "Gone", nil
+	end
+	if not site:isLastHit() then
+		site:addHit()
+		return "Hit", nil
+	end
+	if isOccupied(site, character) then
+		return "Blocked", nil
+	end
+
+	return "Done", complete(site)
 end
 
 -- Alcance, visão e saque são conferidos a cada hit, e não aqui: falhar uma vez não encerra o pedido

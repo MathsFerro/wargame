@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotFacing = require(script.Parent.BotFacing)
+local BotLookout = require(script.Parent.BotLookout)
 local BotManeuver = require(script.Parent.BotManeuver)
 local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig)
 local BotPathFollower = require(script.Parent.BotPathFollower)
@@ -25,6 +26,8 @@ export type Options = {
 	character: Model,
 	humanoid: Humanoid,
 	root: BasePart,
+	-- Pula no meio da luta
+	isAgile: boolean,
 	-- Chamado enquanto o bot está preso. Retorna se ele vai voltar à base
 	tryReturnToBase: () -> boolean,
 	-- O que o combate quer agora
@@ -33,6 +36,9 @@ export type Options = {
 	updateObjective: (position: Vector3) -> BotRoutes.Destination?,
 	-- Chamado enquanto algo fecha o caminho até target
 	onBlocked: (target: Vector3) -> (),
+	-- Chamado a cada decisão. isCalm diz se nada chama o bot, e isStopped, se ele também está parado de
+	-- propósito. Retorna para onde ele olha enquanto constrói, ou nil se não constrói
+	updateBuild: (isCalm: boolean, isStopped: boolean) -> Vector3?,
 }
 
 type State = {
@@ -44,10 +50,12 @@ type State = {
 	_sprint: BotSprint.BotSprint,
 	_maneuver: BotManeuver.BotManeuver,
 	_facing: BotFacing.BotFacing,
+	_lookout: BotLookout.BotLookout,
 	_isManeuvering: boolean,
 	_thread: thread?,
 	_pauseEnd: number,
 	_isPaused: boolean,
+	_isAlerted: boolean, -- algo o chamou desde a última decisão
 }
 
 local random = Random.new()
@@ -147,6 +155,47 @@ local function updateManeuver(
 	return true
 end
 
+-- Parado de propósito: esperando em um lugar ou na pausa do meio
+local function isIdle(self: BotNavigator, intent: BotTactics.Intent): boolean
+	return intent.move == "Stay" or (self._isPaused and intent.move == "Route")
+end
+
+-- Ele só começa a construir parado e sem nada para olhar, e larga a obra se algo o chamar. Enquanto
+-- constrói, fica no lugar, virado para ela. Retorna se está construindo
+local function updateBuild(
+	self: BotNavigator,
+	intent: BotTactics.Intent,
+	position: Vector3
+): boolean
+	local isCalm = not self._isAlerted
+		and intent.focus == nil
+		and (intent.move == "Route" or intent.move == "Stay")
+	self._isAlerted = false
+
+	local focus = self._options.updateBuild(isCalm, isCalm and isIdle(self, intent))
+	if not focus then
+		return false
+	end
+
+	self._lookout:rest()
+	self._facing:update(focus)
+	stay(self, position)
+
+	return true
+end
+
+-- O corpo vira para o que o combate quer olhar. Parado de propósito e sem nada para olhar, ele vigia o
+-- lugar, em vez de ficar imóvel
+local function updateFacing(self: BotNavigator, intent: BotTactics.Intent)
+	if intent.focus or not isIdle(self, intent) then
+		self._lookout:rest()
+		self._facing:update(intent.focus)
+		return
+	end
+
+	self._facing:update(self._lookout:getFocus(), true)
+end
+
 local function updateSprint(self: BotNavigator, intent: BotTactics.Intent, position: Vector3)
 	if intent.move == "Advance" then
 		self._sprint:stop()
@@ -166,7 +215,10 @@ local function step(self: BotNavigator): boolean
 	local position = options.root.Position
 	updateDestination(self, position)
 	local intent = options.readIntent()
-	self._facing:update(intent.focus)
+	if updateBuild(self, intent, position) then
+		return true
+	end
+	updateFacing(self, intent)
 	if intent.move == "Stay" then
 		stay(self, position)
 		return true
@@ -240,12 +292,14 @@ function BotNavigator.new(options: Options): BotNavigator?
 		_planner = planner,
 		_recovery = BotRecovery.new(humanoid, root, follower, planner),
 		_sprint = BotSprint.new(options.character, humanoid),
-		_maneuver = BotManeuver.new(humanoid, root),
+		_maneuver = BotManeuver.new(humanoid, root, options.isAgile),
 		_facing = BotFacing.new(options.character, humanoid, root),
+		_lookout = BotLookout.new(root),
 		_isManeuvering = false,
 		_thread = nil :: thread?,
 		_pauseEnd = 0,
 		_isPaused = false,
+		_isAlerted = false,
 	}, BotNavigator)
 
 	-- Começo sorteado, para as decisões dos bots não caírem no mesmo frame
@@ -260,9 +314,10 @@ function BotNavigator.new(options: Options): BotNavigator?
 	return self
 end
 
--- Encerra a pausa em andamento, para o bot não ficar parado levando tiro
+-- Encerra a pausa e a obra em andamento, para o bot não ficar parado levando tiro
 function BotNavigator.endPause(self: BotNavigator)
 	self._pauseEnd = 0
+	self._isAlerted = true
 end
 
 -- Nunca chamado pela própria thread: a volta à base é agendada em outra

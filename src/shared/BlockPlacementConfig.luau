@@ -23,7 +23,7 @@ local BlockPlacementConfig = {
 	Range = 10, -- da cabeça até o ponto em que a peça é construída
 	PlaceInterval = 0.25,
 	DrawDuration = 0.25, -- tempo de saque: após o bloco aparecer, ainda não coloca
-	MaxHeight = 189, -- abaixo do teto do mapa (200), para não se passar por cima; topo mais alto de uma peça, a partir de Y = 0
+	MaxHeight = 189, -- abaixo do alto da barreira do mapa (200), para não se passar por cima; topo mais alto de uma peça, a partir de Y = 0
 	SpawnMargin = 12, -- livre em volta de cada SpawnLocation, em qualquer altura
 	MaxPlacedBlocks = 600, -- construções ainda existentes no servidor
 
