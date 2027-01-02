@@ -1,10 +1,11 @@
 --!strict
--- Monta as peças provisórias de um item em 1ª pessoa e os braços que o seguram, com a manga do
+-- Monta as peças de um item em 1ª pessoa e os braços que o seguram, com a manga do
 -- uniforme e a faixa do time.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ItemMeshModule = require(ReplicatedStorage.Shared.Modules.ItemMeshModule)
 local UniformConfig = require(ReplicatedStorage.Shared.UniformConfig)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
@@ -97,14 +98,10 @@ function ViewModelBuilder.buildParts(item: ViewModelConfig.Item): Model
 	local model = Instance.new("Model")
 
 	for _, spec in item.Parts do
-		local part = createPart(spec.Name, spec.Size, spec.Offset, model)
-		part.Color = spec.Color
-		part.Material = spec.Material or part.Material
-		if spec.Shape then
-			part.Shape = spec.Shape
-			-- Trocar o formato pode ajustar o tamanho
-			part.Size = spec.Size
-		end
+		local part = ItemMeshModule.create(spec)
+		part.CFrame = spec.Offset
+		part.Anchored = true
+		part.Parent = model
 	end
 
 	return model

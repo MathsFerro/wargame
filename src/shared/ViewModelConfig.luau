@@ -25,6 +25,7 @@ local FamasModelModule = require(ReplicatedStorage.Shared.Modules.FamasModelModu
 local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local Glock18ModelModule = require(ReplicatedStorage.Shared.Modules.Glock18ModelModule)
 local HolographicSightModule = require(ReplicatedStorage.Shared.Modules.HolographicSightModule)
+local ItemMeshModule = require(ReplicatedStorage.Shared.Modules.ItemMeshModule)
 local Kar98kModelModule = require(ReplicatedStorage.Shared.Modules.Kar98kModelModule)
 local M14ModelModule = require(ReplicatedStorage.Shared.Modules.M14ModelModule)
 local M1911ModelModule = require(ReplicatedStorage.Shared.Modules.M1911ModelModule)
@@ -195,47 +196,37 @@ local HAMMER_SPRINT: Pose = {
 	Rotation = Vector3.new(math.rad(-15), 0, 0),
 }
 
+-- A alça e a massa ficam em Parts, para a mira alinhar com o centro da tela
+local PISTOL_SIGHT_BLACK = Color3.fromRGB(20, 20, 22)
+
 local PISTOL: Item = {
 	ToolName = WeaponConfig.Weapons.Pistol.Id,
 	-- Posição na tela: direita, altura e distância
 	RestOffset = Vector3.new(0.55, -0.7, -1.5),
 	MuzzlePoint = Vector3.new(0, 0.15, -0.73),
 	Parts = {
-		{
-			Name = "Slide",
-			Size = Vector3.new(0.26, 0.28, 1.05),
-			Offset = CFrame.new(0, 0.15, -0.2),
-			Color = Color3.fromRGB(58, 60, 66),
-		},
-		{
-			Name = "Grip",
-			Size = Vector3.new(0.23, 0.55, 0.32),
-			Offset = CFrame.new(0, -0.22, 0.16) * CFrame.Angles(math.rad(-12), 0, 0),
-			Color = Color3.fromRGB(34, 34, 38),
-		},
-		{
-			Name = "Trigger",
-			Size = Vector3.new(0.06, 0.16, 0.08),
-			Offset = CFrame.new(0, -0.07, -0.1),
-			Color = Color3.fromRGB(20, 20, 22),
-		},
+		ItemMeshModule.grip(
+			"Grip",
+			CFrame.new(0, -0.22, 0.16) * CFrame.Angles(math.rad(-12), 0, 0)
+		),
+		ItemMeshModule.spec("Pistol/Body"),
 		{
 			Name = "FrontSight",
 			Size = Vector3.new(0.06, 0.08, 0.08),
 			Offset = CFrame.new(0, 0.33, -0.65),
-			Color = Color3.fromRGB(20, 20, 22),
+			Color = PISTOL_SIGHT_BLACK,
 		},
 		{
 			Name = "RearSightLeft",
 			Size = Vector3.new(0.06, 0.08, 0.08),
 			Offset = CFrame.new(-0.06, 0.33, 0.24),
-			Color = Color3.fromRGB(20, 20, 22),
+			Color = PISTOL_SIGHT_BLACK,
 		},
 		{
 			Name = "RearSightRight",
 			Size = Vector3.new(0.06, 0.08, 0.08),
 			Offset = CFrame.new(0.06, 0.33, 0.24),
-			Color = Color3.fromRGB(20, 20, 22),
+			Color = PISTOL_SIGHT_BLACK,
 		},
 	},
 	Arms = {
@@ -473,10 +464,7 @@ local MAUSER_C96: Item = {
 -- Nos rifles o coice balança menos para os lados
 local RIFLE_RECOIL_YAW_SCALE = 0.75
 
--- Visual de M4A1 (coronha retrátil e carregador curvo), só com os dois metais
--- Receita completa em docs/3d/models/m4a1/README.md
-local RIFLE_METAL = Color3.fromRGB(55, 58, 60)
-local RIFLE_DARK_METAL = Color3.fromRGB(32, 34, 36)
+-- M4A1: a malha vem de tools/models/models/Rifle.js; a red dot continua em Parts
 local RIFLE_SIGHT_BLACK = Color3.fromRGB(18, 19, 22)
 
 local RETICLE_PART_NAME = "RedDot"
@@ -566,90 +554,11 @@ local RIFLE: Item = {
 	MuzzlePoint = Vector3.new(0, 0.15, -1.87),
 	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
 	Parts = joinParts({
-		{
-			Name = "Receiver",
-			Size = Vector3.new(0.24, 0.24, 0.74),
-			Offset = CFrame.new(0, 0.14, -0.12),
-			Color = RIFLE_METAL,
-		},
-		{
-			Name = "MagWell",
-			Size = Vector3.new(0.22, 0.2, 0.28),
-			Offset = CFrame.new(0, -0.05, -0.33),
-			Color = RIFLE_METAL,
-		},
-		{
-			Name = "Grip",
-			Size = Vector3.new(0.2, 0.38, 0.22),
-			Offset = CFrame.new(0, -0.12, 0.14) * CFrame.Angles(math.rad(-20), 0, 0),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "TriggerGuard",
-			Size = Vector3.new(0.08, 0.05, 0.26),
-			Offset = CFrame.new(0, -0.14, -0.07),
-			Color = RIFLE_METAL,
-		},
-		{
-			Name = "MagazineTop",
-			Size = Vector3.new(0.18, 0.3, 0.24),
-			Offset = CFrame.new(0, -0.24, -0.35) * CFrame.Angles(math.rad(8), 0, 0),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "MagazineBottom",
-			Size = Vector3.new(0.17, 0.26, 0.24),
-			Offset = CFrame.new(0, -0.48, -0.415) * CFrame.Angles(math.rad(22), 0, 0),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "BufferTube",
-			Size = Vector3.new(0.14, 0.14, 0.46),
-			Offset = CFrame.new(0, 0.15, 0.45),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "Stock",
-			Size = Vector3.new(0.2, 0.32, 0.38),
-			Offset = CFrame.new(0, 0.08, 0.84),
-			Color = RIFLE_METAL,
-		},
-		{
-			Name = "StockBrace",
-			Size = Vector3.new(0.12, 0.08, 0.36),
-			Offset = CFrame.new(0, 0.03, 0.58) * CFrame.Angles(math.rad(28), 0, 0),
-			Color = RIFLE_METAL,
-		},
-		{
-			Name = "Handguard",
-			Size = Vector3.new(0.26, 0.22, 0.6),
-			Offset = CFrame.new(0, 0.135, -0.78),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "Barrel",
-			Size = Vector3.new(0.1, 0.1, 0.66),
-			Offset = CFrame.new(0, 0.15, -1.39),
-			Color = RIFLE_METAL,
-		},
-		{
-			Name = "Muzzle",
-			Size = Vector3.new(0.14, 0.14, 0.18),
-			Offset = CFrame.new(0, 0.15, -1.78),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "FrontSight",
-			Size = Vector3.new(0.08, 0.24, 0.08),
-			Offset = CFrame.new(0, 0.28, -1.3),
-			Color = RIFLE_DARK_METAL,
-		},
-		{
-			Name = "FrontSightBrace",
-			Size = Vector3.new(0.06, 0.07, 0.28),
-			Offset = CFrame.new(0, 0.25, -1.215) * CFrame.Angles(math.rad(58), 0, 0),
-			Color = RIFLE_DARK_METAL,
-		},
+		ItemMeshModule.grip(
+			"Grip",
+			CFrame.new(0, -0.12, 0.14) * CFrame.Angles(math.rad(-20), 0, 0)
+		),
+		ItemMeshModule.spec("Rifle/Body"),
 	}, buildRedDotParts()),
 	Arms = {
 		{
@@ -685,10 +594,7 @@ local RIFLE: Item = {
 	},
 }
 
--- Visual clássico (madeira e os dois metais), com coronha maciça e carregador bem curvo
-local AK47_WOOD = WeaponPartModule.Wood
-local AK47_METAL = Color3.fromRGB(55, 58, 60)
-local AK47_DARK_METAL = Color3.fromRGB(32, 34, 36)
+-- AK47: a malha vem de tools/models/models/AK47.js; a mira holográfica continua em Parts
 
 -- Sobre o topo da caixa, no lugar da alça de ferro
 local AK47_SIGHT_POSITION = Vector3.new(0, 0.24, -0.2)
@@ -700,85 +606,11 @@ local AK47: Item = {
 	MuzzlePoint = Vector3.new(0, 0.13, -1.87),
 	RecoilYawScale = RIFLE_RECOIL_YAW_SCALE,
 	Parts = {
-		{
-			Name = "Receiver",
-			Size = Vector3.new(0.24, 0.24, 0.8),
-			Offset = CFrame.new(0, 0.12, -0.13),
-			Color = AK47_METAL,
-		},
-		{
-			Name = "Grip",
-			Size = Vector3.new(0.2, 0.42, 0.22),
-			Offset = CFrame.new(0, -0.13, 0.14) * CFrame.Angles(math.rad(-20), 0, 0),
-			Color = AK47_WOOD,
-		},
-		{
-			Name = "TriggerGuard",
-			Size = Vector3.new(0.08, 0.05, 0.28),
-			Offset = CFrame.new(0, -0.14, -0.07),
-			Color = AK47_METAL,
-		},
-		{
-			Name = "MagazineTop",
-			Size = Vector3.new(0.18, 0.28, 0.26),
-			Offset = CFrame.new(0, -0.12, -0.35) * CFrame.Angles(math.rad(10), 0, 0),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "MagazineMiddle",
-			Size = Vector3.new(0.18, 0.26, 0.26),
-			Offset = CFrame.new(0, -0.37, -0.425) * CFrame.Angles(math.rad(24), 0, 0),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "MagazineBottom",
-			Size = Vector3.new(0.17, 0.24, 0.25),
-			Offset = CFrame.new(0, -0.57, -0.55) * CFrame.Angles(math.rad(40), 0, 0),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "StockNeck",
-			Size = Vector3.new(0.18, 0.2, 0.42),
-			Offset = CFrame.new(0, 0.07, 0.46) * CFrame.Angles(math.rad(8), 0, 0),
-			Color = AK47_WOOD,
-		},
-		{
-			Name = "Stock",
-			Size = Vector3.new(0.2, 0.32, 0.4),
-			Offset = CFrame.new(0, 0.01, 0.84),
-			Color = AK47_WOOD,
-		},
-		{
-			Name = "Handguard",
-			Size = Vector3.new(0.26, 0.2, 0.56),
-			Offset = CFrame.new(0, 0.09, -0.81),
-			Color = AK47_WOOD,
-		},
-		{
-			Name = "GasTube",
-			Size = Vector3.new(0.14, 0.12, 0.7),
-			Offset = CFrame.new(0, 0.22, -0.88),
-			Color = AK47_DARK_METAL,
-		},
-		{
-			Name = "Barrel",
-			Size = Vector3.new(0.1, 0.1, 0.66),
-			Offset = CFrame.new(0, 0.13, -1.39),
-			Color = AK47_METAL,
-		},
-		{
-			Name = "Muzzle",
-			Size = Vector3.new(0.14, 0.14, 0.18),
-			Offset = CFrame.new(0, 0.13, -1.78),
-			Color = AK47_DARK_METAL,
-		},
-		-- Baixo, para não aparecer dentro da janela da mira
-		{
-			Name = "GasBlock",
-			Size = Vector3.new(0.12, 0.1, 0.12),
-			Offset = CFrame.new(0, 0.21, -1.55),
-			Color = AK47_DARK_METAL,
-		},
+		ItemMeshModule.grip(
+			"Grip",
+			CFrame.new(0, -0.13, 0.14) * CFrame.Angles(math.rad(-20), 0, 0)
+		),
+		ItemMeshModule.spec("AK47/Body"),
 	},
 	Arms = {
 		{
@@ -816,8 +648,8 @@ local AK47: Item = {
 
 HolographicSightModule.addParts(AK47.Parts, {
 	Position = AK47_SIGHT_POSITION,
-	BodyColor = AK47_METAL,
-	FrameColor = AK47_DARK_METAL,
+	BodyColor = WeaponPartModule.Metal,
+	FrameColor = WeaponPartModule.DarkMetal,
 })
 
 local MP5: Item = {
@@ -1347,18 +1179,7 @@ local SHOVEL: Item = {
 	-- Posição na tela: direita, altura e distância
 	RestOffset = Vector3.new(0.9, -1.22, -2),
 	Parts = {
-		{
-			Name = "Handle",
-			Size = ShovelConfig.Handle.Size,
-			Offset = SHOVEL_TILT,
-			Color = ShovelConfig.Handle.Color,
-		},
-		{
-			Name = "Blade",
-			Size = ShovelConfig.Blade.Size,
-			Offset = SHOVEL_TILT * ShovelConfig.Blade.Offset,
-			Color = ShovelConfig.Blade.Color,
-		},
+		ItemMeshModule.spec("Shovel/Body", { Origin = SHOVEL_TILT }),
 	},
 	Arms = {
 		{
@@ -1400,18 +1221,7 @@ local HAMMER: Item = {
 	-- Posição na tela: direita, altura e distância
 	RestOffset = Vector3.new(1.1, -1.15, -2.6),
 	Parts = {
-		{
-			Name = "Handle",
-			Size = BlockPlacementConfig.Handle.Size,
-			Offset = HAMMER_TILT * CFrame.new(0, 0.4, 0),
-			Color = BlockPlacementConfig.Handle.Color,
-		},
-		{
-			Name = "Head",
-			Size = BlockPlacementConfig.Head.Size,
-			Offset = HAMMER_TILT * CFrame.new(0, 0.4, 0) * BlockPlacementConfig.Head.Offset,
-			Color = BlockPlacementConfig.Head.Color,
-		},
+		ItemMeshModule.spec("Hammer/Body", { Origin = HAMMER_TILT * CFrame.new(0, 0.4, 0) }),
 	},
 	Arms = {
 		{
@@ -1436,24 +1246,18 @@ local HAMMER: Item = {
 	Sprint = HAMMER_SPRINT,
 }
 
--- A caixa na mão é o mesmo modelo que vai para o chão, menor, girado por rotation. O corpo é a
--- peça que a mão segura
+-- A caixa na mão é a mesma malha que vai para o chão, menor, girada por rotation. A mão segura
+-- um ponto de pega no meio dela
 local function buildBoxParts(modelName: string, rotation: CFrame): { PartSpec }
-	local model = ReplicatedStorage.Shared:WaitForChild("Models"):WaitForChild(modelName)
-	local body = model:WaitForChild("Body") :: BasePart
 	local scale = DeployableBoxConfig.HeldScale
-	local parts: { PartSpec } = {}
-	for _, child in model:GetChildren() do
-		local part = child :: BasePart
-		table.insert(parts, {
-			Name = if part == body then "Grip" else part.Name,
-			Size = part.Size * scale,
-			Offset = rotation * (part.CFrame.Rotation + (part.Position - body.Position) * scale),
-			Color = part.Color,
-		})
-	end
+	local size = DeployableBoxConfig.Size * scale
+	-- A origem da malha é o centro da base: desce meia altura para o centro ficar na mão
+	local origin = rotation * CFrame.new(0, -size.Y / 2, 0)
 
-	return parts
+	return {
+		ItemMeshModule.grip("Grip", CFrame.identity),
+		ItemMeshModule.spec(`{modelName}/Body`, { Origin = origin, Scale = scale }),
+	}
 end
 
 local MED_KIT: Item = {
@@ -1493,66 +1297,14 @@ local DIRT_BOX: Item = {
 	Sprint = MED_KIT.Sprint,
 }
 
-local BINOCULARS_BODY = Color3.fromRGB(48, 56, 46)
-local BINOCULARS_TRIM = Color3.fromRGB(28, 28, 32)
-local BINOCULARS_LENS = Color3.fromRGB(96, 170, 214)
--- O eixo do cilindro é o X: girado, aponta para a frente
-local FORWARD = CFrame.Angles(0, math.rad(90), 0)
-local TUBE_SPACING = 0.27 -- do meio do binóculo até o eixo de cada tubo
-
--- Um tubo, a lente na frente e a ocular atrás. side é -1 no esquerdo e 1 no direito
-local function buildBinocularsTube(name: string, side: number): { PartSpec }
-	local x = side * TUBE_SPACING
-
-	return {
-		{
-			Name = `{name}Tube`,
-			Size = Vector3.new(0.9, 0.46, 0.46),
-			Offset = CFrame.new(x, 0, -0.1) * FORWARD,
-			Color = BINOCULARS_BODY,
-			Shape = Enum.PartType.Cylinder,
-		},
-		{
-			Name = `{name}Lens`,
-			Size = Vector3.new(0.06, 0.34, 0.34),
-			Offset = CFrame.new(x, 0, -0.56) * FORWARD,
-			Color = BINOCULARS_LENS,
-			Shape = Enum.PartType.Cylinder,
-		},
-		{
-			Name = `{name}Eyepiece`,
-			Size = Vector3.new(0.24, 0.3, 0.3),
-			Offset = CFrame.new(x, 0, 0.46) * FORWARD,
-			Color = BINOCULARS_TRIM,
-			Shape = Enum.PartType.Cylinder,
-		},
-	}
-end
-
-local function buildBinocularsParts(): { PartSpec }
-	local parts: { PartSpec } = {
-		-- A ponte entre os tubos é a peça que a mão segura
-		{
-			Name = "Grip",
-			Size = Vector3.new(0.2, 0.18, 0.4),
-			Offset = CFrame.identity,
-			Color = BINOCULARS_TRIM,
-		},
-	}
-	for _, spec in buildBinocularsTube("Left", -1) do
-		table.insert(parts, spec)
-	end
-	for _, spec in buildBinocularsTube("Right", 1) do
-		table.insert(parts, spec)
-	end
-
-	return parts
-end
-
 local BINOCULARS: Item = {
 	ToolName = GadgetConfig.Gadgets.Binoculars.Id,
 	RestOffset = Vector3.new(0.35, -0.65, -1.7),
-	Parts = buildBinocularsParts(),
+	Parts = {
+		-- O ponto de pega fica na ponte entre os tubos
+		ItemMeshModule.grip("Grip", CFrame.identity),
+		ItemMeshModule.spec("Binoculars/Body"),
+	},
 	Arms = {
 		{
 			Limb = "Right Arm",
@@ -1571,9 +1323,6 @@ local BINOCULARS: Item = {
 	Sprint = HAMMER_SPRINT,
 }
 
-local GRENADE_BODY = Color3.fromRGB(70, 92, 56)
-local GRENADE_METAL = Color3.fromRGB(150, 152, 155)
-
 -- O arremesso: o braço vem de trás e passa à frente. Dura o ThrowableConfig.Animation.Duration
 local THROW_SWING: Swing = {
 	Spring = { Frequency = 5, DampingRatio = 0.9 },
@@ -1589,25 +1338,9 @@ local GRENADE: Item = {
 	ToolName = ThrowableConfig.Throwables.Grenade.Id,
 	RestOffset = Vector3.new(0.75, -0.75, -1.8),
 	Parts = {
-		{
-			Name = "Grip",
-			Size = Vector3.one * 0.7,
-			Offset = CFrame.identity,
-			Color = GRENADE_BODY,
-			Shape = Enum.PartType.Ball,
-		},
-		{
-			Name = "Cap",
-			Size = Vector3.new(0.28, 0.22, 0.28),
-			Offset = CFrame.new(0, 0.42, 0),
-			Color = GRENADE_METAL,
-		},
-		{
-			Name = "Lever",
-			Size = Vector3.new(0.12, 0.5, 0.1),
-			Offset = CFrame.new(0, 0.24, 0.34) * CFrame.Angles(math.rad(-20), 0, 0),
-			Color = GRENADE_METAL,
-		},
+		-- O ponto de pega fica no meio do corpo
+		ItemMeshModule.grip("Grip", CFrame.identity),
+		ItemMeshModule.spec("Grenade/Body"),
 	},
 	Arms = {
 		{
@@ -1623,42 +1356,14 @@ local GRENADE: Item = {
 	Sprint = HAMMER_SPRINT,
 }
 
-local SMOKE_BODY = Color3.fromRGB(176, 180, 186)
-local SMOKE_BAND = Color3.fromRGB(60, 62, 68)
--- O eixo do cilindro é o X: girado, fica em pé
-local UPRIGHT = CFrame.Angles(0, 0, math.rad(90))
-
 -- Uma lata cinza, para não ser confundida com a granada. Também é o desenho dela no ar
 local SMOKE: Item = {
 	ToolName = ThrowableConfig.Throwables.Smoke.Id,
 	RestOffset = GRENADE.RestOffset,
 	Parts = {
-		{
-			Name = "Grip",
-			Size = Vector3.new(0.85, 0.5, 0.5),
-			Offset = UPRIGHT,
-			Color = SMOKE_BODY,
-			Shape = Enum.PartType.Cylinder,
-		},
-		{
-			Name = "Band",
-			Size = Vector3.new(0.18, 0.53, 0.53),
-			Offset = CFrame.new(0, 0.12, 0) * UPRIGHT,
-			Color = SMOKE_BAND,
-			Shape = Enum.PartType.Cylinder,
-		},
-		{
-			Name = "Cap",
-			Size = Vector3.new(0.24, 0.18, 0.24),
-			Offset = CFrame.new(0, 0.5, 0),
-			Color = GRENADE_METAL,
-		},
-		{
-			Name = "Lever",
-			Size = Vector3.new(0.12, 0.5, 0.1),
-			Offset = CFrame.new(0, 0.3, 0.3) * CFrame.Angles(math.rad(-12), 0, 0),
-			Color = GRENADE_METAL,
-		},
+		-- O ponto de pega fica no meio da lata
+		ItemMeshModule.grip("Grip", CFrame.identity),
+		ItemMeshModule.spec("Smoke/Body"),
 	},
 	Arms = GRENADE.Arms,
 	Animations = GRENADE.Animations,

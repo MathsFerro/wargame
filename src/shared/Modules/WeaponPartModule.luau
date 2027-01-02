@@ -1,7 +1,8 @@
 --!strict
--- O que os modelos de arma em Parts têm em comum: as cores do guia 3D
--- (docs/refs/3d/armas-3d-ref.md) e o formato curto de uma peça. Cada arma tem o próprio módulo
--- de peças, registrado no ViewModelConfig.
+-- O que as peças em Part das armas têm em comum: as cores do guia 3D
+-- (docs/refs/3d/modelos-low-poly.md) e o formato curto de uma peça. O corpo de cada arma é uma
+-- malha (ver ItemMeshModule); em Part ficam o ponto de pega e as miras. Cada arma tem o
+-- próprio módulo de peças, registrado no ViewModelConfig.
 
 local HolographicSightModule = require(script.Parent.HolographicSightModule)
 
@@ -27,11 +28,14 @@ export type Prism = {
 	Center: Vector3,
 }
 
+-- As cores wood, light, gun e dark da paleta (tools/models/lib/palette.js), já compensadas para a
+-- luz do jogo como as das malhas (tools/models/lib/gamecolor.js), para as peças em Part não
+-- destoarem do corpo
 local WeaponPartModule = {
-	Wood = Color3.fromRGB(86, 72, 63),
-	LightMetal = Color3.fromRGB(122, 126, 130),
-	Metal = Color3.fromRGB(55, 58, 60),
-	DarkMetal = Color3.fromRGB(32, 34, 36),
+	Wood = Color3.fromRGB(130, 97, 49),
+	LightMetal = Color3.fromRGB(89, 107, 103),
+	Metal = Color3.fromRGB(65, 82, 80),
+	DarkMetal = Color3.fromRGB(39, 48, 47),
 }
 
 -- Eixos a partir da mão: frente -Z, cima +Y. pitch, em graus, gira em X

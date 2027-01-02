@@ -1,12 +1,13 @@
 --!strict
--- Monta a Tool provisória de uma arma (ou gadget) com as peças do item no ViewModelConfig.
+-- Monta a Tool de uma arma (ou gadget) com as peças do item no ViewModelConfig.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
+local ItemMeshModule = require(ReplicatedStorage.Shared.Modules.ItemMeshModule)
 local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
-type Piece = { spec: ViewModelConfig.PartSpec, part: Part }
+type Piece = { spec: ViewModelConfig.PartSpec, part: BasePart }
 
 local WeaponToolFactory = {}
 
@@ -20,24 +21,7 @@ local function findGripSpec(parts: { ViewModelConfig.PartSpec }): ViewModelConfi
 	return nil
 end
 
--- Fora dos raios e sem peso, para não interceptar tiros nem atrapalhar o movimento
-local function createPart(spec: ViewModelConfig.PartSpec): Part
-	local part = Instance.new("Part")
-	part.Name = spec.Name
-	part.Shape = spec.Shape or Enum.PartType.Block
-	part.Size = spec.Size
-	part.Color = spec.Color
-	part.Material = spec.Material or Enum.Material.SmoothPlastic
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.Massless = true
-	part.CastShadow = false
-
-	return part
-end
-
-local function weldTo(base: Part, part: Part, offset: CFrame)
+local function weldTo(base: BasePart, part: BasePart, offset: CFrame)
 	local weld = Instance.new("Weld")
 	weld.Part0 = base
 	weld.Part1 = part
@@ -75,14 +59,14 @@ function WeaponToolFactory.create(itemId: string): Tool
 	-- Só o giro do cabo, para as outras peças ficarem alinhadas com o tronco
 	tool.Grip = HeldPoseModule.toolGrip(itemId, gripSpec.Offset.Rotation)
 
-	local handle = createPart(gripSpec)
+	local handle = ItemMeshModule.create(gripSpec)
 	handle.Name = "Handle"
 	handle.Parent = tool
 
 	local pieces: { Piece } = {}
 	for _, spec in item.Parts do
 		if spec ~= gripSpec and not spec.IsViewModelOnly then
-			local part = createPart(spec)
+			local part = ItemMeshModule.create(spec)
 			part.Parent = tool
 			table.insert(pieces, { spec = spec, part = part })
 		end

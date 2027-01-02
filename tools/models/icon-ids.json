@@ -1,0 +1,122 @@
+{
+	"AA12": {
+		"id": "rbxassetid://87683211778918",
+		"hash": "10f85351d082"
+	},
+	"AK47": {
+		"id": "rbxassetid://127660469183234",
+		"hash": "8f905291c72a"
+	},
+	"AWM": {
+		"id": "rbxassetid://73449118975883",
+		"hash": "048bc13c6e60"
+	},
+	"Binoculars": {
+		"id": "rbxassetid://130772831770208",
+		"hash": "a7b9dfebd52e"
+	},
+	"DesertEagle": {
+		"id": "rbxassetid://114850965623327",
+		"hash": "b3a492da882a"
+	},
+	"DirtBox": {
+		"id": "rbxassetid://138568871348082",
+		"hash": "12f48aa75879"
+	},
+	"FAMAS": {
+		"id": "rbxassetid://133303904141425",
+		"hash": "b5a25e6f964d"
+	},
+	"Glock18": {
+		"id": "rbxassetid://132029529883729",
+		"hash": "28799f98d300"
+	},
+	"Grenade": {
+		"id": "rbxassetid://104999515831300",
+		"hash": "0dc1383192e4"
+	},
+	"Hammer": {
+		"id": "rbxassetid://130581344891020",
+		"hash": "85bcee698343"
+	},
+	"Kar98k": {
+		"id": "rbxassetid://71200805232957",
+		"hash": "8967718c2ec0"
+	},
+	"M14": {
+		"id": "rbxassetid://135642577529317",
+		"hash": "7f50231966e1"
+	},
+	"M1911": {
+		"id": "rbxassetid://116166633898337",
+		"hash": "6ed40cb1d371"
+	},
+	"M249": {
+		"id": "rbxassetid://139426277206896",
+		"hash": "f4e37304f9f8"
+	},
+	"M870": {
+		"id": "rbxassetid://76148045026574",
+		"hash": "01f34a4dfefc"
+	},
+	"MK23": {
+		"id": "rbxassetid://81434574906052",
+		"hash": "a449262ad38e"
+	},
+	"MP5": {
+		"id": "rbxassetid://108550088941834",
+		"hash": "e35844ad9c6a"
+	},
+	"MauserC96": {
+		"id": "rbxassetid://113327076457035",
+		"hash": "fa838238600c"
+	},
+	"MedKit": {
+		"id": "rbxassetid://134706057072456",
+		"hash": "361690f29703"
+	},
+	"Minigun": {
+		"id": "rbxassetid://95084026932562",
+		"hash": "6a96369368ef"
+	},
+	"P90": {
+		"id": "rbxassetid://116460815907647",
+		"hash": "bc874d952cfb"
+	},
+	"Pistol": {
+		"id": "rbxassetid://113474175808583",
+		"hash": "07ec4ee2e0d8"
+	},
+	"Revolver": {
+		"id": "rbxassetid://75470819778635",
+		"hash": "9398206a44be"
+	},
+	"Rifle": {
+		"id": "rbxassetid://107253410825237",
+		"hash": "53646be632e0"
+	},
+	"SawedOff": {
+		"id": "rbxassetid://138970630911380",
+		"hash": "da511c729d16"
+	},
+	"ShieldBox": {
+		"id": "rbxassetid://119077267907733",
+		"hash": "a76f2531fd77"
+	},
+	"Shovel": {
+		"id": "rbxassetid://71202891793821",
+		"hash": "c24e4cdf5d00"
+	},
+	"Smoke": {
+		"id": "rbxassetid://72316033413015",
+		"hash": "7ce9d6fa93e7"
+	},
+	"VSS": {
+		"id": "rbxassetid://116282737989076",
+		"hash": "b413c87dd0c3"
+	},
+	"Vector": {
+		"id": "rbxassetid://96383954122784",
+		"hash": "40b7f13d63f4"
+	}
+}

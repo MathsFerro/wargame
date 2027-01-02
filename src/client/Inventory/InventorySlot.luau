@@ -118,8 +118,7 @@ function InventorySlot.setItem(self: InventorySlot, toolName: string)
 
 	self._toolName = toolName
 	setEmptyLook(self, false)
-	local item = ViewModelConfig.Items[toolName]
-	if not item then
+	if not ViewModelConfig.Items[toolName] then
 		self._nameLabel.Text = ""
 		return
 	end
@@ -128,7 +127,7 @@ function InventorySlot.setItem(self: InventorySlot, toolName: string)
 	self._nameLabel.Text = if weapon
 		then weapon.DisplayName
 		else InventoryConfig.DisplayNames[toolName] or toolName
-	local icon = ItemIcon.new(toolName, item, self._button)
+	local icon = ItemIcon.new(toolName, self._button)
 	icon:setEquipped(self._isEquipped)
 	icon:setDimmed(self._isDimmed)
 	self._icon = icon

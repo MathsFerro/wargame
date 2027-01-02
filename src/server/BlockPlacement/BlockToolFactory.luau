@@ -1,27 +1,13 @@
 --!strict
--- Monta a Tool do martelo de construção.
+-- Monta a Tool do martelo de construção: o ponto de pega, no meio do cabo, e a malha presa a ele.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
+local ItemMeshModule = require(ReplicatedStorage.Shared.Modules.ItemMeshModule)
 
 local BlockToolFactory = {}
-
--- Fora dos raios para não bloquear tiros, golpes nem colocações
-local function createPart(name: string, size: Vector3, color: Color3): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.Color = color
-	part.Material = Enum.Material.SmoothPlastic
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.Massless = true
-
-	return part
-end
 
 function BlockToolFactory.create(): Tool
 	local tool = Instance.new("Tool")
@@ -31,18 +17,18 @@ function BlockToolFactory.create(): Tool
 	tool.Grip =
 		HeldPoseModule.toolGrip(BlockPlacementConfig.ToolName, BlockPlacementConfig.HoldFrame)
 
-	local handleSpec, headSpec = BlockPlacementConfig.Handle, BlockPlacementConfig.Head
-	local handle = createPart("Handle", handleSpec.Size, handleSpec.Color)
+	local handle = ItemMeshModule.create(ItemMeshModule.grip("Handle", CFrame.identity))
 	handle.Parent = tool
 
-	local head = createPart("Head", headSpec.Size, headSpec.Color)
-	head.CFrame = handle.CFrame * headSpec.Offset
-	head.Parent = tool
+	local bodySpec = ItemMeshModule.spec(BlockPlacementConfig.MeshKey)
+	local body = ItemMeshModule.create(bodySpec)
+	body.CFrame = handle.CFrame * bodySpec.Offset
+	body.Parent = tool
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = handle
-	weld.Part1 = head
-	weld.Parent = head
+	weld.Part1 = body
+	weld.Parent = body
 
 	return tool
 end

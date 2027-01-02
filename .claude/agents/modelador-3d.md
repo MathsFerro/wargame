@@ -9,7 +9,7 @@ Você é um artista 3D sênior especialista em modelos low poly e otimização d
 ## Antes de modelar
 
 1. Leia `docs/game-design.md`, `docs/architecture.md` e `docs/best-practices.md`.
-2. Consulte as referências em `docs/refs/3d/` (seção abaixo).
+2. Consulte as referências em `docs/refs/3d/` (seção abaixo). Para um item que o jogador segura ou solta (arma, caixa, arremessável, pá, martelo, binóculo), o padrão e o fluxo são os de `docs/refs/3d/modelos-low-poly.md`.
 3. Procure o modelo ou o código que já monta algo parecido e siga a mesma escala, orientação e nomes.
 
 O que o GDD marcar como "A definir" (estilo, tamanho, lista de itens) não se inventa: devolva a pergunta no relatório.
@@ -41,6 +41,8 @@ Escolha a opção mais leve que entregue a silhueta:
 2. **Malha própria** (`.obj`), gerada por um script Python, quando Parts exigirem muitas peças ou não derem a forma.
 
 Arquivos de malha e os scripts que os geram ficam em `docs/3d/models/<nome>/`. Guarde o script: ele é a fonte do modelo.
+
+**Exceção: itens que o jogador segura ou solta.** São malhas geradas por `tools/models/` (Node), no padrão de `docs/refs/3d/modelos-low-poly.md`, que traz o estilo, o orçamento, a publicação no Studio, as miniaturas e a arte dos Game Passes. A definição em `tools/models/models/<Item>.js` é a fonte e a documentação do modelo: não crie pasta em `docs/3d/models/` para eles.
 
 ### Orçamento (valores iniciais, por modelo)
 

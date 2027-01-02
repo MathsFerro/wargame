@@ -1,0 +1,178 @@
+{
+	"AA12/Body": {
+		"id": "rbxassetid://117662578995366",
+		"hash": "61dc198f114e"
+	},
+	"AK47/Body": {
+		"id": "rbxassetid://103349650509315",
+		"hash": "0ac816ee5348"
+	},
+	"AWM/Body": {
+		"id": "rbxassetid://140650657149864",
+		"hash": "2bd33367ae70"
+	},
+	"AWM/ScopeEyepiece": {
+		"id": "rbxassetid://131661660773940",
+		"hash": "45f75349734d"
+	},
+	"Binoculars/Body": {
+		"id": "rbxassetid://118578987440468",
+		"hash": "fd9aa6b07cd5"
+	},
+	"DesertEagle/Body": {
+		"id": "rbxassetid://111092324072841",
+		"hash": "6a12f0cc68d3"
+	},
+	"DesertEagle/Slide": {
+		"id": "rbxassetid://128721170370875",
+		"hash": "cd16131c78a2"
+	},
+	"DirtBox/Body": {
+		"id": "rbxassetid://83581159906572",
+		"hash": "81162c3ff657"
+	},
+	"FAMAS/Body": {
+		"id": "rbxassetid://101390789374392",
+		"hash": "967480f121a1"
+	},
+	"Glock18/Body": {
+		"id": "rbxassetid://72567336883005",
+		"hash": "23dd46fccb81"
+	},
+	"Glock18/Slide": {
+		"id": "rbxassetid://112265128254607",
+		"hash": "357c917d4cba"
+	},
+	"Grenade/Body": {
+		"id": "rbxassetid://137174622724675",
+		"hash": "83e3abc6ecbb"
+	},
+	"Hammer/Body": {
+		"id": "rbxassetid://94087918750788",
+		"hash": "c263a6851630"
+	},
+	"Kar98k/Body": {
+		"id": "rbxassetid://125098978987624",
+		"hash": "612d11db4120"
+	},
+	"Kar98k/Bolt": {
+		"id": "rbxassetid://96871906360085",
+		"hash": "013fbdd7c306"
+	},
+	"Kar98k/BoltKnob": {
+		"id": "rbxassetid://94476447764540",
+		"hash": "e1b137482f6f"
+	},
+	"M14/Body": {
+		"id": "rbxassetid://101802127001850",
+		"hash": "59b761b7f9e1"
+	},
+	"M1911/Body": {
+		"id": "rbxassetid://85339333393111",
+		"hash": "b2644ac9deaf"
+	},
+	"M1911/Slide": {
+		"id": "rbxassetid://102087205832444",
+		"hash": "362b117c66e7"
+	},
+	"M249/Body": {
+		"id": "rbxassetid://134036061324390",
+		"hash": "65494452b80d"
+	},
+	"M870/Body": {
+		"id": "rbxassetid://76118857265593",
+		"hash": "3a1cc23d6773"
+	},
+	"M870/Pump": {
+		"id": "rbxassetid://129653314657938",
+		"hash": "8820290c068f"
+	},
+	"MK23/Body": {
+		"id": "rbxassetid://79489368567265",
+		"hash": "30021d0107f5"
+	},
+	"MK23/Slide": {
+		"id": "rbxassetid://82479020503409",
+		"hash": "9557fc660e5c"
+	},
+	"MP5/Body": {
+		"id": "rbxassetid://88083498472680",
+		"hash": "c1762344cb21"
+	},
+	"MauserC96/Body": {
+		"id": "rbxassetid://71097883325013",
+		"hash": "49f8e06a690d"
+	},
+	"MauserC96/Bolt": {
+		"id": "rbxassetid://121174392160154",
+		"hash": "d4464b7a7919"
+	},
+	"MauserC96/Clip": {
+		"id": "rbxassetid://133085658965362",
+		"hash": "2c5312a28603"
+	},
+	"MedKit/Body": {
+		"id": "rbxassetid://112171067106346",
+		"hash": "b9ebc10dedd8"
+	},
+	"Minigun/Barrels": {
+		"id": "rbxassetid://139484360188446",
+		"hash": "1be9a86e6057"
+	},
+	"Minigun/Body": {
+		"id": "rbxassetid://90279901299026",
+		"hash": "90c92b979cd0"
+	},
+	"P90/Body": {
+		"id": "rbxassetid://97831034474971",
+		"hash": "8210250cc69f"
+	},
+	"Pistol/Body": {
+		"id": "rbxassetid://94704840531603",
+		"hash": "ad5e2e91c467"
+	},
+	"Revolver/Body": {
+		"id": "rbxassetid://73861554633017",
+		"hash": "3eaeb875fbc9"
+	},
+	"Revolver/Cylinder": {
+		"id": "rbxassetid://72769394489403",
+		"hash": "cb9dd973e319"
+	},
+	"Rifle/Body": {
+		"id": "rbxassetid://95888626325382",
+		"hash": "35c41b893441"
+	},
+	"SawedOff/Barrels": {
+		"id": "rbxassetid://127416962543070",
+		"hash": "5fc03cfde902"
+	},
+	"SawedOff/Body": {
+		"id": "rbxassetid://133338408454581",
+		"hash": "f32ac9228d20"
+	},
+	"ShieldBox/Body": {
+		"id": "rbxassetid://96210894825424",
+		"hash": "74de80bd8bba"
+	},
+	"Shovel/Body": {
+		"id": "rbxassetid://133105135089879",
+		"hash": "1a3288a726a0"
+	},
+	"Smoke/Body": {
+		"id": "rbxassetid://99615855518304",
+		"hash": "5e991ef012b9"
+	},
+	"VSS/Body": {
+		"id": "rbxassetid://125769703166698",
+		"hash": "f992b0f322a5"
+	},
+	"VSS/ScopeEyepiece": {
+		"id": "rbxassetid://110980240351036",
+		"hash": "7ff5b18889a2"
+	},
+	"Vector/Body": {
+		"id": "rbxassetid://79384112958673",
+		"hash": "dea2ee8ed31b"
+	}
+}

@@ -1,27 +1,13 @@
 --!strict
--- Monta a Tool provisória da pá.
+-- Monta a Tool da pá: o ponto de pega, no meio do cabo, e a malha presa a ele.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
+local ItemMeshModule = require(ReplicatedStorage.Shared.Modules.ItemMeshModule)
 local ShovelConfig = require(ReplicatedStorage.Shared.ShovelConfig)
 
 local ShovelFactory = {}
-
--- Fora dos raios para não bloquear tiros nem golpes
-local function createPart(name: string, size: Vector3, color: Color3): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Size = size
-	part.Color = color
-	part.Material = Enum.Material.SmoothPlastic
-	part.CanCollide = false
-	part.CanTouch = false
-	part.CanQuery = false
-	part.Massless = true
-
-	return part
-end
 
 function ShovelFactory.create(): Tool
 	local tool = Instance.new("Tool")
@@ -30,17 +16,18 @@ function ShovelFactory.create(): Tool
 	tool.CanBeDropped = false
 	tool.Grip = HeldPoseModule.toolGrip(ShovelConfig.ToolName, ShovelConfig.HoldFrame)
 
-	local handle = createPart("Handle", ShovelConfig.Handle.Size, ShovelConfig.Handle.Color)
+	local handle = ItemMeshModule.create(ItemMeshModule.grip("Handle", CFrame.identity))
 	handle.Parent = tool
 
-	local blade = createPart("Blade", ShovelConfig.Blade.Size, ShovelConfig.Blade.Color)
-	blade.CFrame = handle.CFrame * ShovelConfig.Blade.Offset
-	blade.Parent = tool
+	local bodySpec = ItemMeshModule.spec(ShovelConfig.MeshKey)
+	local body = ItemMeshModule.create(bodySpec)
+	body.CFrame = handle.CFrame * bodySpec.Offset
+	body.Parent = tool
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = handle
-	weld.Part1 = blade
-	weld.Parent = blade
+	weld.Part1 = body
+	weld.Parent = body
 
 	return tool
 end

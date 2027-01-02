@@ -1,17 +1,17 @@
 --!strict
--- Peças da Kar98k: coronha inteiriça de madeira, cano longo, sem carregador aparente, ferrolho com
--- a alavanca dobrada, alça com entalhe em V e massa dentro de um aro redondo.
--- Receita completa em docs/3d/models/kar98k/README.md
+-- Peças da Kar98k. O corpo é a malha low poly "Kar98k/Body", com o ferrolho e a alavanca em
+-- "Kar98k/Bolt" e a bola da alavanca em "Kar98k/BoltKnob" (modelo em
+-- tools/models/models/Kar98k.js); em Part ficam o ponto de pega, por onde a mão segura, e
+-- as miras de ferro: a alça com entalhe em V e a massa dentro de um aro redondo.
 
+local ItemMeshModule = require(script.Parent.ItemMeshModule)
 local WeaponPartModule = require(script.Parent.WeaponPartModule)
 
 local part = WeaponPartModule.create
-local METAL = WeaponPartModule.Metal
 local DARK = WeaponPartModule.DarkMetal
-local WOOD = WeaponPartModule.Wood
 
 local BOLT = "Bolt"
-local BOLT_HANDLE = "BoltHandle"
+-- A malha da bola é centrada na ponta da alavanca, onde a mão pega
 local BOLT_KNOB = "BoltKnob"
 -- Eixo em volta do qual o ferrolho gira
 local BOLT_AXIS = Vector3.new(0, 0.17, 0)
@@ -21,8 +21,8 @@ local SIGHT_HEIGHT = 0.36
 local FRONT_SIGHT_Z = -1.93
 local REAR_SIGHT_Z = -0.36
 
--- Aro em segmentos retos. O lado de baixo é a base da massa. O nome das peças não pode começar
--- por "SightRing", que o modelo no chão dispensa (ver DroppedWeaponConfig)
+-- Aro em segmentos retos, sem o lado de baixo: o pé da massa faz parte da malha. O nome das peças
+-- não pode começar por "SightRing", que o modelo no chão dispensa (ver DroppedWeaponConfig)
 local RING = table.freeze({
 	Sides = 8,
 	InnerRadius = 0.075,
@@ -37,8 +37,6 @@ local LEAF = table.freeze({
 	Roll = math.rad(50),
 })
 
-local BARREL_TOP = 0.19
-
 -- side é -1 na aba esquerda e 1 na direita
 local function rearLeaf(name: string, side: number): WeaponPartModule.PartSpec
 	-- O centro fica abaixo da linha o bastante para o topo da aba, já tombada, parar nela
@@ -51,12 +49,6 @@ end
 
 local function addFrontSight(parts: { WeaponPartModule.PartSpec })
 	local center = Vector3.new(0, SIGHT_HEIGHT, FRONT_SIGHT_Z)
-	local width = WeaponPartModule.getRingSegmentWidth(RING)
-
-	local baseTop = SIGHT_HEIGHT - RING.InnerRadius
-	local baseSize = Vector3.new(width, baseTop - BARREL_TOP, RING.Depth)
-	local basePosition = Vector3.new(0, (baseTop + BARREL_TOP) / 2, FRONT_SIGHT_Z)
-	table.insert(parts, part("FrontSightBase", DARK, baseSize, basePosition))
 
 	local postSize = Vector3.new(0.022, RING.InnerRadius, 0.03)
 	local postPosition = Vector3.new(0, SIGHT_HEIGHT - RING.InnerRadius / 2, FRONT_SIGHT_Z)
@@ -70,35 +62,13 @@ local function addFrontSight(parts: { WeaponPartModule.PartSpec })
 	end
 end
 
--- A alavanca sai do ferrolho para a direita e para baixo
-local handleOffset = CFrame.new(BOLT_AXIS + Vector3.new(0, 0, 0.13))
-	* CFrame.Angles(0, 0, math.rad(-35))
-
-local knob: WeaponPartModule.PartSpec = {
-	Name = BOLT_KNOB,
-	Size = Vector3.one * 0.07,
-	Offset = handleOffset * CFrame.new(0.2, 0, 0),
-	Color = DARK,
-	Shape = Enum.PartType.Ball,
-}
+local gripOffset = CFrame.new(0, -0.05, 0.24) * CFrame.Angles(math.rad(-35), 0, 0)
 
 local parts: { WeaponPartModule.PartSpec } = {
-	-- Mais largo que o Forestock, que o atravessa: com as laterais no mesmo plano, as cores piscam
-	part("Receiver", METAL, Vector3.new(0.22, 0.18, 0.56), Vector3.new(0, 0.14, -0.12)),
-	part("Forestock", WOOD, Vector3.new(0.2, 0.16, 1.6), Vector3.new(0, 0.04, -0.7)),
-	part("Grip", WOOD, Vector3.new(0.17, 0.3, 0.24), Vector3.new(0, -0.05, 0.24), -35),
-	part("Stock", WOOD, Vector3.new(0.18, 0.26, 0.6), Vector3.new(0, -0.03, 0.66), 6),
-	part("TriggerGuard", DARK, Vector3.new(0.08, 0.05, 0.24), Vector3.new(0, -0.09, -0.02)),
-	part("Barrel", METAL, Vector3.new(0.1, 0.1, 1.66), Vector3.new(0, 0.14, -1.21)),
-	part(BOLT, METAL, Vector3.new(0.1, 0.1, 0.34), BOLT_AXIS + Vector3.new(0, 0, 0.17)),
-	{
-		Name = BOLT_HANDLE,
-		Size = Vector3.new(0.14, 0.035, 0.035),
-		Offset = handleOffset * CFrame.new(0.12, 0, 0),
-		Color = DARK,
-	},
-	knob,
-	part("RearSightBase", METAL, Vector3.new(0.16, 0.08, 0.1), Vector3.new(0, 0.27, REAR_SIGHT_Z)),
+	ItemMeshModule.grip("Grip", gripOffset),
+	ItemMeshModule.spec("Kar98k/Body"),
+	ItemMeshModule.spec("Kar98k/Bolt", { Name = BOLT }),
+	ItemMeshModule.spec("Kar98k/BoltKnob", { Name = BOLT_KNOB }),
 	rearLeaf("RearSightLeft", -1),
 	rearLeaf("RearSightRight", 1),
 }
@@ -107,7 +77,7 @@ addFrontSight(parts)
 return table.freeze({
 	MuzzlePoint = Vector3.new(0, 0.14, -2.05),
 	Parts = parts,
-	BoltPartNames = table.freeze({ BOLT, BOLT_HANDLE, BOLT_KNOB }),
+	BoltPartNames = table.freeze({ BOLT, BOLT_KNOB }),
 	BoltKnobPartName = BOLT_KNOB,
 	BoltAxis = BOLT_AXIS,
 })

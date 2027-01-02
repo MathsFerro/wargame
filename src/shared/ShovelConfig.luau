@@ -26,18 +26,10 @@ local ShovelConfig = {
 		CellMarkerMargin = 0.04,
 	}),
 
-	-- Aparência provisória, com posições relativas ao cabo
 	-- Cabo visto do ponto de pega, a 1 stud do fim: deitado, com a lâmina à frente
 	HoldFrame = CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, 1, 0),
-	Handle = table.freeze({
-		Size = Vector3.new(0.25, 2.6, 0.25),
-		Color = Color3.fromRGB(120, 82, 48),
-	}),
-	Blade = table.freeze({
-		Size = Vector3.new(0.9, 1.1, 0.15),
-		Offset = CFrame.new(0, 1.8, 0),
-		Color = Color3.fromRGB(110, 115, 125),
-	}),
+	-- A malha (ItemMeshConfig) tem a origem no meio do cabo, com a lâmina em +Y
+	MeshKey = "Shovel/Body",
 }
 
 return table.freeze(ShovelConfig)

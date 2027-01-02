@@ -6,7 +6,7 @@
 local MedKitConfig = {
 	Tag = "MedKit",
 	FolderName = "MedKits",
-	ModelName = "MedKit", -- em Shared.Models
+	ModelName = "MedKit", -- a malha "MedKit/Body" do ItemMeshConfig
 
 	Radius = 17.5, -- da área de cura, uma esfera centrada na base da caixa
 	Heal = table.freeze({

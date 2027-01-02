@@ -15,12 +15,10 @@ export type Slot = {
 	IsOptional: boolean?, -- há nascimento sem item nele
 }
 
--- Enquadramento de uma miniatura. Ângulos em radianos
+-- Enquadramento de uma miniatura. A vista do item já vem na imagem (tools/models/lib/icons.js)
 export type Framing = {
-	Yaw: number, -- de que lado a câmera olha
-	Pitch: number, -- negativo olha de cima
-	Roll: number, -- inclinação na tela; positivo gira no sentido horário
-	Zoom: number, -- 1 faz o item ocupar o slot inteiro
+	Roll: number, -- inclinação na tela, em radianos; positivo levanta a ponta da direita
+	Zoom: number, -- 1 faz o item, já inclinado, ocupar o lugar inteiro
 }
 
 local MARGIN_BOTTOM = 8
@@ -67,58 +65,27 @@ local SLOTS: { Slot } = {
 	{ Key = Enum.KeyCode.B, KeyLabel = "B", ToolNames = { BlockPlacementConfig.ToolName } },
 }
 
+-- As armas vêm deitadas na imagem, com o cano para a direita
 local WEAPON_FRAMING: Framing = {
-	Yaw = math.rad(-90),
-	Pitch = math.rad(-10),
 	Roll = math.rad(20),
 	Zoom = 1,
 }
 
--- De lado e quase reta, para a arma encher um painel largo, como o do loadout
+-- Quase reta, para a arma encher um painel largo, como o do loadout
 local WIDE_WEAPON_FRAMING: Framing = table.freeze({
-	Yaw = math.rad(-90),
-	Pitch = math.rad(-8),
 	Roll = math.rad(6),
 	Zoom = 0.92,
 })
 
-local BOX_FRAMING: Framing = {
-	Yaw = math.rad(-25),
-	Pitch = math.rad(-40),
-	Roll = 0,
-	Zoom = 0.75,
-}
-
-local THROWABLE_FRAMING: Framing = table.freeze({
-	Yaw = math.rad(-90),
-	Pitch = math.rad(-15),
-	Roll = math.rad(15),
-	Zoom = 0.7,
-})
-
-local BINOCULARS_FRAMING: Framing = table.freeze({
-	Yaw = math.rad(-40),
-	Pitch = math.rad(-30),
-	Roll = 0,
-	Zoom = 0.85,
-})
+-- Os demais itens já vêm inclinados na imagem
+local BOX_FRAMING: Framing = table.freeze({ Roll = 0, Zoom = 0.8 })
+local THROWABLE_FRAMING: Framing = table.freeze({ Roll = 0, Zoom = 0.8 })
+local TOOL_FRAMING: Framing = table.freeze({ Roll = 0, Zoom = 0.9 })
 
 local FRAMINGS: { [string]: Framing } = {
-	[GadgetConfig.Gadgets.Binoculars.Id] = BINOCULARS_FRAMING,
-	-- Vista mais de cima, para a lâmina não aparecer só de perfil
-	[ShovelConfig.ToolName] = {
-		Yaw = math.rad(-90),
-		Pitch = math.rad(-45),
-		Roll = math.rad(30),
-		Zoom = 1,
-	},
-	[BlockPlacementConfig.ToolName] = {
-		Yaw = math.rad(-90),
-		Pitch = math.rad(-10),
-		Roll = math.rad(30),
-		Zoom = 0.8,
-	},
-	-- De trás e de cima, para o "+" aparecer
+	[GadgetConfig.Gadgets.Binoculars.Id] = BOX_FRAMING,
+	[ShovelConfig.ToolName] = TOOL_FRAMING,
+	[BlockPlacementConfig.ToolName] = TOOL_FRAMING,
 	[GadgetConfig.Gadgets.MedKit.Id] = BOX_FRAMING,
 	[GadgetConfig.Gadgets.ShieldBox.Id] = BOX_FRAMING,
 	[GadgetConfig.Gadgets.DirtBox.Id] = BOX_FRAMING,
@@ -184,14 +151,10 @@ local InventoryConfig = {
 	EmptyBorderTransparency = 0.9,
 
 	Icon = table.freeze({
-		FieldOfView = 20,
 		-- Tamanho em relação ao slot; acima de 1, passa da borda
 		Scale = 1,
 		EquippedScale = 1.2,
 		EquippedRoll = math.rad(15), -- soma à inclinação do item
-		Ambient = Color3.fromRGB(170, 170, 170),
-		LightColor = Color3.fromRGB(255, 255, 255),
-		LightDirection = Vector3.new(1, -1, -0.5),
 		DefaultFraming = table.freeze(WEAPON_FRAMING),
 		WideWeaponFraming = WIDE_WEAPON_FRAMING,
 		Framings = table.freeze(FRAMINGS),

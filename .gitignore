@@ -16,3 +16,6 @@
 # Gerados
 sourcemap.json
 roblox.yml
+
+# Folhas de conferência dos modelos
+/tools/models/out

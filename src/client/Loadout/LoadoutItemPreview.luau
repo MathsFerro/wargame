@@ -9,7 +9,6 @@ local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
-local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = LoadoutConfig.Screen
@@ -60,7 +59,7 @@ local function createIcon(self: LoadoutItemPreview, itemId: string)
 	end
 	local isWeapon = LoadoutCatalog.Items[itemId].Weapon ~= nil
 	self._itemId = itemId
-	self._icon = ItemIcon.new(itemId, ViewModelConfig.Items[itemId], self._holder, {
+	self._icon = ItemIcon.new(itemId, self._holder, {
 		Framing = if isWeapon then InventoryConfig.Icon.WideWeaponFraming else nil,
 		AspectRatio = self._aspectRatio,
 	})

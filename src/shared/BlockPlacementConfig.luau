@@ -92,18 +92,11 @@ local BlockPlacementConfig = {
 	}),
 	MissingDirtMessage = "Not enough dirt! Dig dirt blocks with your shovel",
 
-	-- Martelinho na mão, com posições relativas ao cabo
 	-- Cabo visto do ponto de pega, perto do fim: inclinado para a frente
 	HoldFrame = CFrame.Angles(math.rad(-45), 0, 0) * CFrame.new(0, 0.4, 0),
-	Handle = table.freeze({
-		Size = Vector3.new(0.22, 1.3, 0.22),
-		Color = Color3.fromRGB(150, 104, 62),
-	}),
-	Head = table.freeze({
-		Size = Vector3.new(0.4, 0.4, 0.85),
-		Offset = CFrame.new(0, 0.7, 0),
-		Color = Color3.fromRGB(125, 132, 142),
-	}),
+	-- A malha (ItemMeshConfig) tem a origem no meio do cabo, com a cabeça em +Y e a face de bater
+	-- para a frente
+	MeshKey = "Hammer/Body",
 }
 
 return table.freeze(BlockPlacementConfig)

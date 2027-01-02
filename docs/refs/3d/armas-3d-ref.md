@@ -1,5 +1,7 @@
 # Guia 3D: armas e modelos
 
+> **Substituído para os itens.** Armas, caixas, arremessáveis, pá, martelo e binóculo passaram a ser malhas low poly no padrão do [modelos-low-poly.md](modelos-low-poly.md). Este guia continua valendo só para o que ainda é montado em `Part`s (miras e construções).
+
 Regras para criar modelos novos no estilo das referências de `docs/refs/3d/lowpoly/`. Siga este guia sem reabrir as imagens. Os modelos do jogo são próprios: nada de copiar uma arma das referências.
 
 Os valores vêm de renders (não há modelo 3D de referência) e de propostas ainda não validadas no Studio. Trate as medidas como ponto de partida.

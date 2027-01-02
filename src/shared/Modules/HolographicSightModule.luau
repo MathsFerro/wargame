@@ -9,6 +9,8 @@ export type PartSpec = {
 	Color: Color3,
 	Material: Enum.Material?, -- sem ele, SmoothPlastic
 	Shape: Enum.PartType?, -- sem ele, bloco
+	-- Chave da malha no ItemMeshConfig ("<Item>/<Peça>"). Sem ele, a peça é um bloco
+	Mesh: string?,
 	IsViewModelOnly: boolean?, -- fica fora da Tool que os outros veem
 	-- Na Tool, a peça a que esta fica presa, para se mover junto com ela. Sem ele, a empunhadura
 	AttachedTo: string?,

@@ -17,7 +17,6 @@ local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 local UnlockModule = require(ReplicatedStorage.Shared.Modules.UnlockModule)
-local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 
 local config = ProgressionConfig.LevelUp
 local menu = SettingsConfig.Menu
@@ -239,7 +238,7 @@ local function addCard(self: LevelUpNotification, itemId: string)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 
 	table.insert(self._cards, card)
-	table.insert(self._icons, ItemIcon.new(itemId, ViewModelConfig.Items[itemId], iconHolder))
+	table.insert(self._icons, ItemIcon.new(itemId, iconHolder))
 end
 
 local function clearCards(self: LevelUpNotification)

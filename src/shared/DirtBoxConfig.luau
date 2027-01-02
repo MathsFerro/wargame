@@ -7,7 +7,7 @@ local UiConfig = require(script.Parent.UiConfig)
 local DirtBoxConfig = {
 	Tag = "DirtBox",
 	FolderName = "DirtBoxes",
-	ModelName = "DirtBox", -- em Shared.Models
+	ModelName = "DirtBox", -- a malha "DirtBox/Body" do ItemMeshConfig
 	StockAttribute = "Stock", -- terra que resta, escrita só pelo server
 
 	Stock = 200,

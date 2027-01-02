@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local DeployableBoxConfig = require(ReplicatedStorage.Shared.DeployableBoxConfig)
+local ItemMeshModule = require(ReplicatedStorage.Shared.Modules.ItemMeshModule)
 local ObjectPoolModule = require(ReplicatedStorage.Shared.Modules.ObjectPoolModule)
 
 -- A config de cada tipo de caixa serve como Kind
@@ -15,21 +16,35 @@ export type Kind = {
 	read ModelName: string,
 }
 
+local BODY_NAME = "Body" -- a peça que os raios acertam e em que a interface se prende
+
 local DeployableBoxPool = {}
 
-function DeployableBoxPool.new(kind: Kind): ObjectPoolModule.ObjectPool<Model>
-	local template = ReplicatedStorage.Shared.Models:FindFirstChild(kind.ModelName)
-	assert(template and template:IsA("Model"), `modelo "{kind.ModelName}" não encontrado`)
+-- A caixa é uma malha só, com a origem no centro da base, para assentar no chão
+local function createBox(kind: Kind): Model
+	local spec = ItemMeshModule.spec(`{kind.ModelName}/{BODY_NAME}`)
+	local body = ItemMeshModule.create(spec)
+	body.CFrame = spec.Offset
+	body.Anchored = true
+	-- Tiros, golpes e a construção precisam achar a caixa
+	body.CanQuery = true
 
+	local box = Instance.new("Model")
+	box.Name = kind.ModelName
+	body.Parent = box
+	box.WorldPivot = CFrame.identity
+
+	return box
+end
+
+function DeployableBoxPool.new(kind: Kind): ObjectPoolModule.ObjectPool<Model>
 	local folder = Instance.new("Folder")
 	folder.Name = kind.FolderName
 	folder.Parent = Workspace
 
 	return ObjectPoolModule.new({
 		Create = function(): Model
-			local box = template:Clone()
-			-- A origem das peças é o centro da base, para a caixa assentar no chão
-			box.WorldPivot = CFrame.identity
+			local box = createBox(kind)
 			box:AddTag(DeployableBoxConfig.Tag)
 			box:AddTag(kind.Tag)
 			-- Com StreamingEnabled, a caixa chega inteira a todos, a qualquer distância

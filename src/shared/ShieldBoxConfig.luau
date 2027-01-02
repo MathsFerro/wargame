@@ -5,7 +5,7 @@
 local ShieldBoxConfig = {
 	Tag = "ShieldBox",
 	FolderName = "ShieldBoxes",
-	ModelName = "ShieldBox", -- em Shared.Models
+	ModelName = "ShieldBox", -- a malha "ShieldBox/Body" do ItemMeshConfig
 	StockAttribute = "Stock", -- usos que restam, escrito só pelo server
 
 	Stock = 9, -- cada uso enche um segmento do escudo

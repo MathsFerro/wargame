@@ -11,7 +11,6 @@ local DroppedWeaponConfig = require(ReplicatedStorage.Shared.DroppedWeaponConfig
 local ItemIcon = require(script.Parent.Parent.Inventory.ItemIcon)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
-local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
 local PROMPT = DroppedWeaponConfig.Prompt
@@ -178,7 +177,7 @@ local function build(weaponId: string, playerGui: Instance): Gui
 
 	local panel = createPanel(billboard)
 	local fill = createFill(panel)
-	ItemIcon.new(weaponId, ViewModelConfig.Items[weaponId], panel)
+	ItemIcon.new(weaponId, panel)
 	createSwapSymbol(panel)
 
 	local gui: Gui = {

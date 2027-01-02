@@ -31,6 +31,7 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Test Pending (code)
 
+- [001 - Modelos e ícones low poly dos itens](tasks/modelos-low-poly/001-modelos-e-icones-low-poly.md) · Release 1.0.0
 - [008 - Cavar o chão até a bedrock](tasks/mapa/008-cavar-o-chao.md) · Release 1.0.0
 
 ## Test Doing (code)
