@@ -36,6 +36,10 @@ local closeLoadout: (() -> ())? = nil
 -- Com o menu do "CHANGE" aberto, o "X" dele volta ao mosaico: o do canto, que fecha a tela, some
 local isLoadoutCloseHidden = false
 local closeButton: TextButton? = nil
+-- Largura que o "X" ocupa a partir da direita, para o HUD do mesmo canto desviar dele
+local CLOSE_RESERVE = UiConfig.Tile.CloseSize + config.CloseMargin
+local reservedWidth = 0
+local reserveChanged = Instance.new("BindableEvent")
 
 local function paint(entry: Entry, isDiscreet: boolean, faceScale: number)
 	local face = entry.face
@@ -130,6 +134,12 @@ local function refresh()
 	if canClose or closeButton then
 		getCloseButton().Visible = canClose
 	end
+
+	local width = if canClose then CLOSE_RESERVE else 0
+	if width ~= reservedWidth then
+		reservedWidth = width
+		reserveChanged:Fire()
+	end
 end
 
 local MenuButtons = {}
@@ -161,6 +171,17 @@ end
 function MenuButtons.setLoadoutCloseHidden(isHidden: boolean)
 	isLoadoutCloseHidden = isHidden
 	refresh()
+end
+
+-- Chama na hora e a cada vez que o "X" aparece ou some, com os pixels que ele ocupa (0 sem ele).
+-- Quem chama desfaz a conexão
+function MenuButtons.observeCloseReserve(listener: (width: number) -> ()): RBXScriptConnection
+	local connection = reserveChanged.Event:Connect(function()
+		listener(reservedWidth)
+	end)
+	listener(reservedWidth)
+
+	return connection
 end
 
 TouchInput.observe(function(value)

@@ -1,12 +1,13 @@
 --!strict
 -- Widget de XP e nível no canto superior direito: aparece a cada ganho e some sozinho. Na
 -- subida de nível, a barra enche até o fim e só então o nível muda, o widget brilha e avisa quem
--- o criou. Não captura toques.
+-- o criou. Com o "X" de um menu no canto, desvia para a esquerda dele. Não captura toques.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KillFeedConfig = require(ReplicatedStorage.Shared.KillFeedConfig)
 local LevelModule = require(ReplicatedStorage.Shared.Modules.LevelModule)
+local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local ProgressionBar = require(script.Parent.ProgressionBar)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local ProgressionWidgetElements = require(script.Parent.ProgressionWidgetElements)
@@ -28,6 +29,7 @@ type State = {
 	_isFillingLevel: boolean,
 	_onLevelUp: (previousLevel: number, level: number) -> (),
 	_hideThread: thread?,
+	_connections: { RBXScriptConnection },
 }
 
 local ProgressionHud = {}
@@ -39,12 +41,28 @@ export type ProgressionHud = typeof(setmetatable({} :: State, ProgressionHud))
 local function createContainer(parent: Instance): Frame
 	local container = Instance.new("Frame")
 	container.AnchorPoint = Vector2.new(1, 0)
-	container.Position = UDim2.new(1, -config.Margin, 0, box.Top)
 	container.Size = UDim2.fromOffset(config.Width, box.Height)
 	container.BackgroundTransparency = 1
 	container.Parent = parent
 
 	return container
+end
+
+-- O "X" não segue a escala do HUD: os pixels dele são convertidos para os do contêiner
+local function avoidCloseButton(container: Frame): { RBXScriptConnection }
+	local reserved = 0
+	local function place()
+		local offset = config.Margin + reserved / ScreenScaleModule.getScale()
+		container.Position = UDim2.new(1, -offset, 0, box.Top)
+	end
+
+	return {
+		MenuButtons.observeCloseReserve(function(width)
+			reserved = width
+			place()
+		end),
+		ScreenScaleModule.observe(place),
+	}
 end
 
 local function createGlowSpring(parent: Instance): SpringModule.Spring<number>
@@ -91,6 +109,7 @@ function ProgressionHud.new(
 		_isFillingLevel = false,
 		_onLevelUp = onLevelUp,
 		_hideThread = nil :: thread?,
+		_connections = avoidCloseButton(container),
 	}, ProgressionHud)
 end
 
@@ -177,6 +196,10 @@ end
 
 function ProgressionHud.Destroy(self: ProgressionHud)
 	cancelHide(self)
+	for _, connection in self._connections do
+		connection:Disconnect()
+	end
+	table.clear(self._connections)
 	self._bar:Destroy()
 	self._glow:Destroy()
 	self._screen:Destroy()
