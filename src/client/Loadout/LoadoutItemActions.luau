@@ -37,6 +37,7 @@ type State = {
 	_buyButton: TextButton,
 	_view: View,
 	_isDeploying: boolean,
+	_isShown: boolean, -- com o menu aberto
 	_connections: { RBXScriptConnection },
 }
 
@@ -93,6 +94,7 @@ function LoadoutItemActions.new(width: number, parent: Instance): LoadoutItemAct
 		_buyButton = createBuyButton(parent),
 		_view = { isEquipped = false, isLocked = false, requiredLevel = 0 } :: View,
 		_isDeploying = false,
+		_isShown = false,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutItemActions)
 end
@@ -147,7 +149,7 @@ local function setHighlighted(self: LoadoutItemActions, isHighlighted: boolean, 
 		then screenConfig.ViewedBorderThickness
 		else menu.BorderThickness
 
-	if isHighlighted then
+	if isHighlighted and self._isShown then
 		self._equipPulse:Play()
 		return
 	end
@@ -186,17 +188,23 @@ end
 
 function LoadoutItemActions.show(self: LoadoutItemActions, view: View)
 	self._view = view
+	self._isShown = true
 	refresh(self)
 end
 
 -- Sem "Equip" nem compra durante o pedido de "Deploy"
 function LoadoutItemActions.setDeploying(self: LoadoutItemActions, isDeploying: boolean)
+	if self._isDeploying == isDeploying then
+		return
+	end
+
 	self._isDeploying = isDeploying
 	refresh(self)
 end
 
 -- Com o menu fechado nada fica pulsando; o próximo show retoma
 function LoadoutItemActions.pause(self: LoadoutItemActions)
+	self._isShown = false
 	self._equipPulse:Cancel()
 	self._equipScale.Scale = 1
 end

@@ -53,6 +53,8 @@ return table.freeze({
 		MosaicPrice = "R$ {price}",
 		MosaicBalance = "HAVE {count}",
 		Saving = "SAVE {percent}%", -- selo do Starter Pack
+		-- Preço riscado do Starter Pack: o que os itens dele custam hoje comprados um a um
+		SeparatePrice = "Bought separately: <s>R$ {price}</s>",
 		VipName = "VIP",
 		VipBadge = "PAY ONCE, KEEP FOREVER",
 		VipDetail = VIP_DETAIL,
@@ -67,6 +69,9 @@ return table.freeze({
 		DoubleDirtTitle = `{BlockPlacementConfig.DoubleDirtMultiplier}x DIRT`,
 		DoubleDirtDetail = "FOREVER",
 	}),
+
+	-- Toca a cada compra feita no jogo. Em ReplicatedStorage.Sounds, montado no Studio
+	PurchaseSoundName = "CashRegisterSound",
 
 	-- Cards do 2x XP, no ProductConfig
 	BoostProductKey = BOOST_PRODUCT_KEY,
@@ -121,6 +126,7 @@ return table.freeze({
 
 	-- Mosaico fixo da aba, em medidas de desenho da tela de loadout: o VIP à esquerda, na altura toda
 	-- e, à direita, o Starter Pack, os dois 2x XP e quatro blocos pequenos. Cabe sem rolagem
+	-- As alturas dos blocos são as mínimas, de quando o mosaico ocupa a menor área da aba
 	Mosaic = table.freeze({
 		Gap = 6,
 		Inset = 4, -- das bordas do bloco ao conteúdo e ao botão
@@ -130,6 +136,7 @@ return table.freeze({
 		DetailTextSize = 11,
 
 		VipWidth = 252,
+		VipHeight = 223,
 		VipInset = 8,
 		VipBorderThickness = 3,
 		VipCrownScale = 0.5,
@@ -149,12 +156,15 @@ return table.freeze({
 		StarterPackHeight = 52,
 		StarterPackIconWidth = 50,
 		StarterPackIconScale = 0.45,
-		StarterPackTitleTop = 6,
-		StarterPackTitleHeight = 20,
+		StarterPackTitleTop = 2,
+		StarterPackTitleHeight = 18,
 		StarterPackTitleTextSize = 15,
-		StarterPackDetailTop = 28,
-		StarterPackDetailHeight = 16,
+		StarterPackDetailTop = 20,
+		StarterPackDetailHeight = 15,
 		StarterPackDetailTextSize = 12,
+		StarterPackPriceTop = 35,
+		StarterPackPriceHeight = 14,
+		StarterPackPriceTextSize = 12,
 		StarterPackButtonWidth = 110,
 
 		BoostHeight = 58,
@@ -167,6 +177,7 @@ return table.freeze({
 		BoostButtonWidth = 76,
 
 		-- Blocos pequenos: ícone, título e uma linha de estado em cima do botão
+		SmallHeight = 101,
 		SmallIconCenterY = 15,
 		SmallIconScale = 0.4,
 		SmallSyringeScale = 0.7,

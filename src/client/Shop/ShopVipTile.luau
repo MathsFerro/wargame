@@ -66,7 +66,7 @@ local function createBadge(block: ShopContent.Block): ShopContent.Badge
 	return badge
 end
 
--- Uma vantagem por linha, em RichText, até o botão
+-- Uma vantagem por linha, em RichText, no meio do que sobra entre o selo e o botão
 local function createDetail(card: Frame)
 	local top = mosaic.VipDetailTop
 	local bottom = INSET + mosaic.ButtonHeight + mosaic.Gap
@@ -78,13 +78,12 @@ local function createDetail(card: Frame)
 	}, card)
 	detail.RichText = true
 	detail.LineHeight = mosaic.VipDetailLineHeight
-	detail.TextYAlignment = Enum.TextYAlignment.Top
 	detail.TextTruncate = Enum.TextTruncate.None
 	detail.TextStrokeTransparency = ShopConfig.TextStrokeTransparency
 end
 
-function ShopVipTile.create(size: Vector2, cell: Frame): VipTile
-	local block = ShopContent.createBlock(cell, size.Y)
+function ShopVipTile.create(cell: Frame): VipTile
+	local block = ShopContent.createBlock(cell, mosaic.VipHeight)
 	local card, border = ShopTileParts.createCard("Vip", ShopConfig.FeaturedBaseColor, block)
 	addGradient(card)
 	border.Color = VipConfig.GoldColor
@@ -106,7 +105,7 @@ function ShopVipTile.create(size: Vector2, cell: Frame): VipTile
 		card = card,
 		anchor = Vector2.new(0.5, 1),
 		position = UDim2.new(0.5, 0, 1, -INSET),
-		width = size.X - INSET * 2,
+		width = mosaic.VipWidth - INSET * 2,
 		isHighlighted = true,
 	})
 	block.hitbox = ShopContent.createHitbox(block.body)

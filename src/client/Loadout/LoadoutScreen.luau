@@ -17,6 +17,7 @@ local LoadoutLevelBadge = require(script.Parent.LoadoutLevelBadge)
 local LoadoutMosaic = require(script.Parent.LoadoutMosaic)
 local LoadoutNextUnlock = require(script.Parent.LoadoutNextUnlock)
 local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
+local LoadoutResize = require(script.Parent.LoadoutResize)
 local LoadoutTabs = require(script.Parent.LoadoutTabs)
 local LoadoutWarning = require(script.Parent.LoadoutWarning)
 local ProfilePanel = require(script.Parent.Parent.Profile.ProfilePanel)
@@ -50,6 +51,7 @@ type State = {
 	_totalXp: number?, -- nil sem os dados carregados
 	_darkenTween: Tween,
 	_stopEntrance: (() -> ())?,
+	_stopResize: () -> (),
 	_changeMenuCallback: ((isOpen: boolean) -> ())?,
 }
 
@@ -107,11 +109,9 @@ local function render(self: LoadoutScreen)
 	end
 end
 
--- O aviso de troca no respawn é só da aba do loadout. O menu do "CHANGE" ocupa o lugar dele
+-- O aviso de troca no respawn é só da aba do loadout e do menu do "CHANGE", que é dela
 local function updateWarning(self: LoadoutScreen)
-	self._warning:setVisible(
-		self._isNextRespawn and self._tab == "Loadout" and not self._menu:isOpen()
-	)
+	self._warning:setVisible(self._isNextRespawn and self._tab == "Loadout")
 end
 
 local function stopEntrance(self: LoadoutScreen)
@@ -175,7 +175,6 @@ end
 -- não são desenhadas à toa
 local function notifyChangeMenu(self: LoadoutScreen)
 	self._layout.panel.Visible = not self._menu:isOpen()
-	updateWarning(self)
 	if self._changeMenuCallback then
 		self._changeMenuCallback(self._menu:isOpen())
 	end
@@ -214,7 +213,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 
 	self = setmetatable({
 		_layout = layout,
-		_mosaic = LoadoutMosaic.new(layout.mosaicSize, layout.mosaicColumn),
+		_mosaic = LoadoutMosaic.new(LoadoutLayout.getContentSize(layout), layout.mosaicColumn),
 		_menu = LoadoutChangeMenu.new(layout.changeMenuHost),
 		_deployButton = LoadoutDeployButton.new(layout.footer),
 		_tabs = LoadoutTabs.new(layout.header, function(tab)
@@ -228,7 +227,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		end),
 		_levelBadge = LoadoutLevelBadge.new(layout.header),
 		_profile = ProfilePanel.new(layout.profileColumn, Players.LocalPlayer),
-		_shop = ShopPanel.new(layout.mosaicSize, layout.shopColumn),
+		_shop = ShopPanel.new(layout.shopColumn),
 		_leaderboard = LeaderboardPanel.new({
 			parent = layout.leaderboardColumn,
 			player = Players.LocalPlayer,
@@ -238,7 +237,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 			end,
 		}),
 		_updates = UpdatesPanel.new(layout.updatesColumn),
-		_warning = LoadoutWarning.new(playerGui, layout.panel),
+		_warning = LoadoutWarning.new(playerGui),
 		_tab = "Loadout" :: LoadoutTabs.Tab,
 		_isNextRespawn = false,
 		_equipped = table.clone(LoadoutConfig.DefaultLoadout),
@@ -248,6 +247,7 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		_shownLevel = nil :: number?,
 		_totalXp = nil :: number?,
 		_stopEntrance = nil :: (() -> ())?,
+		_stopResize = function() end,
 		_changeMenuCallback = nil :: ((isOpen: boolean) -> ())?,
 		_darkenTween = TweenService:Create(
 			layout.backdrop,
@@ -256,6 +256,9 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		),
 	}, LoadoutScreen)
 
+	self._stopResize = LoadoutResize.observe(layout.panel, function()
+		self._mosaic:resize(LoadoutLayout.getContentSize(layout))
+	end)
 	self._mosaic:onChangePressed(function(slot)
 		openMenu(self, slot)
 	end)
@@ -294,7 +297,7 @@ function LoadoutScreen.close(self: LoadoutScreen)
 	self._profile:cancel()
 	self._shop:hide()
 	self._leaderboard:hide()
-	-- No toque o aviso é de outra ScreenGui: não some junto com a tela
+	-- O aviso é de outra ScreenGui: não some junto com a tela
 	self._warning:setVisible(false)
 end
 
@@ -302,13 +305,13 @@ function LoadoutScreen.isOpen(self: LoadoutScreen): boolean
 	return self._layout.screen.Enabled
 end
 
--- Destrava os cartões na hora, inclusive com a tela aberta. Não equipa nada. Sem nível (dados
--- não carregados), valem só os itens livres e o header fica sem ele
 -- fraction: quanto do nível atual já foi feito, de 0 a 1. Só mexe na barra do header
 function LoadoutScreen.setLevelProgress(self: LoadoutScreen, fraction: number)
 	self._levelBadge:setProgress(fraction)
 end
 
+-- Destrava os cartões na hora, inclusive com a tela aberta. Não equipa nada. Sem nível (dados
+-- não carregados), valem só os itens livres e o header fica sem ele
 function LoadoutScreen.setLevel(self: LoadoutScreen, level: number?)
 	self._level = level or UnlockConfig.BaseLevel
 	self._shownLevel = level
@@ -382,6 +385,11 @@ function LoadoutScreen.setMessage(self: LoadoutScreen, message: string)
 	end
 end
 
+-- Volta ao mosaico, com o "Deploy" à vista
+function LoadoutScreen.closeChangeMenu(self: LoadoutScreen)
+	closeMenu(self)
+end
+
 -- Avisa quando o menu do "CHANGE" abre e fecha, inclusive junto com a tela
 function LoadoutScreen.onChangeMenuToggled(self: LoadoutScreen, callback: (isOpen: boolean) -> ())
 	self._changeMenuCallback = callback
@@ -393,6 +401,7 @@ end
 
 function LoadoutScreen.Destroy(self: LoadoutScreen)
 	stopEntrance(self)
+	self._stopResize()
 	for _, connection in self._layout.connections do
 		connection:Disconnect()
 	end

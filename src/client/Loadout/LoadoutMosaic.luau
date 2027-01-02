@@ -15,6 +15,8 @@ local LoadoutSecondaryTile = require(script.Parent.LoadoutSecondaryTile)
 local config = LoadoutConfig.Screen.Mosaic
 
 local COLUMN_COUNT = 3
+-- A fileira de baixo e o vão até a de cima
+local BOTTOM_SPACE = config.BottomRowHeight + config.Gap
 
 type State = {
 	_primary: LoadoutPrimaryTile.LoadoutPrimaryTile,
@@ -29,39 +31,54 @@ LoadoutMosaic.__index = LoadoutMosaic
 
 export type LoadoutMosaic = typeof(setmetatable({} :: State, LoadoutMosaic))
 
--- Ancorado no meio, para a entrada crescer a partir do centro do bloco
-local function place(object: GuiObject, position: Vector2, size: Vector2)
-	local center = position + size / 2
+-- Ancorado no meio, para a entrada crescer a partir do centro
+local function place(object: GuiObject, left: number, width: number, rowY: UDim, height: UDim)
 	object.AnchorPoint = Vector2.one / 2
-	object.Position = UDim2.fromOffset(center.X, center.Y)
-	object.Size = UDim2.fromOffset(size.X, size.Y)
+	object.Position = UDim2.new(UDim.new(0, left + width / 2), rowY)
+	object.Size = UDim2.new(UDim.new(0, width), height)
 end
 
--- size: medida de desenho da área do mosaico
+local function getColumnWidth(size: Vector2): number
+	return (size.X - config.Gap * (COLUMN_COUNT - 1)) / COLUMN_COUNT
+end
+
+-- A fileira de cima fica com a altura que sobra
+local function getTopSize(size: Vector2): Vector2
+	return Vector2.new(getColumnWidth(size), size.Y - BOTTOM_SPACE)
+end
+
+-- size: medida de desenho da área do mosaico. A largura é fixa; a altura muda por resize
 function LoadoutMosaic.new(size: Vector2, parent: Instance): LoadoutMosaic
-	local gap = config.Gap
-	local columnWidth = (size.X - gap * (COLUMN_COUNT - 1)) / COLUMN_COUNT
-	local columnStep = columnWidth + gap
-	local topSize = Vector2.new(columnWidth, size.Y - gap - config.BottomRowHeight)
-	local primarySize = Vector2.new(columnWidth * 2 + gap, topSize.Y)
-	local rowSize = Vector2.new(columnWidth, config.BottomRowHeight)
-	local rowTop = topSize.Y + gap
+	local columnWidth = getColumnWidth(size)
+	local columnStep = columnWidth + config.Gap
+	local topSize = getTopSize(size)
 
 	local self = setmetatable({
-		_primary = LoadoutPrimaryTile.new(primarySize, parent),
+		_primary = LoadoutPrimaryTile.new(topSize.Y, parent),
 		_secondary = LoadoutSecondaryTile.new(topSize, parent),
 		_gadget = LoadoutRowTile.new("Gadget", columnWidth, parent),
 		_throwable = LoadoutRowTile.new("Throwable", columnWidth, parent),
 		_nextUnlock = LoadoutNextUnlockTile.new(parent),
 	}, LoadoutMosaic)
 
-	place(self._primary:getObject(), Vector2.zero, primarySize)
-	place(self._secondary:getObject(), Vector2.new(columnStep * 2, 0), topSize)
-	place(self._gadget:getObject(), Vector2.new(0, rowTop), rowSize)
-	place(self._throwable:getObject(), Vector2.new(columnStep, rowTop), rowSize)
-	place(self._nextUnlock:getObject(), Vector2.new(columnStep * 2, rowTop), rowSize)
+	local topY = UDim.new(0.5, -BOTTOM_SPACE / 2)
+	local topHeight = UDim.new(1, -BOTTOM_SPACE)
+	local rowY = UDim.new(1, -config.BottomRowHeight / 2)
+	local rowHeight = UDim.new(0, config.BottomRowHeight)
+	place(self._primary:getObject(), 0, columnStep + columnWidth, topY, topHeight)
+	place(self._secondary:getObject(), columnStep * 2, columnWidth, topY, topHeight)
+	place(self._gadget:getObject(), 0, columnWidth, rowY, rowHeight)
+	place(self._throwable:getObject(), columnStep, columnWidth, rowY, rowHeight)
+	place(self._nextUnlock:getObject(), columnStep * 2, columnWidth, rowY, rowHeight)
 
 	return self
+end
+
+-- Os blocos já acompanham a área; só o enquadramento das miniaturas precisa da medida
+function LoadoutMosaic.resize(self: LoadoutMosaic, size: Vector2)
+	local topSize = getTopSize(size)
+	self._primary:resize(topSize.Y)
+	self._secondary:resize(topSize)
 end
 
 function LoadoutMosaic.onChangePressed(

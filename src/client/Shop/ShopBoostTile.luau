@@ -19,7 +19,7 @@ local TITLE_LEFT = mosaic.Inset * 2 + mosaic.BoostIconSize
 local TEXT_RIGHT = mosaic.Inset + mosaic.BoostButtonWidth + mosaic.Gap
 
 export type Options = {
-	size: Vector2,
+	width: number,
 	productKey: string,
 	title: string,
 	detail: string, -- duas linhas
@@ -37,10 +37,15 @@ export type BoostTile = {
 
 local ShopBoostTile = {}
 
+-- top: no bloco de altura mínima
+local function getPosition(left: number, top: number): UDim2
+	return ShopTileParts.getCenteredPosition(left, top, mosaic.BoostHeight)
+end
+
 local function createIcon(options: Options, card: Frame): GuiObject
 	local box = SettingsElements.createCard(options.iconColor, card)
 	box.Name = "IconBox"
-	box.Position = UDim2.fromOffset(mosaic.Inset, mosaic.BoostTop)
+	box.Position = getPosition(mosaic.Inset, mosaic.BoostTop)
 	box.Size = UDim2.fromOffset(mosaic.BoostIconSize, mosaic.BoostIconSize)
 
 	local icon = options.createIcon(box)
@@ -50,11 +55,11 @@ local function createIcon(options: Options, card: Frame): GuiObject
 end
 
 local function createTexts(options: Options, card: Frame)
-	local titleWidth = options.size.X - TITLE_LEFT - TEXT_RIGHT
+	local titleWidth = options.width - TITLE_LEFT - TEXT_RIGHT
 	LoadoutElements.createText({
 		text = options.title,
 		textSize = ShopTileParts.fitTextSize(options.title, mosaic.BoostTitleTextSize, titleWidth),
-		position = UDim2.fromOffset(TITLE_LEFT, mosaic.BoostTop),
+		position = getPosition(TITLE_LEFT, mosaic.BoostTop),
 		size = UDim2.fromOffset(titleWidth, mosaic.BoostIconSize),
 		isTitle = true,
 	}, card)
@@ -62,7 +67,7 @@ local function createTexts(options: Options, card: Frame)
 	local detail = LoadoutElements.createText({
 		text = options.detail,
 		textSize = mosaic.DetailTextSize,
-		position = UDim2.fromOffset(mosaic.Inset, mosaic.BoostDetailTop),
+		position = getPosition(mosaic.Inset, mosaic.BoostDetailTop),
 		size = UDim2.new(1, -(mosaic.Inset + TEXT_RIGHT), 0, mosaic.BoostDetailHeight),
 		color = ui.MutedTextColor,
 	}, card)
@@ -71,7 +76,7 @@ local function createTexts(options: Options, card: Frame)
 end
 
 function ShopBoostTile.create(options: Options, cell: Frame): BoostTile
-	local block = ShopContent.createBlock(cell, options.size.Y)
+	local block = ShopContent.createBlock(cell, mosaic.BoostHeight)
 	local card = TileElements.createTile(block.body)
 	card.Name = options.productKey
 	card.Size = UDim2.fromScale(1, 1)

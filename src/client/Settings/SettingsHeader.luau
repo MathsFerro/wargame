@@ -11,7 +11,7 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 
 local TITLE = "SETTINGS"
--- O Reset fica sempre no mesmo lugar, à esquerda do fechar, mesmo com ele escondido no toque
+-- Lugar do Reset à esquerda do fechar. No toque o fechar some, e o Reset vai para o canto
 local RESET_RIGHT = menu.HeaderButtonGap * 2 + ui.Tile.CloseSize
 
 local SettingsHeader = {}
@@ -44,6 +44,11 @@ local function createResetButton(parent: Instance): TextButton
 	button.TextSize = menu.ResetTextSize
 
 	return button
+end
+
+function SettingsHeader.placeReset(button: GuiObject, hasCloseButton: boolean)
+	local right = if hasCloseButton then RESET_RIGHT else menu.HeaderButtonGap
+	button.Position = UDim2.new(1, -right, 0.5, 0)
 end
 
 -- Devolve o header, o botão de fechar e o de resetar. A altura é de quem posiciona a janela

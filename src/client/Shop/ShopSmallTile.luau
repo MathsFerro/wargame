@@ -20,7 +20,7 @@ local texts = ShopConfig.Texts
 local SAVING_ZINDEX = 7 -- acima do botão de compra
 
 export type Options = {
-	size: Vector2,
+	width: number,
 	name: string,
 	title: string,
 	detail: string?, -- a linha de estado; sem ela, quem atualiza o bloco a escreve
@@ -38,6 +38,11 @@ export type SmallTile = {
 
 local ShopSmallTile = {}
 
+-- top: no bloco de altura mínima
+local function getPosition(left: number, top: number): UDim2
+	return ShopTileParts.getCenteredPosition(left, top, mosaic.SmallHeight)
+end
+
 -- Uma linha no centro da largura do bloco
 local function createLine(options: LoadoutElements.TextOptions, card: Frame): TextLabel
 	local label = LoadoutElements.createText(options, card)
@@ -50,14 +55,14 @@ local function createDetail(options: Options, card: Frame): TextLabel
 	return createLine({
 		text = options.detail,
 		textSize = mosaic.DetailTextSize,
-		position = UDim2.fromOffset(mosaic.Inset, mosaic.SmallDetailTop),
+		position = getPosition(mosaic.Inset, mosaic.SmallDetailTop),
 		size = UDim2.new(1, -mosaic.Inset * 2, 0, mosaic.SmallDetailHeight),
 		color = menu.AccentColor,
 	}, card)
 end
 
 function ShopSmallTile.create(options: Options, cell: Frame): SmallTile
-	local block = ShopContent.createBlock(cell, options.size.Y)
+	local block = ShopContent.createBlock(cell, mosaic.SmallHeight)
 	local card = TileElements.createTile(block.body)
 	card.Name = options.name
 	card.Size = UDim2.fromScale(1, 1)
@@ -69,14 +74,14 @@ function ShopSmallTile.create(options: Options, cell: Frame): SmallTile
 	ShopTileParts.placeIcon(
 		icon,
 		options.iconScale,
-		UDim2.new(iconX.Scale, iconX.Offset, 0, mosaic.SmallIconCenterY)
+		UDim2.new(iconX, getPosition(0, mosaic.SmallIconCenterY).Y)
 	)
 
-	local textWidth = options.size.X - mosaic.Inset * 2
+	local textWidth = options.width - mosaic.Inset * 2
 	createLine({
 		text = options.title,
 		textSize = ShopTileParts.fitTextSize(options.title, mosaic.SmallTitleTextSize, textWidth),
-		position = UDim2.fromOffset(mosaic.Inset, mosaic.SmallTitleTop),
+		position = getPosition(mosaic.Inset, mosaic.SmallTitleTop),
 		size = UDim2.fromOffset(textWidth, mosaic.SmallTitleHeight),
 		isTitle = true,
 	}, card)

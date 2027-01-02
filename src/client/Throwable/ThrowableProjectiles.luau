@@ -16,6 +16,8 @@ local TIME_STEP = ThrowableConfig.Flight.TimeStep
 -- Sem o aviso do server, a granada não fica parada no mapa para sempre
 local LOST_AFTER = 2
 local POOL_SIZE = 8
+-- Abaixo disso (parada ou caindo reto), não há eixo para girar
+local MIN_SPIN_AXIS = 1e-3
 
 type Projectile = {
 	model: Model,
@@ -67,6 +69,20 @@ function ThrowableProjectiles.remove(flightId: number)
 	end
 end
 
+-- Rola no sentido em que anda, e para de girar quando para
+local function spin(model: Model, position: Vector3)
+	local pivot = model:GetPivot()
+	local travel = position - pivot.Position
+	local axis = travel:Cross(-Vector3.yAxis)
+	local rotation = pivot.Rotation
+	if axis.Magnitude > MIN_SPIN_AXIS then
+		local angle = travel.Magnitude * ThrowableConfig.Animation.SpinPerStud
+		rotation = CFrame.fromAxisAngle(axis.Unit, angle) * rotation
+	end
+
+	model:PivotTo(CFrame.new(position) * rotation)
+end
+
 local function advance(projectile: Projectile, fuse: number, elapsed: number)
 	while projectile.simulated + TIME_STEP <= math.min(elapsed, fuse) do
 		projectile.previous = projectile.current
@@ -76,7 +92,7 @@ local function advance(projectile: Projectile, fuse: number, elapsed: number)
 
 	local alpha = math.clamp((elapsed - projectile.simulated) / TIME_STEP, 0, 1)
 	local position = projectile.previous.position:Lerp(projectile.current.position, alpha)
-	projectile.model:PivotTo(CFrame.new(position))
+	spin(projectile.model, position)
 end
 
 local function update()

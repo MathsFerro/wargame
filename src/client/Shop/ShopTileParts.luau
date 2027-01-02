@@ -56,6 +56,12 @@ function ShopTileParts.placeIcon(icon: GuiObject, scale: number, position: UDim2
 	icon.Position = position
 end
 
+-- Onde algo a top do alto fica em um bloco que pode passar da altura mínima: o que passar sobra por
+-- igual em cima e embaixo
+function ShopTileParts.getCenteredPosition(left: number, top: number, minHeight: number): UDim2
+	return UDim2.new(0, left, 0.5, top - minHeight / 2)
+end
+
 local function place(object: GuiObject, placement: Placement)
 	object.AnchorPoint = placement.anchor
 	object.Position = placement.position

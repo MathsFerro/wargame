@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
+local AimAssistConfig = require(ReplicatedStorage.Shared.AimAssistConfig)
 local CameraSensitivity = require(script.Parent.CameraSensitivity)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
 local GraphicsQuality = require(script.Parent.GraphicsQuality)
@@ -33,8 +34,10 @@ local SLIDERS = {
 local CHOICES = {
 	{ category = "GRAPHICS", name = "GraphicsQuality", isTouchOnly = false },
 	{ category = "CONTROLS", name = "AimAssist", isTouchOnly = true },
-	{ category = "CONTROLS", name = "AutoFire", isTouchOnly = true },
 }
+if AimAssistConfig.AutoFire.IsEnabled then
+	table.insert(CHOICES, { category = "CONTROLS", name = "AutoFire", isTouchOnly = true })
+end
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local button = SettingsButton.new(playerGui)

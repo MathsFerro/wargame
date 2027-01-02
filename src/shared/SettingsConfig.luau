@@ -146,7 +146,10 @@ return table.freeze({
 		TitleInset = 14,
 		-- Bloco de uma categoria, com o ícone em cima do nome
 		CategoryHeight = 82,
-		TouchCategoryHeight = 62, -- no toque em jogo, para as três caberem na janela baixa
+		-- No toque em jogo, menores, para as três caberem na janela baixa
+		TouchCategoryHeight = 45,
+		TouchCategoryIconSize = 20,
+		TouchCategoryLabelHeight = 18,
 		CategoryTextSize = 12,
 		CategoryIconSize = 28,
 		CategoryLabelHeight = 24, -- faixa do nome, no pé do bloco
@@ -172,7 +175,6 @@ return table.freeze({
 		CardColor = Color3.fromRGB(42, 45, 52),
 		BorderColor = Color3.fromRGB(10, 11, 14),
 		TextColor = Color3.fromRGB(240, 240, 240),
-		DisabledTextTransparency = 0.5,
 		AccentColor = Color3.fromRGB(255, 198, 36),
 		CloseColor = Color3.fromRGB(255, 118, 26),
 		Font = UiConfig.Font,

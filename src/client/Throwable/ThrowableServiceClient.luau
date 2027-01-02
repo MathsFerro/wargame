@@ -16,6 +16,7 @@ type CountListener = (throwableId: string, hasThrown: boolean) -> ()
 
 local counts: { [string]: number } = {}
 local countListeners: { CountListener } = {}
+local lastThrowTime = -math.huge
 
 -- Uma só conexão, com o estado guardado: o server manda as unidades no nascimento, e quem se
 -- conecta depois não receberia esse envio
@@ -31,7 +32,13 @@ end)
 local ThrowableServiceClient = {}
 
 function ThrowableServiceClient.throw(origin: Vector3, direction: Vector3)
+	lastThrowTime = os.clock()
 	throwItem:FireServer(origin, direction)
+end
+
+-- Quanto falta para o gesto do último arremesso acabar
+function ThrowableServiceClient.getThrowTimeLeft(): number
+	return math.max(0, lastThrowTime + ThrowableConfig.Animation.Duration - os.clock())
 end
 
 -- nil antes de o server informar

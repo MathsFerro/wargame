@@ -1,9 +1,10 @@
 --!strict
--- Estrutura da tela de loadout: fundo em tela cheia e, no centro, o conjunto de medida fixa com a
--- faixa livre do topo, o header das abas, a área de conteúdo de cada aba (todas do mesmo tamanho, com
--- os blocos soltos sobre o fundo) e o rodapé do "Deploy". Por cima de tudo, a área do menu do
--- "CHANGE", que enche a tela em qualquer proporção.
+-- Estrutura da tela de loadout: fundo em tela cheia e, logo abaixo da barra do Roblox, o conjunto com
+-- o header das abas, a área de conteúdo de cada aba (todas do mesmo tamanho, com os blocos soltos
+-- sobre o fundo) e o rodapé do "Deploy". A largura de desenho é fixa, e a altura acompanha a
+-- proporção da tela. No mesmo lugar, mas na largura toda, a área do menu do "CHANGE".
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
@@ -13,33 +14,31 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local config = LoadoutConfig.Screen
 
--- Igual acima e abaixo, para a janela ficar no centro da tela. A de cima fica livre para o botão
--- do Roblox, os botões de menu do toque e o aviso amarelo
-local SIDE_BAND = config.DeployHeight + config.DeployGap
-local WINDOW_SIZE = Vector2.new(config.DesignSize.X, config.DesignSize.Y - SIDE_BAND * 2)
 local CONTENT_TOP = config.HeaderHeight + config.Gap
-local MOSAIC_SIZE = Vector2.new(WINDOW_SIZE.X, WINDOW_SIZE.Y - CONTENT_TOP)
-local WINDOW_BOUNDS = Rect.new(0, SIDE_BAND, WINDOW_SIZE.X, SIDE_BAND + WINDOW_SIZE.Y)
--- De todas as abas
-local MOSAIC_BOUNDS = Rect.new(0, CONTENT_TOP, MOSAIC_SIZE.X, CONTENT_TOP + MOSAIC_SIZE.Y)
-local FOOTER_BOUNDS =
-	Rect.new(0, config.DesignSize.Y - config.DeployHeight, config.DesignSize.X, config.DesignSize.Y)
+-- Da altura do conjunto, o que não é do conteúdo das abas
+local CONTENT_MARGIN = CONTENT_TOP + config.DeployGap + config.DeployHeight
 local CHANGE_MENU_ZINDEX = 2 -- acima do conjunto
 
 export type Layout = {
 	screen: ScreenGui,
 	backdrop: TextButton,
-	panel: Frame, -- posiciona e escala o que fica na janela e solto em volta dela
+	panel: Frame, -- o conjunto. O Size dele é a medida de desenho, que muda com a tela
 	header: Frame,
 	mosaicColumn: Frame, -- blocos da aba "Loadout", soltos sobre o fundo
-	mosaicSize: Vector2, -- medida de desenho dela e das áreas das outras abas
-	changeMenuHost: Frame, -- enche a tela; nasce escondida. O Size dela é a medida de desenho
+	changeMenuHost: Frame, -- nasce escondida. O Size dela é a medida de desenho
 	profileColumn: Frame,
 	shopColumn: Frame,
 	leaderboardColumn: Frame,
 	updatesColumn: Frame,
 	footer: Frame,
 	connections: { RBXScriptConnection },
+}
+
+-- Como o conjunto ocupa a tela
+type Fit = {
+	scale: number, -- a mesma nos dois eixos, para não distorcer
+	height: number, -- de desenho
+	top: number, -- em pixels da tela
 }
 
 local LoadoutLayout = {}
@@ -75,96 +74,123 @@ local function createBackdrop(parent: Instance): TextButton
 	return backdrop
 end
 
--- A mesma escala nos dois eixos: o conjunto cresce até a fração da tela sem distorcer
-local function getFitScale(available: Vector2): number
-	local factor = available * config.ScreenFraction / config.DesignSize
+-- Cresce até encostar na barra do Roblox e nas margens; a altura que sobrar vai para o conteúdo
+local function getFit(available: Vector2): Fit
+	local margin = config.EdgeMargin
+	local top = GuiService.TopbarInset.Max.Y + config.TopbarGap
+	local height = available.Y * (1 - margin) - top
+	local design = config.DesignSize
+	local scale = math.min(available.X * (1 - margin * 2) / design.X, height / design.Y)
 
-	return math.min(factor.X, factor.Y)
+	return { scale = scale, height = math.floor(height / scale), top = top }
 end
 
--- Chama fit com a medida da área agora e a cada mudança dela
-local function observeSize(
+-- Chama place agora e a cada mudança da tela ou da barra do Roblox
+local function observeFit(
 	area: GuiObject,
 	connections: { RBXScriptConnection },
-	fit: (available: Vector2) -> ()
+	place: (fit: Fit, available: Vector2) -> ()
 )
 	local function refresh()
 		local available = area.AbsoluteSize
 		if available.X > 0 and available.Y > 0 then
-			fit(available)
+			place(getFit(available), available)
 		end
 	end
 	table.insert(connections, area:GetPropertyChangedSignal("AbsoluteSize"):Connect(refresh))
+	table.insert(connections, GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(refresh))
 	refresh()
 end
 
--- Área invisível, de medida fixa e centralizada na tela inteira, que posiciona e escala o aviso, a
--- janela e o rodapé juntos
-local function createPanel(backdrop: GuiObject, connections: { RBXScriptConnection }): Frame
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.BackgroundTransparency = 1
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromOffset(config.DesignSize.X, config.DesignSize.Y)
-	panel.Parent = backdrop
-	local scale = Instance.new("UIScale")
-	scale.Parent = panel
-
-	observeSize(backdrop, connections, function(available)
-		scale.Scale = getFitScale(available)
-	end)
-
-	return panel
-end
-
--- bounds: onde a área fica no pai, em medidas de desenho
-local function createArea(name: string, bounds: Rect, parent: Instance): Frame
+local function createArea(name: string, parent: Instance): Frame
 	local area = Instance.new("Frame")
 	area.Name = name
-	area.Position = UDim2.fromOffset(bounds.Min.X, bounds.Min.Y)
-	area.Size = UDim2.fromOffset(bounds.Width, bounds.Height)
 	area.BackgroundTransparency = 1
 	area.Parent = parent
 
 	return area
 end
 
+-- Presa no alto, no centro da largura
+local function createScaledArea(name: string, parent: Instance): (Frame, UIScale)
+	local area = createArea(name, parent)
+	area.AnchorPoint = Vector2.new(0.5, 0)
+	area.Size = UDim2.fromOffset(config.DesignSize.X, config.DesignSize.Y)
+	local scale = Instance.new("UIScale")
+	scale.Parent = area
+
+	return area, scale
+end
+
+-- Posiciona e escala a janela e o rodapé juntos
+local function createPanel(backdrop: GuiObject, connections: { RBXScriptConnection }): Frame
+	local panel, scale = createScaledArea("Panel", backdrop)
+	observeFit(backdrop, connections, function(fit)
+		scale.Scale = fit.scale
+		panel.Position = UDim2.new(0.5, 0, 0, fit.top)
+		panel.Size = UDim2.fromOffset(config.DesignSize.X, fit.height)
+	end)
+
+	return panel
+end
+
+-- Do header ao "Deploy": a área de todas as abas
+local function createColumn(name: string, panel: Instance): Frame
+	local column = createArea(name, panel)
+	column.Position = UDim2.fromOffset(0, CONTENT_TOP)
+	column.Size = UDim2.new(1, 0, 1, -CONTENT_MARGIN)
+
+	return column
+end
+
+local function createFooter(panel: Instance): Frame
+	local footer = createArea("Footer", panel)
+	footer.AnchorPoint = Vector2.new(0, 1)
+	footer.Position = UDim2.fromScale(0, 1)
+	footer.Size = UDim2.new(1, 0, 0, config.DeployHeight)
+
+	return footer
+end
+
 -- Recebe as abas. O canto direito fica livre para o killfeed
-local function createHeader(window: Instance): Frame
-	local header = SettingsElements.createCard(ui.HeaderColor, window)
+local function createHeader(panel: Instance): Frame
+	local header = SettingsElements.createCard(ui.HeaderColor, panel)
 	header.Name = "Header"
 	header.Size = UDim2.new(1, 0, 0, config.HeaderHeight)
 
 	return header
 end
 
--- Tem a escala do conjunto, mas a medida de desenho acompanha a proporção da tela, para não sobrar
--- lado vazio. Quem o abre esconde o conjunto: só "Active" não segura o clique nos botões atrás
+-- Tem a escala, o topo e o pé do conjunto, mas enche a largura da tela, com o contorno por dentro
+-- desse espaço. Quem o abre esconde o conjunto: só "Active" não segura o clique nos botões atrás
 local function createChangeMenuHost(
 	backdrop: GuiObject,
 	connections: { RBXScriptConnection }
 ): Frame
-	local host = createArea("ChangeMenu", Rect.new(Vector2.zero, config.DesignSize), backdrop)
-	host.AnchorPoint = Vector2.one / 2
-	host.Position = UDim2.fromScale(0.5, 0.5)
+	local host, scale = createScaledArea("ChangeMenu", backdrop)
 	host.Active = true
 	host.ZIndex = CHANGE_MENU_ZINDEX
 	host.Visible = false
-	local scale = Instance.new("UIScale")
-	scale.Parent = host
 
-	observeSize(backdrop, connections, function(available)
-		local factor = getFitScale(available)
-		local margin = config.ChangeMenu.ScreenMargin * 2
-		scale.Scale = factor
+	local border = config.ChangeMenu.BorderThickness
+	local sideMargin = config.ChangeMenu.ScreenMargin
+	observeFit(backdrop, connections, function(fit, available)
+		scale.Scale = fit.scale
+		host.Position = UDim2.new(0.5, 0, 0, fit.top + border * fit.scale)
 		host.Size = UDim2.fromOffset(
-			math.floor(available.X / factor - margin),
-			math.floor(available.Y / factor - margin)
+			math.floor(available.X / fit.scale) - sideMargin * 2,
+			fit.height - border * 2
 		)
 	end)
 
 	return host
+end
+
+-- Medida de desenho da área das abas
+function LoadoutLayout.getContentSize(layout: Layout): Vector2
+	local size = layout.panel.Size
+
+	return Vector2.new(size.X.Offset, size.Y.Offset - CONTENT_MARGIN)
 end
 
 function LoadoutLayout.create(playerGui: Instance): Layout
@@ -173,21 +199,19 @@ function LoadoutLayout.create(playerGui: Instance): Layout
 	local backdrop = createBackdrop(screen)
 	MenuClickSound.watch(screen, { backdrop })
 	local panel = createPanel(backdrop, connections)
-	local window = createArea("Window", WINDOW_BOUNDS, panel)
 
 	return {
 		screen = screen,
 		backdrop = backdrop,
 		panel = panel,
-		header = createHeader(window),
-		mosaicColumn = createArea("Mosaic", MOSAIC_BOUNDS, window),
-		mosaicSize = MOSAIC_SIZE,
+		header = createHeader(panel),
+		mosaicColumn = createColumn("Mosaic", panel),
 		changeMenuHost = createChangeMenuHost(backdrop, connections),
-		profileColumn = createArea("Profile", MOSAIC_BOUNDS, window),
-		shopColumn = createArea("Shop", MOSAIC_BOUNDS, window),
-		leaderboardColumn = createArea("Leaderboard", MOSAIC_BOUNDS, window),
-		updatesColumn = createArea("Updates", MOSAIC_BOUNDS, window),
-		footer = createArea("Footer", FOOTER_BOUNDS, panel),
+		profileColumn = createColumn("Profile", panel),
+		shopColumn = createColumn("Shop", panel),
+		leaderboardColumn = createColumn("Leaderboard", panel),
+		updatesColumn = createColumn("Updates", panel),
+		footer = createFooter(panel),
 		connections = connections,
 	}
 end

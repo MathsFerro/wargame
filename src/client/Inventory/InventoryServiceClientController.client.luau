@@ -222,21 +222,30 @@ local function cycleSlot(step: number)
 	end
 end
 
--- Depois de arremessar, volta ao item anterior, ou à primária se ele não puder ser sacado
+-- Volta ao item anterior, ou à primária se ele não puder ser sacado. Durante o gesto, o jogador
+-- pode ter morrido ou trocado de item
+local function returnFromThrow(life: Life, throwableId: string)
+	if currentLife ~= life or not life.character:FindFirstChild(throwableId) then
+		return
+	end
+
+	local previous = if lastHeldName then findTool(life, { lastHeldName }) else nil
+	if not previous or isUnavailable(previous.Name) then
+		previous = findTool(life, InventoryConfig.Slots[PRIMARY_SLOT].ToolNames)
+	end
+	if previous and not LadderState.isClimbing() then
+		life.humanoid:EquipTool(previous)
+	end
+end
+
 local function onThrowableCountChanged(throwableId: string, hasThrown: boolean)
 	local life = currentLife
 	if not life then
 		return
 	end
 
-	if hasThrown and life.character:FindFirstChild(throwableId) then
-		local previous = if lastHeldName then findTool(life, { lastHeldName }) else nil
-		if not previous or isUnavailable(previous.Name) then
-			previous = findTool(life, InventoryConfig.Slots[PRIMARY_SLOT].ToolNames)
-		end
-		if previous and not LadderState.isClimbing() then
-			life.humanoid:EquipTool(previous)
-		end
+	if hasThrown then
+		task.delay(ThrowableServiceClient.getThrowTimeLeft(), returnFromThrow, life, throwableId)
 	end
 	refresh()
 end

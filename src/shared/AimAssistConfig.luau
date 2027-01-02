@@ -9,10 +9,9 @@ export type Strength = {
 	PullSpeed: number, -- por segundo, com que a mira é puxada para o corpo
 }
 
-local HIP: Strength =
-	table.freeze({ TurnScale = 0.45, FollowScale = 0.7, PullSpeed = math.rad(30) })
+local HIP: Strength = table.freeze({ TurnScale = 0.6, FollowScale = 0.5, PullSpeed = math.rad(15) })
 local AIMING: Strength =
-	table.freeze({ TurnScale = 0.35, FollowScale = 0.8, PullSpeed = math.rad(40) })
+	table.freeze({ TurnScale = 0.5, FollowScale = 0.6, PullSpeed = math.rad(20) })
 
 local AimAssistConfig = {
 	-- Aim assist na rotação da câmera
@@ -36,7 +35,7 @@ local AimAssistConfig = {
 	}),
 
 	AutoFire = table.freeze({
-		IsEnabled = true,
+		IsEnabled = false, -- desativado por enquanto: sem tiro automático e sem o ajuste no menu
 		MaxDistance = 250, -- menos se a queda de dano ou o alcance da arma terminar antes
 		ReactionTime = 0.15, -- com o inimigo na mira, até o primeiro tiro
 		-- Espera pela resposta do server a um pedido de recarga, para um tiro não a interromper

@@ -189,6 +189,7 @@ local function onDeath()
 	MenuButtons.setLoadoutClose(nil)
 	LoadoutServiceClient.editLoadout()
 	screen:setMessage("")
+	screen:closeChangeMenu()
 	startCountdown()
 end
 

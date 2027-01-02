@@ -85,10 +85,15 @@ function TileElements.createPips(count: number, parent: Instance): { Frame }
 	return pips
 end
 
--- Pinta os primeiros gomos com a cor dada; os demais ficam vazios
-function TileElements.setPips(pips: { Frame }, filledCount: number, color: Color3)
+-- Pinta os primeiros gomos como cheios e os demais como vazios
+function TileElements.setPips(
+	pips: { Frame },
+	filledCount: number,
+	filledColor: Color3,
+	emptyColor: Color3
+)
 	for index, pip in pips do
-		pip.BackgroundColor3 = if index <= filledCount then color else ui.TrackColor
+		pip.BackgroundColor3 = if index <= filledCount then filledColor else emptyColor
 	end
 end
 

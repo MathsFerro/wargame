@@ -1,9 +1,7 @@
 --!strict
 -- Menu do "CHANGE" de um slot: o título, o "X" que volta ao mosaico, a trilha de níveis e, no pé, o
--- painel do item visto. Enche a tela, inclusive a faixa do topo, e a trilha cresce com ela. Só
--- mostra: quem guarda a escolha é a tela.
+-- painel do item visto. A trilha cresce com a área do menu. Só mostra: quem guarda a escolha é a tela.
 
-local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -11,9 +9,11 @@ local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutElements = require(script.Parent.LoadoutElements)
 local LoadoutItemDetail = require(script.Parent.LoadoutItemDetail)
+local LoadoutResize = require(script.Parent.LoadoutResize)
 local LoadoutTrack = require(script.Parent.LoadoutTrack)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
 local TileElements = require(script.Parent.Parent.Ui.TileElements)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
@@ -49,6 +49,7 @@ type State = {
 	_track: LoadoutTrack.LoadoutTrack?, -- a do slot aberto
 	_isTouch: boolean,
 	_itemPressed: ((itemId: string) -> ())?,
+	_stopResize: () -> (),
 	_connections: { RBXScriptConnection },
 }
 
@@ -68,12 +69,14 @@ local function createPanel(host: Instance): Frame
 	return panel
 end
 
--- Uma linha do cabeçalho, que placeHeader posiciona na horizontal
+-- Uma linha do cabeçalho, à esquerda da dica e do "X"
 local function createHeaderLine(top: number, height: number, panel: Instance): TextLabel
+	local right = config.CloseInset + ui.Tile.CloseSize + config.SwipeGap
+
 	return LoadoutElements.createText({
 		textSize = config.SubtitleTextSize,
 		position = UDim2.fromOffset(config.Padding, top),
-		size = UDim2.fromOffset(0, height),
+		size = UDim2.new(1, -(config.Padding + right), 0, height),
 	}, panel)
 end
 
@@ -140,28 +143,11 @@ local function refreshSwipe(self: LoadoutChangeMenu)
 	self._swipeLabel.Visible = self._isTouch and track ~= nil and track:canScroll()
 end
 
--- O título fica na faixa do topo, depois dos botões do Roblox, que têm medida em pixels da tela
-local function placeHeader(self: LoadoutChangeMenu)
-	local host = self._host
-	local width = host.Size.X.Offset
-	local pixelScale = host.AbsoluteSize.X / width
-	if pixelScale <= 0 then
-		return
-	end
-
-	local robloxRight = (GuiService.TopbarInset.Min.X - host.AbsolutePosition.X) / pixelScale
-	local left = math.max(0, robloxRight) + config.Padding
-	local right = config.CloseInset + ui.Tile.CloseSize + config.SwipeGap
-	for _, label in { self._titleLabel, self._subtitleLabel } do
-		label.Position = UDim2.fromOffset(left, label.Position.Y.Offset)
-		label.Size = UDim2.fromOffset(width - left - right, label.Size.Y.Offset)
-	end
-end
-
--- A roda do mouse rola a trilha para os lados: para baixo anda para o fim dela
+-- A roda do mouse rola a trilha para os lados: para baixo anda para o fim dela. Com o Settings por
+-- cima, a roda é dele
 local function onInputChanged(self: LoadoutChangeMenu, input: InputObject)
 	local track = self._track
-	if not track or not self._host.Visible then
+	if not track or not self._host.Visible or SettingsMenuState.isOpen() then
 		return
 	end
 	if input.UserInputType ~= Enum.UserInputType.MouseWheel then
@@ -181,7 +167,6 @@ end
 
 -- As trilhas são montadas para uma medida: se ela muda (janela redimensionada), são refeitas
 local function onHostResized(self: LoadoutChangeMenu)
-	placeHeader(self)
 	local trackSize = getTrackSize(self._host)
 	if trackSize == self._trackSize then
 		return
@@ -219,6 +204,7 @@ function LoadoutChangeMenu.new(host: Frame): LoadoutChangeMenu
 		_track = nil :: LoadoutTrack.LoadoutTrack?,
 		_isTouch = false,
 		_itemPressed = nil :: ((itemId: string) -> ())?,
+		_stopResize = function() end,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutChangeMenu)
 
@@ -230,16 +216,10 @@ function LoadoutChangeMenu.new(host: Frame): LoadoutChangeMenu
 			self._isTouch = isTouch
 			refreshSwipe(self)
 		end),
-		host:GetPropertyChangedSignal("Size"):Connect(function()
-			onHostResized(self)
-		end),
-		host:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			placeHeader(self)
-		end),
-		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(function()
-			placeHeader(self)
-		end),
 	}
+	self._stopResize = LoadoutResize.observe(host, function()
+		onHostResized(self)
+	end)
 	onHostResized(self)
 
 	return self
@@ -302,7 +282,6 @@ end
 -- Abre com a trilha já rolada até o item visto
 function LoadoutChangeMenu.open(self: LoadoutChangeMenu, view: View)
 	self._host.Visible = true
-	placeHeader(self)
 	self:show(view)
 	if self._track then
 		self._track:scrollTo(view.viewedId)
@@ -349,6 +328,7 @@ function LoadoutChangeMenu.Destroy(self: LoadoutChangeMenu)
 		connection:Disconnect()
 	end
 	table.clear(self._connections)
+	self._stopResize()
 	destroyTracks(self)
 	self._view = nil
 	self._itemPressed = nil

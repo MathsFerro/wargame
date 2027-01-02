@@ -6,6 +6,7 @@
 -- O tronco e as pernas de quem está deitado ficam com o CrouchPose; aqui a cabeça e os braços
 -- compensam o tronco deitado.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
@@ -17,6 +18,7 @@ local HeldPoseConfig = require(ReplicatedStorage.Shared.HeldPoseConfig)
 local HeldPoseModule = require(ReplicatedStorage.Shared.Modules.HeldPoseModule)
 local MovementConfig = require(ReplicatedStorage.Shared.MovementConfig)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
+local ThrowPose = require(script.Parent.ThrowPose)
 
 local settings = CameraConfig.AimPitch
 
@@ -43,6 +45,7 @@ type State = {
 	_leftTransform: CFrame?,
 	_crouch: CrouchPose.CrouchPose,
 	_appliedProne: number,
+	_throw: ThrowPose.ThrowPose,
 }
 
 local AimPose = {}
@@ -106,6 +109,7 @@ function AimPose.new(character: Model): AimPose?
 		_crouch = crouch,
 		-- Força a primeira escrita de quem já está deitado
 		_appliedProne = 0,
+		_throw = ThrowPose.new(character, character ~= Players.LocalPlayer.Character),
 	}, AimPose)
 end
 
@@ -238,6 +242,13 @@ function AimPose.update(self: AimPose, pitch: number, deltaTime: number)
 		self._joints.leftShoulder.motor.Transform = self._leftTransform
 	end
 
+	-- Por cima da pose do item: o arremesso aparece mesmo já com outro item na mão
+	local throwArm = self._throw:update()
+	if throwArm then
+		self._joints.rightShoulder.motor.Transform =
+			armTransform(self._joints.rightShoulder, throwArm, 1)
+	end
+
 	if prone <= 0 then
 		return
 	end
@@ -253,6 +264,7 @@ function AimPose.Destroy(self: AimPose)
 	self._pitch:Destroy()
 	self._lowering:Destroy()
 	self._crouch:Destroy()
+	self._throw:Destroy()
 end
 
 return AimPose

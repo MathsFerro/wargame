@@ -81,6 +81,19 @@ local ThrowableConfig = {
 	ThrowInterval = 1, -- entre dois arremessos
 	EmptyMessage = "You're out of grenades",
 
+	-- Publicado pelo server no personagem a cada arremesso aceito (GetServerTimeNow)
+	ThrownAtAttribute = "ThrownAt",
+
+	-- Só visual
+	Animation = table.freeze({
+		-- Duração do gesto. A volta ao item anterior espera por ele
+		Duration = 0.3,
+		-- Braço direito de quem é visto pelos outros: sai erguido e termina à frente
+		StartArm = table.freeze({ Pitch = math.rad(170), Yaw = math.rad(5), Extend = 0.2 }),
+		EndArm = table.freeze({ Pitch = math.rad(35), Yaw = math.rad(15), Extend = 0.2 }),
+		SpinPerStud = 0.7, -- giro do item no ar, em radianos por stud percorrido
+	}),
+
 	-- Cerca de 60 studs de alcance. A linha, o projétil e o server usam os mesmos valores
 	Flight = table.freeze({
 		Speed = 68,

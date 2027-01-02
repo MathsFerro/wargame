@@ -297,8 +297,8 @@ local FAMAS: Weapon = {
 	Slot = "Primary",
 	MenuOrder = 10,
 	SoundName = "FAMAS",
-	BodyDamage = 13,
-	HeadDamage = 26,
+	BodyDamage = 11.05,
+	HeadDamage = 22.1,
 	BlockDamage = 15,
 	FireRate = 12, -- dentro da rajada
 	Burst = table.freeze({ Count = 3, Rate = 2.2 }),

@@ -24,7 +24,7 @@ local MapConfig = {
 	PlaceMapId = "Trenches", -- o que está salvo direto no Workspace do place
 	-- O da primeira partida nos testes do Studio, no lugar do sorteio; nil sorteia. Não vale no jogo
 	-- publicado
-	StudioMapId = "Bridge" :: string?,
+	StudioMapId = nil :: string?,
 	StorageFolderName = "Maps", -- em ServerStorage, os demais
 	FolderName = "Map", -- o cenário fixo; a terra é o BlockConfig.Mound.ModelName
 

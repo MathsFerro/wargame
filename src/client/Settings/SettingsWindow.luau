@@ -1,9 +1,10 @@
 --!strict
 -- A janela do menu e onde ela fica. No PC e por cima da tela de loadout: no centro, em medida fixa
 -- de desenho que cresce com a tela, sobre um véu que escurece o fundo. No toque, durante o jogo: no
--- alto, à esquerda e sem véu, longe dos botões de ação e do analógico, para o jogador continuar
--- andando e pulando.
+-- alto, abaixo da barra do Roblox, à esquerda e sem véu, longe dos botões de ação e do analógico,
+-- para o jogador continuar andando e pulando.
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutScreenState = require(script.Parent.Parent.Loadout.LoadoutScreenState)
@@ -90,8 +91,13 @@ local function place(parts: Parts, isTouch: boolean): boolean
 	-- lados, para ela continuar no centro
 	local sideReserve = if isTouch and not isCompact then CLOSE_RESERVE else 0
 	SettingsElements.placeWindow(parts.area, parts.panel, isCompact)
-	parts.area.Position = UDim2.fromOffset(sideReserve, 0)
-	if not isCompact then
+	if isCompact then
+		-- Os botões do Roblox ficam sempre por cima e cobririam o header
+		local top = GuiService.TopbarInset.Max.Y
+		parts.area.Position = UDim2.fromOffset(0, top)
+		parts.area.Size -= UDim2.fromOffset(0, top)
+	else
+		parts.area.Position = UDim2.fromOffset(sideReserve, 0)
 		parts.area.Size = UDim2.new(1, -sideReserve * 2, 1, 0)
 	end
 	parts.veil.Visible = not isCompact
@@ -106,7 +112,11 @@ local function place(parts: Parts, isTouch: boolean): boolean
 	return isCompact
 end
 
-local function observe(parts: Parts, closeButton: TextButton): { RBXScriptConnection }
+local function observe(
+	parts: Parts,
+	closeButton: TextButton,
+	resetButton: TextButton
+): { RBXScriptConnection }
 	local isTouch = false
 	local isCompact = false
 	local function refresh()
@@ -119,8 +129,10 @@ local function observe(parts: Parts, closeButton: TextButton): { RBXScriptConnec
 			refresh()
 			-- No toque quem fecha é o "X" do canto da tela (ver MenuButtons)
 			closeButton.Visible = not value
+			SettingsHeader.placeReset(resetButton, not value)
 		end),
 		LoadoutScreenState.onChanged(refresh),
+		GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(refresh),
 		parts.area:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 			resize(parts, isCompact)
 		end),
@@ -158,7 +170,7 @@ function SettingsWindow.create(screen: ScreenGui): Window
 		pages = pages,
 		closeButton = closeButton,
 		resetButton = resetButton,
-		connections = observe(parts, closeButton),
+		connections = observe(parts, closeButton, resetButton),
 	}
 end
 

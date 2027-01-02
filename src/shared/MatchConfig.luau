@@ -15,6 +15,9 @@ local MatchConfig = {
 	-- Atributo do Player com a XP ganha no fim da partida; ausente para quem não a recebeu
 	XpRewardAttribute = "MatchXpReward",
 
+	-- Som do resultado por desfecho, em ReplicatedStorage.Sounds (montado no Studio); o empate não tem
+	ResultSoundNames = table.freeze({ Victory = "WinSound", Defeat = "DefeatedSound" }),
+
 	States = table.freeze({ Playing = "Playing", Result = "Result" }),
 
 	-- Tela de resultado. Medidas em pixels

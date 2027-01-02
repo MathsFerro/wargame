@@ -18,6 +18,8 @@ local NAME_TOP = mosaic.LabelTop + mosaic.LabelHeight
 local PREVIEW_TOP = NAME_TOP + mosaic.SecondaryNameHeight + mosaic.PreviewGap
 -- Do pé do bloco até o pé da miniatura: o "CHANGE" e os vãos
 local PREVIEW_BOTTOM = mosaic.Inset + mosaic.ChangeHeight + mosaic.PreviewGap
+-- Do bloco, o que não é da miniatura
+local PREVIEW_MARGIN = Vector2.new(mosaic.Inset * 2, PREVIEW_TOP + PREVIEW_BOTTOM)
 
 type State = {
 	_tile: Frame,
@@ -50,11 +52,18 @@ local function createNameLabel(tile: Instance): TextLabel
 	}, tile)
 end
 
+-- A proporção da miniatura em um bloco desta medida
+local function getPreviewRatio(size: Vector2): number
+	local previewSize = size - PREVIEW_MARGIN
+
+	return previewSize.X / previewSize.Y
+end
+
 local function createPreview(size: Vector2, tile: Instance): LoadoutItemPreview.LoadoutItemPreview
-	local preview = LoadoutItemPreview.new(size.X / size.Y, tile)
+	local preview = LoadoutItemPreview.new(getPreviewRatio(size), tile)
 	local holder = preview:getObject()
 	holder.Position = UDim2.fromOffset(mosaic.Inset, PREVIEW_TOP)
-	holder.Size = UDim2.fromOffset(size.X, size.Y)
+	holder.Size = UDim2.new(1, -PREVIEW_MARGIN.X, 1, -PREVIEW_MARGIN.Y)
 
 	return preview
 end
@@ -72,13 +81,11 @@ end
 function LoadoutSecondaryTile.new(size: Vector2, parent: Instance): LoadoutSecondaryTile
 	local tile = TileElements.createTile(parent)
 	tile.Name = "Secondary"
-	local previewSize =
-		Vector2.new(size.X - mosaic.Inset * 2, size.Y - PREVIEW_TOP - PREVIEW_BOTTOM)
 
 	return setmetatable({
 		_tile = tile,
 		_nameLabel = createNameLabel(tile),
-		_preview = createPreview(previewSize, tile),
+		_preview = createPreview(size, tile),
 		_changeButton = createChangeButton(tile),
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutSecondaryTile)
@@ -86,6 +93,11 @@ end
 
 function LoadoutSecondaryTile.getObject(self: LoadoutSecondaryTile): Frame
 	return self._tile
+end
+
+-- A medida do bloco mudou com a tela
+function LoadoutSecondaryTile.resize(self: LoadoutSecondaryTile, size: Vector2)
+	self._preview:setAspectRatio(getPreviewRatio(size))
 end
 
 function LoadoutSecondaryTile.show(self: LoadoutSecondaryTile, item: LoadoutCatalog.Item)

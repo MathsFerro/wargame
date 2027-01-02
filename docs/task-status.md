@@ -25,7 +25,6 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Dev Doing
 
-- [001 - Menus no modelo 14](tasks/redesign-dos-menus/001-menus-no-modelo-14.md) · Release 1.0.0
 - [009 - Mapa da ponte](tasks/mapa/009-mapa-da-ponte.md) · Release 1.0.0
 
 ## Dev Done
@@ -35,6 +34,8 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 - [008 - Cavar o chão até a bedrock](tasks/mapa/008-cavar-o-chao.md) · Release 1.0.0
 
 ## Test Doing (code)
+
+- [001 - Menus no modelo 14](tasks/redesign-dos-menus/001-menus-no-modelo-14.md) · Release 1.0.0
 
 ## Test Pending (studio)
 

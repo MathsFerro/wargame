@@ -221,6 +221,7 @@ function ThrowableService.throw(player: Player, origin: Vector3, direction: Vect
 	supply.nextThrowTime = now + ThrowableConfig.ThrowInterval
 	CharacterDamageModule.endSpawnProtection(character)
 	notifyCount(player, supply)
+	character:SetAttribute(ThrowableConfig.ThrownAtAttribute, Workspace:GetServerTimeNow())
 	for _, observer in throwObservers do
 		observer(player)
 	end

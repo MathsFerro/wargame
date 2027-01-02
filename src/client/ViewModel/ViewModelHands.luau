@@ -87,6 +87,23 @@ function ViewModelHands.swing()
 	end
 end
 
+-- Golpe de arremesso: o item sai da mão e, se ela continuar com ele, reaparece ao fim do gesto
+function ViewModelHands.throw(duration: number)
+	local viewModel = current
+	local toolName = currentToolName
+	if not viewModel or not toolName then
+		return
+	end
+
+	viewModel:swing()
+	viewModel:setItemVisible(false)
+	task.delay(duration, function()
+		if current == viewModel and not emptyTools[toolName] then
+			viewModel:setItemVisible(true)
+		end
+	end)
+end
+
 -- duration é o tempo da recarga que começou agora; nil encerra a recarga
 function ViewModelHands.setReload(duration: number?)
 	if not current then

@@ -53,20 +53,26 @@ end
 
 -- Quanto o Starter Pack sai mais barato que os Self-revive e o 2x XP dele comprados separados. Conta
 -- só um 2x XP, menor que o do pacote, e deixa a Vector de fora: a economia real nunca é menor que a
--- mostrada. Sem um dos preços, sem economia ou já comprado, não há selo
-local function refreshStarterPackBadge(badge: ShopContent.Badge)
+-- mostrada. Sem um dos preços, sem economia ou já comprado, não há selo nem preço riscado
+local function refreshStarterPackSaving(content: ShopMosaic.Content)
 	local price = LoadoutPassServiceClient.getPrice(StarterPackConfig.ItemId)
 	local revivePrice = ProductServiceClient.getSalePrice(ShopConfig.SelfReviveOffers[1].ProductKey)
 	local boostPrice = ProductServiceClient.getSalePrice(ShopConfig.BoostProductKey)
 	local percent = 0
+	local separatePrice = 0
 	if price and revivePrice and boostPrice then
-		local separatePrice = revivePrice * StarterPackConfig.SelfRevives + boostPrice
+		separatePrice = revivePrice * StarterPackConfig.SelfRevives + boostPrice
 		percent = math.floor((1 - price / separatePrice) * 100)
 	end
 
 	local isOwned = LoadoutPassServiceClient.isOwned(StarterPackConfig.ItemId)
-	badge.frame.Visible = percent > 0 and not isOwned
+	local hasSaving = percent > 0 and not isOwned
+	local badge = content.starterPackBadge
+	badge.frame.Visible = hasSaving
 	badge.label.Text = (string.gsub(texts.Saving, "{percent}", tostring(percent)))
+	content.starterPackSeparatePrice.Visible = hasSaving
+	content.starterPackSeparatePrice.Text =
+		ShopOffers.formatPrice(separatePrice, texts.SeparatePrice)
 end
 
 local function refreshPassCards(content: ShopMosaic.Content)
@@ -74,7 +80,7 @@ local function refreshPassCards(content: ShopMosaic.Content)
 	refreshSinglePass(content.starterPack, StarterPackConfig.ItemId)
 	refreshSinglePass(content.doubleDirt, BlockPlacementConfig.DoubleDirtPass)
 	content.vipBadge.frame.Visible = not LoadoutPassServiceClient.isOwned(VipConfig.ItemId)
-	refreshStarterPackBadge(content.starterPackBadge)
+	refreshStarterPackSaving(content)
 
 	local dirtCapacity = content.dirtCapacity
 	local offer = DirtCapacityOffer.read()
@@ -82,9 +88,9 @@ local function refreshPassCards(content: ShopMosaic.Content)
 	refreshPassButtons(dirtCapacity.buttons, offer.passKey)
 end
 
--- size: a medida de desenho da área da aba, que o mosaico enche
-function ShopPanel.new(size: Vector2, parent: Instance): ShopPanel
-	local content = ShopMosaic.create(size, parent)
+-- O mosaico enche o parent, a área da aba
+function ShopPanel.new(parent: Instance): ShopPanel
+	local content = ShopMosaic.create(parent)
 	local animations = ShopAnimations.new(content.animated)
 	local connections = {
 		SettingsState.onChanged(function(name)
@@ -94,7 +100,7 @@ function ShopPanel.new(size: Vector2, parent: Instance): ShopPanel
 		end),
 		ProductServiceClient.onChanged(function()
 			ShopOffers.refresh(content.offers, OFFER_LABELS)
-			refreshStarterPackBadge(content.starterPackBadge)
+			refreshStarterPackSaving(content)
 		end),
 	}
 	table.insert(

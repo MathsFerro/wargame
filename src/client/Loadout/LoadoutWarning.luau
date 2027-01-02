@@ -1,13 +1,12 @@
 --!strict
--- Aviso de que a troca só vale no próximo nascimento. Com mouse e teclado fica acima da janela;
--- no toque, vai para a barra do topo, ao lado do "X" que fecha a tela.
+-- Aviso de que a troca só vale no próximo nascimento, na barra do topo, depois dos botões do Roblox e,
+-- no toque, antes do "X" que fecha a tela.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
@@ -16,11 +15,7 @@ local config = LoadoutConfig.Screen
 local WARNING_TEXT = "⚠ Your loadout will update when you respawn"
 
 type State = {
-	_panelLabel: TextLabel,
-	_topbarScreen: ScreenGui,
-	_touchConnection: RBXScriptConnection?,
-	_isVisible: boolean,
-	_isTouch: boolean,
+	_screen: ScreenGui,
 }
 
 local LoadoutWarning = {}
@@ -39,16 +34,8 @@ local function createLabel(parent: Instance): TextLabel
 	return label
 end
 
-local function createPanelLabel(panel: Instance): TextLabel
-	local label = createLabel(panel)
-	label.Size = UDim2.new(1, 0, 0, config.DeployHeight)
-	label.Visible = false
-
-	return label
-end
-
 -- A área livre da barra do topo acompanha os botões do Roblox em qualquer aparelho
-local function createTopbarScreen(playerGui: Instance): ScreenGui
+local function createScreen(playerGui: Instance): ScreenGui
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LoadoutWarning"
 	screen.ResetOnSpawn = false
@@ -77,41 +64,17 @@ local function createTopbarScreen(playerGui: Instance): ScreenGui
 	return screen
 end
 
-local function refresh(self: LoadoutWarning)
-	self._panelLabel.Visible = self._isVisible and not self._isTouch
-	self._topbarScreen.Enabled = self._isVisible and self._isTouch
-end
-
 -- Nasce escondido
-function LoadoutWarning.new(playerGui: Instance, panel: Instance): LoadoutWarning
-	local self: LoadoutWarning = setmetatable({
-		_panelLabel = createPanelLabel(panel),
-		_topbarScreen = createTopbarScreen(playerGui),
-		_touchConnection = nil :: RBXScriptConnection?,
-		_isVisible = false,
-		_isTouch = false,
-	}, LoadoutWarning)
-
-	self._touchConnection = TouchInput.observe(function(isTouch)
-		self._isTouch = isTouch
-		refresh(self)
-	end)
-
-	return self
+function LoadoutWarning.new(playerGui: Instance): LoadoutWarning
+	return setmetatable({ _screen = createScreen(playerGui) }, LoadoutWarning)
 end
 
 function LoadoutWarning.setVisible(self: LoadoutWarning, isVisible: boolean)
-	self._isVisible = isVisible
-	refresh(self)
+	self._screen.Enabled = isVisible
 end
 
 function LoadoutWarning.Destroy(self: LoadoutWarning)
-	if self._touchConnection then
-		self._touchConnection:Disconnect()
-		self._touchConnection = nil
-	end
-	self._topbarScreen:Destroy()
-	self._panelLabel:Destroy()
+	self._screen:Destroy()
 end
 
 return LoadoutWarning

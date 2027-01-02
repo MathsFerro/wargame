@@ -102,10 +102,13 @@ local LoadoutConfig = {
 	}),
 	Screen = table.freeze({
 		DisplayOrder = 10,
-		-- Medida fixa de desenho do conjunto aviso, janela e "Deploy". Um UIScale uniforme a leva até
-		-- ScreenFraction da tela, sem distorcer
-		DesignSize = Vector2.new(655, 367),
-		ScreenFraction = Vector2.new(0.98, 0.98),
+		-- Medida de desenho do conjunto da janela e do "Deploy", que um UIScale uniforme leva até a área
+		-- abaixo da barra do Roblox. A largura é fixa; a altura é a mínima, e o que sobrar na tela vai
+		-- para o conteúdo das abas
+		DesignSize = Vector2.new(655, 311),
+		EdgeMargin = 0.01, -- fração da tela livre de cada lado e no pé
+		TopbarGap = 2, -- pixels da tela entre a barra do Roblox e o conjunto
+		ResizeDelay = 0.2, -- da última mudança de tamanho da tela até refazer as miniaturas
 		HeaderHeight = 32,
 		TabWidth = 82, -- cabem cinco, com o selo, ao lado do canto livre para o killfeed
 		TabHeight = 26,
@@ -126,7 +129,7 @@ local LoadoutConfig = {
 		Gap = 6, -- entre o header e o conteúdo das abas
 		DeployHeight = 44,
 		DeployWidth = 360,
-		DeployGap = 8, -- entre a janela e o que fica solto acima e abaixo dela
+		DeployGap = 6, -- entre a janela e o "Deploy"
 		ViewedBorderThickness = 3, -- do cartão visto na trilha e do "Equip" disponível
 
 		-- Volta do contorno e do tamanho do "Equip" disponível, para chamar o toque
@@ -138,7 +141,7 @@ local LoadoutConfig = {
 		DarkenDuration = 0.4,
 		WarningColor = Color3.fromRGB(255, 215, 0),
 		WarningTextSize = 24,
-		-- No toque o aviso fica na barra do topo, depois dos botões, e encolhe para caber
+		-- O aviso fica na barra do topo, depois dos botões do Roblox, e encolhe para caber
 		WarningMinTextSize = 13,
 		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
 		EquipBorderColor = Color3.new(1, 1, 1),
@@ -199,25 +202,25 @@ local LoadoutConfig = {
 			NextUnlockBarHeight = 7,
 		}),
 
-		-- Menu do "CHANGE": enche a tela. O título fica na faixa do topo, depois dos botões do Roblox
+		-- Menu do "CHANGE": a largura toda da tela, no mesmo topo e no mesmo pé do conjunto
 		ChangeMenu = table.freeze({
-			ScreenMargin = 4, -- do contorno até as bordas da tela
+			ScreenMargin = 4, -- do contorno até os lados da tela
 			BorderThickness = 3,
-			Padding = 12, -- do conteúdo até as bordas do painel
+			Padding = 8, -- do conteúdo até as bordas do painel
 			TitleText = "{slot} UNLOCK TRACK",
-			TitleTop = 8,
+			TitleTop = 5,
 			TitleHeight = 22,
 			TitleTextSize = 20,
 			LevelText = "YOU ARE LEVEL {level}",
 			SubtitleHeight = 14,
 			SubtitleTextSize = 12,
-			CloseInset = 6, -- do "X" até o canto do painel
+			CloseInset = 4, -- do "X" até o canto do painel
 			SwipeText = "SWIPE \u{25B6}",
 			SwipeWidth = 90,
 			SwipeGap = 8, -- da dica até o "X"
-			TrackTop = 58, -- a trilha ocupa o que sobra até o painel do item
-			DetailGap = 10, -- entre a trilha e o painel
-			DetailHeight = 114, -- painel do item visto, no pé
+			TrackTop = 48, -- a trilha ocupa o que sobra até o painel do item
+			DetailGap = 6, -- entre a trilha e o painel
+			DetailHeight = 102, -- painel do item visto, no pé
 		}),
 
 		-- Trilha de níveis do menu: um nó por nível com item no slot e, sob ele, os cartões
@@ -227,14 +230,14 @@ local LoadoutConfig = {
 			NodeLevelText = "LV {level}",
 			NodePackText = "PACK",
 			BarHeight = 8,
-			CardsTop = 34, -- abaixo dos nós
+			CardsTop = 30, -- abaixo dos nós
 			Gap = 8, -- entre colunas e entre cartões
 			MaxRows = 2, -- cartões empilhados sob um nó; o que passar abre outra coluna
 			ColumnWidth = 108, -- quando a trilha rola
 			-- Se todas as colunas cabem com pelo menos esta largura, enchem a área e a trilha não rola
 			FitMinColumnWidth = 70,
-			CardInset = 5, -- da miniatura até as bordas do cartão
-			CardNameHeight = 18,
+			CardInset = 4, -- da miniatura até as bordas do cartão
+			CardNameHeight = 16,
 			CardTallNameHeight = 28, -- cartão sozinho na coluna: o nome pode quebrar em duas linhas
 			CardNameTextSize = 12,
 			CardMinNameTextSize = 11, -- o nome encolhe até aqui para caber
@@ -265,13 +268,13 @@ local LoadoutConfig = {
 			BandLockWidth = 18, -- área do cadeado, antes do texto da faixa
 			TextLeft = 172,
 			InfoGap = 16, -- do nome, da classe e dos atributos, que enchem o meio, até os botões
-			NameTop = 7,
-			NameHeight = 22,
+			NameTop = 5,
+			NameHeight = 21,
 			NameTextSize = 20,
-			CategoryHeight = 14,
+			CategoryHeight = 13,
 			CategoryTextSize = 12,
-			StatsGap = 5, -- entre a classe e os atributos
-			StatRowHeight = 15,
+			StatsGap = 3, -- entre a classe e os atributos
+			StatRowHeight = 14,
 			StatBarHeight = 8,
 			DescriptionTextSize = 13,
 			ActionsWidth = 206,

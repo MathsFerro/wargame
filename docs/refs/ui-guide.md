@@ -86,13 +86,13 @@ Em pixels de desenho da tela (ver Estrutura de uma tela).
 De trás para a frente, na tela de loadout (`LoadoutLayout.luau`):
 
 1. Fundo de tela cheia: um `TextButton` modal, que segura os toques.
-2. Conjunto centralizado, em uma medida fixa de desenho (655x367, `DesignSize` em `LoadoutConfig.Screen`), ampliado por inteiro por um `UIScale` até 98% da tela (`ScreenFraction`), sem distorcer. As medidas das telas são em pixels de desenho.
-3. Faixa de 52 px livre no topo, para os botões do Roblox, os botões de menu e o `X` do canto. Com mouse, o aviso da tela fica nela.
+2. Conjunto centralizado na largura, da barra do Roblox (`GuiService.TopbarInset`, com 2 px de folga, `TopbarGap`) até o pé da tela, com 1% da tela livre de cada lado e embaixo (`EdgeMargin`). Um `UIScale` uniforme amplia a medida de desenho, de 655 px de largura fixa e altura de pelo menos 311 (`DesignSize` em `LoadoutConfig.Screen`); a altura que sobra na tela vai para o conteúdo das abas, que por isso se posiciona e se mede por `UDim2` com `Scale` na vertical. As medidas das telas são em pixels de desenho.
+3. Faixa da barra do topo livre, para os botões do Roblox, o aviso da tela (em uma `ScreenGui` própria, com `TopbarSafeInsets`) e o `X` do canto.
 4. Cabeçalho com as abas à esquerda e, no canto direito, a barra de nível: um trilho `TrackColor` de 108 px, da altura das abas, que enche com a XP dentro do nível no amarelo escurecido do bloco de nível do HUD, com `LEVEL N` em `TitleFont` 14 por cima (`LoadoutLevelBadge.luau`). Sem os dados carregados, não aparece.
 5. Conteúdo da aba: blocos soltos sobre o fundo, sem janela em volta. Todas as abas usam a mesma área.
 6. Botão principal (verde, 360x44) no pé, solto, com a mensagem de recusa à direita (14) e, sem ela, um aviso pequeno da aba (11, `MutedTextColor`).
 
-**Menu por cima da tela** (menu do `CHANGE`, `LoadoutChangeMenu.luau`): enche a tela inteira, inclusive a faixa do topo, em qualquer proporção. O host é filho do fundo, com `UIScale` próprio no mesmo fator; a medida de desenho dele acompanha a proporção da tela, com 4 px de margem, e o conteúdo é refeito quando ela muda. O título fica depois dos botões do Roblox (`GuiService.TopbarInset`), e o aviso da tela some enquanto o menu está aberto.
+**Menu por cima da tela** (menu do `CHANGE`, `LoadoutChangeMenu.luau`): enche a largura da tela, com 4 px de margem, no mesmo topo e no mesmo pé do conjunto. O host é filho do fundo, com `UIScale` próprio no mesmo fator; a medida de desenho dele acompanha a proporção da tela, e a trilha é refeita quando ela muda. O aviso da tela continua à vista na barra do topo.
 
 **Janela por cima de botões:** `Active` em um `Frame` não segura o clique nos botões que ficam atrás dele. Uma janela ou menu que cobre botões esconde o que está atrás (o menu do `CHANGE` põe `Visible = false` no conjunto) ou usa um `GuiButton` como fundo (o fundo do loadout e o véu do Settings).
 
@@ -123,7 +123,7 @@ A disposição dos blocos de uma aba, em medidas fixas de desenho, com 6 px entr
 
 ### Gomos
 
-`TileElements.createPips` e `setPips`: uma fileira de gomos iguais, com 3 px entre eles, para uma contagem pequena e com teto, como as vagas de um time na escolha de time. Os cheios levam a cor do dado; os vazios, `TrackColor`.
+`TileElements.createPips` e `setPips`: uma fileira de gomos iguais, com 3 px entre eles, para uma contagem pequena e com teto, como as vagas de um time na escolha de time. Os cheios levam a cor do dado; os vazios, uma cor escura que combine com o fundo (a do time ou `TrackColor`).
 
 ### Botão de preço
 
@@ -157,9 +157,11 @@ No cabeçalho, à esquerda: 82 px de largura, 26 de altura desenhada, 44 de áre
 Aba `Shop` (`src/client/Shop/`, medidas em `ShopConfig.Mosaic`): um mosaico fixo, sem rolagem.
 
 - **VIP:** à esquerda, na altura toda, com 252 px: degradê dourado, contorno de 3 px em ouro que pulsa, brilho atravessando, coroa de `src/client/Vip/CrownIcon.luau`, título em ouro (30) e uma vantagem com estrela por linha, com as palavras principais coloridas.
-- **Starter Pack:** faixa azul de 52 px, com o título, uma linha de conteúdo e o botão à direita.
-- **2x XP:** dois blocos de 58 px lado a lado, cada um com o ícone sobre um quadrado colorido (roxo no pessoal, verde no do time), o título, duas linhas curtas e o botão à direita.
-- **Pequenos:** quatro blocos com o ícone, o título (12) e uma linha de estado (11) em cima do botão, que ocupa a largura do bloco.
+- **Starter Pack:** faixa azul de pelo menos 52 px, com o título, uma linha de conteúdo e o botão à direita.
+- **2x XP:** dois blocos de pelo menos 58 px lado a lado, cada um com o ícone sobre um quadrado colorido (roxo no pessoal, verde no do time), o título, duas linhas curtas e o botão à direita.
+- **Pequenos:** quatro blocos, de pelo menos 101 px, com o ícone, o título (12) e uma linha de estado (11) em cima do botão, que ocupa a largura do bloco.
+
+As três fileiras da direita dividem por igual a altura que sobrar na tela, com o conteúdo no meio de cada bloco.
 
 O botão de compra tem 44 px de altura: amarelo nas ofertas principais (VIP, Starter Pack e 2x XP) e verde nos pequenos. O consumível com saldo mostra `HAVE N` em amarelo na linha de estado. Os selos são `BadgeColor`, no canto de cima à direita; o de economia de um bloco pequeno tem duas linhas (`SAVE` e a porcentagem), pulsa e é atravessado por um brilho. No `Low`, sem brilho, pulso nem ícones flutuando. Textos curtos, em caixa alta, com mínimo de 11 (`MinTextSize`).
 
@@ -167,7 +169,7 @@ O menu de compra da tela de morte (`ShopContent.createReviveCards`) continua com
 
 ### Cartão de item
 
-Cartão da trilha de níveis (`LoadoutTrackCard.luau`, medidas em `LoadoutConfig.Screen.Track`): a miniatura sobre `PreviewColor`, com 5 px até as bordas, e o nome embaixo, em 12 (encolhe até 11; sozinho na coluna, pode ter duas linhas).
+Cartão da trilha de níveis (`LoadoutTrackCard.luau`, medidas em `LoadoutConfig.Screen.Track`): a miniatura sobre `PreviewColor`, com 4 px até as bordas, e o nome embaixo, em 12 (encolhe até 11; sozinho na coluna, pode ter duas linhas).
 
 - **Visto:** fundo `SelectedCardColor` e contorno amarelo de 3 px.
 - **Ativo:** `✔` verde (`EquippedMarkColor`) em um quadrado de 16 px, no canto de cima à direita da miniatura.
@@ -187,11 +189,11 @@ No menu do `CHANGE` (`LoadoutTrack.luau`, `LoadoutTrackColumns.luau` e `LoadoutT
 
 ### Painel do item
 
-No pé do menu do `CHANGE` (`LoadoutItemDetail.luau` e `LoadoutItemActions.luau`, medidas em `LoadoutConfig.Screen.Detail`): um painel `HeaderColor` de 114 px de altura.
+No pé do menu do `CHANGE` (`LoadoutItemDetail.luau` e `LoadoutItemActions.luau`, medidas em `LoadoutConfig.Screen.Detail`): um painel `HeaderColor` de 102 px de altura.
 
 - **Miniatura:** à esquerda, com 150 px de largura, sobre `PreviewColor`, as armas de lado.
 - **Nome:** em `TitleFont` 20, com a classe do item embaixo, em `MutedTextColor` 12 (`ASSAULT RIFLE`, `GADGET`, `THROWABLE`).
-- **Atributos (ou a descrição):** abaixo da classe, em linhas de 15 px, comparados com o item equipado (ver Barra de comparação). Gadget e arremessável mostram a descrição, em `MutedTextColor` 13.
+- **Atributos (ou a descrição):** abaixo da classe, em linhas de 14 px, comparados com o item equipado (ver Barra de comparação). Gadget e arremessável mostram a descrição, em `MutedTextColor` 13.
 - **Botões:** à direita, em uma área de 206x48. O botão de ação ocupa a área inteira (texto 16); quando há compra, divide a linha meio a meio com o botão verde (`REACH LV 8` e `BUY R$ 149`), os dois com texto até 14.
 - **Bloqueado:** a miniatura escurece pela própria cor (`LockedIconColor`), e uma faixa vermelha de 18 px no pé dela traz o cadeado e `LEVEL 8` (de um pacote, o nome dele, como `STARTER PACK`).
 

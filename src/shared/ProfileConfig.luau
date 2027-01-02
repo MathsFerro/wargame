@@ -121,7 +121,6 @@ local ProfileConfig = {
 		ListInset = 6,
 		ListTitleHeight = 14,
 		ListTitleTextSize = 12,
-		RowHeight = 28,
 		RowGap = 3,
 		RowPadding = 6, -- nas laterais de uma linha
 		RowTextSize = 11,

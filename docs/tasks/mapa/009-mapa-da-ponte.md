@@ -93,6 +93,6 @@ Sem Remotes nem dados salvos novos.
 
 - Foto do mapa para a votação e o loading (`Image` no `MapConfig`). Sem ela, o fundo fica liso.
 - O mapa vive só no place, fora do git. Falta salvar o place.
-- Para os testes, a primeira partida no Studio é sempre no Bridge (`StudioMapId` em `src/shared/MapConfig.luau`; `nil` volta ao sorteio). Não vale no jogo publicado. Decidir ao concluir se fica.
+- `StudioMapId` em `src/shared/MapConfig.luau` está em `nil`: a primeira partida é sorteada, também no Studio. Para testar um mapa, preencher com o `Id` dele.
 - Conferido em Play (01/01/2027): o mapa carrega sem avisos dos sistemas dele, há vazio fora da ponte e das bases, a bedrock fica só embaixo do chão, e o chão sob a bandeira e os spawns é o fixo. A pá abre buracos. Os demais cenários do plano ainda não foram testados.
 - Ao concluir, o resumo da 1.0.0 em `UpdatesConfig` precisa passar de "3 maps" para 4.

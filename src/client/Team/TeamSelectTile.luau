@@ -145,9 +145,7 @@ end
 local function paintPips(self: TeamSelectTile)
 	local filledColor = if self._isAvailable then config.PipColor else ui.MutedTextColor
 	local emptyColor = if self._isAvailable then self._settings.MenuDarkColor else ui.TrackColor
-	for index, pip in self._pips do
-		pip.BackgroundColor3 = if index <= self._playerCount then filledColor else emptyColor
-	end
+	TileElements.setPips(self._pips, self._playerCount, filledColor, emptyColor)
 end
 
 local function paintJoinBox(self: TeamSelectTile)

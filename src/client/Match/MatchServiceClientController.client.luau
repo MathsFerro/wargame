@@ -12,11 +12,14 @@ local MapVotePanel = require(script.Parent.Parent.Map.MapVotePanel)
 local MatchConfig = require(ReplicatedStorage.Shared.MatchConfig)
 local MatchResultScreen = require(script.Parent.MatchResultScreen)
 local MatchState = require(script.Parent.MatchState)
+local StudioSounds = require(script.Parent.Parent.Sound.StudioSounds)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 
 local player = Players.LocalPlayer
 local screen = MatchResultScreen.new(player:WaitForChild("PlayerGui"))
 MapVotePanel.new(screen:getFooter())
+
+local hasPlayedResultSound = false
 
 local function readCaptures(): { [string]: number }
 	local captures: { [string]: number } = {}
@@ -37,14 +40,31 @@ local function findOutcome(teamName: string): MatchResultScreen.Outcome
 	return if winner == teamName then "Victory" else "Defeat"
 end
 
+-- Uma vez por intervalo: a tela é atualizada de novo se o jogador mudar de time
+local function playResultSound(outcome: MatchResultScreen.Outcome)
+	local soundName = MatchConfig.ResultSoundNames[outcome]
+	if not soundName or hasPlayedResultSound then
+		return
+	end
+
+	hasPlayedResultSound = true
+	StudioSounds.playPersonal(soundName)
+end
+
 -- Sem time, como quem ainda está entrando, não há resultado a mostrar
 local function refresh()
 	local team = player.Team
 	local isShown = MatchState.isIntermission() and team ~= nil
 	if isShown and team then
-		screen:show(findOutcome(team.Name), readCaptures(), team.Name)
+		local outcome = findOutcome(team.Name)
+		screen:show(outcome, readCaptures(), team.Name)
+		playResultSound(outcome)
 	else
 		screen:hide()
+	end
+
+	if not MatchState.isIntermission() then
+		hasPlayedResultSound = false
 	end
 
 	Cursor.setVisible("MatchResult", isShown)

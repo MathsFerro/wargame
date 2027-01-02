@@ -122,11 +122,20 @@ function ProfileElements.createList(
 		color = ui.GoldColor,
 	}, tile)
 
+	local rows = Instance.new("Frame")
+	rows.Name = "Rows"
+	rows.Position = UDim2.fromOffset(inset, LIST_ROWS_TOP)
+	rows.Size = UDim2.new(1, -inset * 2, 1, -(LIST_ROWS_TOP + inset))
+	rows.BackgroundTransparency = 1
+	rows.Parent = tile
+
+	-- Dividem a altura que sobra abaixo do título
+	local count = #section.Stats
+	local gap = config.RowGap
 	for index, stat in section.Stats do
-		local row, value = createRow(stat, tile)
-		local top = LIST_ROWS_TOP + (index - 1) * (config.RowHeight + config.RowGap)
-		row.Position = UDim2.fromOffset(inset, top)
-		row.Size = UDim2.new(1, -inset * 2, 0, config.RowHeight)
+		local row, value = createRow(stat, rows)
+		row.Position = UDim2.new(0, 0, (index - 1) / count, (index - 1) * gap / count)
+		row.Size = UDim2.new(1, 0, 1 / count, -gap * (count - 1) / count)
 		values[stat.Id] = value
 	end
 

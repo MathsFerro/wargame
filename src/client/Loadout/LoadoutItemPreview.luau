@@ -54,11 +54,7 @@ local function applyTint(self: LoadoutItemPreview)
 	end
 end
 
-function LoadoutItemPreview.show(self: LoadoutItemPreview, itemId: string)
-	if self._itemId == itemId then
-		return
-	end
-
+local function createIcon(self: LoadoutItemPreview, itemId: string)
 	if self._icon then
 		self._icon:Destroy()
 	end
@@ -69,6 +65,24 @@ function LoadoutItemPreview.show(self: LoadoutItemPreview, itemId: string)
 		AspectRatio = self._aspectRatio,
 	})
 	applyTint(self)
+end
+
+function LoadoutItemPreview.show(self: LoadoutItemPreview, itemId: string)
+	if self._itemId ~= itemId then
+		createIcon(self, itemId)
+	end
+end
+
+-- O lugar da miniatura mudou de proporção: o enquadramento é refeito
+function LoadoutItemPreview.setAspectRatio(self: LoadoutItemPreview, aspectRatio: number)
+	if self._aspectRatio == aspectRatio then
+		return
+	end
+
+	self._aspectRatio = aspectRatio
+	if self._itemId then
+		createIcon(self, self._itemId)
+	end
 end
 
 function LoadoutItemPreview.setLocked(self: LoadoutItemPreview, isLocked: boolean)

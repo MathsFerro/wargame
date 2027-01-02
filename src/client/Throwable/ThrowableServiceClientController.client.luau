@@ -18,6 +18,7 @@ local ThrowableServiceClient = require(script.Parent.ThrowableServiceClient)
 local ThrowableTrajectoryModule =
 	require(ReplicatedStorage.Shared.Modules.ThrowableTrajectoryModule)
 local TrajectoryLine = require(script.Parent.TrajectoryLine)
+local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 
 -- Depois da câmera, para a linha usar a visão do quadro atual
 local RENDER_STEP_NAME = "TrajectoryLine"
@@ -60,6 +61,7 @@ local function throw(throwableId: string)
 	local origin = ThrowableTrajectoryModule.getOrigin(character, head, direction)
 	nextThrowTime = now + ThrowableConfig.ThrowInterval
 	SprintState.interrupt()
+	ViewModelHands.throw(ThrowableConfig.Animation.Duration)
 	ThrowableServiceClient.throw(origin, direction)
 end
 

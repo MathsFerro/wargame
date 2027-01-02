@@ -124,8 +124,15 @@ function SettingsSidebar.create(
 
 	return function(isCompact: boolean)
 		local height = if isCompact then menu.TouchCategoryHeight else menu.CategoryHeight
+		local iconSize = if isCompact then menu.TouchCategoryIconSize else menu.CategoryIconSize
+		local labelHeight = if isCompact
+			then menu.TouchCategoryLabelHeight
+			else menu.CategoryLabelHeight
 		for _, tab in tabs do
 			tab.card.Size = UDim2.new(1, 0, 0, height)
+			tab.icon.TextSize = iconSize
+			tab.icon.Size = UDim2.new(1, 0, 1, -labelHeight)
+			tab.label.Size = UDim2.new(1, 0, 0, labelHeight)
 		end
 	end
 end

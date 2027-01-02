@@ -1574,6 +1574,16 @@ local BINOCULARS: Item = {
 local GRENADE_BODY = Color3.fromRGB(70, 92, 56)
 local GRENADE_METAL = Color3.fromRGB(150, 152, 155)
 
+-- O arremesso: o braço vem de trás e passa à frente. Dura o ThrowableConfig.Animation.Duration
+local THROW_SWING: Swing = {
+	Spring = { Frequency = 5, DampingRatio = 0.9 },
+	StartOffset = Vector3.new(0.35, 0.55, 0.7),
+	StartRotation = Vector3.new(1.1, 0, -0.25),
+	PeakOffset = Vector3.new(-0.5, -0.15, -1.2),
+	PeakRotation = Vector3.new(-1.2, 0.25, 0.2),
+	RiseDuration = 0.18,
+}
+
 -- Também é o desenho da granada no ar
 local GRENADE: Item = {
 	ToolName = ThrowableConfig.Throwables.Grenade.Id,
@@ -1608,6 +1618,7 @@ local GRENADE: Item = {
 	},
 	Animations = {
 		Equip = EQUIP,
+		Swing = THROW_SWING,
 	},
 	Sprint = HAMMER_SPRINT,
 }

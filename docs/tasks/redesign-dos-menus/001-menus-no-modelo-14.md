@@ -1,6 +1,6 @@
 # 001 - Menus no modelo 14
 
-- **Status:** Dev Doing
+- **Status:** Test Doing (code)
 - **Criada em:** 2027-01-01
 - **Release:** 1.0.0
 - **Novidade para o jogador:** já coberta pelo resumo da 1.0.0
@@ -39,7 +39,7 @@ Trocar o visual e a disposição de oito telas pelo modelo 14. O jogador passa a
 
 **Confirmadas pelo usuário nas perguntas**
 - Tudo em uma única task, na Release 1.0.0.
-- **Faixa do topo:** os 52 px do topo continuam livres (botão do Roblox, botões de menu do toque e aviso amarelo). `Loadout` e Scoreboard são comprimidos na altura; o menu do `CHANGE` é a exceção, e enche a tela (pedido do usuário após o teste no Studio); a largura segue o mockup (cerca de 98% da tela, hoje 90%). Nenhuma regra dos botões de menu muda.
+- **Faixa do topo:** a faixa da barra do Roblox continua livre (botão do Roblox, botões de menu do toque e aviso amarelo). `Loadout` e o menu do `CHANGE` começam logo abaixo dela, quase encostando, e vão até o pé da tela (pedido do usuário após o teste no Studio); o Scoreboard mantém os 52 px; a largura segue o mockup (cerca de 98% da tela, hoje 90%). Nenhuma regra dos botões de menu muda.
 - **Settings:** no toque em jogo continua no alto à esquerda, sem véu e sem cobrir o analógico, o pulo e os botões de ação, no estilo 14 compactado e com rolagem. Centrado e com o fundo escurecido só no PC e quando aberto por cima da tela de loadout.
 - **Updates:** os textos aprovados ficam (7 categorias, linhas de até 60 letras), em blocos de altura variável, com quebra de linha e rolagem. O fluxo de Done não muda.
 
@@ -73,8 +73,8 @@ Menu do `CHANGE`
 - Abre no item equipado, com a trilha já rolada até ele.
 - `EQUIP` equipa e o menu continua aberto; só o `X` do menu volta ao mosaico. No toque, o `X` do canto da tela fica escondido enquanto ele está aberto.
 - `T` com o jogador vivo confirma e fecha tudo.
-- Quem morre com o menu aberto continua nele.
-- Enche a tela toda, em qualquer proporção, inclusive a faixa do topo: o título fica à direita dos botões do Roblox, e o aviso amarelo some enquanto ele está aberto. Com ele aberto, o mosaico, as abas e o `DEPLOY` ficam escondidos, para nenhum clique chegar a eles.
+- Quem morre com o menu aberto volta ao mosaico (pedido do usuário após o teste no Studio).
+- Enche a largura da tela, no mesmo limite de cima e de baixo do conjunto do `Loadout`, e o aviso amarelo continua na barra do topo. Com ele aberto, o mosaico, as abas e o `DEPLOY` ficam escondidos, para nenhum clique chegar a eles.
 - Enquanto o `Deploy` está em andamento (`Deploying...`), o `EQUIP` fica apagado, como hoje.
 
 Comparação de atributos
@@ -218,7 +218,7 @@ Não há Remote novo, então não há cenário de pedido inválido vindo do clie
 
 ## Critérios de aceite
 
-- [ ] As 8 telas seguem o modelo 14, com a faixa de 52 px do topo livre no `Loadout` e no Scoreboard, e o menu do `CHANGE` enche a tela.
+- [ ] As 8 telas seguem o modelo 14, com a faixa da barra do Roblox livre: o `Loadout` e o menu do `CHANGE` começam logo abaixo dela, e o Scoreboard mantém os 52 px.
 - [ ] Tudo cabe em 667x375 sem corte, com alvos de 44 px ou mais e texto de 11 ou mais, e escala sem distorção em tela grande.
 - [ ] O mosaico mostra os 4 itens equipados e o `NEXT UNLOCK` correto; o menu do `CHANGE` equipa, compara e vende conforme as regras desta task.
 - [ ] A trilha é navegável no toque e com o mouse.
@@ -240,11 +240,11 @@ Não há Remote novo, então não há cenário de pedido inválido vindo do clie
 - [x] Fase 6: Settings
 - [x] Fase 7: Scoreboard
 - [x] Fase 8: Choose a Team
-- [ ] Fase 9: GDD e `ui-guide.md`
+- [x] Fase 9: GDD e `ui-guide.md`
 
 ### Verificação
-- [ ] `stylua` nos arquivos alterados
-- [ ] `selene src` sem avisos novos
+- [x] `stylua` nos arquivos alterados
+- [x] `selene src` sem avisos novos
 - [ ] Code review do `code-reviewer` aprovado
 - [ ] Testes no Studio confirmados pelo usuário
 
