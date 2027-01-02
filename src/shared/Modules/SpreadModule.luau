@@ -9,7 +9,12 @@ local settings = WeaponConfig.Spread
 -- Desvio acumulado pela rajada até o último tiro, e quando ele saiu
 export type Bloom = { angle: number, lastShotTime: number }
 
-export type Stance = { isMoving: boolean, isAirborne: boolean, isAiming: boolean }
+export type Stance = {
+	isMoving: boolean,
+	isAirborne: boolean,
+	isAiming: boolean,
+	isOnLadder: boolean,
+}
 
 local SpreadModule = {}
 
@@ -49,6 +54,9 @@ function SpreadModule.getAngle(
 	bloomAngle: number,
 	stance: Stance
 ): number
+	if stance.isOnLadder then
+		return settings.LadderAngle
+	end
 	if not settings.IsEnabled then
 		return 0
 	end

@@ -9,7 +9,6 @@ local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local SegmentModule = require(ReplicatedStorage.Shared.Modules.SegmentModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
-local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 local WeaponSoundConfig = require(ReplicatedStorage.Shared.WeaponSoundConfig)
 
 type Participant = ParticipantModule.Participant
@@ -88,7 +87,8 @@ local function isWithinEffectReach(
 	return false
 end
 
--- Quem atirou já previu o efeito no próprio client. Com o desvio, só o server sabe onde a bala parou
+-- Quem atirou já previu o efeito no próprio client, menos no tiro com desvio, em que só o server sabe
+-- onde a bala parou
 local function sendShotEffect(
 	shooter: Participant,
 	origin: Vector3,
@@ -104,7 +104,7 @@ local function sendShotEffect(
 		normals[index] = if hasImpact then impact.Normal else Vector3.zero
 	end
 
-	local hasPrediction = shooter:IsA("Player") and not WeaponConfig.Spread.IsEnabled
+	local hasPrediction = shooter:IsA("Player") and not trace.IsUnpredicted
 	for _, player in Players:GetPlayers() do
 		local isPredicted = hasPrediction and player.UserId == ParticipantModule.getId(shooter)
 		if not isPredicted and isWithinEffectReach(player, origin, trace.Impacts) then

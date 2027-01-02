@@ -33,6 +33,9 @@ local HEIGHT_TOLERANCE = 1e-3
 -- Do centro do mapa até a barreira do limite. Impede construir além dela, sobre o vazio
 local MAP_HALF_SIZE = BlockConfig.Mound.BlockCount * BlockConfig.BlockSize / 2
 
+-- O fundo do chão cavável: dá para construir dentro dos buracos, até a bedrock
+local FLOOR_DEPTH = BlockConfig.Floor.Layers * BlockConfig.BlockSize
+
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
 groundParams.RespectCanCollide = true
@@ -198,8 +201,11 @@ local function findSpaceProblem(request: Request, cframe: CFrame): string?
 	local bottom = cframe.Position.Y - construction.Size.Y / 2
 	local top = cframe.Position.Y + construction.Size.Y / 2
 
-	if top > BlockPlacementConfig.MaxHeight or bottom < -BlockPlacementConfig.MaxEmbed then
+	if top > BlockPlacementConfig.MaxHeight then
 		return "Too high to build"
+	end
+	if bottom < -FLOOR_DEPTH - BlockPlacementConfig.MaxEmbed then
+		return "Too deep to build"
 	end
 	if isOutsideMap(cframe, construction.Size) then
 		return "Outside the map"

@@ -10,4 +10,9 @@ function DirtStripModule.isStrip(part: Instance): boolean
 	return part:HasTag(BlockConfig.Mound.StripTag)
 end
 
+-- A faixa do chão só se cava com a pá e, pouco, com a granada
+function DirtStripModule.isFloor(part: Instance): boolean
+	return part:HasTag(BlockConfig.Floor.Tag)
+end
+
 return table.freeze(DirtStripModule)

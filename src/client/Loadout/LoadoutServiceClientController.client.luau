@@ -22,6 +22,7 @@ local LoadoutTopbarButton = require(script.Parent.LoadoutTopbarButton)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MatchState = require(script.Parent.Parent.Match.MatchState)
+local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local RespawnPauseState = require(script.Parent.Parent.Revive.RespawnPauseState)
 local ReviveButton = require(script.Parent.Parent.Revive.ReviveButton)
@@ -143,6 +144,7 @@ local function showScreen()
 end
 
 local function openScreen()
+	MenuButtons.setLoadoutClose(nil)
 	showScreen()
 	startCountdown()
 end
@@ -153,6 +155,7 @@ local function openScreenAlive()
 end
 
 local function closeScreen()
+	MenuButtons.setLoadoutClose(nil)
 	screen:close()
 	setMenuCursor(false)
 	ActionLock.set("Loadout", false)
@@ -181,7 +184,9 @@ local function onDeath()
 		return
 	end
 
-	-- Morreu escolhendo: vale como "Edit Loadout", e a escolha em andamento é mantida
+	-- Morreu escolhendo: vale como "Edit Loadout", e a escolha em andamento é mantida. Agora só o
+	-- "Deploy" fecha a tela
+	MenuButtons.setLoadoutClose(nil)
 	LoadoutServiceClient.editLoadout()
 	screen:setMessage("")
 	startCountdown()
@@ -213,6 +218,7 @@ local function onIntermission()
 		DeathCamState.stopFollowing()
 	end
 
+	MenuButtons.setLoadoutClose(nil)
 	screen:setMessage("")
 	screen:setCountdown(0)
 end
@@ -339,6 +345,12 @@ local function confirmNextRespawn()
 	closeScreen()
 end
 
+-- Aberta em vida, o "X" do toque vale como "Confirm"
+local function openScreenToEdit()
+	openScreenAlive()
+	MenuButtons.setLoadoutClose(confirmNextRespawn)
+end
+
 local function editAfterDeath()
 	LoadoutServiceClient.editLoadout()
 	openScreen()
@@ -349,7 +361,7 @@ local function onToggleKey()
 		if screen:isOpen() then
 			confirmNextRespawn()
 		else
-			openScreenAlive()
+			openScreenToEdit()
 		end
 		return
 	end
@@ -390,7 +402,7 @@ local function updateLevel()
 	screen:setLevel(player:GetAttribute(ProgressionConfig.Attributes.Level) :: number?)
 end
 
--- A barra do header mostra a XP já feita dentro do nível atual
+-- A barra do header mostra a XP já feita dentro do nível atual; a do próximo desbloqueio usa a total
 local function updateLevelProgress()
 	local totalXp = player:GetAttribute(ProgressionConfig.Attributes.Xp)
 	if typeof(totalXp) ~= "number" then
@@ -399,6 +411,7 @@ local function updateLevelProgress()
 
 	local progress = LevelModule.fromXp(totalXp)
 	screen:setLevelProgress(progress.xpInLevel / progress.xpToNext)
+	screen:setTotalXp(totalXp)
 end
 
 player:GetAttributeChangedSignal(ProgressionConfig.Attributes.Level):Connect(updateLevel)
@@ -432,6 +445,8 @@ RespawnPauseState.onChanged(onRespawnPauseChanged)
 editButton:onPressed(editAfterDeath)
 -- Some junto com o "Edit Loadout": tocar nele, usar a tecla ou morrer com a tela aberta desiste do revive
 ReviveButton.mount(editButton:getRow())
+-- No toque, o "X" do canto daria lugar a dois botões de fechar quase encostados
+screen:onChangeMenuToggled(MenuButtons.setLoadoutCloseHidden)
 screen:onDeployPressed(function()
 	if isAlive() then
 		confirmNextRespawn()

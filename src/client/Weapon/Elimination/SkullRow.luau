@@ -6,12 +6,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
-local SkullIcon = require(script.Parent.SkullIcon)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
 local CONFIG = CombatHudConfig.KillIcon
 local COUNTER_FORMAT = "x%d"
+local OUTLINE_STEPS = 8
 -- Com o contador ao lado, a caveira recua para o conjunto continuar centrado na mira
 local MERGED_OFFSET_X = -(CONFIG.CounterGap + CONFIG.CounterWidth) / 2
 
@@ -34,6 +34,18 @@ SkullRow.__index = SkullRow
 
 export type SkullRow = typeof(setmetatable({} :: State, SkullRow))
 
+local function createImage(parent: Instance, offset: Vector2, color: Color3)
+	local image = Instance.new("ImageLabel")
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromOffset(offset.X, offset.Y)
+	image.Size = UDim2.fromOffset(CONFIG.Size, CONFIG.Size)
+	image.BackgroundTransparency = 1
+	image.Image = CONFIG.Image
+	image.ImageColor3 = color
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Parent = parent
+end
+
 local function createSkullInstance(parent: Instance): Skull
 	-- Um ponto, para a escala e o giro partirem do meio da caveira
 	local holder = Instance.new("Frame")
@@ -42,7 +54,13 @@ local function createSkullInstance(parent: Instance): Skull
 	holder.BackgroundTransparency = 1
 	holder.Parent = parent
 
-	SkullIcon.draw(holder)
+	-- O contorno primeiro, para ficar por baixo
+	for step = 1, OUTLINE_STEPS do
+		local angle = step / OUTLINE_STEPS * math.pi * 2
+		local offset = Vector2.new(math.cos(angle), math.sin(angle)) * CONFIG.OutlineThickness
+		createImage(holder, offset, CONFIG.OutlineColor)
+	end
+	createImage(holder, Vector2.zero, CONFIG.Color)
 
 	local uiScale = Instance.new("UIScale")
 	uiScale.Parent = holder
@@ -69,7 +87,7 @@ local function createCounter(parent: Instance): TextLabel
 	label.Position = UDim2.fromOffset(CONFIG.Size / 2 + CONFIG.CounterGap, 0)
 	label.Size = UDim2.fromOffset(CONFIG.CounterWidth, CONFIG.Size)
 	label.BackgroundTransparency = 1
-	label.FontFace = UiConfig.Font
+	label.FontFace = UiConfig.TitleFont
 	label.TextSize = CONFIG.CounterTextSize
 	label.TextColor3 = CONFIG.Color
 	label.TextXAlignment = Enum.TextXAlignment.Left

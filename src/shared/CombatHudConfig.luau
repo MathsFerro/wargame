@@ -4,6 +4,11 @@
 local ScoreConfig = require(script.Parent.ScoreConfig)
 
 local CombatHudConfig = {
+	-- Tracinhos da mira
+	Crosshair = table.freeze({
+		Color = Color3.new(1, 1, 1),
+		EnemyColor = Color3.fromRGB(255, 75, 65), -- com um inimigo na mira
+	}),
 	-- Barra vertical do pente à direita da mira
 	AmmoBar = table.freeze({
 		OffsetX = 36, -- do centro da tela até a borda esquerda, em pixels
@@ -77,19 +82,19 @@ local CombatHudConfig = {
 	}),
 	KillIcon = table.freeze({
 		OffsetY = 80, -- abaixo do centro da tela, abaixo da barra de recarga
-		Spacing = 39, -- distância entre os centros de duas caveiras
+		Spacing = 34, -- distância entre os centros de duas caveiras
 		MergeAbove = 3, -- passando disso, viram uma só com o contador (x4, x5...)
 		CounterGap = 2, -- entre a caveira e o contador
-		CounterWidth = 38,
-		CounterTextSize = 20,
-		StartScale = 2.6,
+		CounterWidth = 34,
+		CounterTextSize = 18,
+		StartScale = 2.2,
 		StartRotation = -25, -- em graus, desfeita ao assentar
+		Image = "rbxassetid://92250776853682",
 		Size = 28, -- lado da caveira, em pixels
 		Color = Color3.new(1, 1, 1),
-		HelmetColor = Color3.fromRGB(174, 184, 196),
-		HoleColor = Color3.fromRGB(35, 15, 20), -- sombra do capacete, olhos, nariz e vãos dos dentes
+		-- Contorno: cópias da imagem por baixo, deslocadas em volta
 		OutlineColor = Color3.fromRGB(230, 30, 30),
-		OutlineThickness = 2,
+		OutlineThickness = 1.3,
 		Spring = table.freeze({
 			Frequency = 7,
 			DampingRatio = 0.7,
@@ -99,13 +104,12 @@ local CombatHudConfig = {
 	CoinReward = table.freeze({
 		-- Os mesmos valores dos pontos do Scoreboard; com um 2x XP valendo, a tela os mostra em dobro
 		PerElimination = ScoreConfig.Points.Kill,
-		PerAssist = ScoreConfig.Points.Assist,
 		PerHeadshot = ScoreConfig.Points.HeadshotBonus, -- bônus somado ao da eliminação
 		Offset = Vector2.new(74, -28), -- do centro da tela até o canto inferior esquerdo do total
-		TextSize = 32,
+		TextSize = 26,
 		Color = Color3.fromRGB(255, 205, 60),
 		OutlineColor = Color3.new(0, 0, 0),
-		OutlineThickness = 2.5,
+		OutlineThickness = 2,
 		StartScale = 2,
 		BumpScale = 1.6, -- tamanho do total a cada nova eliminação
 		PopSpring = table.freeze({
@@ -120,8 +124,8 @@ local CombatHudConfig = {
 	-- Tempo que falta para a sequência sumir, na cor do total
 	ExpiryBar = table.freeze({
 		GapBelowTotal = 4, -- em pixels
-		Width = 112,
-		Height = 5,
+		Width = 90,
+		Height = 4,
 		TrackColor = Color3.fromRGB(50, 50, 55),
 		TrackTransparency = 0.4,
 	}),
@@ -131,8 +135,8 @@ local CombatHudConfig = {
 		NameColor = Color3.fromRGB(235, 235, 235),
 		HeadshotColor = Color3.fromRGB(255, 120, 105),
 		FadeDuration = 0.5, -- segundos finais em que a linha esmaece
-		LineHeight = 26,
-		TextSize = 18,
+		LineHeight = 22,
+		TextSize = 15,
 		Color = Color3.new(1, 1, 1),
 		OutlineThickness = 2,
 		MaxLines = 5, -- passando disso, a mais antiga sai

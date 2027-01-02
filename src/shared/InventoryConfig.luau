@@ -27,7 +27,7 @@ local MARGIN_BOTTOM = 8
 local EQUIPPED_SIZE = 60
 -- Acima do ícone inclinado, que passa um pouco da borda do slot equipado
 local NAME_GAP = 6
-local NAME_HEIGHT = 16
+local NAME_HEIGHT = 18
 
 local function findWeaponIds(slot: WeaponConfig.Slot): { string }
 	local ids = {}
@@ -151,7 +151,7 @@ local InventoryConfig = {
 	CornerRadius = 8,
 	-- Barra inteira em tela de celular, no lugar do fator do HUD
 	PhoneScale = 0.83,
-	MinTextSize = 11, -- em pixels da tela
+	MinTextSize = 13, -- em pixels da tela
 	SizeSpring = table.freeze({ Frequency = 5, DampingRatio = 0.7 }),
 
 	BackgroundColor = Color3.fromRGB(12, 12, 16),
@@ -163,9 +163,9 @@ local InventoryConfig = {
 
 	-- Selo com o número da tecla
 	Badge = table.freeze({
-		Size = 16,
+		Size = 18,
 		Offset = -4, -- quanto sai do canto do slot
-		TextSize = 11,
+		TextSize = 13,
 		Color = Color3.fromRGB(30, 30, 36),
 		TextColor = Color3.fromRGB(255, 255, 255),
 		EquippedColor = Color3.fromRGB(255, 205, 50),
@@ -174,8 +174,8 @@ local InventoryConfig = {
 
 	TextColor = Color3.fromRGB(255, 255, 255),
 	TextStrokeTransparency = 0.4,
-	Name = table.freeze({ Gap = NAME_GAP, Height = NAME_HEIGHT, TextSize = 14 }),
-	CountTextSize = 14,
+	Name = table.freeze({ Gap = NAME_GAP, Height = NAME_HEIGHT, TextSize = 16 }),
+	CountTextSize = 16,
 	CountPadding = Vector2.new(4, 3), -- do canto inferior direito do slot
 	-- Item sem unidades
 	DimmedIconTransparency = 0.7,
@@ -205,7 +205,7 @@ local InventoryConfig = {
 		Color = Color3.fromRGB(255, 255, 255),
 		DimColor = Color3.fromRGB(0, 0, 0),
 		DimTransparency = 0.4,
-		TextSize = 14,
+		TextSize = 16,
 	}),
 }
 

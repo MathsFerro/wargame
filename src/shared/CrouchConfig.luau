@@ -1,6 +1,6 @@
 --!strict
--- Valores do agachar, que deita o personagem para rastejar. O server aplica a altura, a pose e a
--- velocidade; o client decide a entrada e suaviza a transição. Distâncias em studs, velocidades em
+-- Valores do agachar, que deita o personagem para rastejar. O server aplica a pose e a velocidade;
+-- o client decide a entrada e suaviza a altura e a transição. Distâncias em studs, velocidades em
 -- studs/s, ângulos em radianos e tempos em segundos.
 
 local CrouchConfig = {
@@ -16,11 +16,13 @@ local CrouchConfig = {
 	-- Atributo publicado no personagem, para os clients suavizarem a pose
 	CrouchingAttribute = "IsCrouching",
 
-	-- Cerca de 0,15 s para a transição
-	Spring = table.freeze({ Frequency = 5, DampingRatio = 1 }),
+	-- Cerca de 0,35 s para a transição
+	Spring = table.freeze({ Frequency = 2.2, DampingRatio = 1 }),
 
-	MinStartInterval = 0.1, -- entre dois começos no server
-	MinStandInterval = 0.1, -- entre dois pedidos de levantar no server
+	-- Espera entre deitar e levantar, para não alternar sem parar
+	ChangeDelay = 0.6,
+	-- A mesma espera no server, com folga para os pedidos que a rede aproxima
+	MinChangeInterval = 0.4,
 	HeadroomCheckInterval = 1 / 12, -- entre duas checagens do teto no client
 	RetryDelay = 0.15, -- depois de o server recusar um pedido
 	-- Ao sair de baixo de um teto, o server ainda vê o personagem um pouco atrás

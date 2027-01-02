@@ -1,17 +1,14 @@
 --!strict
--- Conteúdo da loja, em cinco linhas: o VIP e o Starter Pack na largura toda, a terra em dobro ao
--- lado da capacidade de terra, o 2x XP pessoal ao lado do do time (a Ração) e os dois pacotes de
--- Self-revive embaixo. Tocar em um card só o faz reagir: a compra é só no botão. Devolve as peças que o
--- ShopAnimations anima e os botões que o ShopPanel atualiza.
+-- Peças dos cards da loja que a aba e o menu de compra da tela de morte têm em comum: os tipos do que
+-- se anima e se atualiza, o bloco que entra na tela, a área de toque, o brilho e os cards do
+-- Self-revive no formato da tela de morte. Tocar em um card só o faz reagir: a compra é só no botão.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local ShopConfig = require(ReplicatedStorage.Shared.ShopConfig)
 local ShopIcons = require(script.Parent.ShopIcons)
-local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
@@ -61,13 +58,6 @@ export type PassButtons = {
 	owned: Frame,
 }
 
--- O título e a explicação mudam a cada compra
-export type DirtCapacity = {
-	title: TextLabel,
-	detail: TextLabel,
-	buttons: PassButtons,
-}
-
 -- O que o ShopAnimations anima
 export type Animated = {
 	blocks: { Block }, -- na ordem de entrada
@@ -86,61 +76,21 @@ export type ReviveCards = {
 	offers: { Offer },
 }
 
-export type Content = {
-	badges: { Badge }, -- todos os que pulsam, inclusive os de economia
-	vipBadge: Badge,
-	starterPackBadge: Badge,
-	blocks: { Block }, -- na ordem de entrada
-	icons: { GuiObject },
-	offers: { Offer },
-	vip: PassButtons,
-	starterPack: PassButtons,
-	dirtCapacity: DirtCapacity,
-	doubleDirt: PassButtons,
-	shines: { Shine },
-	vipBorder: UIStroke,
-}
-
-type Tile = {
-	name: string,
-	title: string,
-	detail: string,
-	color: Color3,
-	createIcon: (parent: Instance) -> Frame,
-	iconScale: number,
-	-- Sem eles, as medidas dos cards comuns
-	height: number?,
-	iconWidth: number?,
-	titleHeight: number?,
-	titleTextSize: number?,
-	detailHeight: number?,
-	detailTextSize: number?,
-	balanceHeight: number?, -- só quem mostra o saldo, abaixo da explicação
+type ReviveSettings = {
+	ProductKey: string,
+	Name: string,
+	Detail: string,
+	ComparedTo: string?,
 }
 
 type TileParts = {
 	block: Block,
 	card: Frame,
 	icon: GuiObject,
-	title: TextLabel,
-	detail: TextLabel,
-	balance: TextLabel?,
+	balance: TextLabel,
 }
 
--- Linhas de mesma altura, abaixo das do VIP e do Starter Pack
-local ROW_COUNT = 3
-local GAP_COUNT = ROW_COUNT + 1
-
 local ShopContent = {}
-
--- Altura de todos os blocos com os vãos e a folga; abaixo disso a aba rola
-function ShopContent.getHeight(): number
-	return ShopConfig.VipTileHeight
-		+ ShopConfig.StarterPackTileHeight
-		+ ShopConfig.MinTileHeight * ROW_COUNT
-		+ ShopConfig.ContentGap * GAP_COUNT
-		+ ShopConfig.ContentPadding * 2
-end
 
 local function createText(text: string, font: Font, textSize: number, parent: Instance): TextLabel
 	local label = SettingsElements.createLabel(text, textSize, parent)
@@ -151,7 +101,9 @@ local function createText(text: string, font: Font, textSize: number, parent: In
 	return label
 end
 
-local function createBlock(parent: Instance, height: number?): Block
+-- Ocupa a célula inteira. height: a altura de desenho do bloco, de onde a entrada calcula o quanto
+-- ele sobe ao crescer
+function ShopContent.createBlock(parent: Instance, height: number): Block
 	local body = SettingsElements.createFrame(ui.BodyColor, 1, parent)
 	body.AnchorPoint = Vector2.new(0.5, 0.5)
 	body.Position = UDim2.fromScale(0.5, 0.5)
@@ -160,12 +112,11 @@ local function createBlock(parent: Instance, height: number?): Block
 	local scale = Instance.new("UIScale")
 	scale.Parent = body
 
-	-- A entrada usa a altura mínima: a diferença nas telas altas não aparece
-	return { body = body, height = height or ShopConfig.MinTileHeight, scale = scale }
+	return { body = body, height = height, scale = scale }
 end
 
 -- Cobre o card inteiro, inclusive o "Coming soon"
-local function createHitbox(parent: Instance): TextButton
+function ShopContent.createHitbox(parent: Instance): TextButton
 	local hitbox = Instance.new("TextButton")
 	hitbox.Name = "Hitbox"
 	hitbox.Size = UDim2.fromScale(1, 1)
@@ -194,17 +145,8 @@ local function createComingSoon(parent: Instance): Frame
 	return createStatus("ComingSoon", texts.ComingSoon, ui.DisabledButtonColor, parent)
 end
 
--- Calmo, com o contorno verde de "já ativo"
-local function createOwned(parent: Instance): Frame
-	local owned = createStatus("Owned", texts.Owned, ui.CardColor, parent)
-	local border = owned:FindFirstChildOfClass("UIStroke") :: UIStroke
-	border.Color = LoadoutConfig.Screen.EquippedMarkColor
-
-	return owned
-end
-
 -- A faixa do brilho é um gradiente de transparência, deslocado pelo ShopAnimations
-local function createShine(parent: Instance): Shine
+function ShopContent.createShine(parent: Instance): Shine
 	local shine = SettingsElements.createFrame(animation.ShineColor, 0, parent)
 	shine.Name = "Shine"
 	shine.Size = UDim2.fromScale(1, 1)
@@ -238,45 +180,7 @@ local function createBuyButton(parent: Instance): TextButton
 	return button
 end
 
--- Das bordas para o meio, nos destaques
-local function addGradient(card: Frame, edgeColor: Color3, centerColor: Color3)
-	card.BackgroundColor3 = ShopConfig.FeaturedBaseColor
-
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, edgeColor),
-		ColorSequenceKeypoint.new(0.5, centerColor),
-		ColorSequenceKeypoint.new(1, edgeColor),
-	})
-	gradient.Parent = card
-end
-
--- No body, para acompanhar a animação do card, e acima do hitbox
-local function createBadge(text: string, parent: Instance): Badge
-	local frame = SettingsElements.createCard(ui.BadgeColor, parent)
-	frame.Name = "Badge"
-	frame.AnchorPoint = Vector2.new(1, 0)
-	frame.Position = UDim2.new(1, -ShopConfig.BadgeInset, 0, ShopConfig.BadgeInset)
-	frame.Size = UDim2.fromOffset(0, ShopConfig.BadgeHeight)
-	frame.AutomaticSize = Enum.AutomaticSize.X
-	frame.ZIndex = 7
-
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, ShopConfig.BadgePadding)
-	padding.PaddingRight = UDim.new(0, ShopConfig.BadgePadding)
-	padding.Parent = frame
-
-	local label = createText(text, menu.TitleFont, ShopConfig.BadgeTextSize, frame)
-	label.Size = UDim2.fromScale(0, 1)
-	label.AutomaticSize = Enum.AutomaticSize.X
-
-	local scale = Instance.new("UIScale")
-	scale.Parent = frame
-
-	return { frame = frame, label = label, scale = scale }
-end
-
--- O texto vem do ShopPanel
+-- O texto vem do ShopOffers
 local function createBalance(top: number, height: number, parent: Instance): TextLabel
 	local label = createText("", menu.Font, ShopConfig.BalanceTextSize, parent)
 	label.Name = "Balance"
@@ -288,41 +192,35 @@ local function createBalance(top: number, height: number, parent: Instance): Tex
 	return label
 end
 
--- O título e, abaixo, a explicação e o saldo, se houver, juntos no meio da altura, à direita do ícone
-local function createTileTexts(tile: Tile, area: Instance): (TextLabel, TextLabel, TextLabel?)
-	local left = ShopConfig.TileInset + (tile.iconWidth or ShopConfig.TileIconWidth)
-	local titleHeight = tile.titleHeight or ShopConfig.TileTitleHeight
-	local detailHeight = tile.detailHeight or ShopConfig.TileDetailHeight
-	local textsHeight = titleHeight + detailHeight
-	local balanceHeight = tile.balanceHeight
+-- O título e, abaixo, a explicação e o saldo, juntos no meio da altura, à direita do ícone
+local function createTileTexts(settings: ReviveSettings, area: Instance): TextLabel
+	local left = ShopConfig.TileInset + ShopConfig.TileIconWidth
+	local titleHeight = ShopConfig.TileTitleHeight
+	local textsHeight = titleHeight + ShopConfig.ReviveDetailHeight
 	local column = SettingsElements.createFrame(ui.BodyColor, 1, area)
 	column.AnchorPoint = Vector2.new(0, 0.5)
 	column.Position = UDim2.new(0, left, 0.5, 0)
-	column.Size = UDim2.new(1, -left, 0, textsHeight + (balanceHeight or 0))
+	column.Size = UDim2.new(1, -left, 0, textsHeight + ShopConfig.BalanceHeight)
 
-	local titleTextSize = tile.titleTextSize or ShopConfig.TileTitleTextSize
-	local title = createText(tile.title, menu.TitleFont, titleTextSize, column)
+	local title = createText(settings.Name, menu.TitleFont, ShopConfig.TileTitleTextSize, column)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.Size = UDim2.new(1, 0, 0, titleHeight)
 
-	local detailTextSize = tile.detailTextSize or ShopConfig.TileDetailTextSize
-	local detail = createText(tile.detail, menu.Font, detailTextSize, column)
+	local detail = createText(settings.Detail, menu.Font, ShopConfig.TileDetailTextSize, column)
 	detail.TextXAlignment = Enum.TextXAlignment.Left
 	detail.TextColor3 = ui.MutedTextColor
 	detail.TextWrapped = true
 	detail.Position = UDim2.fromOffset(0, titleHeight)
-	detail.Size = UDim2.new(1, 0, 0, detailHeight)
+	detail.Size = UDim2.new(1, 0, 0, ShopConfig.ReviveDetailHeight)
 
-	local balance = if balanceHeight then createBalance(textsHeight, balanceHeight, column) else nil
-
-	return title, detail, balance
+	return createBalance(textsHeight, ShopConfig.BalanceHeight, column)
 end
 
--- Card com o ícone e os textos em cima; o lugar da compra, embaixo, é de quem chama
-local function createTile(tile: Tile, parent: Instance): TileParts
-	local block = createBlock(parent, tile.height)
-	local card = SettingsElements.createCard(tile.color, block.body)
-	card.Name = tile.name
+-- Card com a seringa e os textos em cima; o lugar da compra fica embaixo
+local function createTile(settings: ReviveSettings, parent: Instance): TileParts
+	local block = ShopContent.createBlock(parent, ShopConfig.MinTileHeight)
+	local card = SettingsElements.createCard(ui.CardColor, block.body)
+	card.Name = settings.ProductKey
 	card.Size = UDim2.fromScale(1, 1)
 
 	-- Tudo que fica acima do botão
@@ -336,24 +234,16 @@ local function createTile(tile: Tile, parent: Instance): TileParts
 	)
 	area.ZIndex = 2
 
-	local icon = tile.createIcon(area)
+	local icon = ShopIcons.createSyringe(area)
 	local iconScale = Instance.new("UIScale")
-	iconScale.Scale = tile.iconScale
+	iconScale.Scale = ShopConfig.SyringeIconScale
 	iconScale.Parent = icon
+	icon.Position = UDim2.new(0, ShopConfig.TileIconWidth / 2, 0.5, 0)
 
-	icon.Position = UDim2.new(0, (tile.iconWidth or ShopConfig.TileIconWidth) / 2, 0.5, 0)
+	local balance = createTileTexts(settings, area)
+	block.hitbox = ShopContent.createHitbox(block.body)
 
-	local title, detail, balance = createTileTexts(tile, area)
-	block.hitbox = createHitbox(block.body)
-
-	return {
-		block = block,
-		card = card,
-		icon = icon,
-		title = title,
-		detail = detail,
-		balance = balance,
-	}
+	return { block = block, card = card, icon = icon, balance = balance }
 end
 
 -- Botão ou aviso, na largura toda, na base do card
@@ -361,12 +251,6 @@ local function placeButton(button: GuiObject)
 	button.AnchorPoint = Vector2.new(0.5, 1)
 	button.Position = UDim2.new(0.5, 0, 1, -ShopConfig.TileInset)
 	button.Size = UDim2.new(1, -ShopConfig.TileInset * 2, 0, ShopConfig.ButtonHeight)
-end
-
--- O preço sobre amarelo, para os dois destaques
-local function highlightButton(button: TextButton)
-	button.BackgroundColor3 = ui.HighlightButtonColor
-	button.TextColor3 = ui.DarkTextColor
 end
 
 local function createOffer(productKey: string, parts: TileParts): Offer
@@ -377,175 +261,6 @@ local function createOffer(productKey: string, parts: TileParts): Offer
 	placeButton(buyButton)
 
 	return { productKey = productKey, buyButton = buyButton, comingSoon = comingSoon }
-end
-
-local function createBoost(parent: Instance): (TileParts, Offer)
-	local parts = createTile({
-		name = "XpBoost",
-		title = texts.BoostTitle,
-		detail = texts.BoostDescription,
-		color = ShopConfig.BoostColor,
-		createIcon = ShopIcons.createPerson,
-		iconScale = ShopConfig.PeopleIconScale,
-	}, parent)
-
-	local offer = createOffer(ShopConfig.BoostProductKey, parts)
-	highlightButton(offer.buyButton)
-
-	return parts, offer
-end
-
-local function createRation(parent: Instance): (TileParts, Offer, Shine)
-	local parts = createTile({
-		name = "Ration",
-		title = texts.RationTitle,
-		detail = texts.RationDescription,
-		color = ShopConfig.FeaturedBaseColor,
-		createIcon = ShopIcons.createTeam,
-		iconScale = ShopConfig.PeopleIconScale,
-	}, parent)
-	addGradient(parts.card, ShopConfig.FeaturedEdgeColor, ShopConfig.FeaturedCenterColor)
-	local shine = createShine(parts.card)
-
-	local offer = createOffer(ShopConfig.RationProductKey, parts)
-	highlightButton(offer.buyButton)
-
-	return parts, offer, shine
-end
-
--- O botão, o "Coming soon" e o "Owned" de um Game Pass, no mesmo lugar
-local function createPassButtons(parts: TileParts): PassButtons
-	local comingSoon = createComingSoon(parts.card)
-	local owned = createOwned(parts.card)
-	-- No body, e não no card, para ficar por cima do hitbox
-	local buyButton = createBuyButton(parts.block.body)
-	for _, button in { comingSoon, owned, buyButton } :: { GuiObject } do
-		placeButton(button)
-	end
-
-	return { buyButton = buyButton, comingSoon = comingSoon, owned = owned }
-end
-
-local function createStarterPack(parent: Instance): (TileParts, PassButtons)
-	local parts = createTile({
-		name = "StarterPack",
-		title = texts.StarterPackName,
-		detail = texts.StarterPackDetail,
-		color = ShopConfig.StarterPackColor,
-		createIcon = ShopIcons.createSmg,
-		iconScale = ShopConfig.SmgIconScale,
-		height = ShopConfig.StarterPackTileHeight,
-		iconWidth = ShopConfig.StarterPackIconWidth,
-		titleHeight = ShopConfig.StarterPackTitleHeight,
-		titleTextSize = ShopConfig.StarterPackTitleTextSize,
-		detailHeight = ShopConfig.StarterPackDetailHeight,
-		detailTextSize = ShopConfig.StarterPackDetailTextSize,
-	}, parent)
-	parts.detail.TextColor3 = menu.TextColor
-
-	local buttons = createPassButtons(parts)
-	highlightButton(buttons.buyButton)
-
-	return parts, buttons
-end
-
--- O destaque maior: degradê dourado, brilho e contorno grosso que pulsa
-local function createVip(parent: Instance): (TileParts, PassButtons, Shine, UIStroke)
-	local parts = createTile({
-		name = "Vip",
-		title = texts.VipName,
-		detail = texts.VipDetail,
-		color = ShopConfig.FeaturedBaseColor,
-		createIcon = ShopIcons.createCrown,
-		iconScale = 1,
-		height = ShopConfig.VipTileHeight,
-		iconWidth = ShopConfig.VipIconWidth,
-		titleHeight = ShopConfig.VipTitleHeight,
-		titleTextSize = ShopConfig.VipTitleTextSize,
-		detailHeight = ShopConfig.VipDetailHeight,
-		detailTextSize = ShopConfig.VipDetailTextSize,
-	}, parent)
-	addGradient(parts.card, ShopConfig.VipEdgeColor, ShopConfig.VipCenterColor)
-	local shine = createShine(parts.card)
-	parts.detail.RichText = true
-	parts.detail.TextColor3 = menu.TextColor
-	parts.detail.LineHeight = ShopConfig.VipDetailLineHeight
-
-	local border = parts.card:FindFirstChildOfClass("UIStroke") :: UIStroke
-	border.Color = VipConfig.GoldColor
-	border.Thickness = ShopConfig.VipBorderThickness
-	parts.title.TextColor3 = VipConfig.GoldColor
-
-	local buttons = createPassButtons(parts)
-	highlightButton(buttons.buyButton)
-
-	return parts, buttons, shine, border
-end
-
--- Os textos vêm do DirtCapacityOffer
-local function createDirtCapacity(parent: Instance): (TileParts, DirtCapacity)
-	local parts = createTile({
-		name = "DirtCapacity",
-		title = "",
-		detail = "",
-		color = ui.CardColor,
-		createIcon = ShopIcons.createDirtCubes,
-		iconScale = ShopConfig.DirtIconScale,
-		titleTextSize = ShopConfig.DirtTitleTextSize,
-	}, parent)
-	local buttons = createPassButtons(parts)
-
-	return parts, { title = parts.title, detail = parts.detail, buttons = buttons }
-end
-
-local function createDoubleDirt(parent: Instance): (TileParts, PassButtons)
-	local parts = createTile({
-		name = "DoubleDirt",
-		title = texts.DoubleDirtTitle,
-		detail = texts.DoubleDirtDescription,
-		color = ui.CardColor,
-		createIcon = ShopIcons.createShovel,
-		iconScale = ShopConfig.DoubleDirtIconScale,
-	}, parent)
-
-	return parts, createPassButtons(parts)
-end
-
--- Divide com as outras o que sobra das linhas de altura própria e dos vãos
-local function createRowFrame(order: number, parent: Instance): Frame
-	local reserved = ShopConfig.VipTileHeight
-		+ ShopConfig.StarterPackTileHeight
-		+ ShopConfig.ContentGap * GAP_COUNT
-	local row = SettingsElements.createFrame(ui.BodyColor, 1, parent)
-	row.LayoutOrder = order
-	row.Size = UDim2.new(1, 0, 1 / ROW_COUNT, -reserved / ROW_COUNT)
-
-	return row
-end
-
--- As do VIP e do Starter Pack, de altura própria
-local function createTallRow(order: number, height: number, parent: Instance): Frame
-	local row = SettingsElements.createFrame(ui.BodyColor, 1, parent)
-	row.LayoutOrder = order
-	row.Size = UDim2.new(1, 0, 0, height)
-
-	return row
-end
-
--- Uma linha com duas colunas. Devolve as duas células
-local function createRow(order: number, parent: Instance): (Frame, Frame)
-	local gap = ShopConfig.ContentGap
-	local row = createRowFrame(order, parent)
-
-	local function createCell(column: number): Frame
-		local cell = SettingsElements.createFrame(ui.BodyColor, 1, row)
-		cell.Position = UDim2.new(column / 2, column * gap / 2, 0, 0)
-		cell.Size = UDim2.new(0.5, -gap / 2, 1, 0)
-
-		return cell
-	end
-
-	return createCell(0), createCell(1)
 end
 
 -- À direita dos textos, no meio da altura acima do botão. No body, para acompanhar a animação do card,
@@ -566,7 +281,7 @@ local function createSaving(comparedKey: string, parent: Instance): Saving
 	frame.Visible = false
 	frame.ZIndex = 7
 
-	local shine = createShine(frame)
+	local shine = ShopContent.createShine(frame)
 
 	local titleHeight = ShopConfig.SavingTitleHeight
 	local title =
@@ -590,26 +305,8 @@ local function createSaving(comparedKey: string, parent: Instance): Saving
 	}
 end
 
-local function createRevive(
-	settings: {
-		ProductKey: string,
-		Name: string,
-		Detail: string,
-		ComparedTo: string?,
-	},
-	parent: Instance
-): (TileParts, Offer)
-	local parts = createTile({
-		name = settings.ProductKey,
-		title = settings.Name,
-		detail = settings.Detail,
-		color = ui.CardColor,
-		createIcon = ShopIcons.createSyringe,
-		iconScale = ShopConfig.SyringeIconScale,
-		detailHeight = ShopConfig.ReviveDetailHeight,
-		balanceHeight = ShopConfig.BalanceHeight,
-	}, parent)
-
+local function createRevive(settings: ReviveSettings, parent: Instance): (TileParts, Offer)
+	local parts = createTile(settings, parent)
 	local offer = createOffer(settings.ProductKey, parts)
 	offer.balance = parts.balance
 	if settings.ComparedTo then
@@ -619,8 +316,7 @@ local function createRevive(
 	return parts, offer
 end
 
--- Os cards do Self-revive, um por célula, na ordem do ShopConfig. Servem também ao menu de compra da
--- tela de morte
+-- Os cards do Self-revive do menu de compra da tela de morte, um por célula, na ordem do ShopConfig
 function ShopContent.createReviveCards(cells: { Frame }): ReviveCards
 	local cards: ReviveCards = { blocks = {}, icons = {}, badges = {}, shines = {}, offers = {} }
 	for index, settings in ShopConfig.SelfReviveOffers do
@@ -635,56 +331,6 @@ function ShopContent.createReviveCards(cells: { Frame }): ReviveCards
 	end
 
 	return cards
-end
-
-local function append<T>(list: { T }, items: { T })
-	table.move(items, 1, #items, #list + 1, list)
-end
-
--- O parent organiza as linhas pela LayoutOrder
-function ShopContent.create(parent: Instance): Content
-	local vipRow = createTallRow(1, ShopConfig.VipTileHeight, parent)
-	local vip, vipButtons, vipShine, vipBorder = createVip(vipRow)
-	local packRow = createTallRow(2, ShopConfig.StarterPackTileHeight, parent)
-	local pack, starterPack = createStarterPack(packRow)
-	local doubleCell, dirtCell = createRow(3, parent)
-	local double, doubleDirt = createDoubleDirt(doubleCell)
-	local dirt, dirtCapacity = createDirtCapacity(dirtCell)
-	local boostCell, rationCell = createRow(4, parent)
-	local boost, boostOffer = createBoost(boostCell)
-	local ration, rationOffer, rationShine = createRation(rationCell)
-
-	local blocks = { vip.block, pack.block, double.block, dirt.block, boost.block, ration.block }
-	local icons = { vip.icon, pack.icon, double.icon, dirt.icon, boost.icon, ration.icon }
-	local offers = { boostOffer, rationOffer }
-	local shines = { vipShine, rationShine }
-
-	local vipBadge = createBadge(texts.VipBadge, vip.block.body)
-	local starterPackBadge = createBadge("", pack.block.body)
-	starterPackBadge.frame.Visible = false
-	local badges = { vipBadge, starterPackBadge }
-
-	local revives = ShopContent.createReviveCards({ createRow(5, parent) })
-	append(blocks, revives.blocks)
-	append(icons, revives.icons)
-	append(offers, revives.offers)
-	append(badges, revives.badges)
-	append(shines, revives.shines)
-
-	return {
-		badges = badges,
-		vipBadge = vipBadge,
-		starterPackBadge = starterPackBadge,
-		blocks = blocks,
-		icons = icons,
-		offers = offers,
-		vip = vipButtons,
-		starterPack = starterPack,
-		dirtCapacity = dirtCapacity,
-		doubleDirt = doubleDirt,
-		shines = shines,
-		vipBorder = vipBorder,
-	}
 end
 
 return table.freeze(ShopContent)

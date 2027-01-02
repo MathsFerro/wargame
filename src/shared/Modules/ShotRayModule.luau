@@ -12,6 +12,8 @@ local ShotEffectConfig = require(script.Parent.Parent.ShotEffectConfig)
 -- Reaproveitado para não criar um objeto por disparo. Nada aqui pausa a thread.
 local raycastParams = RaycastParams.new()
 raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+local characterParams = RaycastParams.new()
+characterParams.FilterType = Enum.RaycastFilterType.Include
 
 export type Trace = {
 	Part: BasePart?, -- nil se nada foi atingido
@@ -53,12 +55,16 @@ local function classifySurface(result: RaycastResult): ShotEffectConfig.Surface
 	return if ShotEffectConfig.DirtMaterials[result.Material] then "Dirt" else "Hard"
 end
 
+-- ignored: o que o raio também atravessa
 function ShotRayModule.cast(
 	shooterCharacter: Model,
 	origin: Vector3,
-	displacement: Vector3
+	displacement: Vector3,
+	ignored: { Instance }?
 ): RaycastResult?
-	raycastParams.FilterDescendantsInstances = { shooterCharacter }
+	local excluded: { Instance } = if ignored then table.clone(ignored) else {}
+	table.insert(excluded, shooterCharacter)
+	raycastParams.FilterDescendantsInstances = excluded
 
 	while true do
 		local result = workspace:Raycast(origin, displacement, raycastParams)
@@ -75,10 +81,34 @@ function ShotRayModule.cast(
 	end
 end
 
+-- O raio contra um personagem só, sem o resto do mundo
+function ShotRayModule.castCharacter(
+	character: Model,
+	origin: Vector3,
+	displacement: Vector3
+): RaycastResult?
+	local included: { Instance } = {}
+	for _, child in character:GetChildren() do
+		local isSkipped = child:IsA("Accoutrement")
+			or (child:IsA("BasePart") and findPassThrough(child) ~= nil)
+		if not isSkipped then
+			table.insert(included, child)
+		end
+	end
+	characterParams.FilterDescendantsInstances = included
+
+	return workspace:Raycast(origin, displacement, characterParams)
+end
+
 -- O raio com o ponto e a superfície que os efeitos usam. Chamar antes de aplicar o dano: o bloco
 -- pode ser destruído e o eliminado some
-function ShotRayModule.trace(shooterCharacter: Model, origin: Vector3, displacement: Vector3): Trace
-	local result = ShotRayModule.cast(shooterCharacter, origin, displacement)
+function ShotRayModule.trace(
+	shooterCharacter: Model,
+	origin: Vector3,
+	displacement: Vector3,
+	ignored: { Instance }?
+): Trace
+	local result = ShotRayModule.cast(shooterCharacter, origin, displacement, ignored)
 	if not result then
 		return { EndPoint = origin + displacement, Normal = Vector3.zero, Surface = "None" }
 	end

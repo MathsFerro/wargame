@@ -8,6 +8,7 @@ local Teams = game:GetService("Teams")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AllyHighlights = require(script.Parent.AllyHighlights)
 local Cursor = require(script.Parent.Parent.Input.Cursor)
+local MatchScoreState = require(script.Parent.Parent.Match.MatchScoreState)
 local OverviewCamera = require(script.Parent.OverviewCamera)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local TeamRulesModule = require(ReplicatedStorage.Shared.Modules.TeamRulesModule)
@@ -24,7 +25,13 @@ local selectScreen = TeamSelectScreen.new(playerGui)
 local teams: { Team } = {}
 local isChoosing = false
 
--- Só para exibição: quem decide a entrada é o server
+local function showCaptures()
+	for _, team in teams do
+		selectScreen:setCaptures(team.Name, MatchScoreState.getCaptures(team.Name))
+	end
+end
+
+-- Só para exibição: quem decide a entrada é o server. As contagens são só de jogadores
 local function refreshSelectScreen()
 	local isShown = player.Team == nil
 	selectScreen:setVisible(isShown)
@@ -33,9 +40,11 @@ local function refreshSelectScreen()
 
 	for index, team in teams do
 		local otherTeam = teams[if index == 1 then 2 else 1]
+		local playerCount = #team:GetPlayers()
+		selectScreen:setPlayerCount(team.Name, playerCount)
 		selectScreen:setAvailable(
 			team.Name,
-			TeamRulesModule.canJoin(#team:GetPlayers(), #otherTeam:GetPlayers())
+			TeamRulesModule.canJoin(playerCount, #otherTeam:GetPlayers())
 		)
 	end
 end
@@ -48,6 +57,7 @@ for _, team in teams do
 	team.PlayerRemoved:Connect(refreshSelectScreen)
 end
 player:GetPropertyChangedSignal("Team"):Connect(refreshSelectScreen)
+MatchScoreState.onCapturesChanged(showCaptures)
 selectScreen:onChosen(function(teamName)
 	if isChoosing then
 		return
@@ -58,6 +68,7 @@ selectScreen:onChosen(function(teamName)
 	isChoosing = false
 	selectScreen:setMessage(if response.Success then "" else response.Message)
 end)
+showCaptures()
 refreshSelectScreen()
 
 local button = TeamSwitchButton.new(playerGui)

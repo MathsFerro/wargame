@@ -1,6 +1,7 @@
 --!strict
--- Regra do agachar (deitar e rastejar): quem pode deitar e levantar, a altura e a pose do corpo
--- e a velocidade.
+-- Regra do agachar (deitar e rastejar): quem pode deitar e levantar, a pose do corpo e a
+-- velocidade. O HipHeight é só do client, que move o corpo: replicado daqui, o valor final dava um
+-- tranco no Humanoid, e quem levantava saía do chão.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,8 +25,8 @@ type Crouch = {
 }
 
 local crouches: { [Player]: Crouch } = {}
-local lastStartTimes: { [Player]: number } = {}
-local lastStandTimes: { [Player]: number } = {}
+-- Da última vez que o jogador deitou ou levantou por pedido
+local lastChangeTimes: { [Player]: number } = {}
 local crouchStartObservers: { CrouchStartObserver } = {}
 
 local CrouchService = {}
@@ -81,7 +82,6 @@ local function stopCrouching(player: Player)
 	end
 	-- Um corpo morto não precisa levantar
 	if crouch.humanoid.Health > 0 then
-		crouch.humanoid.HipHeight = CrouchConfig.StandingHipHeight
 		poseBody(crouch.character, 0)
 	end
 	crouch.character:SetAttribute(CrouchConfig.CrouchingAttribute, false)
@@ -99,14 +99,18 @@ local function watchCrouch(player: Player, humanoid: Humanoid): { RBXScriptConne
 	}
 end
 
+local function isChangingTooFast(player: Player): boolean
+	local lastChangeTime = lastChangeTimes[player]
+
+	return lastChangeTime ~= nil and os.clock() - lastChangeTime < CrouchConfig.MinChangeInterval
+end
+
 local function startCrouching(player: Player, character: Model, humanoid: Humanoid): Response
 	if crouches[player] then
 		return { Success = true, Message = "Already crouching" }
 	end
 
-	local now = os.clock()
-	local lastStartTime = lastStartTimes[player]
-	if lastStartTime and now - lastStartTime < CrouchConfig.MinStartInterval then
+	if isChangingTooFast(player) then
 		return reject("Crouching too fast")
 	end
 
@@ -115,13 +119,12 @@ local function startCrouching(player: Player, character: Model, humanoid: Humano
 		return reject("You can't crouch in the air")
 	end
 
-	lastStartTimes[player] = now
+	lastChangeTimes[player] = os.clock()
 	crouches[player] = {
 		character = character,
 		humanoid = humanoid,
 		connections = watchCrouch(player, humanoid),
 	}
-	humanoid.HipHeight = CrouchConfig.StandingHipHeight - CrouchConfig.Drop
 	poseBody(character, 1)
 	character:SetAttribute(CrouchConfig.CrouchingAttribute, true)
 	WalkSpeedService.request(humanoid, "Crouch", CrouchConfig.WalkSpeed)
@@ -152,17 +155,15 @@ function CrouchService.setCrouching(player: Player, isCrouching: boolean): Respo
 		return { Success = true, Message = "Already standing" }
 	end
 
-	local now = os.clock()
-	local lastStandTime = lastStandTimes[player]
-	if lastStandTime and now - lastStandTime < CrouchConfig.MinStandInterval then
+	if isChangingTooFast(player) then
 		return reject("Standing too fast")
 	end
-	lastStandTimes[player] = now
 
 	if not CrouchSpaceModule.canStand(character) then
 		return reject("Not enough room to stand")
 	end
 
+	lastChangeTimes[player] = os.clock()
 	stopCrouching(player)
 
 	return { Success = true, Message = "Standing" }
@@ -180,8 +181,7 @@ function CrouchService.init()
 	RunService.PreSimulation:Connect(flattenLimbs)
 	Players.PlayerRemoving:Connect(function(player)
 		stopCrouching(player)
-		lastStartTimes[player] = nil
-		lastStandTimes[player] = nil
+		lastChangeTimes[player] = nil
 	end)
 end
 

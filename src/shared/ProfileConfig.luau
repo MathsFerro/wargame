@@ -37,11 +37,10 @@ export type StatId =
 
 export type Stat = { Id: StatId, Label: string }
 
-export type Section = { Title: string, Stats: { Stat } }
+export type Section = { Title: string?, Stats: { Stat } } -- sem título, os blocos ficam soltos
 
 -- Na ordem da grade, da esquerda para a direita e de cima para baixo
 local COMBAT: Section = {
-	Title = "COMBAT",
 	Stats = {
 		{ Id = "Kills", Label = "KILLS" },
 		{ Id = "Deaths", Label = "DEATHS" },
@@ -56,7 +55,7 @@ local MATCH: Section = {
 	Title = "MATCH",
 	Stats = {
 		{ Id = "Wins", Label = "WINS" },
-		{ Id = "FlagsCaptured", Label = "FLAGS CAPTURED" },
+		{ Id = "FlagsCaptured", Label = "FLAGS" },
 		{ Id = "PlayTime", Label = "PLAY TIME" },
 	},
 }
@@ -64,9 +63,9 @@ local MATCH: Section = {
 local BUILD: Section = {
 	Title = "BUILD",
 	Stats = {
-		{ Id = "BlocksPlaced", Label = "STRUCTURES BUILT" },
-		{ Id = "BlocksDestroyed", Label = "BLOCKS DESTROYED" },
-		{ Id = "BestWeapon", Label = "BEST WEAPON" },
+		{ Id = "BlocksPlaced", Label = "STRUCTURES" },
+		{ Id = "BlocksDestroyed", Label = "BLOCKS" },
+		{ Id = "BestWeapon", Label = "BEST GUN" },
 	},
 }
 
@@ -90,36 +89,44 @@ local ProfileConfig = {
 	-- A foto do avatar, pelo UserId do próprio jogador
 	AvatarImage = "rbxthumb://type=AvatarHeadShot&id={userId}&w=150&h=150",
 
-	-- Cabe em 580x206, a área das colunas na menor tela; em telas altas, os blocos esticam
+	-- Medidas de desenho da área da aba na tela de loadout: o cartão do jogador à esquerda e, à
+	-- direita, os seis blocos de combate em cima e as duas listas embaixo
 	Panel = table.freeze({
-		Gap = 8, -- entre os blocos
-		Padding = 8, -- dentro do cartão do jogador e nas laterais das listas
+		Gap = 6, -- entre os blocos
+		Padding = 8, -- dentro do cartão do jogador
 		StatusTextSize = 22,
 
-		PlayerWidth = 150,
+		PlayerWidth = 188,
+		PlayerBorderThickness = 3,
+		AvatarSize = 64,
 		TextGap = 4, -- entre a foto, os textos e a barra
-		NameHeight = 22,
-		NameTextSize = 16,
-		LevelHeight = 20,
-		LevelTextSize = 17,
-		BarHeight = 10,
-		XpHeight = 16,
-		XpTextSize = 12,
+		NameHeight = 18,
+		NameTextSize = 14,
+		LevelHeight = 18,
+		LevelTextSize = 16,
+		BarHeight = 8,
+		XpHeight = 14,
+		XpTextSize = 11,
 
-		CombatHeightFraction = 0.53, -- o resto é das listas "Match" e "Build"
-		CombatColumns = 3,
-		TitleHeight = 20,
-		TitleTextSize = 16,
-		BodyPadding = 3, -- acima e abaixo do conteúdo de um bloco
+		-- Blocos de combate: o número grande em cima e o rótulo embaixo
+		StatColumns = 3,
+		StatHeight = 48,
+		ValueTop = 4,
+		ValueHeight = 26,
+		ValueMaxTextSize = 22,
+		LabelHeight = 13,
+		LabelTextSize = 11,
 
-		LabelHeight = 15,
-		LabelTextSize = 13,
-		ValueMaxTextSize = 30,
-		CombatCellMaxHeight = 49, -- rótulo e número ficam juntos em telas altas
-
+		-- Listas "Match" e "Build": título e uma linha por estatística
+		ListInset = 6,
+		ListTitleHeight = 14,
+		ListTitleTextSize = 12,
+		RowHeight = 28,
+		RowGap = 3,
+		RowPadding = 6, -- nas laterais de uma linha
 		RowTextSize = 11,
-		RowNameFraction = 0.58, -- o resto da linha é do valor
-		RowMaxHeight = 34,
+		RowValueTextSize = 12,
+		RowNameFraction = 0.55, -- o resto da linha é do valor
 	}),
 }
 

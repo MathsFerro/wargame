@@ -1,122 +1,136 @@
 --!strict
--- Blocos de estatísticas do Profile, sobre as peças do menu de Settings.
+-- Blocos de estatísticas do Profile: os de combate, com o número grande, e as listas com título.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LoadoutElements = require(script.Parent.Parent.Loadout.LoadoutElements)
 local ProfileConfig = require(ReplicatedStorage.Shared.ProfileConfig)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local TileElements = require(script.Parent.Parent.Ui.TileElements)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 local config = ProfileConfig.Panel
 
-export type Section = { frame: Frame, body: Frame }
+local LIST_ROWS_TOP = config.ListInset + config.ListTitleHeight + config.TextGap
 
 -- O rótulo que recebe o valor de cada estatística
 export type Values = { [ProfileConfig.StatId]: TextLabel }
 
 local ProfileElements = {}
 
-local function createArea(parent: Instance): Frame
-	local area = Instance.new("Frame")
-	area.BackgroundTransparency = 1
-	area.Parent = parent
-
-	return area
-end
-
--- Ocupa a área toda até o limite de altura, e fica no meio dela
-local function createCappedArea(maxHeight: number, parent: Instance): Frame
-	local area = createArea(parent)
-	area.AnchorPoint = Vector2.new(0.5, 0.5)
-	area.Position = UDim2.fromScale(0.5, 0.5)
-	area.Size = UDim2.fromScale(1, 1)
-
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(math.huge, maxHeight)
-	limit.Parent = area
-
-	return area
-end
-
--- Bloco com borda e faixa de título
-function ProfileElements.createSection(title: string, parent: Instance): Section
-	local frame = SettingsElements.createCard(ui.CardColor, parent)
-	frame.Name = title
-
-	local header = SettingsElements.createFrame(ui.HeaderColor, 0, frame)
-	header.Size = UDim2.new(1, 0, 0, config.TitleHeight)
-	local label = SettingsElements.createLabel(title, config.TitleTextSize, header)
-	label.Position = UDim2.fromOffset(config.Padding, 0)
-	label.Size = UDim2.new(1, -config.Padding * 2, 1, 0)
-
-	local body = createArea(frame)
-	body.Position = UDim2.fromOffset(0, config.TitleHeight + config.BodyPadding)
-	body.Size = UDim2.new(1, 0, 1, -(config.TitleHeight + config.BodyPadding * 2))
-
-	return { frame = frame, body = body }
-end
-
--- Rótulo em cima e número grande embaixo
-local function createCell(stat: ProfileConfig.Stat, parent: Instance): TextLabel
-	local label = SettingsElements.createLabel(stat.Label, config.LabelTextSize, parent)
-	label.TextColor3 = ui.MutedTextColor
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.Size = UDim2.new(1, 0, 0, config.LabelHeight)
+-- Número grande em cima e rótulo embaixo
+local function createStatTile(stat: ProfileConfig.Stat, parent: Instance): (Frame, TextLabel)
+	local tile = TileElements.createTile(parent)
+	tile.Name = stat.Id
 
 	-- Encolhe o texto em vez de cortar valores longos
-	local value = SettingsElements.createLabel("", config.ValueMaxTextSize, parent)
-	value.FontFace = menu.TitleFont
+	local value = LoadoutElements.createText({
+		textSize = config.ValueMaxTextSize,
+		position = UDim2.fromOffset(config.Padding, config.ValueTop),
+		size = UDim2.new(1, -config.Padding * 2, 0, config.ValueHeight),
+		isTitle = true,
+		color = menu.AccentColor,
+	}, tile)
 	value.TextXAlignment = Enum.TextXAlignment.Center
+	value.TextTruncate = Enum.TextTruncate.None
 	value.TextScaled = true
-	value.Position = UDim2.fromOffset(0, config.LabelHeight)
-	value.Size = UDim2.new(1, 0, 1, -config.LabelHeight)
-
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = config.ValueMaxTextSize
 	limit.Parent = value
 
-	return value
+	local label = LoadoutElements.createText({
+		text = stat.Label,
+		textSize = config.LabelTextSize,
+		position = UDim2.fromOffset(0, config.ValueTop + config.ValueHeight),
+		size = UDim2.new(1, 0, 0, config.LabelHeight),
+		color = ui.MutedTextColor,
+	}, tile)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+
+	return tile, value
 end
 
-function ProfileElements.fillGrid(section: ProfileConfig.Section, body: Frame, values: Values)
-	local columns = config.CombatColumns
-	local rows = math.ceil(#section.Stats / columns)
+-- Altura da grade com todos os blocos da seção
+function ProfileElements.getGridHeight(section: ProfileConfig.Section): number
+	local rows = math.ceil(#section.Stats / config.StatColumns)
+
+	return rows * config.StatHeight + (rows - 1) * config.Gap
+end
+
+-- Blocos soltos, em colunas iguais, a partir do topo do pai
+function ProfileElements.fillGrid(section: ProfileConfig.Section, parent: Instance, values: Values)
+	local columns = config.StatColumns
+	local gapShare = config.Gap * (columns - 1) / columns
 	for index, stat in section.Stats do
-		local slot = createArea(body)
-		slot.Position =
-			UDim2.fromScale((index - 1) % columns / columns, (index - 1) // columns / rows)
-		slot.Size = UDim2.fromScale(1 / columns, 1 / rows)
-		values[stat.Id] = createCell(stat, createCappedArea(config.CombatCellMaxHeight, slot))
+		local column = (index - 1) % columns
+		local row = (index - 1) // columns
+		local tile, value = createStatTile(stat, parent)
+		tile.Position = UDim2.new(
+			column / columns,
+			column * config.Gap / columns,
+			0,
+			row * (config.StatHeight + config.Gap)
+		)
+		tile.Size = UDim2.new(1 / columns, -gapShare, 0, config.StatHeight)
+		values[stat.Id] = value
 	end
 end
 
--- Nome à esquerda e valor à direita
-local function createRow(stat: ProfileConfig.Stat, parent: Instance): TextLabel
-	local name = SettingsElements.createLabel(stat.Label, config.RowTextSize, parent)
-	name.TextColor3 = ui.MutedTextColor
-	name.Size = UDim2.fromScale(config.RowNameFraction, 1)
+-- Nome à esquerda e valor à direita, sobre uma faixa escura
+local function createRow(stat: ProfileConfig.Stat, parent: Instance): (Frame, TextLabel)
+	local row = SettingsElements.createFrame(ui.TrackColor, 0, parent)
+	row.Name = stat.Id
+	SettingsElements.addCorner(row)
 
-	local value = SettingsElements.createLabel("", config.RowTextSize, parent)
-	value.FontFace = menu.TitleFont
+	local padding = config.RowPadding
+	local nameFraction = config.RowNameFraction
+	LoadoutElements.createText({
+		text = stat.Label,
+		textSize = config.RowTextSize,
+		position = UDim2.fromOffset(padding, 0),
+		size = UDim2.new(nameFraction, -padding, 1, 0),
+		color = ui.MutedTextColor,
+	}, row)
+
+	local value = LoadoutElements.createText({
+		textSize = config.RowValueTextSize,
+		position = UDim2.fromScale(nameFraction, 0),
+		size = UDim2.new(1 - nameFraction, -padding, 1, 0),
+		isTitle = true,
+	}, row)
 	value.TextXAlignment = Enum.TextXAlignment.Right
-	value.TextTruncate = Enum.TextTruncate.AtEnd
-	value.Position = UDim2.fromScale(config.RowNameFraction, 0)
-	value.Size = UDim2.fromScale(1 - config.RowNameFraction, 1)
 
-	return value
+	return row, value
 end
 
-function ProfileElements.fillList(section: ProfileConfig.Section, body: Frame, values: Values)
-	local count = #section.Stats
-	local list = createCappedArea(config.RowMaxHeight * count, body)
+-- Bloco com o título dourado e uma linha por estatística. Quem cria o posiciona
+function ProfileElements.createList(
+	section: ProfileConfig.Section,
+	parent: Instance,
+	values: Values
+): Frame
+	local inset = config.ListInset
+	local tile = TileElements.createTile(parent)
+	LoadoutElements.createText({
+		text = section.Title,
+		textSize = config.ListTitleTextSize,
+		position = UDim2.fromOffset(inset, inset),
+		size = UDim2.new(1, -inset * 2, 0, config.ListTitleHeight),
+		isTitle = true,
+		color = ui.GoldColor,
+	}, tile)
+
 	for index, stat in section.Stats do
-		local row = createArea(list)
-		row.Position = UDim2.new(0, config.Padding, (index - 1) / count, 0)
-		row.Size = UDim2.new(1, -config.Padding * 2, 1 / count, 0)
-		values[stat.Id] = createRow(stat, row)
+		local row, value = createRow(stat, tile)
+		local top = LIST_ROWS_TOP + (index - 1) * (config.RowHeight + config.RowGap)
+		row.Position = UDim2.fromOffset(inset, top)
+		row.Size = UDim2.new(1, -inset * 2, 0, config.RowHeight)
+		values[stat.Id] = value
 	end
+
+	return tile
 end
 
 return table.freeze(ProfileElements)

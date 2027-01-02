@@ -26,10 +26,12 @@ type Belongings = {
 	dirt: number,
 }
 
--- Uma compra aberta pela tela de morte, à espera do recibo
+-- Uma compra aberta pela tela de morte, até o recibo chegar e a janela fechar
 type PendingPurchase = {
 	deathId: number,
 	paidAt: number?, -- quando a janela fechou com a compra feita. nil com ela aberta
+	isCredited: boolean, -- o recibo chegou, e falta só reviver
+	reviveThread: thread?,
 }
 
 local NO_ROOM_MESSAGE = "No room to revive here"
@@ -154,6 +156,25 @@ local function findByDeath(purchases: { PendingPurchase }, death: TeamService.De
 	return nil
 end
 
+-- A compra a que um recibo responde: a da morte atual ou, sem ela, a mais antiga
+local function findForReceipt(
+	purchases: { PendingPurchase },
+	death: TeamService.Death?
+): PendingPurchase?
+	local oldest: PendingPurchase? = nil
+	for _, pending in purchases do
+		if pending.isCredited then
+			continue
+		end
+		if death and pending.deathId == death.id then
+			return pending
+		end
+		oldest = oldest or pending
+	end
+
+	return oldest
+end
+
 -- O Roblox mostra uma janela de compra por vez, então no máximo uma está aberta
 local function findOpen(purchases: { PendingPurchase }): number?
 	for index, pending in purchases do
@@ -177,19 +198,19 @@ local function addPurchase(player: Player, death: TeamService.Death)
 	-- Uma janela deixada aberta em outra morte passa a valer para esta
 	removeOpenPurchase(player)
 	local purchases = readPurchases(player)
-	table.insert(purchases, { deathId = death.id })
+	table.insert(purchases, { deathId = death.id, isCredited = false })
 	if #purchases > ReviveConfig.MaxPendingPurchases then
 		table.remove(purchases, 1)
 	end
 	pendingPurchases[player] = purchases
 end
 
--- A compra a que um recibo responde: a da morte atual ou, sem ela, a mais antiga
-local function takePurchase(player: Player): PendingPurchase?
+local function removePurchase(player: Player, pending: PendingPurchase)
 	local purchases = readPurchases(player)
-	local index = findByDeath(purchases, TeamService.getDeath(player)) or 1
-
-	return table.remove(purchases, index)
+	local index = table.find(purchases, pending)
+	if index then
+		table.remove(purchases, index)
+	end
 end
 
 -- Sem compra em andamento: com o menu ainda aberto, o tempo do respawn continua parado; senão, volta
@@ -247,6 +268,79 @@ local function openPurchase(
 	return { Success = true, Message = "Purchase opened" }
 end
 
+local function reviveFromPurchase(player: Player, pending: PendingPurchase): boolean
+	local death = TeamService.getDeath(player)
+	if not death or death.id ~= pending.deathId then
+		return false
+	end
+
+	local response = useRevive(player, death)
+	if not response.Success then
+		TeamService.resumeRespawn(player, death)
+	end
+
+	return response.Success
+end
+
+-- A compra creditada revive sozinha, gastando um item do que entrou. Se aquela morte já não aceita,
+-- ou o revive falha, fica tudo no saldo, e o jogador é avisado
+local function finishPurchase(player: Player, pending: PendingPurchase)
+	if pending.reviveThread then
+		task.cancel(pending.reviveThread)
+		pending.reviveThread = nil
+	end
+	-- O jogador pode ter saído durante a espera: o item já está no saldo dele
+	if player.Parent ~= Players then
+		return
+	end
+
+	removePurchase(player, pending)
+	player:SetAttribute(ReviveConfig.PendingAttribute, nil)
+	if reviveFromPurchase(player, pending) then
+		return
+	end
+
+	for _, observer in savedPurchaseObservers do
+		observer(player)
+	end
+end
+
+-- Até o revive, o tempo do respawn fica parado. A folga a mais só impede que o respawn vença o
+-- revive: quem encerra a espera é o finishPurchase
+local function scheduleRevive(
+	player: Player,
+	death: TeamService.Death,
+	pending: PendingPurchase,
+	delay: number
+)
+	if pending.reviveThread then
+		task.cancel(pending.reviveThread)
+	end
+
+	player:SetAttribute(ReviveConfig.PendingAttribute, true)
+	TeamService.pauseRespawn(player, death, delay + ReviveConfig.ReceiptTimeout)
+	pending.reviveThread = task.delay(delay, function()
+		-- Solta antes, para o finishPurchase não cancelar a própria thread
+		pending.reviveThread = nil
+		finishPurchase(player, pending)
+	end)
+end
+
+-- Decide quando a compra creditada revive: nunca com a janela do Roblox na tela, até o limite
+local function reviveAfterClose(player: Player, pending: PendingPurchase)
+	local death = TeamService.getDeath(player)
+	if not death or death.id ~= pending.deathId then
+		finishPurchase(player, pending)
+		return
+	end
+
+	local closedAt = pending.paidAt
+	local delay = if closedAt
+		then math.max(0, ReviveConfig.PurchaseReviveDelay - (os.clock() - closedAt))
+		else ReviveConfig.CloseTimeout
+	scheduleRevive(player, death, pending, delay)
+end
+
 -- O client pode forjar este aviso: ele só controla a espera. Quem credita é o recibo
 local function onPromptFinished(userId: number, productId: number, isPurchased: boolean)
 	local player = Players:GetPlayerByUserId(userId)
@@ -261,6 +355,12 @@ local function onPromptFinished(userId: number, productId: number, isPurchased: 
 	end
 
 	local pending = purchases[index]
+	if pending.isCredited then
+		pending.paidAt = os.clock()
+		reviveAfterClose(player, pending)
+		return
+	end
+
 	local death = TeamService.getDeath(player)
 	local isSameDeath = death ~= nil and death.id == pending.deathId
 	if isPurchased then
@@ -280,32 +380,19 @@ local function onPromptFinished(userId: number, productId: number, isPurchased: 
 	restoreWait(player, death)
 end
 
-local function reviveFromPurchase(player: Player, pending: PendingPurchase): boolean
-	local death = TeamService.getDeath(player)
-	if not death or death.id ~= pending.deathId then
-		return false
-	end
-
-	local response = useRevive(player, death)
-	if not response.Success then
-		TeamService.resumeRespawn(player, death)
-	end
-
-	return response.Success
-end
-
--- A compra aberta na tela de morte revive sozinha, gastando um item do que foi creditado. Se aquela
--- morte já não aceita, ou o revive falha, fica tudo no saldo, e o jogador é avisado. A da loja só
--- soma ao saldo
+-- A compra aberta na tela de morte revive sozinha. A da loja só soma ao saldo
 local function onCredit(player: Player, productId: number)
-	local pending = if PRODUCT_IDS[productId] then takePurchase(player) else nil
-	if not pending or reviveFromPurchase(player, pending) then
+	if not PRODUCT_IDS[productId] then
 		return
 	end
 
-	for _, observer in savedPurchaseObservers do
-		observer(player)
+	local pending = findForReceipt(readPurchases(player), TeamService.getDeath(player))
+	if not pending then
+		return
 	end
+
+	pending.isCredited = true
+	reviveAfterClose(player, pending)
 end
 
 function ReviveService.init()
@@ -355,6 +442,13 @@ function ReviveService.request(player: Player, productKey: string?): Response
 	local death = TeamService.getDeath(player)
 	if not death then
 		return reject("You can't revive right now")
+	end
+
+	-- A compra creditada já vai reviver sozinha: outro uso gastaria um item a mais
+	local purchases = readPurchases(player)
+	local index = findByDeath(purchases, death)
+	if index and purchases[index].isCredited then
+		return reject("Reviving...")
 	end
 
 	local balance = PlayerProductsService.getSelfRevives(player)

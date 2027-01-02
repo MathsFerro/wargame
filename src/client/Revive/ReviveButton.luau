@@ -1,8 +1,10 @@
 --!strict
 -- Botão "Revive" da tela de morte, com a quantidade ou, sem nenhuma, o convite à compra. Aparece só
 -- quando o server diz que a morte atual aceita o revive e há o que usar ou comprar. Sem saldo, o
--- toque abre o menu de compra, e o tempo do respawn fica parado enquanto ele está aberto.
+-- toque abre o menu de compra, e o tempo do respawn fica parado enquanto ele está aberto e enquanto
+-- uma compra creditada não revive.
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -77,39 +79,59 @@ function ReviveButton.mount(row: Instance, screen: ScreenGui)
 	-- Fecha o menu quando o server deixa de segurar o tempo
 	local timeoutThread: thread? = nil
 
+	local function isRevivePending(): boolean
+		return player:GetAttribute(ReviveConfig.PendingAttribute) == true
+	end
+
+	-- A mesma pausa do server
+	local function refreshPause()
+		RespawnPauseState.setPaused(window.isOpen() or (shownAt ~= nil and isRevivePending()))
+	end
+
+	local function stopTimeout()
+		if timeoutThread then
+			task.cancel(timeoutThread)
+			timeoutThread = nil
+		end
+	end
+
 	local function closeWindow()
 		if not window.isOpen() then
 			return
 		end
 
-		if timeoutThread then
-			task.cancel(timeoutThread)
-			timeoutThread = nil
-		end
+		stopTimeout()
 		window.hide()
-		RespawnPauseState.setPaused(false)
+		refreshPause()
 		ReviveServiceClient.setMenuOpen(false)
 	end
 
-	local function openWindow()
-		window.show()
-		RespawnPauseState.setPaused(true)
-		ReviveServiceClient.setMenuOpen(true)
-		timeoutThread = task.delay(ReviveConfig.MenuTimeout, function()
+	-- Os mesmos prazos do server: o do menu e, com uma compra em andamento, o dela
+	local function restartTimeout(duration: number)
+		stopTimeout()
+		timeoutThread = task.delay(duration, function()
 			-- Solta antes, para o closeWindow não cancelar a própria thread
 			timeoutThread = nil
 			closeWindow()
 		end)
 	end
 
+	local function openWindow()
+		window.show()
+		refreshPause()
+		ReviveServiceClient.setMenuOpen(true)
+		restartTimeout(ReviveConfig.MenuTimeout)
+	end
+
 	local function refresh()
 		local text = findText(findOnSale())
 		local isAvailable = player:GetAttribute(ReviveConfig.AvailableAttribute) == true
+		local isBusy = isRequesting or isRevivePending()
 		button.Visible = isAvailable and text ~= nil
-		button.Text = if isRequesting then config.BusyText else text or ""
-		button.Active = not isRequesting
-		button.AutoButtonColor = not isRequesting
-		button.BackgroundColor3 = if isRequesting then ui.DisabledButtonColor else ui.DeployColor
+		button.Text = if isBusy then config.BusyText else text or ""
+		button.Active = not isBusy
+		button.AutoButtonColor = not isBusy
+		button.BackgroundColor3 = if isBusy then ui.DisabledButtonColor else ui.DeployColor
 
 		local isShown = button.Visible and screen.Enabled
 		shownAt = if isShown then shownAt or os.clock() else nil
@@ -117,6 +139,7 @@ function ReviveButton.mount(row: Instance, screen: ScreenGui)
 		if not shownAt or hasStock() then
 			closeWindow()
 		end
+		refreshPause()
 	end
 
 	-- productKey é o pacote a comprar, de quem não tem saldo
@@ -127,6 +150,10 @@ function ReviveButton.mount(row: Instance, screen: ScreenGui)
 		isRequesting = false
 		refresh()
 		if response.Success then
+			-- Com o menu aberto, o pedido aceito abriu a compra
+			if window.isOpen() then
+				restartTimeout(ReviveConfig.PurchaseTimeout)
+			end
 			return
 		end
 
@@ -135,7 +162,12 @@ function ReviveButton.mount(row: Instance, screen: ScreenGui)
 	end
 
 	button.Activated:Connect(function()
-		if isRequesting or not shownAt or os.clock() - shownAt < config.TapDelay then
+		if
+			isRequesting
+			or isRevivePending()
+			or not shownAt
+			or os.clock() - shownAt < config.TapDelay
+		then
 			return
 		end
 
@@ -161,8 +193,14 @@ function ReviveButton.mount(row: Instance, screen: ScreenGui)
 		end
 	end)
 	window.onClosePressed(closeWindow)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function()
+		if window.isOpen() then
+			restartTimeout(ReviveConfig.MenuTimeout)
+		end
+	end)
 
 	player:GetAttributeChangedSignal(ReviveConfig.AvailableAttribute):Connect(refresh)
+	player:GetAttributeChangedSignal(ReviveConfig.PendingAttribute):Connect(refresh)
 	screen:GetPropertyChangedSignal("Enabled"):Connect(refresh)
 	ProductServiceClient.onChanged(refresh)
 	refresh()

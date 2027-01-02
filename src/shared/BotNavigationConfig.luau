@@ -68,6 +68,11 @@ local ROUTES: { [string]: MapRoutes } = {
 		Lanes = table.freeze({ lane(-125, 6), lane(-70, 6), lane(0, 6), lane(70, 6), lane(125, 6) }),
 		Rows = OPEN_ROWS,
 	}),
+	Bridge = table.freeze({
+		-- A ponte vai até 60 de cada lado: as das pontas deixam folga para um desvio não cair dela
+		Lanes = table.freeze({ lane(-42, 5), lane(-21, 5), lane(0, 5), lane(21, 5), lane(42, 5) }),
+		Rows = OPEN_ROWS,
+	}),
 }
 
 local BotNavigationConfig = {
@@ -139,7 +144,12 @@ local BotNavigationConfig = {
 	-- Só uma parede inteira os ganha: os da lateral de uma porta ou janela invadiriam o vão
 	SealMinLength = 5,
 	-- O normal é 1
-	Costs = table.freeze({ Water = 3, BarbedWire = 20 }),
+	Costs = table.freeze({ Water = 3, BarbedWire = 20, Hole = 20 }),
+	-- As marcas de onde o chão foi cavado
+	Holes = table.freeze({
+		MarkBlocks = 4, -- lado de cada uma, em blocos
+		TopGap = 2, -- da superfície até o alto dela
+	}),
 
 	Steps = table.freeze({
 		JumpDistance = 5, -- do ponto mais alto até onde o pulo começa
@@ -172,6 +182,7 @@ local BotNavigationConfig = {
 		LaneDelay = 8, -- troca de faixa
 		DetourDistance = 4,
 		DetourDuration = 0.4,
+		DetourMaxDrop = 12, -- mais fundo que isto, o lado do desvio conta como vazio
 	}),
 
 	-- Preso: tanto tempo sem chegar a nenhum ponto e sem caminho válido ou sem sair da área

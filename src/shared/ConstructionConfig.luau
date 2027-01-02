@@ -252,7 +252,7 @@ local ConstructionConfig = {
 		Keyboard = table.freeze({
 			Width = 240,
 			Height = 24,
-			TextSize = 13,
+			TextSize = 15,
 			ButtonWidth = 40,
 		}),
 		-- No toque, destacado e com alvos grandes
@@ -260,7 +260,7 @@ local ConstructionConfig = {
 			Width = 238,
 			ButtonGap = 4, -- até o "Crouch", em tela estreita
 			Height = 46,
-			TextSize = 14,
+			TextSize = 16,
 			ButtonWidth = 52,
 		}),
 	}),

@@ -1,6 +1,7 @@
 --!strict
 -- O que o client acrescenta a uma bandeira: o prompt de quem pode agir, o marcador sobre o
--- portador ou a bandeira caída, a chamada para roubá-la e o pisca antes de ela voltar.
+-- portador ou a bandeira caída, o contorno do inimigo que a roubou, a chamada para roubá-la e o
+-- pisca antes de ela voltar.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,11 +9,13 @@ local Workspace = game:GetService("Workspace")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local FlagAlertConfig = require(ReplicatedStorage.Shared.FlagAlertConfig)
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local FlagRulesModule = require(ReplicatedStorage.Shared.Modules.FlagRulesModule)
 local FlagServiceClient = require(script.Parent.FlagServiceClient)
 local NearestPrompt = require(script.Parent.Parent.Input.NearestPrompt)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
+local SmokeVolumeModule = require(ReplicatedStorage.Shared.Modules.SmokeVolumeModule)
 local TeamConfig = require(ReplicatedStorage.Shared.TeamConfig)
 local createFlagBillboard = require(script.Parent.createFlagBillboard)
 local createStealBillboard = require(script.Parent.createStealBillboard)
@@ -31,6 +34,7 @@ type State = {
 	_prompt: ProximityPrompt,
 	_billboard: BillboardGui,
 	_stealBillboard: BillboardGui,
+	_carrierHighlight: Highlight,
 	_connections: { RBXScriptConnection },
 	_action: FlagRulesModule.Action?, -- o que o prompt oferece agora
 	_isHolding: boolean,
@@ -106,13 +110,50 @@ local function updatePrompt(self: FlagView, state: string)
 	NearestPrompt.set(self._prompt, action ~= nil, PROMPT.Priority)
 end
 
-local function findCarrierHead(model: Model): BasePart?
+local function findCarrier(model: Model): ParticipantModule.Participant?
 	local carrierId = model:GetAttribute(FlagConfig.CarrierAttribute)
-	local carrier = if type(carrierId) == "number" then ParticipantModule.fromId(carrierId) else nil
+
+	return if type(carrierId) == "number" then ParticipantModule.fromId(carrierId) else nil
+end
+
+local function findCarrierHead(model: Model): BasePart?
+	local carrier = findCarrier(model)
 	local character = if carrier then ParticipantModule.getCharacter(carrier) else nil
 	local head = if character then character:FindFirstChild("Head") else nil
 
 	return if head and head:IsA("BasePart") then head else nil
+end
+
+local function createCarrierHighlight(): Highlight
+	local settings = TeamConfig.AllyHighlight
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "FlagCarrierHighlight"
+	highlight.OutlineTransparency = FlagAlertConfig.CarrierOutlineTransparency
+	highlight.FillTransparency = settings.FillTransparency
+	highlight.DepthMode = settings.DepthMode
+	highlight.Enabled = false
+	highlight.Parent = Workspace
+
+	return highlight
+end
+
+-- Contorno de quem roubou, só para o time dono e na cor do time dele. Como o marcador, atravessa
+-- a fumaça e só some com a câmera dentro dela
+local function updateCarrierHighlight(self: FlagView, state: string)
+	local highlight = self._carrierHighlight
+	local team = player.Team
+	local carrier = if state == STATES.Carried then findCarrier(self._model) else nil
+	local isThief = carrier ~= nil and team ~= nil and team.Name == self._teamName
+	local character = if carrier and isThief then ParticipantModule.getCharacter(carrier) else nil
+	local carrierTeam = if carrier and isThief then ParticipantModule.getTeam(carrier) else nil
+	local camera = Workspace.CurrentCamera
+
+	highlight.Adornee = character
+	highlight.Enabled = character ~= nil
+		and SmokeVolumeModule.findContaining(camera.CFrame.Position, 0) == nil
+	if carrierTeam then
+		highlight.OutlineColor = findTeamColor(carrierTeam.Name)
+	end
 end
 
 -- Só serve para achar a bandeira: perto ou mirando, ela ficaria na frente do combate. Com o
@@ -178,6 +219,7 @@ function FlagView.update(self: FlagView, now: number)
 	local isHidden = isBlinkedOff(self, state, now)
 	updatePrompt(self, state)
 	placeMarker(self, state)
+	updateCarrierHighlight(self, state)
 	setHidden(self, isHidden)
 	local isCalledOut = isStealCalledOut(self, state)
 	self._stealBillboard.Enabled = isCalledOut and not isHidden
@@ -204,6 +246,7 @@ function FlagView.new(model: Model, root: BasePart, playerGui: Instance): FlagVi
 		_prompt = prompt,
 		_billboard = createFlagBillboard(color, playerGui),
 		_stealBillboard = stealBillboard,
+		_carrierHighlight = createCarrierHighlight(),
 		_connections = {} :: { RBXScriptConnection },
 		_action = nil :: FlagRulesModule.Action?,
 		_isHolding = false,
@@ -251,6 +294,7 @@ function FlagView.Destroy(self: FlagView)
 	self._markerAttachment:Destroy()
 	self._billboard:Destroy()
 	self._stealBillboard:Destroy()
+	self._carrierHighlight:Destroy()
 end
 
 return FlagView

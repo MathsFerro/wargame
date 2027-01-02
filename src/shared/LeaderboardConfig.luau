@@ -8,7 +8,6 @@ export type CategoryId = "Level" | "Kills" | "Headshots" | "Flags" | "Wins" | "P
 export type Category = {
 	Id: CategoryId,
 	Label: string, -- no botão
-	ValueTitle: string, -- na coluna de valor
 	IsOnlyVsPlayers: boolean, -- só conta com jogador real no time inimigo
 }
 
@@ -28,14 +27,14 @@ export type Own = { Status: OwnStatus, Rank: number?, Value: number? }
 
 export type Response = { Success: boolean, Message: string, Rows: { Row }?, Own: Own? }
 
--- Na ordem dos botões, da esquerda para a direita e de cima para baixo
+-- Na ordem dos botões, de cima para baixo
 local CATEGORIES: { Category } = {
-	{ Id = "Level", Label = "LEVEL", ValueTitle = "LEVEL", IsOnlyVsPlayers = false },
-	{ Id = "Kills", Label = "KILLS", ValueTitle = "KILLS", IsOnlyVsPlayers = false },
-	{ Id = "Headshots", Label = "HEADSHOTS", ValueTitle = "HEADSHOTS", IsOnlyVsPlayers = false },
-	{ Id = "Flags", Label = "FLAGS", ValueTitle = "FLAGS CAPTURED", IsOnlyVsPlayers = true },
-	{ Id = "Wins", Label = "WINS", ValueTitle = "WINS", IsOnlyVsPlayers = true },
-	{ Id = "PlayTime", Label = "PLAY TIME", ValueTitle = "PLAY TIME", IsOnlyVsPlayers = false },
+	{ Id = "Level", Label = "LEVEL", IsOnlyVsPlayers = false },
+	{ Id = "Kills", Label = "KILLS", IsOnlyVsPlayers = false },
+	{ Id = "Headshots", Label = "HEADSHOTS", IsOnlyVsPlayers = false },
+	{ Id = "Flags", Label = "FLAGS", IsOnlyVsPlayers = true },
+	{ Id = "Wins", Label = "WINS", IsOnlyVsPlayers = true },
+	{ Id = "PlayTime", Label = "PLAY TIME", IsOnlyVsPlayers = false },
 }
 
 for _, category in CATEGORIES do
@@ -67,8 +66,6 @@ return table.freeze({
 	LoadingText = "Loading...",
 	EmptyText = "No players here yet. Be the first!",
 	UnavailableText = "Top 100 is not available right now",
-	RankTitle = "RANK",
-	NameTitle = "PLAYER",
 	RankText = "#{rank}",
 	NoRankText = "-",
 	LevelText = "LVL {level}",
@@ -80,41 +77,59 @@ return table.freeze({
 		Excluded = "NOT RANKED",
 		NoData = "STATS NOT AVAILABLE",
 	}),
+	-- Ao lado do "Deploy", com a aba aberta
 	UpdateNoticeText = "UPDATES EVERY {minutes} MIN",
 	VsPlayersNoticeText = "ONLY VS REAL PLAYERS",
 
 	AvatarImage = "rbxthumb://type=AvatarHeadShot&id={userId}&w=60&h=60",
 
-	-- Cabe em 580x206, a área das colunas na menor tela; em telas altas, a lista cresce
-	Panel = table.freeze({
-		CategoryColumns = 2,
-		CategorySize = Vector2.new(86, 54),
-		CategoryGap = 6,
-		CategoryTextSize = 13,
-		NoticeHeight = 26,
-		NoticeTextSize = 11,
-		ColumnGap = 10, -- entre as categorias e a lista
+	-- Cores dos blocos do pódio, do primeiro ao terceiro
+	PodiumColors = table.freeze({
+		Color3.fromRGB(138, 109, 20),
+		Color3.fromRGB(107, 114, 128),
+		Color3.fromRGB(122, 78, 44),
+	}),
 
-		HeadingHeight = 18,
-		HeadingTextSize = 11,
+	-- Medidas de desenho da área da aba na tela de loadout: as categorias em uma coluna, à esquerda,
+	-- que desce até ao lado do "Deploy" e, à direita, a lista, com o pódio no topo dela, e a linha
+	-- do próprio jogador, fixa embaixo
+	Panel = table.freeze({
+		CategorySize = Vector2.new(100, 44),
+		CategoryGap = 2,
+		CategoryTextSize = 14,
+		ColumnGap = 6, -- entre as categorias e a lista
+
 		StatusTextSize = 16,
-		TopRows = 3, -- as primeiras linhas, maiores e com foto
-		TopRowHeight = 32,
-		RowHeight = 22,
-		RowGap = 1,
+		ListInset = 2, -- para a rolagem não cortar o contorno do pódio
+		RowHeight = 28,
+		RowGap = 3,
 		RowBatchSize = 25, -- linhas criadas por frame, na primeira vez que aparecem
-		OwnRowHeight = 28,
+		OwnRowHeight = 36,
 		OwnRowGap = 4, -- entre a lista e a linha do próprio jogador
+		OwnRowBorderThickness = 3,
+
+		-- Pódio: os três primeiros, lado a lado, com o primeiro no meio e mais alto. Rola com a lista
+		PodiumHeight = 104,
+		PodiumStep = 10, -- quanto o segundo e o terceiro ficam abaixo do primeiro
+		PodiumGap = 6,
+		PodiumInset = 6,
+		PodiumRankSize = Vector2.new(40, 16),
+		PodiumRankTextSize = 14,
+		AvatarSize = 36,
+		PodiumNameHeight = 16,
+		PodiumNameTextSize = 12,
+		PodiumValueHeight = 18,
+		PodiumValueTextSize = 15,
+		PodiumDetailHeight = 13,
+		PodiumDetailTextSize = 11,
 
 		RankWidth = 44,
 		RankInset = 7, -- depois da barra do próprio jogador
-		AvatarSize = 28,
-		AvatarGap = 6, -- entre a foto e o nome
 		ValueWidth = 150,
 		ValueInset = 6, -- até a borda direita
 		LevelWidth = 58, -- o resto da coluna de valor é da XP total
-		RowTextSize = 13,
-		XpTextSize = 11,
+		RowTextSize = 15,
+		XpTextSize = 13,
 		LocalBarWidth = 3, -- marca da linha do próprio jogador
 	}),
 })

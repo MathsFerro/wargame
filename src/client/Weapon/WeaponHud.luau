@@ -22,6 +22,8 @@ type State = {
 	_reloadButton: TextButton,
 	_aimButton: TextButton,
 	_paintAimButton: (isOn: boolean) -> (),
+	_isAlive: boolean,
+	_isAimAllowed: boolean,
 	_hitMarker: HitMarker.HitMarker,
 	_reloadBar: ReloadBar.ReloadBar,
 	_ammoBar: AmmoBar.AmmoBar,
@@ -87,6 +89,8 @@ function WeaponHud.new(playerGui: Instance): WeaponHud
 		_reloadButton = reloadButton,
 		_aimButton = aimButton,
 		_paintAimButton = paintAimButton,
+		_isAlive = true,
+		_isAimAllowed = true,
 		_hitMarker = hitMarker,
 		_reloadBar = ReloadBar.new(aimRoot),
 		_ammoBar = AmmoBar.new(aimRoot),
@@ -131,12 +135,23 @@ function WeaponHud.setStowed(self: WeaponHud, isStowed: boolean)
 	self._controls.Enabled = not isStowed
 end
 
+local function refreshAimButton(self: WeaponHud)
+	self._aimButton.Visible = self._isAlive and self._isAimAllowed
+end
+
+-- Em uma escada se atira, mas não se mira
+function WeaponHud.setAimAllowed(self: WeaponHud, isAllowed: boolean)
+	self._isAimAllowed = isAllowed
+	refreshAimButton(self)
+end
+
 -- Morto, não há marcador, anel, caveiras, moedas nem o que acionar
 function WeaponHud.setAlive(self: WeaponHud, isAlive: boolean)
 	self._aimScreen.Enabled = isAlive
 	self._fireButton.Visible = isAlive
 	self._reloadButton.Visible = isAlive
-	self._aimButton.Visible = isAlive
+	self._isAlive = isAlive
+	refreshAimButton(self)
 	-- A sequência de eliminações não sobra para a vida seguinte. Também ao nascer, porque o arame
 	-- farpado pode eliminar com o dono morto
 	self._eliminationFeedback:reset()
@@ -151,12 +166,17 @@ function WeaponHud.showHit(
 	self._hitMarker:show(isHeadshot, isElimination, hasHitShield)
 end
 
-function WeaponHud.showKill(self: WeaponHud, victimName: string, isHeadshot: boolean)
-	self._eliminationFeedback:showKill(victimName, isHeadshot)
+function WeaponHud.showKill(
+	self: WeaponHud,
+	victimName: string,
+	isHeadshot: boolean,
+	isBot: boolean
+)
+	self._eliminationFeedback:showKill(victimName, isHeadshot, isBot)
 end
 
-function WeaponHud.showAssist(self: WeaponHud, victimName: string)
-	self._eliminationFeedback:showAssist(victimName)
+function WeaponHud.showAssist(self: WeaponHud, victimName: string, isBot: boolean, points: number)
+	self._eliminationFeedback:showAssist(victimName, isBot, points)
 end
 
 function WeaponHud.showSupport(self: WeaponHud, source: string, amount: number)

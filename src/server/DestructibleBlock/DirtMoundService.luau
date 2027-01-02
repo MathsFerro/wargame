@@ -10,14 +10,18 @@ local Workspace = game:GetService("Workspace")
 local BlockConfig = require(ReplicatedStorage.Shared.BlockConfig)
 local BlockGridModule = require(ReplicatedStorage.Shared.Modules.BlockGridModule)
 local DirtBlockFactory = require(script.Parent.DirtBlockFactory)
+local DirtFloorBuilder = require(script.Parent.DirtFloorBuilder)
 local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
+local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 
 local SIZE = BlockConfig.BlockSize
 local MOUND = BlockConfig.Mound
 local GRID_TOLERANCE = 1e-3
--- Primeira e última célula do monte inteiro
-local MOUND_FIRST = Vector3.new(-MOUND.BlockCount.X / 2, 0, -MOUND.BlockCount.Z / 2)
-local MOUND_LAST = MOUND_FIRST + MOUND.BlockCount - Vector3.one
+-- Primeira e última célula da terra inteira, com a do chão, abaixo de Y = 0
+local MOUND_FIRST =
+	Vector3.new(-MOUND.BlockCount.X / 2, -BlockConfig.Floor.Layers, -MOUND.BlockCount.Z / 2)
+local MOUND_LAST = Vector3.new(MOUND.BlockCount.X / 2, MOUND.BlockCount.Y, MOUND.BlockCount.Z / 2)
+	- Vector3.one
 
 -- Retângulo de células de uma camada, com as pontas incluídas
 type Area = { first: Vector3, last: Vector3 }
@@ -199,6 +203,12 @@ function DirtMoundService.load()
 	if not mound then
 		warn(`[DirtMound] Workspace.{MOUND.ModelName} não existe: o jogo está sem o monte`)
 		return
+	end
+
+	-- Antes da cópia, para o chão voltar inteiro junto com o monte
+	local map = Workspace:FindFirstChild(MapConfig.FolderName)
+	if map then
+		DirtFloorBuilder.build(map, mound)
 	end
 
 	for _, strip in CollectionService:GetTagged(MOUND.StripTag) do

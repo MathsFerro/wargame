@@ -7,6 +7,7 @@ local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig
 local BotPathFollower = require(script.Parent.BotPathFollower)
 local BotPlanner = require(script.Parent.BotPlanner)
 local BotProgress = require(script.Parent.BotProgress)
+local SceneryModule = require(ReplicatedStorage.Shared.Modules.SceneryModule)
 
 local STUCK = BotNavigationConfig.Stuck
 
@@ -46,11 +47,23 @@ function BotRecovery.isDetouring(self: BotRecovery): boolean
 	return os.clock() < self._detourEnd
 end
 
+-- O ponto do desvio, de preferência no lado sorteado. nil com o vazio dos dois lados
+local function findDetour(root: BasePart): Vector3?
+	local side = if random:NextInteger(0, 1) == 0 then -1 else 1
+	for _, direction in { side, -side } do
+		local point = root.Position + root.CFrame.RightVector * direction * STUCK.DetourDistance
+		if SceneryModule.castRay(point, -Vector3.yAxis * STUCK.DetourMaxDrop) then
+			return point
+		end
+	end
+
+	return nil
+end
+
 -- Um pulo para o lado, para soltar de uma quina
 local function detour(self: BotRecovery)
 	local root, humanoid = self._root, self._humanoid
-	local side = if random:NextInteger(0, 1) == 0 then -1 else 1
-	humanoid:MoveTo(root.Position + root.CFrame.RightVector * side * STUCK.DetourDistance)
+	humanoid:MoveTo(findDetour(root) or root.Position)
 	if self._follower:isGrounded() then
 		humanoid.Jump = true
 	end

@@ -66,9 +66,11 @@ local TouchButtonConfig = {
 	IconScale = 0.6, -- lado do ícone em relação ao botão
 	TextSize = 16,
 
-	-- Curso do analógico, de 0 a 1, em que a corrida liga e abaixo do qual desliga
-	SprintStickStart = 0.95,
-	SprintStickRelease = 0.8,
+	-- Quanto o dedo precisa esticar o analógico, em pixels no celular, para a corrida ligar, e
+	-- abaixo de quanto ela desliga. Em tela grande os dois são multiplicados por TabletScale
+	SprintStickStart = 70,
+	SprintStickRelease = 55,
+	SprintStickTabletScale = 2,
 
 	-- Dedo no mundo: parado por este tempo, em segundos, conta como segurado. Se antes disso
 	-- andar mais que a tolerância, em pixels, é a câmera girando

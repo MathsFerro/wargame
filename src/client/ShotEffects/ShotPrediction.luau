@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockDamageTracker = require(script.Parent.Parent.DestructibleBlock.BlockDamageTracker)
 local BlockHealthModule = require(ReplicatedStorage.Shared.Modules.BlockHealthModule)
 local ConstructionModule = require(ReplicatedStorage.Shared.Modules.ConstructionModule)
+local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotEffects = require(script.Parent.ShotEffects)
 local ShotPatternModule = require(ReplicatedStorage.Shared.Modules.ShotPatternModule)
@@ -27,7 +28,7 @@ local ShotPrediction = {}
 
 function ShotPrediction.play(shot: Shot)
 	-- Com o desvio, só o server sabe para onde a bala foi, e o efeito vem dele
-	if WeaponConfig.Spread.IsEnabled then
+	if WeaponConfig.Spread.IsEnabled or LadderState.isClimbing() then
 		return
 	end
 
@@ -44,7 +45,12 @@ function ShotPrediction.play(shot: Shot)
 		})
 
 		local block = if trace.Part then ConstructionModule.findRoot(trace.Part) else nil
-		if block and BlockHealthModule.canBeDamaged(block) then
+		-- A terra não leva dano de tiro, então não quica
+		if
+			block
+			and BlockHealthModule.isConstruction(block)
+			and BlockHealthModule.canBeDamaged(block)
+		then
 			blockDamage[block] = (blockDamage[block] or 0) + shot.weapon.BlockDamage
 		end
 	end

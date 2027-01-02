@@ -102,11 +102,10 @@ local LoadoutConfig = {
 	}),
 	Screen = table.freeze({
 		DisplayOrder = 10,
-		-- Fração da tela do conjunto aviso, janela e "Deploy". Abaixo de MinSize, o conteúdo é reduzido;
-		-- acima de ReferenceSize, ampliado.
-		ScreenFraction = Vector2.new(0.9, 0.98),
-		MinSize = Vector2.new(600, 354),
-		ReferenceSize = Vector2.new(900, 494),
+		-- Medida fixa de desenho do conjunto aviso, janela e "Deploy". Um UIScale uniforme a leva até
+		-- ScreenFraction da tela, sem distorcer
+		DesignSize = Vector2.new(655, 367),
+		ScreenFraction = Vector2.new(0.98, 0.98),
 		HeaderHeight = 32,
 		TabWidth = 82, -- cabem cinco, com o selo, ao lado do canto livre para o killfeed
 		TabHeight = 26,
@@ -115,45 +114,20 @@ local LoadoutConfig = {
 		TabTextSize = 18,
 		-- Selo à direita de uma aba, no lugar da seguinte: só para a última
 		TabBadgeText = "NEW",
-		TabBadgeSize = Vector2.new(28, 16),
+		TabBadgeSize = Vector2.new(34, 18),
 		TabBadgeGap = 4,
-		TabBadgeTextSize = 11,
+		TabBadgeTextSize = 13,
 		-- Nível do jogador, no canto direito do header, sobre a barra da XP dentro do nível: cabe
 		-- depois das abas e do selo
 		LevelBadgeText = "LEVEL {level}",
-		LevelBadgeTextSize = 12,
+		LevelBadgeTextSize = 14,
 		LevelBadgeWidth = 108, -- cabe "LEVEL 100"
-		Padding = 10, -- entre as colunas e até as bordas da janela
-		Gap = 6, -- acima e abaixo das colunas
-		-- Fração da janela da coluna da lista (seções e itens); o resto é do painel do item
-		ListColumnScale = 0.42,
-		SectionHeight = 32,
-		SectionHitHeight = 44, -- área de toque: passa um pouco por cima da lista
-		SectionGap = 4,
-		SectionTextSize = 11,
-		RowHeight = 56,
-		RowGap = 4,
-		RowIconSize = Vector2.new(70, 48),
-		LockTagSize = Vector2.new(58, 22), -- etiqueta de bloqueio na linha da lista
-		LockBandHeight = 26, -- faixa de bloqueio no pé do palco
-		LockBandOverlap = 0.5, -- fração da faixa que pode passar por cima do item bloqueado
-		-- Largura sobre altura da arma no palco. Não cresce além do espaço que tem
-		PreviewAspectRatio = 2.4,
-		PreviewInset = 4,
-		DetailInset = 8, -- dos botões até as bordas do painel do item
-		DetailTextInset = 12, -- do nome e dos atributos até as bordas do painel
-		DetailGap = 6, -- entre os atributos e os botões, e dos botões até o pé do painel
-		ActionGap = 8, -- entre o botão de bloqueio e o de compra
-		LockButtonScale = 0.6, -- fração da linha do botão de bloqueio, ao lado do de compra
+		Padding = 10, -- das abas até as bordas do header, e do "Deploy" até o texto ao lado dele
+		Gap = 6, -- entre o header e o conteúdo das abas
 		DeployHeight = 44,
 		DeployWidth = 360,
 		DeployGap = 8, -- entre a janela e o que fica solto acima e abaixo dela
-		NameHeight = 20,
-		CategoryTextSize = 11, -- classe do item, ao lado do nome
-		CategoryGap = 10,
-		StatRowHeight = 15,
-		EquipHeight = 44,
-		ViewedBorderThickness = 3,
+		ViewedBorderThickness = 3, -- do cartão visto na trilha e do "Equip" disponível
 
 		-- Volta do contorno e do tamanho do "Equip" disponível, para chamar o toque
 		EquipPulseScale = 1.04,
@@ -166,14 +140,151 @@ local LoadoutConfig = {
 		WarningTextSize = 24,
 		-- No toque o aviso fica na barra do topo, depois dos botões, e encolhe para caber
 		WarningMinTextSize = 13,
-		WarningRightMargin = 8,
 		EquippedMarkColor = Color3.fromRGB(46, 170, 74),
 		EquipBorderColor = Color3.new(1, 1, 1),
-		LockedColor = Color3.fromRGB(216, 58, 48), -- faixa do que libera o item: o nível ou o pacote
-		LockedShadeColor = Color3.fromRGB(20, 22, 30),
-		LockedShadeTransparency = 0.65,
-		LockedIconColor = Color3.fromRGB(115, 115, 115), -- multiplica a miniatura do palco
-		DetailPanelColor = Color3.fromRGB(58, 66, 87), -- painel do item, entre o corpo e o card
+		LockedIconColor = Color3.fromRGB(115, 115, 115), -- multiplica a miniatura do item bloqueado
+		LockedCardColor = Color3.fromRGB(63, 70, 88), -- cartão bloqueado da trilha
+
+		-- Título de cada slot, nos blocos do mosaico e no menu do "CHANGE"
+		SlotTitles = table.freeze({
+			Primary = "PRIMARY",
+			Secondary = "SIDEARM",
+			Gadget = "GADGET",
+			Throwable = "THROW",
+		}),
+
+		-- Linha de um atributo da arma: rótulo, barra e valor
+		StatBars = table.freeze({
+			LabelWidth = 42,
+			ValueWidth = 44,
+			Gap = 6, -- entre a barra e o valor
+			TextSize = 12,
+			MissingValue = "-",
+		}),
+
+		-- Aba "Loadout": um bloco por slot e o do próximo desbloqueio. Em cima, a primária (dois
+		-- terços da largura) e a secundária; embaixo, gadget, arremessável e próximo desbloqueio
+		Mosaic = table.freeze({
+			Gap = 6, -- entre os blocos
+			BottomRowHeight = 62,
+			Inset = 10, -- do conteúdo até as bordas dos blocos das armas
+			LabelTop = 8,
+			LabelHeight = 14,
+			LabelTextSize = 12,
+			PrimaryNameTextSize = 22,
+			PrimaryNameHeight = 26,
+			PrimaryPreviewWidth = 240, -- o resto da largura é dos atributos e do "CHANGE"
+			StatRowHeight = 18,
+			StatBarHeight = 6,
+			SecondaryNameTextSize = 16,
+			SecondaryNameHeight = 18,
+			PreviewGap = 4, -- acima e abaixo da miniatura
+			ChangeText = "CHANGE",
+			ChangeHeight = 44,
+			ChangeTextSize = 16,
+			ChangeIconGap = 8, -- entre o ícone de troca e o texto
+			-- Linhas do gadget e do arremessável
+			RowInset = 6,
+			RowPreviewWidth = 56,
+			RowTextGap = 8, -- da miniatura até os textos
+			RowNameTextSize = 14,
+			RowNameHeight = 16,
+			RowChangeInset = 9, -- do "CHANGE" quadrado até as bordas do bloco
+			CountText = "x{count}", -- unidades do arremessável por nascimento
+			-- Bloco dourado
+			NextUnlockTitle = "NEXT UNLOCK",
+			NextUnlockNameTextSize = 13,
+			NextUnlockNameHeight = 15,
+			NextUnlockLevelText = "LEVEL {level}",
+			NextUnlockBarHeight = 7,
+		}),
+
+		-- Menu do "CHANGE": enche a tela. O título fica na faixa do topo, depois dos botões do Roblox
+		ChangeMenu = table.freeze({
+			ScreenMargin = 4, -- do contorno até as bordas da tela
+			BorderThickness = 3,
+			Padding = 12, -- do conteúdo até as bordas do painel
+			TitleText = "{slot} UNLOCK TRACK",
+			TitleTop = 8,
+			TitleHeight = 22,
+			TitleTextSize = 20,
+			LevelText = "YOU ARE LEVEL {level}",
+			SubtitleHeight = 14,
+			SubtitleTextSize = 12,
+			CloseInset = 6, -- do "X" até o canto do painel
+			SwipeText = "SWIPE \u{25B6}",
+			SwipeWidth = 90,
+			SwipeGap = 8, -- da dica até o "X"
+			TrackTop = 58, -- a trilha ocupa o que sobra até o painel do item
+			DetailGap = 10, -- entre a trilha e o painel
+			DetailHeight = 114, -- painel do item visto, no pé
+		}),
+
+		-- Trilha de níveis do menu: um nó por nível com item no slot e, sob ele, os cartões
+		Track = table.freeze({
+			NodeSize = Vector2.new(52, 26),
+			NodeTextSize = 12,
+			NodeLevelText = "LV {level}",
+			NodePackText = "PACK",
+			BarHeight = 8,
+			CardsTop = 34, -- abaixo dos nós
+			Gap = 8, -- entre colunas e entre cartões
+			MaxRows = 2, -- cartões empilhados sob um nó; o que passar abre outra coluna
+			ColumnWidth = 108, -- quando a trilha rola
+			-- Se todas as colunas cabem com pelo menos esta largura, enchem a área e a trilha não rola
+			FitMinColumnWidth = 70,
+			CardInset = 5, -- da miniatura até as bordas do cartão
+			CardNameHeight = 18,
+			CardTallNameHeight = 28, -- cartão sozinho na coluna: o nome pode quebrar em duas linhas
+			CardNameTextSize = 12,
+			CardMinNameTextSize = 11, -- o nome encolhe até aqui para caber
+			LockTagSize = Vector2.new(48, 16),
+			LockTagTextSize = 11,
+			LockTagLockWidth = 14, -- área do cadeado, antes do texto da etiqueta
+			LockScale = 0.6, -- do cadeado na etiqueta
+			MarkSize = 16,
+			MarkText = "\u{2714}",
+			MarkTextSize = 11,
+			-- Só com mouse e teclado: setas nas pontas e roda do mouse
+			ArrowWidth = 30,
+			ArrowTextSize = 18,
+			PreviousText = "\u{25C0}",
+			NextText = "\u{25B6}",
+			ScrollColumns = 2, -- colunas por clique na seta ou passo da roda
+		}),
+
+		-- Painel do item visto no menu: miniatura, nome, classe, atributos comparados com o equipado
+		-- (ou a descrição) e os botões
+		Detail = table.freeze({
+			Inset = 8,
+			PreviewWidth = 150,
+			BandHeight = 18, -- faixa do que libera o item bloqueado, no pé da miniatura
+			BandTextSize = 12,
+			BandLevelText = "LEVEL {level}",
+			BandLockScale = 0.65,
+			BandLockWidth = 18, -- área do cadeado, antes do texto da faixa
+			TextLeft = 172,
+			InfoGap = 16, -- do nome, da classe e dos atributos, que enchem o meio, até os botões
+			NameTop = 7,
+			NameHeight = 22,
+			NameTextSize = 20,
+			CategoryHeight = 14,
+			CategoryTextSize = 12,
+			StatsGap = 5, -- entre a classe e os atributos
+			StatRowHeight = 15,
+			StatBarHeight = 8,
+			DescriptionTextSize = 13,
+			ActionsWidth = 206,
+			ActionsHeight = 48,
+			ActionGap = 6, -- entre o botão de bloqueio e o de compra
+			ActionTextSize = 16,
+			SharedActionTextSize = 14, -- máximo quando os dois botões dividem a linha
+			EquipText = "EQUIP",
+			EquippedText = "\u{2714} EQUIPPED",
+			ReachText = "REACH LV {level}",
+			PackText = "IN PACK",
+			BuyText = "BUY R$ {price}",
+		}),
 	}),
 }
 

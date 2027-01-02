@@ -1,19 +1,13 @@
 --!strict
--- Janela do menu de Settings: header, categorias à esquerda e os ajustes à direita.
--- Não cobre a tela inteira, para o jogador continuar andando e pulando no toque.
+-- Menu de Settings: a janela (ver SettingsWindow) e os ajustes que entram nas categorias dela.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local MenuClickSound = require(script.Parent.Parent.Sound.MenuClickSound)
 local SettingsChoice = require(script.Parent.SettingsChoice)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
-local SettingsElements = require(script.Parent.SettingsElements)
-local SettingsHeader = require(script.Parent.SettingsHeader)
 local SettingsPages = require(script.Parent.SettingsPages)
-local SettingsSidebar = require(script.Parent.SettingsSidebar)
 local SettingsSlider = require(script.Parent.SettingsSlider)
-local TouchInput = require(script.Parent.Parent.Input.TouchInput)
-local ui = require(ReplicatedStorage.Shared.UiConfig)
+local SettingsWindow = require(script.Parent.SettingsWindow)
 
 local menu = SettingsConfig.Menu
 
@@ -32,22 +26,6 @@ SettingsMenu.__index = SettingsMenu
 
 export type SettingsMenu = typeof(setmetatable({} :: State, SettingsMenu))
 
-local function place(area: Frame, panel: GuiObject, header: Frame, body: Frame, isTouch: boolean)
-	SettingsElements.placeWindow(area, panel, isTouch)
-
-	local headerHeight = if isTouch then menu.TouchHeaderHeight else menu.HeaderHeight
-	header.Size = UDim2.new(1, 0, 0, headerHeight)
-	body.Position = UDim2.fromOffset(0, headerHeight)
-	body.Size = UDim2.new(1, 0, 1, -headerHeight)
-end
-
-local function createBody(parent: Instance): Frame
-	local body = SettingsElements.createFrame(ui.BodyColor, ui.BodyTransparency, parent)
-	body.Name = "Body"
-
-	return body
-end
-
 function SettingsMenu.new(playerGui: Instance): SettingsMenu
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "SettingsMenu"
@@ -58,28 +36,16 @@ function SettingsMenu.new(playerGui: Instance): SettingsMenu
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local area, panel = SettingsElements.createWindow(menu.MaxSize, screen)
-	MenuClickSound.watch(screen, { panel })
-	local body = createBody(panel)
-	local pages = SettingsPages.new(body)
-	SettingsSidebar.create(body, function(category)
-		pages:show(category)
-	end)
-
-	local header, closeButton, resetButton = SettingsHeader.create(panel)
+	local window = SettingsWindow.create(screen)
 
 	return setmetatable({
 		_screen = screen,
-		_pages = pages,
-		_closeButton = closeButton,
-		_resetButton = resetButton,
+		_pages = window.pages,
+		_closeButton = window.closeButton,
+		_resetButton = window.resetButton,
 		_sliders = {} :: { SettingsSlider.SettingsSlider },
 		_choices = {} :: { SettingsChoice.SettingsChoice },
-		_connections = {
-			TouchInput.observe(function(isTouch)
-				place(area, panel, header, body, isTouch)
-			end),
-		},
+		_connections = window.connections,
 	}, SettingsMenu)
 end
 
@@ -115,10 +81,11 @@ function SettingsMenu.addChoice(
 	text: SettingsConfig.Text,
 	options: { string }
 ): SettingsChoice.SettingsChoice
-	local choice = SettingsChoice.new(self._pages:get(category), {
+	local order = getNextOrder(self)
+	local choice = SettingsChoice.new(self._pages:getChoiceStrip(category, order), {
 		text = text,
 		options = options,
-		order = getNextOrder(self),
+		order = order,
 	})
 	table.insert(self._choices, choice)
 

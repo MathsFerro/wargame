@@ -1,6 +1,6 @@
 --!strict
--- Botão "Deploy", com a contagem do respawn, o estado de envio e a mensagem de recusa. Com o
--- jogador vivo vira "Confirm".
+-- Botão "Deploy", com a contagem do respawn, o estado de envio e, ao lado, a mensagem de recusa ou,
+-- sem ela, a nota da aba aberta. Com o jogador vivo vira "Confirm".
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -20,10 +20,12 @@ local DEPLOYING_TEXT = "DEPLOYING..."
 local CONFIRM_TEXT = "CONFIRM"
 local TEXT_SIZE = 28
 local MESSAGE_SIZE = 14
+local NOTE_SIZE = 11
 
 type State = {
 	_button: TextButton,
 	_messageLabel: TextLabel,
+	_noteLabel: TextLabel,
 	_connections: { RBXScriptConnection },
 }
 
@@ -38,6 +40,23 @@ local function setEnabled(button: TextButton, isEnabled: boolean)
 	button.BackgroundColor3 = if isEnabled then ui.DeployColor else ui.DisabledButtonColor
 end
 
+-- À direita do botão, na altura do rodapé
+local function createSideLabel(textSize: number, parent: Instance): TextLabel
+	local label = SettingsElements.createLabel("", textSize, parent)
+	label.TextWrapped = true
+	local left = config.DeployWidth / 2 + config.Padding
+	label.Position = UDim2.new(0.5, left, 0, 0)
+	label.Size = UDim2.new(0.5, -(left + config.Padding), 1, 0)
+
+	return label
+end
+
+-- A mensagem de recusa tem a vez: a nota só aparece sem ela
+local function setMessageText(self: LoadoutDeployButton, message: string)
+	self._messageLabel.Text = message
+	self._noteLabel.Visible = message == ""
+end
+
 -- Centralizado no rodapé, com a mensagem ao lado para não tirar altura da janela
 function LoadoutDeployButton.new(parent: Instance): LoadoutDeployButton
 	local button = LoadoutElements.createCardButton("Deploy", parent)
@@ -49,15 +68,13 @@ function LoadoutDeployButton.new(parent: Instance): LoadoutDeployButton
 	button.TextColor3 = menu.TextColor
 	button.TextSize = TEXT_SIZE
 
-	local messageLabel = SettingsElements.createLabel("", MESSAGE_SIZE, parent)
-	messageLabel.TextWrapped = true
-	local messageLeft = config.DeployWidth / 2 + config.Padding
-	messageLabel.Position = UDim2.new(0.5, messageLeft, 0, 0)
-	messageLabel.Size = UDim2.new(0.5, -(messageLeft + config.Padding), 1, 0)
+	local noteLabel = createSideLabel(NOTE_SIZE, parent)
+	noteLabel.TextColor3 = ui.MutedTextColor
 
 	return setmetatable({
 		_button = button,
-		_messageLabel = messageLabel,
+		_messageLabel = createSideLabel(MESSAGE_SIZE, parent),
+		_noteLabel = noteLabel,
 		_connections = {} :: { RBXScriptConnection },
 	}, LoadoutDeployButton)
 end
@@ -72,21 +89,26 @@ end
 
 -- Pedido em andamento: desativado até o personagem nascer ou a contagem voltar
 function LoadoutDeployButton.setDeploying(self: LoadoutDeployButton)
-	self._messageLabel.Text = ""
+	setMessageText(self, "")
 	setEnabled(self._button, false)
 	self._button.Text = DEPLOYING_TEXT
 end
 
 -- A recusa de um pedido; vazia, limpa a anterior
 function LoadoutDeployButton.setMessage(self: LoadoutDeployButton, message: string)
-	self._messageLabel.Text = message
+	setMessageText(self, message)
 	if message ~= "" then
 		StudioSounds.playPersonal(NotificationConfig.ErrorSoundName)
 	end
 end
 
+-- Aviso discreto da aba aberta, como o do ranking; vazio, some
+function LoadoutDeployButton.setNote(self: LoadoutDeployButton, note: string)
+	self._noteLabel.Text = note
+end
+
 function LoadoutDeployButton.setNextRespawn(self: LoadoutDeployButton)
-	self._messageLabel.Text = ""
+	setMessageText(self, "")
 	setEnabled(self._button, true)
 	self._button.Text = CONFIRM_TEXT
 end

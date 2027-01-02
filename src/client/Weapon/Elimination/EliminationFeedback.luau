@@ -8,6 +8,7 @@ local CoinReward = require(script.Parent.CoinReward)
 local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local ExpiryBar = require(script.Parent.ExpiryBar)
 local KillImpact = require(script.Parent.KillImpact)
+local ProgressionConfig = require(ReplicatedStorage.Shared.ProgressionConfig)
 local RewardList = require(script.Parent.RewardList)
 local SkullRow = require(script.Parent.SkullRow)
 local XpBoostServiceClient = require(script.Parent.Parent.Parent.XpBoost.XpBoostServiceClient)
@@ -43,9 +44,12 @@ local function escapeRichText(text: string): string
 	return (text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
--- Os pontos aparecem dobrados com um 2x XP valendo. A XP de apoio já chega do server multiplicada
-local function applyBoost(points: number): number
-	return points * XpBoostServiceClient.getMultiplier()
+-- Mostra a XP, e não os pontos: parte dela contra um bot, arredondada como no server, e o dobro com um
+-- 2x XP valendo. A XP de apoio já chega do server calculada
+local function toXp(points: number, isBot: boolean): number
+	local scale = if isBot then ProgressionConfig.BotXpScale else 1
+	local xp = math.floor(points * ProgressionConfig.XpPerPoint * scale)
+	return xp * XpBoostServiceClient.getMultiplier()
 end
 
 function EliminationFeedback.new(parent: Instance): EliminationFeedback
@@ -127,25 +131,32 @@ end
 function EliminationFeedback.showKill(
 	self: EliminationFeedback,
 	victimName: string,
-	isHeadshot: boolean
+	isHeadshot: boolean,
+	isBot: boolean
 )
 	self._skulls:add()
 	scheduleSkullExpiry(self)
 	self._impact:play()
 
-	local amount = applyBoost(REWARDS.PerElimination)
+	local amount = toXp(REWARDS.PerElimination, isBot)
 	local name = escapeRichText(victimName)
 	addReward(self, amount, KILL_FORMAT:format(amount, NAME_COLOR, name))
 
 	if isHeadshot then
-		local bonus = applyBoost(REWARDS.PerHeadshot)
+		-- O server arredonda a soma, então o bônus é o que falta até ela
+		local bonus = toXp(REWARDS.PerElimination + REWARDS.PerHeadshot, isBot) - amount
 		addReward(self, bonus, HEADSHOT_FORMAT:format(HEADSHOT_COLOR, bonus))
 	end
 end
 
 -- Assistência não dá caveira nem impacto: quem eliminou foi outro jogador
-function EliminationFeedback.showAssist(self: EliminationFeedback, victimName: string)
-	local amount = applyBoost(REWARDS.PerAssist)
+function EliminationFeedback.showAssist(
+	self: EliminationFeedback,
+	victimName: string,
+	isBot: boolean,
+	points: number
+)
+	local amount = toXp(points, isBot)
 	local name = escapeRichText(victimName)
 	addReward(self, amount, ASSIST_FORMAT:format(amount, NAME_COLOR, name))
 	-- A assistência também dá mais tempo às caveiras que já estão na tela

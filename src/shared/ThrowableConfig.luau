@@ -11,6 +11,7 @@ export type Explosion = {
 	MaxDamage: number,
 	MinDamage: number, -- na borda do raio; entre os dois, cai em linha reta
 	BlockRadius: number, -- blocos de terra com o centro até aqui quebram
+	FloorBlockRadius: number, -- o mesmo, nos blocos do chão
 	ConstructionDamage: number, -- no raio inteiro, mesmo atrás de cobertura
 	ConstructionDamageById: { [string]: number }, -- substitui o ConstructionDamage na construção
 }
@@ -50,6 +51,7 @@ local GRENADE: Throwable = table.freeze({
 		MaxDamage = 100,
 		MinDamage = 30,
 		BlockRadius = 8.3,
+		FloorBlockRadius = 4.5,
 		ConstructionDamage = 150,
 		ConstructionDamageById = table.freeze({
 			Sandbags = 600, -- 2 granadas derrubam a barricada

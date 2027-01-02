@@ -1,12 +1,13 @@
 --!strict
--- O que os caminhos evitam sem proibir: a água e o arame farpado do time inimigo. Cada um leva um
--- PathfindingModifier, e o custo do rótulo entra em cada cálculo. Também avisa das rampas e das portas
--- prontas.
+-- O que os caminhos evitam sem proibir: a água, os buracos do chão e o arame farpado do time inimigo.
+-- Cada um leva um PathfindingModifier, e o custo do rótulo entra em cada cálculo. Também avisa das
+-- rampas e das portas prontas.
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotDoorLinks = require(script.Parent.BotDoorLinks)
+local BotHoleCosts = require(script.Parent.BotHoleCosts)
 local BotNavigationConfig = require(ReplicatedStorage.Shared.BotNavigationConfig)
 local BotPathShapes = require(script.Parent.BotPathShapes)
 local BotRampWedges = require(script.Parent.BotRampWedges)
@@ -66,7 +67,10 @@ end
 
 -- Os custos para um bot do time, no formato do CreatePath
 function BotTerrainCosts.get(teamName: string): { [string]: number }
-	local costs = { [WATER_LABEL] = BotNavigationConfig.Costs.Water }
+	local costs = {
+		[WATER_LABEL] = BotNavigationConfig.Costs.Water,
+		[BotHoleCosts.Label] = BotNavigationConfig.Costs.Hole,
+	}
 	for _, settings in TeamConfig.Teams do
 		if settings.Name ~= teamName then
 			costs[WIRE_LABEL_PREFIX .. settings.Name] = BotNavigationConfig.Costs.BarbedWire
@@ -78,6 +82,7 @@ end
 
 function BotTerrainCosts.init()
 	BotPathShapes.init()
+	BotHoleCosts.init()
 	CollectionService:GetInstanceAddedSignal(WaterConfig.Tag):Connect(onWaterAdded)
 	for _, water in CollectionService:GetTagged(WaterConfig.Tag) do
 		onWaterAdded(water)

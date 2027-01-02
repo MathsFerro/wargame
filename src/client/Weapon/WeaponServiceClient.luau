@@ -71,12 +71,17 @@ end
 
 function WeaponServiceClient.onEliminationConfirmed(callback: (
 	victimName: string,
-	isHeadshot: boolean
+	isHeadshot: boolean,
+	isBot: boolean
 ) -> ())
 	eliminationConfirmed.OnClientEvent:Connect(callback)
 end
 
-function WeaponServiceClient.onAssistConfirmed(callback: (victimName: string) -> ())
+function WeaponServiceClient.onAssistConfirmed(callback: (
+	victimName: string,
+	isBot: boolean,
+	points: number
+) -> ())
 	assistConfirmed.OnClientEvent:Connect(callback)
 end
 

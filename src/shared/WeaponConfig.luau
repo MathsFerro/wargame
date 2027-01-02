@@ -7,7 +7,7 @@
 export type Slot = "Primary" | "Secondary"
 
 -- Dano cheio até StartDistance, caindo em linha reta até MinScale dele em EndDistance, e
--- MinScale dali em diante. Só vale para personagens
+-- MinScale dali em diante. Só as escopetas têm, e só vale para personagens
 export type DamageFalloff = {
 	StartDistance: number,
 	EndDistance: number,
@@ -89,7 +89,6 @@ local MP5: Weapon = {
 	BodyDamage = 8.55,
 	HeadDamage = 17.1,
 	BlockDamage = 10,
-	DamageFalloff = table.freeze({ StartDistance = 60, EndDistance = 150, MinScale = 0.5 }),
 	FireRate = 8.5,
 	MagazineSize = 30,
 	ReloadDuration = 1.6,
@@ -275,10 +274,9 @@ local P90: Weapon = {
 	Slot = "Primary",
 	MenuOrder = 9,
 	SoundName = "P90",
-	BodyDamage = 7.5,
-	HeadDamage = 15,
+	BodyDamage = 8,
+	HeadDamage = 16,
 	BlockDamage = 8,
-	DamageFalloff = table.freeze({ StartDistance = 40, EndDistance = 100, MinScale = 0.5 }),
 	FireRate = 10,
 	MagazineSize = 50,
 	ReloadDuration = 2.2,
@@ -351,7 +349,6 @@ local VSS: Weapon = {
 	BodyDamage = 18,
 	HeadDamage = 36,
 	BlockDamage = 15,
-	DamageFalloff = table.freeze({ StartDistance = 120, EndDistance = 250, MinScale = 0.6 }),
 	FireRate = 5,
 	MagazineSize = 15,
 	ReloadDuration = 2,
@@ -377,7 +374,6 @@ local MINIGUN: Weapon = {
 	BodyDamage = 9,
 	HeadDamage = 18,
 	BlockDamage = 15,
-	DamageFalloff = table.freeze({ StartDistance = 80, EndDistance = 200, MinScale = 0.6 }),
 	FireRate = 12,
 	Spin = table.freeze({
 		UpDuration = 0.8,
@@ -409,7 +405,6 @@ local VECTOR: Weapon = {
 	BodyDamage = 6,
 	HeadDamage = 12,
 	BlockDamage = 6,
-	DamageFalloff = table.freeze({ StartDistance = 25, EndDistance = 70, MinScale = 0.4 }),
 	FireRate = 12,
 	MagazineSize = 30,
 	ReloadDuration = 1.5,
@@ -454,7 +449,6 @@ local GLOCK18: Weapon = {
 	BodyDamage = 6.5,
 	HeadDamage = 13,
 	BlockDamage = 6,
-	DamageFalloff = table.freeze({ StartDistance = 30, EndDistance = 80, MinScale = 0.5 }),
 	FireRate = 10,
 	MagazineSize = 20,
 	ReloadDuration = 1.5,
@@ -549,7 +543,6 @@ local REVOLVER: Weapon = {
 	BodyDamage = 45,
 	HeadDamage = 90,
 	BlockDamage = 30,
-	DamageFalloff = table.freeze({ StartDistance = 80, EndDistance = 200, MinScale = 0.6 }),
 	FireRate = 1.1,
 	MagazineSize = 6,
 	ReloadDuration = 0.45,
@@ -599,7 +592,6 @@ local DESERT_EAGLE: Weapon = {
 	BodyDamage = 34,
 	HeadDamage = 68,
 	BlockDamage = 25,
-	DamageFalloff = table.freeze({ StartDistance = 60, EndDistance = 150, MinScale = 0.6 }),
 	FireRate = 1.7,
 	MagazineSize = 7,
 	ReloadDuration = 1.7,
@@ -662,6 +654,8 @@ local WeaponConfig = {
 		AimAirScale = 0.5, -- o mesmo para o desvio no ar
 		AimBloomScale = 0.5, -- o mesmo para o desvio da rajada
 		MaxAngle = 3, -- teto do desvio total
+		-- Em uma escada o desvio é fixo, sem rajada nem postura, e vale mesmo com o resto desligado
+		LadderAngle = 6,
 		RecoveryDelay = 0.05, -- depois do intervalo entre tiros, até a rajada começar a recuar
 		RecoveryDuration = 0.4, -- do máximo da rajada até zero
 		MinMovingSpeed = 2, -- velocidade horizontal que já conta como andando, em studs/s
@@ -670,13 +664,22 @@ local WeaponConfig = {
 	-- Tolerâncias do server, iguais para todas as armas
 	Server = table.freeze({
 		MaxOriginDistance = 6, -- da cabeça do atirador, para cobrir o atraso de rede
-		FireRateTolerance = 0.1, -- adiantamento aceito em um tiro
+		-- Adiantamento aceito em um tiro, porque a rede entrega alguns juntos. Não aumenta a cadência
+		-- média
+		FireRateTolerance = 0.25,
 		DirectionTolerance = 0.01, -- desvio aceito no tamanho do vetor unitário
 		DrawTolerance = 0.05, -- adiantamento aceito no fim do saque
 		SpinTolerance = 0.1, -- adiantamento aceito no fim do giro dos canos
 		MinReloadCancelInterval = 0.2, -- entre dois cancelamentos de recarga
 		MinAimInterval = 0.1, -- entre dois pedidos para começar a mirar
 		MinSpinPublishInterval = 0.1, -- entre dois avisos do giro aos outros jogadores
+		-- O tiro de um jogador é testado contra onde os alvos estavam na tela dele (ver ShotRewind)
+		LagCompensation = table.freeze({
+			IsEnabled = true,
+			InterpolationDelay = 0.1, -- quanto o client mostra os outros atrasados, além do ping
+			MaxRewind = 0.4, -- teto da volta no tempo, em segundos
+			MaxOriginDrift = 8, -- quanto a mais a origem do tiro pode se afastar de quem se move, em studs
+		}),
 	}),
 }
 

@@ -9,6 +9,7 @@ local UserInputService = game:GetService("UserInputService")
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local AimAssistConfig = require(ReplicatedStorage.Shared.AimAssistConfig)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
+local AimTargets = require(script.Parent.Parent.AimAssist.AimTargets)
 local AutoFire = require(script.Parent.Parent.AimAssist.AutoFire)
 local CameraMode = require(script.Parent.Parent.Camera.CameraMode)
 local Crosshair = require(script.Parent.Crosshair)
@@ -22,6 +23,7 @@ local ShotScheduleModule = require(ReplicatedStorage.Shared.Modules.ShotSchedule
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
 local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 local StanceModule = require(ReplicatedStorage.Shared.Modules.StanceModule)
+local ViewModelConfig = require(ReplicatedStorage.Shared.ViewModelConfig)
 local ViewModelHands = require(script.Parent.Parent.ViewModel.ViewModelHands)
 local WeaponAim = require(script.Parent.WeaponAim)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
@@ -30,9 +32,9 @@ local WeaponServiceClient = require(script.Parent.WeaponServiceClient)
 local WeaponSounds = require(script.Parent.Parent.WeaponSound.WeaponSounds)
 local WeaponSpin = require(script.Parent.WeaponSpin)
 
--- Atraso que o próximo tiro pode compensar. Usa só metade da tolerância do server,
--- e a outra metade fica para a variação de rede
-local MAX_CATCH_UP = WeaponConfig.Server.FireRateTolerance / 2
+-- Atraso que o próximo tiro pode compensar, em segundos. Bem menor que a tolerância do server, que
+-- fica para a variação de rede
+local MAX_CATCH_UP = 0.05
 -- Em segundos: cobre a ida do tiro e a volta da resposta. Perto do tempo de uma bala da recarga,
 -- para ela logo reaparecer se o server recusar o tiro e continuar recarregando
 local RELOAD_INTERRUPT_TIMEOUT = 0.5
@@ -137,9 +139,9 @@ local function syncReloadState(weapon: WeaponConfig.Weapon)
 	ReloadState.setReloading(state.isReloading)
 end
 
--- Sem arma na mão ou em uma escada, onde ela fica na mão sem agir
 local function refreshButtons()
-	hud:setStowed(heldWeapon == nil or LadderState.isClimbing())
+	hud:setStowed(heldWeapon == nil)
+	hud:setAimAllowed(not LadderState.isClimbing())
 end
 
 local function refreshHeldWeapon(character: Model)
@@ -262,7 +264,7 @@ local function updateSpin()
 
 	local state = getAmmoState(weapon)
 	local isWanted = triggerInput ~= nil or AimDownSightsState.isAiming() or hasAutoTarget
-	local canSpin = state.ammo > 0 and not state.isReloading and not LadderState.isClimbing()
+	local canSpin = state.ammo > 0 and not state.isReloading
 	WeaponSpin.setOn(isWanted and canSpin)
 end
 
@@ -351,11 +353,18 @@ local function updateAutoFire(life: Life, weapon: WeaponConfig.Weapon)
 	tryFire(life, weapon)
 end
 
--- nil sem tracinhos para desenhar: sem arma, com ela no centro da tela ou correndo, quando nem vale
--- ler o chão
+local function hidesHipCrosshair(weapon: WeaponConfig.Weapon): boolean
+	local item = ViewModelConfig.Items[weapon.Id]
+	local aim = if item then item.Aim else nil
+
+	return aim ~= nil and aim.HidesHipCrosshair == true
+end
+
+-- nil sem tracinhos para desenhar: sem arma, com uma que não os tem, com ela no centro da tela ou
+-- correndo, quando nem vale ler o chão
 local function findSpreadAngle(character: Model): number?
 	local weapon = heldWeapon
-	if not weapon or SprintState.isSprinting() then
+	if not weapon or SprintState.isSprinting() or hidesHipCrosshair(weapon) then
 		return nil
 	end
 
@@ -370,17 +379,44 @@ local function findSpreadAngle(character: Model): number?
 	return SpreadModule.getAngle(weapon, bloomAngle, stance)
 end
 
+-- O mesmo teste do tiro automático: vivo, à vista, no alcance da arma e sem proteção ao nascer
+local function isEnemyCentered(camera: Camera, character: Model): boolean
+	local weapon = heldWeapon
+	local team = player.Team
+	if not weapon or not team then
+		return false
+	end
+
+	local origin, direction = getShot(camera, character, weapon.Range)
+	if not origin or not direction then
+		return false
+	end
+
+	local target = AimTargets.findCentered({
+		character = character,
+		teamName = team.Name,
+		origin = origin,
+		direction = direction,
+		maxDistance = weapon.Range,
+	})
+
+	return target ~= nil
+end
+
 local function updateCrosshair(character: Model, deltaTime: number)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 
+	local spreadAngle = findSpreadAngle(character)
 	crosshair:update(deltaTime, {
 		isArmed = heldWeapon ~= nil,
 		isSprinting = SprintState.isSprinting(),
-		spreadAngle = findSpreadAngle(character),
+		spreadAngle = spreadAngle,
 		fieldOfView = camera.FieldOfView,
+		-- Sem tracinhos na tela, nem vale lançar o raio
+		isOnEnemy = spreadAngle ~= nil and isEnemyCentered(camera, character),
 	})
 end
 
@@ -434,7 +470,7 @@ end
 
 local function requestReload()
 	local weapon = heldWeapon
-	if not currentLife or not weapon or ActionLock.isLocked() or LadderState.isClimbing() then
+	if not currentLife or not weapon or ActionLock.isLocked() then
 		return
 	end
 
@@ -451,7 +487,7 @@ local function requestReload()
 end
 
 local function pressTrigger(input: InputObject)
-	if not currentLife or not heldWeapon or ActionLock.isLocked() or LadderState.isClimbing() then
+	if not currentLife or not heldWeapon or ActionLock.isLocked() then
 		return
 	end
 
@@ -505,13 +541,7 @@ end)
 UserInputService.InputEnded:Connect(releaseTrigger)
 UserInputService.WindowFocusReleased:Connect(stopFiring)
 ActionLock.onLocked(stopFiring)
-LadderState.onChanged(function()
-	if LadderState.isClimbing() then
-		stopFiring()
-		stopAutoFire()
-	end
-	refreshButtons()
-end)
+LadderState.onChanged(refreshButtons)
 
 hud:onFirePressed(pressTrigger)
 hud:onReloadPressed(requestReload)
@@ -584,11 +614,11 @@ WeaponServiceClient.onHitConfirmed(function(hit)
 	hud:showHit(hit.IsHeadshot, hit.IsElimination, hit.IsShielded or hit.HasBrokenShield)
 	WeaponSounds.playHit(lastShotAt, hit)
 end)
-WeaponServiceClient.onEliminationConfirmed(function(victimName, isHeadshot)
-	hud:showKill(victimName, isHeadshot)
+WeaponServiceClient.onEliminationConfirmed(function(victimName, isHeadshot, isBot)
+	hud:showKill(victimName, isHeadshot, isBot)
 end)
-WeaponServiceClient.onAssistConfirmed(function(victimName)
-	hud:showAssist(victimName)
+WeaponServiceClient.onAssistConfirmed(function(victimName, isBot, points)
+	hud:showAssist(victimName, isBot, points)
 end)
 
 WeaponServiceClient.onSupportXpGained(function(source, xp)

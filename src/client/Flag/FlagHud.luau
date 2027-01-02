@@ -49,6 +49,23 @@ local function createSide(color: Color3, parent: Instance): Side
 	}
 end
 
+-- A escala própria combinada com a do HUD
+local function getContainerScale(screenHeight: number): number
+	return ScreenScaleModule.combine(
+		math.clamp(screenHeight / HUD.ReferenceHeight, 1, HUD.MaxScale)
+	)
+end
+
+-- A folga do topo acompanha só a escala do HUD
+local function getTop(): number
+	return box.Top * ScreenScaleModule.getScale()
+end
+
+-- Do topo da tela até o fim da legenda, em pixels de tela, para outra tela não ficar sob o placar
+function FlagHud.getBottom(screenHeight: number): number
+	return getTop() + (box.Height + box.CaptionHeight) * getContainerScale(screenHeight)
+end
+
 -- Nasce escondido: quem decide quando aparece é o controller
 function FlagHud.new(playerGui: Instance): FlagHud
 	local screen = Instance.new("ScreenGui")
@@ -82,12 +99,9 @@ function FlagHud.new(playerGui: Instance): FlagHud
 		sides[settings.Name] = createSide(settings.HighlightColor, container)
 	end
 
-	-- A escala própria combinada com a do HUD. A folga do topo acompanha a do HUD
 	local function applyScale()
-		local hudScale = ScreenScaleModule.getScale()
-		local ownScale = math.clamp(screen.AbsoluteSize.Y / HUD.ReferenceHeight, 1, HUD.MaxScale)
-		scale.Scale = ScreenScaleModule.combine(ownScale)
-		container.Position = UDim2.new(0.5, 0, 0, box.Top * hudScale)
+		scale.Scale = getContainerScale(screen.AbsoluteSize.Y)
+		container.Position = UDim2.new(0.5, 0, 0, getTop())
 	end
 	screen.Parent = playerGui
 	local connections = {

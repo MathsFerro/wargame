@@ -4,11 +4,13 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CombatHudConfig = require(ReplicatedStorage.Shared.CombatHudConfig)
 local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleModule)
 local SpringModule = require(ReplicatedStorage.Shared.Modules.SpringModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
-local COLOR = Color3.new(1, 1, 1)
+local COLOR = CombatHudConfig.Crosshair.Color
+local ENEMY_COLOR = CombatHudConfig.Crosshair.EnemyColor
 local OUTLINE_COLOR = Color3.new(0, 0, 0)
 local OUTLINE_THICKNESS = 1
 local LINE_THICKNESS = 2
@@ -27,8 +29,9 @@ local DIRECTIONS = { -Vector2.yAxis, Vector2.yAxis, -Vector2.xAxis, Vector2.xAxi
 export type CrosshairInput = {
 	isArmed: boolean,
 	isSprinting: boolean,
-	spreadAngle: number?, -- em graus; nil esconde os tracinhos (mirando ou correndo)
+	spreadAngle: number?, -- em graus; nil esconde os tracinhos (mirando, correndo ou com a AWM)
 	fieldOfView: number, -- vertical, em graus
+	isOnEnemy: boolean, -- um tiro no centro acertaria um inimigo agora
 }
 
 type Line = { frame: GuiObject, direction: Vector2 }
@@ -40,6 +43,7 @@ type State = {
 	_dot: GuiObject,
 	_gap: SpringModule.Spring<number>,
 	_appliedGap: number?, -- o que já está na posição dos tracinhos
+	_isOnEnemy: boolean,
 }
 
 local Crosshair = {}
@@ -118,6 +122,7 @@ function Crosshair.new(playerGui: Instance): Crosshair
 		_lines = lines,
 		_dot = createDot(root),
 		_gap = SpringModule.new(MIN_GAP, SPRING),
+		_isOnEnemy = false,
 	}, Crosshair)
 end
 
@@ -149,6 +154,18 @@ local function placeLines(self: Crosshair, gap: number)
 	end
 end
 
+local function paintLines(self: Crosshair, isOnEnemy: boolean)
+	if isOnEnemy == self._isOnEnemy then
+		return
+	end
+
+	self._isOnEnemy = isOnEnemy
+	local color = if isOnEnemy then ENEMY_COLOR else COLOR
+	for _, line in self._lines do
+		line.frame.BackgroundColor3 = color
+	end
+end
+
 -- Sem os tracinhos na tela, o coice é descartado ao reaparecerem
 function Crosshair.kick(self: Crosshair)
 	-- Com o desvio desligado, a mira tem tamanho fixo
@@ -165,6 +182,8 @@ function Crosshair.update(self: Crosshair, deltaTime: number, input: CrosshairIn
 	if not input.isArmed or angle == nil then
 		return
 	end
+
+	paintLines(self, input.isOnEnemy)
 
 	-- O cone é medido em pixels da tela; dividido, continua do tamanho real dentro do contêiner
 	local coneRadius = getConeRadius(self, angle, input.fieldOfView)

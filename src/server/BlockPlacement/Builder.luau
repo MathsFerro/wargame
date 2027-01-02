@@ -25,9 +25,9 @@ function Builder.find(player: Player): (Model?, BasePart?)
 	return character, head
 end
 
--- Se o saque do martelo já terminou. Em uma escada, nunca
+-- Se o saque do martelo já terminou. Ele também é usado em uma escada
 function Builder.hasDrawn(player: Player, character: Model): boolean
-	return DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE)
+	return DrawService.isDrawn(player, character, MINIMUM_DRAW_AGE, true)
 end
 
 return table.freeze(Builder)

@@ -1,2 +1,6 @@
+- Não deve dar menos dano de acordo com a distancia; O dano deve ser o mesmo para armas automaticas e semi-automaticas; Essa questão do dano de acordo com a distancia só deve se aplicar as shotguns; Aumentar levemente o dano da p90;
+- Deve ser possível cavar até uns 10 blocos para baixo em todo o terreno do mapa, colocar um bloco escuro como se fosse a bedrock quando chegar no limite (acha que ficaria muito pesado?), só não deve ser possível cavar onde os jogadores spawnam;
+- 
+- 
 - 
 - 

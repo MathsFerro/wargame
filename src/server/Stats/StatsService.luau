@@ -21,7 +21,8 @@ type KillObserver = (
 	isHeadshot: boolean,
 	weaponId: string
 ) -> ()
-type AssistObserver = (assister: Participant, victim: Participant) -> ()
+-- damageShare é a fração da assistência que o dano vale, de 0 a 1
+type AssistObserver = (assister: Participant, victim: Participant, damageShare: number) -> ()
 type DeathObserver = (victim: Participant) -> ()
 type DummyKillObserver = (killer: Player, isHeadshot: boolean) -> ()
 
@@ -77,7 +78,13 @@ local function sumRecentDamage(victim: Participant): { [Participant]: number }
 	return damageByAttacker
 end
 
-local function awardAssists(victim: Participant, killer: Participant)
+local function getAssistShare(damage: number, maxHealth: number): number
+	local share = damage / maxHealth
+
+	return if share >= StatsConfig.FullAssistShare then 1 else share
+end
+
+local function awardAssists(victim: Participant, killer: Participant, maxHealth: number)
 	local isBetweenPlayers = victim:IsA("Player") and killer:IsA("Player")
 	for attacker, damage in sumRecentDamage(victim) do
 		local hasLeft = not attacker:IsDescendantOf(game)
@@ -86,7 +93,7 @@ local function awardAssists(victim: Participant, killer: Participant)
 				DataService.addStat(attacker.UserId, "Assists")
 			end
 			for _, observer in assistObservers do
-				task.spawn(observer, attacker, victim)
+				task.spawn(observer, attacker, victim, getAssistShare(damage, maxHealth))
 			end
 		end
 	end
@@ -172,7 +179,10 @@ function StatsService.reportKill(
 		task.spawn(observer, killer, victim, isHeadshot, weaponId)
 	end
 
-	awardAssists(victim, killer)
+	local humanoid = victimCharacter:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		awardAssists(victim, killer, humanoid.MaxHealth)
+	end
 end
 
 function StatsService.resetStreak(player: Player)

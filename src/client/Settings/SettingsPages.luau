@@ -1,23 +1,20 @@
 --!strict
--- A área dos ajustes: a trilha e uma lista rolável por categoria, com uma visível por vez.
+-- A área dos ajustes: uma lista rolável por categoria, com uma visível por vez. Os controles
+-- deslizantes ocupam a largura toda, e as escolhas dividem uma faixa por categoria.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local SettingsChoiceStrip = require(script.Parent.SettingsChoiceStrip)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
-local SettingsElements = require(script.Parent.SettingsElements)
 
 local menu = SettingsConfig.Menu
 
-local TRAIL_HEIGHT = 18
-local TRAIL_SIZE = 16
-local ROW_GAP = 8
 -- Grossa o bastante para a criança ver que a lista rola
 local SCROLL_BAR_THICKNESS = 8
 
 type State = {
-	_trail: TextLabel,
-	_trails: { [string]: string },
 	_lists: { [string]: ScrollingFrame },
+	_strips: { [string]: Frame },
 }
 
 local SettingsPages = {}
@@ -26,59 +23,65 @@ SettingsPages.__index = SettingsPages
 export type SettingsPages = typeof(setmetatable({} :: State, SettingsPages))
 
 local function createList(category: string, parent: Instance): ScrollingFrame
-	local left = menu.SidebarWidth + menu.Padding * 2
-	local top = menu.Padding + TRAIL_HEIGHT + ROW_GAP
+	-- Sem a folga, a lista corta a borda dos blocos
+	local border = menu.BorderThickness
+	local inset = menu.BodyPadding - border
+	local left = menu.SidebarWidth + menu.BodyPadding * 2 - border
 	local list = Instance.new("ScrollingFrame")
 	list.Name = category
-	list.Position = UDim2.fromOffset(left, top)
-	list.Size = UDim2.new(1, -left - menu.Padding, 1, -top - ROW_GAP)
+	list.Position = UDim2.fromOffset(left, inset)
+	list.Size = UDim2.new(1, -left - inset, 1, -inset * 2)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.CanvasSize = UDim2.new()
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.ScrollBarThickness = SCROLL_BAR_THICKNESS
+	-- A barra só toma o lugar dos blocos quando a lista rola
+	list.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	list.Visible = false
 	list.Parent = parent
 
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, ROW_GAP)
+	layout.Padding = UDim.new(0, menu.BlockGap)
 	layout.Parent = list
 
-	-- Sem a folga, a lista corta a borda dos cartões
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, menu.BorderThickness)
-	padding.PaddingBottom = UDim.new(0, menu.BorderThickness)
-	padding.PaddingLeft = UDim.new(0, menu.BorderThickness)
-	padding.PaddingRight = UDim.new(0, menu.BorderThickness)
+	padding.PaddingTop = UDim.new(0, border)
+	padding.PaddingBottom = UDim.new(0, border)
+	padding.PaddingLeft = UDim.new(0, border)
+	padding.PaddingRight = UDim.new(0, border)
 	padding.Parent = list
 
 	return list
 end
 
 function SettingsPages.new(parent: Instance): SettingsPages
-	local left = menu.SidebarWidth + menu.Padding * 2
-	local trail = SettingsElements.createLabel("", TRAIL_SIZE, parent)
-	trail.Position = UDim2.fromOffset(left, menu.Padding)
-	trail.Size = UDim2.new(1, -left - menu.Padding, 0, TRAIL_HEIGHT)
-
 	local lists: { [string]: ScrollingFrame } = {}
-	local trails: { [string]: string } = {}
 	for _, category in SettingsConfig.Categories do
 		lists[category.Id] = createList(category.Id, parent)
-		trails[category.Id] = category.Trail
 	end
 
-	return setmetatable({ _trail = trail, _trails = trails, _lists = lists }, SettingsPages)
+	return setmetatable({ _lists = lists, _strips = {} :: { [string]: Frame } }, SettingsPages)
 end
 
 function SettingsPages.get(self: SettingsPages, category: string): ScrollingFrame
 	return self._lists[category]
 end
 
+-- A faixa das escolhas da categoria, criada no primeiro pedido, no lugar da lista dado por order
+function SettingsPages.getChoiceStrip(self: SettingsPages, category: string, order: number): Frame
+	local strip = self._strips[category]
+	if not strip then
+		strip = SettingsChoiceStrip.create(order, self._lists[category])
+		self._strips[category] = strip
+	end
+
+	return strip
+end
+
 function SettingsPages.show(self: SettingsPages, category: string)
-	self._trail.Text = self._trails[category]
 	for name, list in self._lists do
 		list.Visible = name == category
 	end

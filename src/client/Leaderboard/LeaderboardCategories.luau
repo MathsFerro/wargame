@@ -1,5 +1,5 @@
 --!strict
--- Grade de categorias do ranking, com os avisos da lista embaixo.
+-- Categorias do ranking, em uma coluna de botões.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,13 +11,10 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 local config = LeaderboardConfig.Panel
 
-local SECONDS_PER_MINUTE = 60
-
 type Category = LeaderboardConfig.Category
 
 type State = {
 	_buttons: { [LeaderboardConfig.CategoryId]: TextButton },
-	_notice: TextLabel,
 	_connections: { RBXScriptConnection },
 }
 
@@ -26,47 +23,18 @@ LeaderboardCategories.__index = LeaderboardCategories
 
 export type LeaderboardCategories = typeof(setmetatable({} :: State, LeaderboardCategories))
 
--- A largura da grade, sem o vão até a lista
-LeaderboardCategories.Width = config.CategoryColumns * (config.CategorySize.X + config.CategoryGap)
-	- config.CategoryGap
+-- A largura da coluna, sem o vão até a lista
+LeaderboardCategories.Width = config.CategorySize.X
 
 local function createButton(category: Category, index: number, parent: Instance): TextButton
-	local column = (index - 1) % config.CategoryColumns
-	local row = (index - 1) // config.CategoryColumns
 	local size = config.CategorySize
-
 	local button = SettingsElements.createButton(category.Label, parent)
 	button.Name = category.Id
 	button.TextSize = config.CategoryTextSize
 	button.Size = UDim2.fromOffset(size.X, size.Y)
-	button.Position = UDim2.fromOffset(
-		column * (size.X + config.CategoryGap),
-		row * (size.Y + config.CategoryGap)
-	)
+	button.Position = UDim2.fromOffset(0, (index - 1) * (size.Y + config.CategoryGap))
 
 	return button
-end
-
-local function createNotice(parent: Instance): TextLabel
-	local rows = math.ceil(#LeaderboardConfig.Categories / config.CategoryColumns)
-	local notice = SettingsElements.createLabel("", config.NoticeTextSize, parent)
-	notice.Name = "Notice"
-	notice.Position = UDim2.fromOffset(0, rows * (config.CategorySize.Y + config.CategoryGap))
-	notice.Size = UDim2.fromOffset(LeaderboardCategories.Width, config.NoticeHeight)
-	notice.TextColor3 = ui.MutedTextColor
-	notice.TextYAlignment = Enum.TextYAlignment.Top
-
-	return notice
-end
-
-local function getNoticeText(category: Category): string
-	local minutes = LeaderboardConfig.RefreshInterval // SECONDS_PER_MINUTE
-	local text = string.gsub(LeaderboardConfig.UpdateNoticeText, "{minutes}", tostring(minutes))
-	if not category.IsOnlyVsPlayers then
-		return text
-	end
-
-	return `{text}\n{LeaderboardConfig.VsPlayersNoticeText}`
 end
 
 function LeaderboardCategories.new(
@@ -88,7 +56,6 @@ function LeaderboardCategories.new(
 
 	return setmetatable({
 		_buttons = buttons,
-		_notice = createNotice(parent),
 		_connections = connections,
 	}, LeaderboardCategories)
 end
@@ -99,7 +66,6 @@ function LeaderboardCategories.setSelected(self: LeaderboardCategories, selected
 		button.BackgroundColor3 = if isSelected then menu.AccentColor else ui.SelectedCardColor
 		button.TextColor3 = if isSelected then ui.DarkTextColor else menu.TextColor
 	end
-	self._notice.Text = getNoticeText(selected)
 end
 
 -- Na ordem em que entram na tela
@@ -108,7 +74,6 @@ function LeaderboardCategories.getObjects(self: LeaderboardCategories): { GuiObj
 	for _, category in LeaderboardConfig.Categories do
 		table.insert(objects, self._buttons[category.Id])
 	end
-	table.insert(objects, self._notice)
 
 	return objects
 end
@@ -120,7 +85,6 @@ function LeaderboardCategories.Destroy(self: LeaderboardCategories)
 	for _, button in self._buttons do
 		button:Destroy()
 	end
-	self._notice:Destroy()
 end
 
 return LeaderboardCategories

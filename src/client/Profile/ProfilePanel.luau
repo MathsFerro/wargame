@@ -1,21 +1,25 @@
 --!strict
--- Conteúdo da aba de Profile, em três estados: carregando, dados e indisponível.
+-- Conteúdo da aba de Profile, em três estados: carregando, dados e indisponível. Com dados, o
+-- cartão do jogador fica à esquerda e, à direita, os blocos de combate e as listas.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LoadoutCatalog = require(script.Parent.Parent.Loadout.LoadoutCatalog)
 local ProfileConfig = require(ReplicatedStorage.Shared.ProfileConfig)
 local ProfileElements = require(script.Parent.ProfileElements)
 local ProfileFormat = require(script.Parent.ProfileFormat)
 local ProfilePlayerCard = require(script.Parent.ProfilePlayerCard)
 local ProfileServiceClient = require(script.Parent.ProfileServiceClient)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
+local TileElements = require(script.Parent.Parent.Ui.TileElements)
 
 local config = ProfileConfig.Panel
 local sections = ProfileConfig.Sections
 
 type State = {
 	_content: Frame,
-	_status: TextLabel,
+	_status: Frame,
+	_statusLabel: TextLabel,
 	_playerCard: ProfilePlayerCard.PlayerCard,
 	_values: ProfileElements.Values,
 	-- Muda a cada abertura e fechamento: a resposta de um pedido antigo é ignorada
@@ -38,12 +42,12 @@ local function createContent(parent: Instance): Frame
 	return content
 end
 
--- À direita do cartão do jogador: "Combat" em cima e as listas lado a lado embaixo
+-- À direita do cartão do jogador: os blocos de combate em cima e as listas lado a lado embaixo
 local function createSections(content: Instance): ProfileElements.Values
 	local values: ProfileElements.Values = {}
 	local left = config.PlayerWidth + config.Gap
 	local halfGap = config.Gap / 2
-	local fraction = config.CombatHeightFraction
+	local listsTop = ProfileElements.getGridHeight(sections.Combat) + config.Gap
 
 	local area = Instance.new("Frame")
 	area.Name = "Sections"
@@ -52,34 +56,34 @@ local function createSections(content: Instance): ProfileElements.Values
 	area.BackgroundTransparency = 1
 	area.Parent = content
 
-	local combat = ProfileElements.createSection(sections.Combat.Title, area)
-	combat.frame.Size = UDim2.new(1, 0, fraction, -halfGap)
-	ProfileElements.fillGrid(sections.Combat, combat.body, values)
-
+	ProfileElements.fillGrid(sections.Combat, area, values)
 	for index, section in { sections.Match, sections.Build } do
-		local list = ProfileElements.createSection(section.Title, area)
-		list.frame.Position = UDim2.new((index - 1) / 2, (index - 1) * halfGap, fraction, halfGap)
-		list.frame.Size = UDim2.new(0.5, -halfGap, 1 - fraction, -halfGap)
-		ProfileElements.fillList(section, list.body, values)
+		local list = ProfileElements.createList(section, area, values)
+		list.Position = UDim2.new((index - 1) / 2, (index - 1) * halfGap, 0, listsTop)
+		list.Size = UDim2.new(0.5, -halfGap, 1, -listsTop)
 	end
 
 	return values
 end
 
-local function createStatus(parent: Instance): TextLabel
-	local status = SettingsElements.createLabel("", config.StatusTextSize, parent)
+-- Bloco na área toda, com a mensagem no meio
+local function createStatus(parent: Instance): (Frame, TextLabel)
+	local status = TileElements.createTile(parent)
 	status.Name = "Status"
 	status.Size = UDim2.fromScale(1, 1)
-	status.TextWrapped = true
-	status.TextXAlignment = Enum.TextXAlignment.Center
 
-	return status
+	local label = SettingsElements.createLabel("", config.StatusTextSize, status)
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextWrapped = true
+	label.TextXAlignment = Enum.TextXAlignment.Center
+
+	return status, label
 end
 
 local function showStatus(self: ProfilePanel, text: string)
 	self._content.Visible = false
 	self._status.Visible = true
-	self._status.Text = text
+	self._statusLabel.Text = text
 end
 
 local function showProfile(self: ProfilePanel, profile: ProfileConfig.Profile)
@@ -94,15 +98,26 @@ end
 
 function ProfilePanel.new(parent: Instance, player: Player): ProfilePanel
 	local content = createContent(parent)
+	local status, statusLabel = createStatus(parent)
 
 	return setmetatable({
 		_content = content,
-		_status = createStatus(parent),
+		_status = status,
+		_statusLabel = statusLabel,
 		_playerCard = ProfilePlayerCard.new(content, player),
 		_values = createSections(content),
 		_request = 0,
 		_isUnavailable = false,
 	}, ProfilePanel)
+end
+
+-- O próximo item que o nível libera, no pé do cartão do jogador. Sem item, o bloco some
+function ProfilePanel.showNextUnlock(
+	self: ProfilePanel,
+	item: LoadoutCatalog.Item?,
+	progress: number
+)
+	self._playerCard:showNextUnlock(item, progress)
 end
 
 -- Pede os dados de novo a cada abertura da aba. Não pausa quem chama
@@ -142,6 +157,7 @@ end
 
 function ProfilePanel.Destroy(self: ProfilePanel)
 	self:cancel()
+	self._playerCard:Destroy()
 	self._content:Destroy()
 	self._status:Destroy()
 end

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFeedbackService = require(script.Parent.CombatFeedbackService)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
+local ScoreService = require(script.Parent.Parent.Scoreboard.ScoreService)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 
 local events = ReplicatedStorage:WaitForChild("Events")
@@ -14,14 +15,12 @@ local eliminationConfirmed = events:WaitForChild("EliminationConfirmed") :: Remo
 local assistConfirmed = events:WaitForChild("AssistConfirmed") :: RemoteEvent
 local damageTaken = events:WaitForChild("DamageTaken") :: RemoteEvent
 
--- Boneco de teste não é participante: vale o nome do modelo
-local function findVictimName(target: Model): string
-	local victim = ParticipantModule.fromCharacter(target)
-	return if victim then ParticipantModule.getName(victim) else target.Name
-end
-
+-- Boneco de teste não é participante: vale o nome do modelo, e a recompensa é a de um jogador
 local function notifyElimination(attacker: Player, target: Model, isHeadshot: boolean)
-	eliminationConfirmed:FireClient(attacker, findVictimName(target), isHeadshot)
+	local victim = ParticipantModule.fromCharacter(target)
+	local name = if victim then ParticipantModule.getName(victim) else target.Name
+	local isBot = victim ~= nil and ParticipantModule.isBot(victim)
+	eliminationConfirmed:FireClient(attacker, name, isHeadshot, isBot)
 end
 
 CombatFeedbackService.setObserver({
@@ -37,8 +36,13 @@ CombatFeedbackService.setObserver({
 	end,
 })
 
-StatsService.observeAssists(function(assister, victim)
+StatsService.observeAssists(function(assister, victim, damageShare)
 	if assister:IsA("Player") then
-		assistConfirmed:FireClient(assister, ParticipantModule.getName(victim))
+		assistConfirmed:FireClient(
+			assister,
+			ParticipantModule.getName(victim),
+			ParticipantModule.isBot(victim),
+			ScoreService.getAssistPoints(damageShare)
+		)
 	end
 end)

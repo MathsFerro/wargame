@@ -1,13 +1,11 @@
 --!strict
--- Quando as ajudas de mira podem agir: só no toque, com o ajuste ligado, nenhum menu aberto e
--- fora de escada.
+-- Quando as ajudas de mira podem agir: só no toque, com o ajuste ligado e nenhum menu aberto.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
-local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsState = require(script.Parent.Parent.Settings.SettingsState)
 
@@ -21,7 +19,6 @@ function AimAssistAccess.canUse(settingName: string): boolean
 		and isWindowFocused
 		and not GuiService.MenuIsOpen
 		and not ActionLock.isLocked()
-		and not LadderState.isClimbing()
 end
 
 UserInputService.WindowFocusReleased:Connect(function()

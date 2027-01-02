@@ -86,6 +86,29 @@ local BlockConfig = {
 		Color = Color3.fromRGB(134, 94, 62),
 		Material = Enum.Material.Ground,
 	}),
+
+	-- O chão cavável, montado pelo server ao carregar o mapa no lugar do chão maciço do place. São
+	-- faixas como as do monte, abaixo de Y = 0
+	Floor = table.freeze({
+		Tag = "DirtFloorStrip", -- nas faixas do chão, além da StripTag: tiros não as cavam
+		Layers = 10, -- blocos de profundidade, até a bedrock
+		TopCell = -1, -- altura da primeira camada, na grade dos blocos
+		ChunkBlocks = 32, -- lado de cada faixa intacta, em blocos
+		BedrockThickness = 2, -- em studs
+		BedrockColor = Color3.fromRGB(38, 38, 44),
+		BedrockMaterial = Enum.Material.Slate,
+		-- O que não se cava, em nenhuma profundidade: o piso dos spawns, as bandeiras e os laguinhos.
+		-- Cada área é aumentada até a borda dos blocos
+		FlagHalfSize = 6, -- do centro do marcador, em studs
+		WaterMargin = 3, -- além da água, em studs
+		-- Nomes no Map do place
+		GroundName = "Ground",
+		SpawnsName = "Spawns",
+		BarriersName = "Barriers",
+		IslandName = "Island",
+		IslandEdgeName = "Edge",
+		DecorationName = "Decoration",
+	}),
 }
 
 return table.freeze(BlockConfig)

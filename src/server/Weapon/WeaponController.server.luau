@@ -5,7 +5,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
-local LadderService = require(script.Parent.Parent.Ladder.LadderService)
 local ShotBroadcast = require(script.Parent.ShotBroadcast)
 local VectorModule = require(script.Parent.Parent.Modules.VectorModule)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
@@ -70,10 +69,6 @@ cancelReload.OnServerEvent:Connect(function(player: Player)
 		lastCancelTimes[player] = now
 	end
 end)
-
--- Na escada a recarga é cancelada, como ao guardar a arma, e a do pente vazio recomeça na saída
-LadderService.observeEnter(stopReload)
-LadderService.observeExit(WeaponService.reloadIfEmpty)
 
 Players.PlayerRemoving:Connect(function(player)
 	lastCancelTimes[player] = nil

@@ -17,7 +17,7 @@ local ROW_CORNER_RADIUS = UDim.new(0, 4)
 local SIDE_PADDING = UDim.new(0, 8)
 local ITEM_SPACING = UDim.new(0, 8)
 local ICON_SIZE = UDim2.fromOffset(44, 18)
-local TEXT_SIZE = 14
+local TEXT_SIZE = 16
 local WEAPON_TEXT_COLOR = Color3.new(1, 1, 1)
 local RESTING_POSITION = UDim2.fromScale(1, 0)
 -- Além da própria largura, cobre a margem da lista e a área fora da zona segura do aparelho

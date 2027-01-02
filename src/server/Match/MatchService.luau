@@ -15,6 +15,7 @@ local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoun
 local DroppedWeaponService = require(script.Parent.Parent.DroppedWeapon.DroppedWeaponService)
 local FlagConfig = require(ReplicatedStorage.Shared.FlagConfig)
 local FlagService = require(script.Parent.Parent.Flag.FlagService)
+local FloorDecorService = require(script.Parent.Parent.DestructibleBlock.FloorDecorService)
 local GadgetService = require(script.Parent.Parent.Gadget.GadgetService)
 local MapConfig = require(ReplicatedStorage.Shared.MapConfig)
 local MapService = require(script.Parent.Parent.Map.MapService)
@@ -81,6 +82,7 @@ local function resetMap()
 	DroppedWeaponService.clear()
 	BlockPlacementService.removeAll()
 	DirtMoundService.restore()
+	FloorDecorService.restore()
 	GadgetService.resetCooldowns()
 end
 

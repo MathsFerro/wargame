@@ -2,10 +2,13 @@
 -- Fonte do jogo e cores das janelas do padrão de UI (docs/refs/ui-guide.md). Texto branco e amarelo
 -- de destaque ficam no SettingsConfig.Menu, que o HUD também usa.
 
+local FONT_FAMILY = "rbxasset://fonts/families/Montserrat.json"
+
 return table.freeze({
-	-- De todos os textos. É larga e só tem um peso
-	Font = Font.new("rbxasset://fonts/families/PressStart2P.json"),
-	FontCharacterWidth = 0.6, -- maior largura de uma letra, em fração do TextSize
+	-- Texto comum e, em Black (TitleFont), títulos, botões e números de destaque
+	Font = Font.new(FONT_FAMILY, Enum.FontWeight.Bold),
+	TitleFont = Font.new(FONT_FAMILY, Enum.FontWeight.Heavy),
+	FontCharacterWidth = 0.6, -- largura média de uma letra maiúscula, em fração do TextSize
 
 	-- Sound montado no Studio, em ReplicatedStorage.Sounds, ouvido só por quem clica em um botão dos
 	-- menus
@@ -27,8 +30,23 @@ return table.freeze({
 	DeployColor = Color3.fromRGB(46, 184, 76), -- confirmar e comprar
 	DisabledButtonColor = Color3.fromRGB(98, 103, 116),
 	BadgeColor = Color3.fromRGB(224, 48, 56), -- selo que chama atenção
+	LockedColor = Color3.fromRGB(216, 58, 48), -- bloqueio de um item, botão de fechar e atributo pior
+	GoldColor = Color3.fromRGB(255, 210, 74), -- contorno, título e barra do bloco dourado
+	GoldTileColor = Color3.fromRGB(74, 63, 30), -- fundo do bloco dourado
 
-	-- Rolagem das abas da tela de loadout (LoadoutScrollArea)
+	-- Peças das telas em mosaico (src/client/Ui/TileElements.luau)
+	Tile = table.freeze({
+		CloseSize = 44, -- lado do botão de fechar
+		CloseText = "X",
+		CloseTextSize = 22,
+		ButtonTextSize = 16, -- do botão de preço
+		PipGap = 3, -- entre os gomos
+		CompareTickWidth = 2, -- traço do valor de referência na barra de comparação
+		CompareTickOverflow = 2, -- quanto o traço passa da barra, em cima e embaixo
+		CompareTickColor = Color3.new(1, 1, 1),
+	}),
+
+	-- Barra de rolagem das listas das abas da tela de loadout
 	ScrollBar = table.freeze({
 		Thickness = 6,
 		Gap = 4, -- entre a barra e os blocos
@@ -47,8 +65,8 @@ return table.freeze({
 		Height = 30,
 		Width = 44, -- do bloco de um número
 		Gap = 3, -- entre os blocos
-		CaptionHeight = 16,
-		CaptionTextSize = 13,
+		CaptionHeight = 18,
+		CaptionTextSize = 15,
 		NumberTextSize = 22,
 		Color = Color3.fromRGB(24, 28, 40),
 		Transparency = 0.2,
@@ -61,8 +79,10 @@ return table.freeze({
 	MenuButtons = table.freeze({
 		Count = 3,
 		SettingsSlot = 0,
+		CloseMargin = 8, -- do "X" que fecha o menu aberto, até a borda direita
 		Left = 4, -- da borda da área segura
-		Gap = 6,
+		Gap = 0, -- entre as áreas de toque
+		Pull = 8, -- quanto os desenhos de cima e de baixo se aproximam do do meio, na coluna
 		VisualSize = 36, -- do desenho, no fator 1; a área de toque não passa de 44 para baixo
 		BackgroundColor = Color3.new(0, 0, 0),
 		BackgroundTransparency = 0.65,

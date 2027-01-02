@@ -15,6 +15,7 @@ local GadgetConfig = require(ReplicatedStorage.Shared.GadgetConfig)
 local GadgetServiceClient = require(script.Parent.Parent.Gadget.GadgetServiceClient)
 local InventoryConfig = require(ReplicatedStorage.Shared.InventoryConfig)
 local InventoryHud = require(script.Parent.InventoryHud)
+local LadderItemModule = require(ReplicatedStorage.Shared.Modules.LadderItemModule)
 local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
@@ -131,6 +132,15 @@ local function warnUnavailable(toolName: string)
 	notification:show((string.gsub(message, "{seconds}", seconds)))
 end
 
+-- Na escada, só se troca para uma arma ou para o martelo, e o item da mão não é guardado
+local function isBlockedByLadder(life: Life, tool: Tool): boolean
+	if not LadderState.isClimbing() then
+		return false
+	end
+
+	return tool.Parent == life.character or not LadderItemModule.canSwitchTo(tool.Name)
+end
+
 -- Tocar no item que está na mão o guarda
 local function selectSlot(index: number)
 	local life = currentLife
@@ -138,13 +148,12 @@ local function selectSlot(index: number)
 	if not life or life.humanoid.Health <= 0 then
 		return
 	end
-	-- Na escada, o item fica na mão e não se troca
-	if ActionLock.isLocked() or LadderState.isClimbing() then
+	if ActionLock.isLocked() then
 		return
 	end
 
 	local tool = findTool(life, toolNames)
-	if not tool then
+	if not tool or isBlockedByLadder(life, tool) then
 		return
 	end
 
@@ -206,7 +215,7 @@ local function cycleSlot(step: number)
 		end
 
 		local tool = findTool(life, InventoryConfig.Slots[index].ToolNames)
-		if tool and not isUnavailable(tool.Name) then
+		if tool and not isUnavailable(tool.Name) and not isBlockedByLadder(life, tool) then
 			selectSlot(index)
 			return
 		end

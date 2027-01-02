@@ -1,6 +1,7 @@
 --!strict
--- Aim assist: com um inimigo perto da mira, o giro da câmera fica mais lento e acompanha parte do
--- movimento dele. Só enquanto o dedo gira a câmera: nunca a move sozinho.
+-- Aim assist: com um inimigo perto da mira, o giro da câmera fica mais lento, acompanha o
+-- movimento dele e a mira é puxada de leve para o corpo. Só age com o jogador fazendo algo: girando
+-- a câmera, andando, mirando ou atirando.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,11 +11,14 @@ local AimAssistConfig = require(ReplicatedStorage.Shared.AimAssistConfig)
 local AimDownSightsState = require(script.Parent.Parent.AimDownSights.AimDownSightsState)
 local AimTargets = require(script.Parent.AimTargets)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
+local SprintState = require(script.Parent.Parent.Sprint.SprintState)
 
 local SETTING_NAME = "AimAssist"
 local TURN = math.pi * 2
 -- Mais perto que isto não há direção
 local MIN_DISTANCE = 0.001
+-- Em radianos: mais perto que isto da âncora não há o que puxar
+local MIN_PULL_ANGLE = math.rad(0.1)
 
 local config = AimAssistConfig.Camera
 local player = Players.LocalPlayer
@@ -116,6 +120,37 @@ local function follow(camera: Camera, target: AimTargets.Target): Vector2
 	return Vector2.new(filterAxis(movement.X, offset.X), filterAxis(movement.Y, offset.Y))
 end
 
+-- Quanto a mira é puxada neste frame. Nunca passa do ponto, nem resiste a quem está tirando a mira
+local function pull(
+	camera: Camera,
+	target: AimTargets.Target,
+	rotation: Vector2,
+	maxStep: number
+): Vector2
+	local aimAngles = toAngles(camera.CFrame.LookVector)
+	local anchorAngles = toAngles(target.anchor - camera.CFrame.Position)
+	if not aimAngles or not anchorAngles then
+		return Vector2.zero
+	end
+
+	local offset = subtractAngles(anchorAngles, aimAngles)
+	if offset:Dot(rotation) < 0 or offset.Magnitude < MIN_PULL_ANGLE then
+		return Vector2.zero
+	end
+
+	return offset.Unit * math.min(maxStep, offset.Magnitude)
+end
+
+local function isPlaying(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+	return (humanoid ~= nil and humanoid.MoveDirection.Magnitude > 0)
+		or AimDownSightsState.isAiming()
+		-- O gatilho, manual ou automático
+		or SprintState.isActionHeld()
+end
+
 local function isTurning(rotation: Vector2): boolean
 	local now = os.clock()
 	if rotation.Magnitude > 0 then
@@ -131,8 +166,11 @@ local AimAssist = {}
 function AimAssist.adjust(rotation: Vector2, deltaTime: number): Vector2
 	local camera = workspace.CurrentCamera
 	local canAssist = config.IsEnabled and camera ~= nil and AimAssistAccess.canUse(SETTING_NAME)
-	-- Sem giro nem se procura alvo. O rastro acaba junto, para a volta não compensar o que passou
-	local target = if canAssist and isTurning(rotation) then findTarget(camera) else nil
+	-- Chamado antes do &&, para o último giro ser sempre anotado
+	local isTurningNow = isTurning(rotation)
+	-- Parado de todo, nem se procura alvo. O rastro acaba junto, para a volta não compensar o que
+	-- passou
+	local target = if canAssist and (isTurningNow or isPlaying()) then findTarget(camera) else nil
 	if not target then
 		track = nil
 		return rotation
@@ -141,7 +179,10 @@ function AimAssist.adjust(rotation: Vector2, deltaTime: number): Vector2
 	local strength = if AimDownSightsState.isAiming() then config.Aiming else config.Hip
 	local movement = follow(camera, target) * strength.FollowScale
 
-	return rotation * strength.TurnScale + limitFollow(movement, deltaTime)
+	local frameTime = math.clamp(deltaTime, 0, config.MaxFollowDeltaTime)
+	local turned = rotation * strength.TurnScale + limitFollow(movement, deltaTime)
+
+	return turned + pull(camera, target, rotation, strength.PullSpeed * frameTime)
 end
 
 return table.freeze(AimAssist)

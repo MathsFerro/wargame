@@ -1,15 +1,21 @@
 --!strict
--- Aba da loja na tela de loadout: textos, cores, medidas e animações. Cores e fontes comuns vêm do
--- UiConfig e do SettingsConfig.Menu. São vendidos o 2x XP pessoal, o do time (a Ração) e o Self-revive
+-- Aba da loja na tela de loadout e cards do menu de compra da tela de morte: textos, cores, medidas e
+-- animações. Cores e fontes comuns vêm do UiConfig e do SettingsConfig.Menu. São vendidos o 2x XP pessoal, o do time (a Ração) e o Self-revive
 -- (IDs no ProductConfig), o VIP, o Starter Pack, a capacidade de terra e a terra em dobro (passes no
 -- UnlockConfig). O preço é o do Roblox.
 
 local BlockPlacementConfig = require(script.Parent.BlockPlacementConfig)
+local ProductConfig = require(script.Parent.ProductConfig)
 local StarterPackConfig = require(script.Parent.StarterPackConfig)
 local VipConfig = require(script.Parent.VipConfig)
 
+local BOOST_PRODUCT_KEY = "XpBoost"
+local RATION_PRODUCT_KEY = "Ration"
+
 local STARTER_PACK_DETAIL =
-	`Vector + {StarterPackConfig.SelfRevives} Self-Revives + 2x XP {StarterPackConfig.XpBoostSeconds // 60} min`
+	`VECTOR + {StarterPackConfig.SelfRevives} REVIVES + 2x XP {StarterPackConfig.XpBoostSeconds // 60} MIN`
+local BOOST_DURATION = `{ProductConfig.Products[BOOST_PRODUCT_KEY].XpBoostSeconds // 60} MINUTES`
+local RATION_DURATION = `{ProductConfig.Products[RATION_PRODUCT_KEY].RationSeconds // 60} MINUTES`
 
 local VIP_ACCENT_COLOR = Color3.fromRGB(255, 232, 120) -- o ouro comum some no fundo dourado
 local VIP_XP_COLOR = Color3.fromRGB(124, 255, 107)
@@ -31,21 +37,22 @@ local VIP_DETAIL = table.concat({
 	perk(`{colorize("Elite", VIP_ACCENT_COLOR)} uniform`),
 }, "\n")
 
-local DOUBLE_DIRT_PER_DIG = BlockPlacementConfig.BlocksPerDig
-	* BlockPlacementConfig.DoubleDirtMultiplier
-
 return table.freeze({
 	Texts = table.freeze({
 		BoostTitle = "MY 2x XP",
-		BoostDescription = "Only YOU get it. Lasts 15 minutes",
+		BoostDetail = `ONLY YOU\n{BOOST_DURATION}`,
 		RationTitle = "TEAM 2x XP",
-		RationDescription = "Your WHOLE TEAM gets it. 15 minutes",
+		RationDetail = `WHOLE TEAM\n{RATION_DURATION}`,
+		-- Preço, economia e saldo dos cards do menu de compra da tela de morte
 		Price = "{price} ROBUX",
-		Saving = "SAVE {percent}%",
 		-- O selo de economia de um pacote, em duas linhas
 		SavingTitle = "SAVE",
 		SavingPercent = "{percent}%",
 		Balance = "You have: {count}", -- saldo de Self-revive
+		-- Os mesmos, curtos, nos blocos da aba
+		MosaicPrice = "R$ {price}",
+		MosaicBalance = "HAVE {count}",
+		Saving = "SAVE {percent}%", -- selo do Starter Pack
 		VipName = "VIP",
 		VipBadge = "PAY ONCE, KEEP FOREVER",
 		VipDetail = VIP_DETAIL,
@@ -53,24 +60,24 @@ return table.freeze({
 		StarterPackDetail = STARTER_PACK_DETAIL,
 		ComingSoon = "COMING SOON",
 		Owned = "\u{2714} OWNED",
-		-- Card de mais terra: a compra oferecida de quantas há, e o máximo antes e depois dela
-		DirtTitle = "MORE DIRT {step}/{total}",
-		DirtDescription = "Carry {limit} \u{2192} {nextLimit}. Forever!",
-		DirtFullDescription = "You carry {limit}",
+		-- Bloco de mais terra: a compra oferecida de quantas há, e o máximo antes e depois dela
+		DirtTitle = "MORE DIRT",
+		DirtStep = "{step}/{total} {limit} \u{2192} {nextLimit}",
+		DirtFull = "{step}/{total} MAX {limit}",
 		DoubleDirtTitle = `{BlockPlacementConfig.DoubleDirtMultiplier}x DIRT`,
-		DoubleDirtDescription = `Every dig gives {DOUBLE_DIRT_PER_DIG} dirt. Forever!`,
+		DoubleDirtDetail = "FOREVER",
 	}),
 
 	-- Cards do 2x XP, no ProductConfig
-	BoostProductKey = "XpBoost",
-	RationProductKey = "Ration",
+	BoostProductKey = BOOST_PRODUCT_KEY,
+	RationProductKey = RATION_PRODUCT_KEY,
 
 	-- Cards do Self-revive, da esquerda para a direita, pela chave do ProductConfig
 	SelfReviveOffers = table.freeze({
 		table.freeze({
 			ProductKey = "SelfReviveSingle",
 			Name = "REVIVE x1",
-			Detail = "Get back up where you fell",
+			Detail = "Get back up where you fell", -- só no menu de compra da tela de morte
 		}),
 		table.freeze({
 			ProductKey = "SelfReviveTriple",
@@ -81,10 +88,9 @@ return table.freeze({
 		}),
 	}),
 
+	-- Quadrado atrás do ícone de cada 2x XP: o pessoal e o do time (a Ração)
 	BoostColor = Color3.fromRGB(124, 82, 184),
-	-- Verde do destaque da Ração, das bordas para o meio
-	FeaturedEdgeColor = Color3.fromRGB(46, 184, 76),
-	FeaturedCenterColor = Color3.fromRGB(128, 214, 96),
+	RationColor = Color3.fromRGB(46, 184, 76),
 	StarterPackColor = Color3.fromRGB(70, 97, 156),
 
 	-- Ícones desenhados por código
@@ -102,74 +108,98 @@ return table.freeze({
 	ShovelHandleColor = Color3.fromRGB(196, 146, 92),
 	ShovelBladeColor = Color3.fromRGB(196, 204, 216),
 
-	-- Card do VIP, no topo: degradê dourado, com contorno e título dourados (o ouro é o do VipConfig)
+	-- Bloco do VIP: degradê dourado, com contorno e título dourados (o ouro é o do VipConfig)
 	VipEdgeColor = Color3.fromRGB(128, 86, 6),
 	VipCenterColor = Color3.fromRGB(184, 134, 20),
 	VipGlowColor = Color3.fromRGB(255, 246, 190), -- o contorno pulsa até esta cor
-	VipBorderThickness = 4,
+	VipCrownSize = Vector2.new(84, 60),
+	VipCrownOutline = 2,
 
-	-- Medidas em pixels. A grade enche a área das colunas; na menor tela, com 206 de altura, as cinco
-	-- linhas passam dela e a aba rola
-	ContentPadding = 2, -- para a rolagem não cortar o contorno dos blocos
-	ContentGap = 5,
 	TextStrokeTransparency = 0.4,
 
-	FeaturedBaseColor = Color3.new(1, 1, 1), -- o degradê verde multiplica esta cor
+	FeaturedBaseColor = Color3.new(1, 1, 1), -- o degradê dourado do VIP multiplica esta cor
 
+	-- Mosaico fixo da aba, em medidas de desenho da tela de loadout: o VIP à esquerda, na altura toda
+	-- e, à direita, o Starter Pack, os dois 2x XP e quatro blocos pequenos. Cabe sem rolagem
+	Mosaic = table.freeze({
+		Gap = 6,
+		Inset = 4, -- das bordas do bloco ao conteúdo e ao botão
+		MinTextSize = 11,
+		ButtonHeight = 44,
+		ButtonTextSize = 13,
+		DetailTextSize = 11,
+
+		VipWidth = 252,
+		VipInset = 8,
+		VipBorderThickness = 3,
+		VipCrownScale = 0.5,
+		VipTitleHeight = 32,
+		VipTitleTextSize = 30,
+		VipBadgeTop = 44,
+		VipBadgeHeight = 18,
+		VipDetailTop = 68,
+		VipDetailTextSize = 13,
+		VipDetailLineHeight = 1.3,
+
+		-- Selo pequeno, de uma linha
+		BadgeHeight = 16,
+		BadgeTextSize = 11,
+		BadgePadding = 5,
+
+		StarterPackHeight = 52,
+		StarterPackIconWidth = 50,
+		StarterPackIconScale = 0.45,
+		StarterPackTitleTop = 6,
+		StarterPackTitleHeight = 20,
+		StarterPackTitleTextSize = 15,
+		StarterPackDetailTop = 28,
+		StarterPackDetailHeight = 16,
+		StarterPackDetailTextSize = 12,
+		StarterPackButtonWidth = 110,
+
+		BoostHeight = 58,
+		BoostIconSize = 24, -- lado do quadrado colorido atrás do ícone
+		BoostIconScale = 0.3,
+		BoostTop = 6, -- do quadrado e do título
+		BoostTitleTextSize = 13,
+		BoostDetailTop = 31,
+		BoostDetailHeight = 26, -- duas linhas
+		BoostButtonWidth = 76,
+
+		-- Blocos pequenos: ícone, título e uma linha de estado em cima do botão
+		SmallIconCenterY = 15,
+		SmallIconScale = 0.4,
+		SmallSyringeScale = 0.7,
+		SmallTitleTop = 26,
+		SmallTitleHeight = 14,
+		SmallTitleTextSize = 12,
+		SmallDetailTop = 40,
+		SmallDetailHeight = 13,
+		-- Selo de economia, em duas linhas, no canto de cima; o ícone vai para o lado
+		SavingBadgeSize = Vector2.new(34, 24),
+		SavingBadgeInset = 2,
+		SavingIconCenterX = 28,
+	}),
+
+	-- Cards do Self-revive do menu de compra da tela de morte (ShopContent.createReviveCards)
 	MinTileHeight = 130,
 	TileInset = 6, -- das bordas do card ao conteúdo e ao botão
 	TileIconWidth = 84,
 	TileTitleHeight = 24,
 	TileTitleTextSize = 18,
-	TileDetailHeight = 42, -- três linhas, nos cards de meia largura
-	TileDetailTextSize = 12,
-
-	-- Cards do Self-revive: a explicação em duas linhas dá lugar ao saldo, na mesma altura total
+	TileDetailTextSize = 14,
+	-- A explicação em duas linhas e, abaixo, o saldo
 	ReviveDetailHeight = 28,
 	BalanceHeight = 14,
-	BalanceTextSize = 11,
-
-	PeopleIconScale = 1,
-	SmgIconScale = 1.15,
+	BalanceTextSize = 13,
 	SyringeIconScale = 1.5,
-	DirtIconScale = 1,
-	DoubleDirtIconScale = 1,
-
-	-- Os cards da largura toda são mais altos. O do VIP cabe inteiro na menor tela, com o botão
-	VipTileHeight = 200,
-	VipIconWidth = 112,
-	VipTitleHeight = 34,
-	VipTitleTextSize = 32,
-	VipDetailHeight = 104, -- cinco linhas
-	VipDetailTextSize = 13,
-	VipDetailLineHeight = 1.5,
-	VipCrownSize = Vector2.new(84, 60),
-	VipCrownOutline = 2,
-
-	StarterPackTileHeight = 152,
-	StarterPackIconWidth = 120,
-	StarterPackTitleHeight = 34,
-	StarterPackTitleTextSize = 24,
-	StarterPackDetailHeight = 48,
-	StarterPackDetailTextSize = 15,
-
-	-- "MORE DIRT 1/3" não cabe na meia largura no tamanho comum
-	DirtTitleTextSize = 14,
-
-	-- Selo grande dos destaques, no canto de cima, à direita. Só diz o que é verdade: a economia do
-	-- Starter Pack é calculada pelos preços do Roblox, sobre os itens vendidos separados
-	BadgeHeight = 30,
-	BadgeTextSize = 14,
-	BadgePadding = 8,
-	BadgeInset = 10,
-
+	BadgeInset = 10, -- do selo de economia à borda do card
 	ButtonHeight = 44,
 	ButtonTextSize = 16,
-
 	-- Selo de economia de um pacote: dentro do card, à direita dos textos, com a porcentagem grande
 	SavingBadgeSize = Vector2.new(60, 54),
 	SavingTitleHeight = 22,
-	SavingTitleTextSize = 14,
+	SavingTitleTextSize = 15,
 	SavingPercentTextSize = 26,
 
 	Animation = table.freeze({

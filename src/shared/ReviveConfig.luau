@@ -9,11 +9,17 @@ local ReviveConfig = {
 	-- Atributos do Player que o server publica para a tela
 	AvailableAttribute = "CanRevive", -- a morte atual aceita o revive
 	RevivedAttribute = "IsRevived", -- o personagem atual veio de um revive
+	PendingAttribute = "IsRevivePending", -- compra creditada, e o revive sai em instantes
 
 	RequestCooldown = 0.5,
-	PurchaseTimeout = 30, -- quanto o respawn espera com a janela de compra aberta
+	PurchaseTimeout = 120, -- quanto o respawn espera com a janela de compra aberta
 	ReceiptTimeout = 10, -- quanto ainda espera pelo recibo depois de ela fechar com a compra
-	-- Quanto o tempo do respawn fica parado com o menu de compra aberto. Depois disso, volta a correr
+	-- O recibo costuma chegar com a janela do Roblox ainda na tela: o revive da compra espera ela
+	-- fechar e mais esta folga
+	PurchaseReviveDelay = 1,
+	CloseTimeout = 30, -- com a compra creditada e a janela sem fechar, revive assim mesmo depois disso
+	-- Quanto o tempo do respawn fica parado com o menu de compra aberto. Depois disso, volta a correr.
+	-- Com uma compra em andamento, vale o PurchaseTimeout, e o prazo recomeça quando ela é cancelada
 	MenuTimeout = 60,
 	MenuOpenCooldown = 0.5, -- entre dois avisos de menu aberto; o de fechado nunca é descartado
 

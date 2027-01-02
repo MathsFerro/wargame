@@ -1,6 +1,6 @@
 --!strict
 -- Aviso de que a troca só vale no próximo nascimento. Com mouse e teclado fica acima da janela;
--- no toque, vai para a barra do topo, depois dos botões, para não ficar coberto por eles.
+-- no toque, vai para a barra do topo, ao lado do "X" que fecha a tela.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -58,12 +58,14 @@ local function createTopbarScreen(playerGui: Instance): ScreenGui
 	screen.Enabled = false
 	screen.Parent = playerGui
 
-	local left = SettingsElements.getTopbarSlotX(UiConfig.MenuButtons.Count)
+	-- No toque os botões de menu somem com a tela aberta: à direita fica só o "X"
+	local left = SettingsElements.getTopbarSlotX(0)
+	local rightMargin = UiConfig.Tile.CloseSize + UiConfig.MenuButtons.CloseMargin * 2
 	local label = createLabel(screen)
 	label.AnchorPoint = Vector2.new(0, 0.5)
 	label.Position = UDim2.new(0, left, 0.5, 0)
 	-- Da altura dos botões, para não descer sobre a janela
-	label.Size = UDim2.new(1, -(left + config.WarningRightMargin), 0, menu.ButtonSize)
+	label.Size = UDim2.new(1, -(left + rightMargin), 0, menu.ButtonSize)
 	label.TextScaled = true
 	label.TextWrapped = true
 

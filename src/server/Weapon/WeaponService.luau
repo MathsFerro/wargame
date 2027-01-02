@@ -8,11 +8,11 @@ local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local CombatFeedbackService = require(script.Parent.Parent.CombatFeedback.CombatFeedbackService)
 local DrawService = require(script.Parent.Parent.Equipment.DrawService)
 local HeldItemModule = require(ReplicatedStorage.Shared.Modules.HeldItemModule)
-local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
 local LeanSpaceModule = require(ReplicatedStorage.Shared.Modules.LeanSpaceModule)
 local Magazine = require(script.Parent.Magazine)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotResolver = require(script.Parent.ShotResolver)
+local ShotRewind = require(script.Parent.ShotRewind)
 local ShotScheduleModule = require(ReplicatedStorage.Shared.Modules.ShotScheduleModule)
 local ShotService = require(script.Parent.ShotService)
 local SpreadModule = require(ReplicatedStorage.Shared.Modules.SpreadModule)
@@ -88,11 +88,6 @@ end
 
 WeaponService.findUsableWeapon = findUsableWeapon
 
--- Em uma escada não se recarrega. Lido do atributo: o LadderService depende deste service
-local function isOnLadder(character: Model): boolean
-	return character:GetAttribute(LadderConfig.CharacterAttribute) == true
-end
-
 -- Guardar uma arma cancela a recarga e zera a rajada dela. Se o pente ficou vazio, a recarga
 -- recomeça no saque
 local function refreshWeapons(state: PlayerState, character: Model)
@@ -102,7 +97,7 @@ local function refreshWeapons(state: PlayerState, character: Model)
 		if not heldWeapon or heldWeapon.Id ~= weaponId then
 			weaponState.magazine:cancelReload()
 			weaponState.bloom = SpreadModule.NO_BLOOM
-		elseif weaponState.magazine:getState() == 0 and not isOnLadder(character) then
+		elseif weaponState.magazine:getState() == 0 then
 			weaponState.magazine:reload()
 		end
 	end
@@ -211,6 +206,7 @@ local function removePlayer(player: Player)
 end
 
 function WeaponService.init()
+	ShotRewind.init()
 	Players.PlayerAdded:Connect(addPlayer)
 	Players.PlayerRemoving:Connect(removePlayer)
 
@@ -305,7 +301,7 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 	end
 
 	local minimumDrawAge = weapon.DrawDuration - WeaponConfig.Server.DrawTolerance
-	if not DrawService.isDrawn(player, character, minimumDrawAge) then
+	if not DrawService.isDrawn(player, character, minimumDrawAge, true) then
 		return rejectShot("Still drawing your weapon")
 	end
 
@@ -322,8 +318,14 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 		return rejectShot("Shooting too fast")
 	end
 
+	local delay = ShotRewind.getDelay(player)
+	-- Quem anda ou cai está à frente de onde o server o vê
+	local drift = math.min(
+		ShotRewind.getDrift(character, delay),
+		WeaponConfig.Server.LagCompensation.MaxOriginDrift
+	)
 	if
-		(origin - head.Position).Magnitude > WeaponConfig.Server.MaxOriginDistance
+		(origin - head.Position).Magnitude > WeaponConfig.Server.MaxOriginDistance + drift
 		or not ShotResolver.isPathClear(character, head.Position, origin)
 		or not LeanSpaceModule.isHeadClear(character, head)
 	then
@@ -354,13 +356,18 @@ function WeaponService.fire(player: Player, origin: Vector3, direction: Vector3)
 		weapon = weapon,
 		origin = origin,
 		direction = SpreadModule.deflect(direction, spreadAngle, spreadRandom),
+		delay = delay,
 	})
 
 	return {
 		Success = true,
 		Message = "Shot fired",
 		Hits = result.Hits,
-		Trace = { WeaponId = weapon.Id, Impacts = result.Impacts },
+		Trace = {
+			WeaponId = weapon.Id,
+			Impacts = result.Impacts,
+			IsUnpredicted = WeaponConfig.Spread.IsEnabled or stance.isOnLadder,
+		},
 	}
 end
 
@@ -424,7 +431,7 @@ end
 
 function WeaponService.reload(player: Player): Response
 	local character = CharacterModule.findAlive(player)
-	if not character or isOnLadder(character) then
+	if not character then
 		return { Success = false, Message = "You can't reload right now" }
 	end
 
@@ -438,19 +445,6 @@ function WeaponService.reload(player: Player): Response
 	end
 
 	return { Success = true, Message = "Reloading" }
-end
-
--- Recomeça a recarga que não pôde acontecer com o pente vazio, como em um novo saque
-function WeaponService.reloadIfEmpty(player: Player)
-	local character = CharacterModule.findAlive(player)
-	if not character then
-		return
-	end
-
-	local _, weaponState = findHeldWeapon(player, character)
-	if weaponState and weaponState.magazine:getState() == 0 then
-		WeaponService.reload(player)
-	end
 end
 
 return table.freeze(WeaponService)

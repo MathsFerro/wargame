@@ -61,23 +61,13 @@ local CHOICES: { [string]: Choice } = {
 
 -- Textos do menu, simples para crianças. Os ícones são símbolos da fonte, sem imagens
 export type Text = { Label: string, Icon: string }
-export type Category = { Id: string, Label: string, Icon: string, Trail: string }
+export type Category = { Id: string, Label: string, Icon: string }
 
 -- Na ordem em que aparecem; a primeira começa selecionada
 local CATEGORIES: { Category } = {
-	table.freeze({ Id = "AUDIO", Label = "SOUND", Icon = "\u{1F50A}", Trail = "SOUND  /  VOLUME" }),
-	table.freeze({
-		Id = "GRAPHICS",
-		Label = "GRAPHICS",
-		Icon = "\u{1F3A8}",
-		Trail = "GRAPHICS  /  LOOK",
-	}),
-	table.freeze({
-		Id = "CONTROLS",
-		Label = "CONTROLS",
-		Icon = "\u{1F446}",
-		Trail = "CONTROLS  /  LOOK & AIM",
-	}),
+	table.freeze({ Id = "AUDIO", Label = "SOUND", Icon = "\u{1F50A}" }),
+	table.freeze({ Id = "GRAPHICS", Label = "GRAPHICS", Icon = "\u{1F3A8}" }),
+	table.freeze({ Id = "CONTROLS", Label = "CONTROLS", Icon = "\u{1F446}" }),
 }
 
 local TEXTS: { [string]: Text } = {
@@ -125,33 +115,56 @@ return table.freeze({
 		DisplayOrder = 15, -- acima da tela de loadout (10) e abaixo do killfeed (20)
 		-- Os botões do topo ficam acima das janelas, que passam por baixo deles
 		ButtonDisplayOrder = 26, -- acima do Scoreboard (25)
-		-- Cabe em um celular de 667x375; pode cobrir a barra de itens, bloqueada com o menu aberto
-		MaxSize = Vector2.new(480, 268),
+		-- Janela no centro, com o fundo escurecido: no PC e por cima da tela de loadout. Medida fixa
+		-- de desenho, que um UIScale uniforme leva até ScreenFraction da tela, sem encolher
+		WindowSize = Vector2.new(527, 335),
+		ScreenFraction = Vector2.new(0.79, 0.89),
+		VeilColor = Color3.fromRGB(20, 24, 36),
+		VeilTransparency = 0.45,
+		-- No toque, durante o jogo, a janela fica no alto, à esquerda e sem véu. Cabe em um celular
+		-- de 667x375; pode cobrir a barra de itens, bloqueada com o menu aberto
+		TouchMaxSize = Vector2.new(480, 268),
 		Margin = 4, -- folga mínima até as bordas da área segura
 		-- No toque, faixa à direita deixada para os botões de ação e o pulo
 		TouchReservedWidth = 180,
 		-- No toque, faixa de baixo deixada para o círculo do analógico de movimento
 		TouchReservedHeight = 96,
-		HeaderHeight = 56,
+		HeaderHeight = 52,
 		-- No toque a janela é baixa: o header encolhe até pouco mais que os botões
 		TouchHeaderHeight = 48,
 		-- Pixels que o dedo anda na barra antes de o gesto valer como arraste ou rolagem
 		DragThreshold = 8,
-		SidebarWidth = 140,
-		Padding = 10,
+		SidebarWidth = 110,
+		Padding = 10, -- das janelas que ainda usam o fechar do SettingsElements
+		BodyPadding = 8, -- do corpo da janela até as categorias e os ajustes, e entre eles
+		BlockGap = 6, -- entre as categorias e entre os ajustes
 		-- Menor lado de um alvo de toque: botão do topo, fechar, Reset, − e +
 		ButtonSize = 44,
-		ResetButtonWidth = 128,
-		CategoryHeight = 44,
-		CategoryTextSize = 20,
+		ResetButtonWidth = 96,
+		ResetTextSize = 14,
+		HeaderButtonGap = 8, -- do fechar até a borda e até o Reset
+		TitleInset = 14,
+		-- Bloco de uma categoria, com o ícone em cima do nome
+		CategoryHeight = 82,
+		TouchCategoryHeight = 62, -- no toque em jogo, para as três caberem na janela baixa
+		CategoryTextSize = 12,
+		CategoryIconSize = 28,
+		CategoryLabelHeight = 24, -- faixa do nome, no pé do bloco
 		TitleTextSize = 22,
 		-- Símbolos dos botões − e +
 		StepTextSize = 34,
 		-- Rótulo e valor de cada ajuste
-		RowTextSize = 22,
-		RowHeight = 80,
+		RowTextSize = 16,
+		SliderHeight = 76,
 		TrackHeight = 12,
-		KnobSize = Vector2.new(22, 34),
+		KnobSize = Vector2.new(14, 28),
+		KnobColor = Color3.new(1, 1, 1),
+		-- Bloco de uma escolha, com o nome em cima das opções
+		ChoiceHeight = 100,
+		OptionHeight = 56,
+		OptionTextSize = 18,
+		OptionGap = 8, -- entre as opções e delas até as bordas do bloco
+		SelectedOptionBorderColor = Color3.new(1, 1, 1),
 		CornerRadius = 2,
 		BorderThickness = 2,
 
@@ -163,6 +176,6 @@ return table.freeze({
 		AccentColor = Color3.fromRGB(255, 198, 36),
 		CloseColor = Color3.fromRGB(255, 118, 26),
 		Font = UiConfig.Font,
-		TitleFont = UiConfig.Font,
+		TitleFont = UiConfig.TitleFont,
 	}),
 })

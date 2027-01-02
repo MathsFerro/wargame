@@ -1,26 +1,31 @@
 --!strict
--- Conteúdo da aba da loja na tela de loadout: os botões de compra e as animações, que só rodam com
--- a aba visível.
+-- Aba da loja na tela de loadout: o mosaico fixo, o estado dos botões de compra (preço lido do
+-- Roblox, "Coming soon" ou "Owned") e as animações, que só rodam com a aba visível.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockPlacementConfig = require(ReplicatedStorage.Shared.BlockPlacementConfig)
 local DirtCapacityOffer = require(script.Parent.DirtCapacityOffer)
 local LoadoutPassServiceClient = require(script.Parent.Parent.Loadout.LoadoutPassServiceClient)
-local LoadoutScrollArea = require(script.Parent.Parent.Loadout.LoadoutScrollArea)
 local ProductServiceClient = require(script.Parent.Parent.Product.ProductServiceClient)
 local SettingsState = require(script.Parent.Parent.Settings.SettingsState)
 local ShopAnimations = require(script.Parent.ShopAnimations)
 local ShopConfig = require(ReplicatedStorage.Shared.ShopConfig)
 local ShopContent = require(script.Parent.ShopContent)
+local ShopMosaic = require(script.Parent.ShopMosaic)
 local ShopOffers = require(script.Parent.ShopOffers)
 local StarterPackConfig = require(ReplicatedStorage.Shared.StarterPackConfig)
 local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 
+local texts = ShopConfig.Texts
+
+-- Os textos curtos dos blocos da aba
+local OFFER_LABELS: ShopOffers.Labels =
+	table.freeze({ price = texts.MosaicPrice, balance = texts.MosaicBalance })
+
 type State = {
-	_scrollArea: LoadoutScrollArea.LoadoutScrollArea,
 	_animations: ShopAnimations.ShopAnimations,
-	_content: ShopContent.Content,
+	_content: ShopMosaic.Content,
 	_connections: { RBXScriptConnection },
 }
 
@@ -36,7 +41,7 @@ local function refreshPassButtons(buttons: ShopContent.PassButtons, passKey: str
 	buttons.buyButton.Visible = price ~= nil
 	buttons.comingSoon.Visible = passKey ~= nil and price == nil
 	if price then
-		buttons.buyButton.Text = ShopOffers.formatPrice(price)
+		buttons.buyButton.Text = ShopOffers.formatPrice(price, texts.MosaicPrice)
 	end
 end
 
@@ -61,10 +66,10 @@ local function refreshStarterPackBadge(badge: ShopContent.Badge)
 
 	local isOwned = LoadoutPassServiceClient.isOwned(StarterPackConfig.ItemId)
 	badge.frame.Visible = percent > 0 and not isOwned
-	badge.label.Text = (string.gsub(ShopConfig.Texts.Saving, "{percent}", tostring(percent)))
+	badge.label.Text = (string.gsub(texts.Saving, "{percent}", tostring(percent)))
 end
 
-local function refreshPassCards(content: ShopContent.Content)
+local function refreshPassCards(content: ShopMosaic.Content)
 	refreshSinglePass(content.vip, VipConfig.ItemId)
 	refreshSinglePass(content.starterPack, StarterPackConfig.ItemId)
 	refreshSinglePass(content.doubleDirt, BlockPlacementConfig.DoubleDirtPass)
@@ -73,26 +78,14 @@ local function refreshPassCards(content: ShopContent.Content)
 
 	local dirtCapacity = content.dirtCapacity
 	local offer = DirtCapacityOffer.read()
-	dirtCapacity.title.Text = offer.title
 	dirtCapacity.detail.Text = offer.detail
 	refreshPassButtons(dirtCapacity.buttons, offer.passKey)
 end
 
-function ShopPanel.new(parent: Instance): ShopPanel
-	local scrollArea = LoadoutScrollArea.new(parent, {
-		minHeight = ShopContent.getHeight(),
-		gap = ShopConfig.ContentGap,
-		padding = ShopConfig.ContentPadding,
-		verticalAlignment = Enum.VerticalAlignment.Center,
-	})
-	local content = ShopContent.create(scrollArea:getHolder())
-	local animations = ShopAnimations.new({
-		blocks = content.blocks,
-		icons = content.icons,
-		badges = content.badges,
-		shines = content.shines,
-		glowBorder = content.vipBorder,
-	})
+-- size: a medida de desenho da área da aba, que o mosaico enche
+function ShopPanel.new(size: Vector2, parent: Instance): ShopPanel
+	local content = ShopMosaic.create(size, parent)
+	local animations = ShopAnimations.new(content.animated)
 	local connections = {
 		SettingsState.onChanged(function(name)
 			if name == "GraphicsQuality" then
@@ -100,7 +93,7 @@ function ShopPanel.new(parent: Instance): ShopPanel
 			end
 		end),
 		ProductServiceClient.onChanged(function()
-			ShopOffers.refresh(content.offers)
+			ShopOffers.refresh(content.offers, OFFER_LABELS)
 			refreshStarterPackBadge(content.starterPackBadge)
 		end),
 	}
@@ -141,17 +134,15 @@ function ShopPanel.new(parent: Instance): ShopPanel
 	end
 
 	return setmetatable({
-		_scrollArea = scrollArea,
 		_animations = animations,
 		_content = content,
 		_connections = connections,
 	}, ShopPanel)
 end
 
--- A aba apareceu: volta ao topo e repete a entrada
+-- A aba apareceu: atualiza os blocos e repete a entrada
 function ShopPanel.show(self: ShopPanel)
-	self._scrollArea:scrollToTop()
-	ShopOffers.refresh(self._content.offers)
+	ShopOffers.refresh(self._content.offers, OFFER_LABELS)
 	refreshPassCards(self._content)
 	self._animations:play()
 end
@@ -171,7 +162,6 @@ function ShopPanel.Destroy(self: ShopPanel)
 	end
 	table.clear(self._connections)
 	self._animations:Destroy()
-	self._scrollArea:Destroy()
 end
 
 return ShopPanel

@@ -53,7 +53,7 @@ local function createLine(text: string, parent: Instance): TextLabel
 	label.Size = UDim2.fromOffset(0, CONFIG.LineHeight)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
-	label.FontFace = UiConfig.Font
+	label.FontFace = UiConfig.TitleFont
 	label.TextSize = CONFIG.TextSize
 	label.TextColor3 = CONFIG.Color
 	label.TextXAlignment = Enum.TextXAlignment.Left

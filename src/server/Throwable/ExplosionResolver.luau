@@ -146,7 +146,10 @@ end
 
 -- A faixa do monte não leva dano: os blocos dela ao alcance são recortados e quebrados
 local function breakStripBlocks(blast: Blast, strip: BasePart)
-	local radius = blast.explosion.BlockRadius
+	local explosion = blast.explosion
+	local radius = if DirtStripModule.isFloor(strip)
+		then explosion.FloorBlockRadius
+		else explosion.BlockRadius
 	for _, block in DirtMoundService.carveSphere(strip, blast.position, radius) do
 		damageBlock(blast, block, BlockConfig.MaxHealth)
 	end

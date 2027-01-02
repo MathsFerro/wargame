@@ -6,23 +6,26 @@
 export type Strength = {
 	TurnScale: number, -- velocidade do giro que sobra com um inimigo perto da mira
 	FollowScale: number, -- quanto do movimento do alvo a câmera acompanha
+	PullSpeed: number, -- por segundo, com que a mira é puxada para o corpo
 }
 
-local HIP: Strength = table.freeze({ TurnScale = 0.6, FollowScale = 0.35 })
-local AIMING: Strength = table.freeze({ TurnScale = 0.5, FollowScale = 0.45 })
+local HIP: Strength =
+	table.freeze({ TurnScale = 0.45, FollowScale = 0.7, PullSpeed = math.rad(30) })
+local AIMING: Strength =
+	table.freeze({ TurnScale = 0.35, FollowScale = 0.8, PullSpeed = math.rad(40) })
 
 local AimAssistConfig = {
 	-- Aim assist na rotação da câmera
 	Camera = table.freeze({
 		IsEnabled = true, -- false o desliga para todos, sem mexer na câmera nem no tiro automático
-		Angle = math.rad(4), -- folga em volta da mira com BaseFieldOfView; menor com zoom
+		Angle = math.rad(10), -- folga em volta da mira com BaseFieldOfView; menor com zoom
 		BaseFieldOfView = 70, -- em graus
 		MaxDistance = 250,
 		Hip = HIP,
 		Aiming = AIMING, -- mirando pela arma
 		-- O toque pode não gerar movimento em todos os frames: o giro vale até isto depois do último
 		TurnGrace = 0.1,
-		MaxFollowSpeed = math.rad(90), -- por segundo; limita saltos do alvo
+		MaxFollowSpeed = math.rad(150), -- por segundo; limita saltos do alvo
 		MaxFollowDeltaTime = 1 / 20, -- um frame lento não aumenta o limite além disto
 		-- Desvio da mira até o corpo que ainda conta como estar sobre ele
 		OnBodyAngle = math.rad(0.1),

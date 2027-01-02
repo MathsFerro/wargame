@@ -37,7 +37,7 @@ local ProgressionConfig = {
 	-- de quem já joga. Sem nível máximo
 	Curve = table.freeze({
 		FirstLevel = 500, -- do nível 1 para o 2
-		IncreasePerLevel = 250, -- a mais em cada nível seguinte
+		IncreasePerLevel = 300, -- a mais em cada nível seguinte
 	}),
 
 	Attributes = table.freeze({
@@ -64,14 +64,14 @@ local ProgressionConfig = {
 		TitleTextSize = 28,
 		TitleColor = Color3.fromRGB(255, 200, 40),
 		OutlineColor = Color3.new(0, 0, 0),
-		UnlockedHeight = 16,
-		UnlockedTextSize = 14,
+		UnlockedHeight = 18,
+		UnlockedTextSize = 16,
 		CardSize = Vector2.new(80, 60),
 		CardTransparency = 0.75, -- do fundo
 		CardSpacing = 6,
 		IconSize = 58, -- invade a faixa do nome, onde a miniatura é vazia
 		IconTop = -6,
-		NameTextSize = 11,
+		NameTextSize = 12,
 		NameHeight = 18,
 
 		-- Com o resultado da partida na tela: uma linha só, na faixa livre abaixo da janela, com os
@@ -95,7 +95,7 @@ local ProgressionConfig = {
 		ReservedHeight = 38, -- quanto o killfeed desce para o widget caber acima
 		BarPadding = 4, -- de cada lado da barra, dentro do bloco
 		BarHeight = 22,
-		TextSize = 15,
+		TextSize = 16,
 		TextStrokeTransparency = 0.1, -- o texto fica sobre o amarelo da barra
 
 		-- A prévia do ganho aparece na hora, e o preenchimento avança até ela depois da pausa.

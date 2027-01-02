@@ -13,7 +13,6 @@ local BlockTargeting = require(script.Parent.BlockTargeting)
 local ConstructionConfig = require(ReplicatedStorage.Shared.ConstructionConfig)
 local ConstructionMenu = require(script.Parent.Parent.Construction.ConstructionMenu)
 local ConstructionSelection = require(script.Parent.Parent.Construction.ConstructionSelection)
-local LadderState = require(script.Parent.Parent.Ladder.LadderState)
 local LocalDeath = require(script.Parent.Parent.Team.LocalDeath)
 local Notification = require(script.Parent.Parent.Notification.Notification)
 local NotificationConfig = require(ReplicatedStorage.Shared.NotificationConfig)
@@ -46,14 +45,9 @@ local function canAfford(): boolean
 	return blockCount >= ConstructionSelection.get().Cost
 end
 
--- Com um menu aberto ou em uma escada
-local function isBlocked(): boolean
-	return ActionLock.isLocked() or LadderState.isClimbing()
-end
-
--- Só com o martelo na mão, sem tela ou menu por cima e fora de escada
+-- Só com o martelo na mão e sem tela ou menu por cima
 local function warnIfMissingDirt()
-	if next(toolConnections) == nil or isBlocked() or canAfford() then
+	if next(toolConnections) == nil or ActionLock.isLocked() or canAfford() then
 		return
 	end
 
@@ -66,18 +60,17 @@ local function isLimitReached(): boolean
 end
 
 local function canStrike(): boolean
-	return not isBlocked() and os.clock() >= drawEndTime
+	return not ActionLock.isLocked() and os.clock() >= drawEndTime
 end
 
 local function findPlacement(character: Model): BlockGhost.Placement?
-	-- Batendo em uma obra ou reparando, não há fantasma nem outra peça a posicionar. Na escada, também
-	-- não
+	-- Batendo em uma obra ou reparando, não há fantasma nem outra peça a posicionar
 	if SiteHammer.update(character, canStrike()) then
 		RepairHammer.yieldToSite()
 		target = nil
 		return nil
 	end
-	if RepairHammer.update(character, canStrike()) or LadderState.isClimbing() then
+	if RepairHammer.update(character, canStrike()) then
 		target = nil
 		return nil
 	end
@@ -98,11 +91,11 @@ end
 
 local function refreshMenu()
 	menu:show(ConstructionSelection.get(), canAfford())
-	menu:setVisible(next(toolConnections) ~= nil and not isBlocked())
+	menu:setVisible(next(toolConnections) ~= nil and not ActionLock.isLocked())
 end
 
 local function place()
-	if SiteHammer.isHammering() or LadderState.isClimbing() then
+	if SiteHammer.isHammering() then
 		return
 	end
 	if not canAfford() then
@@ -141,7 +134,7 @@ end
 -- Uma peça por toque: segurar não repete
 local function onActivated()
 	-- No reparo o toque não faz nada, nem com a corrida: sai antes de segurá-la
-	if isBlocked() or RepairHammer.isRepairing() then
+	if ActionLock.isLocked() or RepairHammer.isRepairing() then
 		return
 	end
 
@@ -267,13 +260,6 @@ ActionLock.onLocked(function()
 	notification:hide()
 end)
 ActionLock.onChanged(refreshMenu)
-LadderState.onChanged(function()
-	if LadderState.isClimbing() then
-		stopHolding()
-		notification:hide()
-	end
-	refreshMenu()
-end)
 
 ConstructionSelection.onChanged(function()
 	target = nil

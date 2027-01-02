@@ -52,8 +52,8 @@ local DroppedWeaponConfig = {
 
 		-- Visual próprio, em pixels
 		Size = 48,
-		BadgeSize = 16,
-		BadgeTextSize = 11,
+		BadgeSize = 18,
+		BadgeTextSize = 13,
 		CornerRadius = 8,
 		BackgroundColor = Color3.fromRGB(12, 12, 16),
 		BackgroundTransparency = 0.45,
@@ -69,8 +69,8 @@ local DroppedWeaponConfig = {
 		-- Nome da arma, abaixo do prompt e mais largo que ele
 		NameGap = 2,
 		NameWidth = 120,
-		NameHeight = 18,
-		NameTextSize = 14,
+		NameHeight = 20,
+		NameTextSize = 16,
 		NameStrokeThickness = 2,
 	}),
 

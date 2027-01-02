@@ -95,8 +95,8 @@ function DestructibleBlockService.observeDestroyed(observer: DestroyedObserver)
 	table.insert(destroyedObservers, observer)
 end
 
--- Cenário que some junto com o apoio: só o efeito de quebra, sem vida nem quem ganhe algo por ele
-function DestructibleBlockService.breakScenery(scenery: Model)
+-- Só o efeito de quebra do cenário, que continua existindo
+function DestructibleBlockService.reportSceneryBreak(scenery: Model)
 	DestructibleBlockService.groupBreaks(function()
 		for _, part in scenery:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -110,6 +110,11 @@ function DestructibleBlockService.breakScenery(scenery: Model)
 			end
 		end
 	end)
+end
+
+-- Cenário que some junto com o apoio, sem vida nem quem ganhe algo por ele
+function DestructibleBlockService.breakScenery(scenery: Model)
+	DestructibleBlockService.reportSceneryBreak(scenery)
 	scenery:Destroy()
 end
 

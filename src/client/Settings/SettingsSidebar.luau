@@ -1,5 +1,6 @@
 --!strict
--- Coluna de categorias do menu.
+-- Coluna de categorias do menu: um bloco por categoria, com o ícone em cima do nome. A escolhida
+-- fica amarela.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,26 +10,17 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
 
-local CARD_GAP = 6
-local TEXT_INSET = 12
-local BAR_WIDTH = 5
 local SCROLL_BAR_THICKNESS = 4
 
-type Tab = { card: Frame, bar: Frame }
+type Tab = { card: Frame, icon: TextLabel, label: TextLabel }
 
 local SettingsSidebar = {}
 
-local function createCard(category: SettingsConfig.Category, parent: Instance): Frame
-	local card = SettingsElements.createCard(ui.CardColor, parent)
-	card.Name = category.Id
-	card.Size = UDim2.new(1, 0, 0, menu.CategoryHeight)
+local function createText(text: string, textSize: number, parent: Instance): TextLabel
+	local label = SettingsElements.createLabel(text, textSize, parent)
+	label.TextXAlignment = Enum.TextXAlignment.Center
 
-	local text = `{category.Icon} {category.Label}`
-	local label = SettingsElements.createLabel(text, menu.CategoryTextSize, card)
-	label.Position = UDim2.fromOffset(TEXT_INSET, 0)
-	label.Size = UDim2.new(1, -TEXT_INSET, 1, 0)
-
-	return card
+	return label
 end
 
 local function createTab(
@@ -36,10 +28,19 @@ local function createTab(
 	parent: Instance,
 	onPressed: () -> ()
 ): Tab
-	local card = createCard(category, parent)
-	-- A marca da categoria selecionada
-	local bar = SettingsElements.createFrame(menu.AccentColor, 0, card)
-	bar.Size = UDim2.new(0, BAR_WIDTH, 1, 0)
+	local card = SettingsElements.createCard(ui.CardColor, parent)
+	card.Name = category.Id
+
+	-- O ícone ocupa o que sobra acima do nome
+	local icon = createText(category.Icon, menu.CategoryIconSize, card)
+	icon.Size = UDim2.new(1, 0, 1, -menu.CategoryLabelHeight)
+
+	local label = createText(category.Label, menu.CategoryTextSize, card)
+	label.FontFace = menu.TitleFont
+	label.AnchorPoint = Vector2.new(0, 1)
+	label.Position = UDim2.fromScale(0, 1)
+	label.Size = UDim2.new(1, 0, 0, menu.CategoryLabelHeight)
+	label.TextYAlignment = Enum.TextYAlignment.Top
 
 	local hitArea = Instance.new("TextButton")
 	hitArea.Name = "HitArea"
@@ -53,17 +54,18 @@ local function createTab(
 		onPressed()
 	end)
 
-	return { card = card, bar = bar }
+	return { card = card, icon = icon, label = label }
 end
 
 -- Rolável: em telas baixas as categorias não cabem todas, e não podem passar do fundo da janela
 local function createColumn(parent: Instance): ScrollingFrame
-	-- Folga para a lista não cortar a borda dos cartões
+	-- Folga para a lista não cortar a borda dos blocos
 	local border = menu.BorderThickness
+	local inset = menu.BodyPadding - border
 	local sidebar = Instance.new("ScrollingFrame")
 	sidebar.Name = "Sidebar"
-	sidebar.Position = UDim2.fromOffset(menu.Padding - border, menu.Padding - border)
-	sidebar.Size = UDim2.new(0, menu.SidebarWidth + border * 2, 1, -(menu.Padding - border) * 2)
+	sidebar.Position = UDim2.fromOffset(inset, inset)
+	sidebar.Size = UDim2.new(0, menu.SidebarWidth + border * 2, 1, -inset * 2)
 	sidebar.BackgroundTransparency = 1
 	sidebar.BorderSizePixel = 0
 	sidebar.CanvasSize = UDim2.new()
@@ -81,22 +83,31 @@ local function createColumn(parent: Instance): ScrollingFrame
 
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, CARD_GAP)
+	layout.Padding = UDim.new(0, menu.BlockGap)
 	layout.Parent = sidebar
 
 	return sidebar
 end
 
--- onSelected recebe a categoria escolhida, inclusive a inicial
-function SettingsSidebar.create(parent: Instance, onSelected: (category: string) -> ())
+local function paint(tab: Tab, isSelected: boolean)
+	local textColor = if isSelected then ui.DarkTextColor else menu.TextColor
+	tab.card.BackgroundColor3 = if isSelected then ui.HighlightButtonColor else ui.CardColor
+	tab.icon.TextColor3 = textColor
+	tab.label.TextColor3 = textColor
+end
+
+-- onSelected recebe a categoria escolhida, inclusive a inicial. Devolve a função que troca a altura
+-- dos blocos: baixos na janela do toque em jogo, altos na do centro
+function SettingsSidebar.create(
+	parent: Instance,
+	onSelected: (category: string) -> ()
+): (isCompact: boolean) -> ()
 	local sidebar = createColumn(parent)
 	local tabs: { [string]: Tab } = {}
 
 	local function selectCategory(category: string)
 		for name, tab in tabs do
-			local isSelected = name == category
-			tab.card.BackgroundColor3 = if isSelected then ui.SelectedCardColor else ui.CardColor
-			tab.bar.Visible = isSelected
+			paint(tab, name == category)
 		end
 		onSelected(category)
 	end
@@ -110,6 +121,13 @@ function SettingsSidebar.create(parent: Instance, onSelected: (category: string)
 	end
 
 	selectCategory(SettingsConfig.Categories[1].Id)
+
+	return function(isCompact: boolean)
+		local height = if isCompact then menu.TouchCategoryHeight else menu.CategoryHeight
+		for _, tab in tabs do
+			tab.card.Size = UDim2.new(1, 0, 0, height)
+		end
+	end
 end
 
 return table.freeze(SettingsSidebar)

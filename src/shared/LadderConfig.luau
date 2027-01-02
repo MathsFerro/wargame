@@ -1,6 +1,6 @@
 --!strict
 -- Escada vertical: onde ela se encosta e a regra de quem está subindo, decidida só no server. O client
--- lê o atributo para bloquear as ações. As medidas da peça ficam no ConstructionConfig. Distâncias em
+-- lê o atributo para bloquear as ações que não valem nela. As medidas da peça ficam no ConstructionConfig. Distâncias em
 -- studs, tempos em segundos e velocidades em studs/s.
 
 local LadderConfig = {

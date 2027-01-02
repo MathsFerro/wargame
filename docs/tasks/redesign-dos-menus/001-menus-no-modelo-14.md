@@ -1,6 +1,6 @@
 # 001 - Menus no modelo 14
 
-- **Status:** Pending
+- **Status:** Dev Doing
 - **Criada em:** 2027-01-01
 - **Release:** 1.0.0
 - **Novidade para o jogador:** já coberta pelo resumo da 1.0.0
@@ -12,7 +12,7 @@ Pedido do usuário, fora do backlog:
 
 > Altere os menus para esse modelo da 14; Agora faça o Scoreboard e a escolha de time nesse mesmo estilo;
 
-O "modelo 14" é o visual de mosaico com trilha de níveis, aprovado em mockups de 667x375 que estão no canvas de Design do usuário, nas pranchas `M14A`, `M14B`, `M14C`, `T14SHOP`, `T14PROFILE`, `T14TOP`, `T14UPDATES`, `T14SIDEARM`, `T14GADGET`, `T14THROW`, `T14SETTINGS`, `T14SCORE`, `T14TEAM` e `T14TEAMFULL`. Os scripts que geraram as pranchas ficaram em uma pasta temporária da sessão e podem não existir mais: as medidas usadas nesta task foram copiadas deles (ver "Medidas de referência").
+O "modelo 14" é o visual de mosaico com trilha de níveis, aprovado em mockups de 667x375 que estão no canvas de Design do usuário, nas pranchas `M14A`, `M14B`, `M14C`, `T14SHOP`, `T14PROFILE`, `T14TOP`, `T14UPDATES`, `T14SIDEARM`, `T14GADGET`, `T14THROW`, `T14SETTINGS`, `T14SCORE`, `T14TEAM` e `T14TEAMFULL`. Cada prancha está salva como imagem em `docs/refs/ui/Modelo14/<prancha>.png` (667x375, em escala 2x, na fonte Press Start 2P do mockup). Os scripts que geraram as pranchas ficaram em uma pasta temporária da sessão e podem não existir mais: as medidas usadas nesta task foram copiadas deles (ver "Medidas de referência").
 
 O usuário confirmou que a troca é nas telas reais do jogo (código Luau), com task, e tudo de uma vez.
 
@@ -39,7 +39,7 @@ Trocar o visual e a disposição de oito telas pelo modelo 14. O jogador passa a
 
 **Confirmadas pelo usuário nas perguntas**
 - Tudo em uma única task, na Release 1.0.0.
-- **Faixa do topo:** os 52 px do topo continuam livres (botão do Roblox, botões de menu do toque e aviso amarelo). `Loadout`, menu do `CHANGE` e Scoreboard são comprimidos na altura; a largura segue o mockup (cerca de 98% da tela, hoje 90%). Nenhuma regra dos botões de menu muda.
+- **Faixa do topo:** os 52 px do topo continuam livres (botão do Roblox, botões de menu do toque e aviso amarelo). `Loadout` e Scoreboard são comprimidos na altura; o menu do `CHANGE` é a exceção, e enche a tela (pedido do usuário após o teste no Studio); a largura segue o mockup (cerca de 98% da tela, hoje 90%). Nenhuma regra dos botões de menu muda.
 - **Settings:** no toque em jogo continua no alto à esquerda, sem véu e sem cobrir o analógico, o pulo e os botões de ação, no estilo 14 compactado e com rolagem. Centrado e com o fundo escurecido só no PC e quando aberto por cima da tela de loadout.
 - **Updates:** os textos aprovados ficam (7 categorias, linhas de até 60 letras), em blocos de altura variável, com quebra de linha e rolagem. O fluxo de Done não muda.
 
@@ -71,10 +71,10 @@ Trilha de níveis
 
 Menu do `CHANGE`
 - Abre no item equipado, com a trilha já rolada até ele.
-- `EQUIP` equipa e o menu continua aberto; só o `X` volta ao mosaico.
+- `EQUIP` equipa e o menu continua aberto; só o `X` do menu volta ao mosaico. No toque, o `X` do canto da tela fica escondido enquanto ele está aberto.
 - `T` com o jogador vivo confirma e fecha tudo.
 - Quem morre com o menu aberto continua nele.
-- Cobre as abas e o `DEPLOY`, mas não a faixa de 52 px do topo.
+- Enche a tela toda, em qualquer proporção, inclusive a faixa do topo: o título fica à direita dos botões do Roblox, e o aviso amarelo some enquanto ele está aberto. Com ele aberto, o mosaico, as abas e o `DEPLOY` ficam escondidos, para nenhum clique chegar a eles.
 - Enquanto o `Deploy` está em andamento (`Deploying...`), o `EQUIP` fica apagado, como hoje.
 
 Comparação de atributos
@@ -107,16 +107,16 @@ Top 100
 - `UPDATES EVERY 5 MIN` vai para junto do `DEPLOY`.
 
 Scoreboard
-- Moldura amarela, placar com gomos (um por captura, até 5), cronômetro e uma linha por vaga do time em cada coluna (`TeamConfig.MaxPlayersPerTeam`, hoje 10; o mockup mostra 12).
-- O `X` só existe no toque; no PC continua o `Tab` segurado.
+- Moldura amarela, sem o placar dos times nem o cronômetro, que ficam só no HUD (pedido do usuário após o teste no Studio), e uma linha por vaga do time em cada coluna (`TeamConfig.MaxPlayersPerTeam`, hoje 10; o mockup mostra 12).
+- O `X` só existe no toque e é o do canto superior direito (`src/client/Hud/MenuButtons.luau`), que fecha o menu de cima; o Scoreboard não ganha outro. No PC continua o `Tab` segurado.
 - O toque atravessa fora dos botões.
 - A coluna `LVL` passa a `LV`.
 
 Choose a Team
 - `PLAYERS N/10` conta só jogadores reais; o máximo vem de `TeamConfig.MaxPlayersPerTeam` (o mockup mostra 12).
 - O bloco inteiro do time é o botão.
-- A recusa aparece no lugar da frase do rodapé (`TEAMS STAY FAIR: MAX 2 PLAYERS AHEAD`).
-- O bloco `VS` mostra o placar, o tempo e o mapa; no intervalo, fica sem tempo.
+- Só o título e os dois blocos, sem a frase do rodapé nem o bloco `VS` com placar, tempo e mapa (pedido do usuário após o teste no Studio). O título é `CHOOSE YOUR TEAM`. O placar do HUD continua no topo, e o conjunto fica abaixo dele, sem cobri-lo.
+- A recusa aparece abaixo dos blocos, só quando acontece.
 - O conjunto deixa livre a coluna dos botões de menu, à esquerda.
 
 Killfeed
@@ -125,7 +125,7 @@ Killfeed
 
 **Medidas de referência do mockup (667x375, tela inteira)**
 
-São o ponto de partida. No jogo, a altura de `Loadout`, menu do `CHANGE` e Scoreboard encolhe para a faixa do topo ficar livre (hoje a área de conteúdo da janela tem 219 px de altura em 667x375, contra 274 no mockup), e os valores finais são calibrados no Studio.
+São o ponto de partida. No jogo, a altura de `Loadout` e Scoreboard encolhe para a faixa do topo ficar livre (hoje a área de conteúdo da janela tem 219 px de altura em 667x375, contra 274 no mockup), e os valores finais são calibrados no Studio.
 
 | Tela | Medidas (px) |
 | --- | --- |
@@ -159,7 +159,7 @@ Não há Remote, dado salvo nem validação nova no server: tudo o que as telas 
    - Módulo novo com as peças do modelo 14 (sugestão: `src/client/Ui/TileElements.luau`): bloco, bloco dourado, botão `X`, gomos, botão de preço e barra de comparação.
    - Cores novas em `src/shared/UiConfig.luau`.
    - Módulo do próximo desbloqueio (sugestão: `src/client/Loadout/LoadoutNextUnlock.luau`), usado por `Loadout` e `Profile`.
-   - Leitura única de placar, tempo e mapa (sugestão: `src/client/Match/MatchScoreState.luau`), extraída de `src/client/Flag/FlagServiceClientController.client.luau` e usada também por Scoreboard e Times. O placar do HUD continua igual.
+   - Leitura única de placar, tempo e mapa (sugestão: `src/client/Match/MatchScoreState.luau`), extraída de `src/client/Flag/FlagServiceClientController.client.luau` e usada também por Scoreboard (só o mapa) e Times. O placar do HUD continua igual.
 2. **Janela e mosaico do Loadout**
    - `src/client/Loadout/LoadoutLayout.luau`: largura nova, faixas de 52 px mantidas em cima e embaixo.
    - `src/client/Loadout/LoadoutScreen.luau` e módulos novos dos blocos: primária, secundária, linhas de gadget e arremessável e `NEXT UNLOCK`. A API pública usada pelo controller não muda.
@@ -187,7 +187,7 @@ Não há Remote, dado salvo nem validação nova no server: tudo o que as telas 
    - `SettingsElements.placeWindow` continua valendo no toque; o véu entra só no PC e sobre a tela de loadout.
 7. **Scoreboard**
    - `src/client/Scoreboard/ScoreboardBoard.luau`, `ScoreboardRow.luau` e `src/shared/ScoreboardConfig.luau`, com o quadro abaixo da faixa do topo.
-   - `X` no toque, ligado em `ScoreboardServiceClientController.client.luau`.
+   - O `X` do toque já existe em `MenuButtons.luau`: só conferir que o quadro não fica sob ele.
 8. **Choose a Team**
    - `src/client/Team/TeamSelectScreen.luau`, `TeamServiceClientController.client.luau` e `TeamConfig.SelectScreen`.
 9. **Documentos**
@@ -212,19 +212,19 @@ Não há Remote novo, então não há cenário de pedido inválido vindo do clie
 | 10 | Shop | Comprar 2x XP, revive e passe; ver item sem ID | Preços do Roblox, saldo atualiza, `✔ OWNED` e `COMING SOON` corretos, sem rolagem |
 | 11 | Tela de morte | Morrer sem saldo e abrir o menu de compra do revive | Igual a antes |
 | 12 | Settings no toque em jogo | Abrir vivo no celular; andar e pular | No alto à esquerda, sem véu, controles livres, a lista rola, os ajustes salvam |
-| 13 | Scoreboard e times | Abrir com placar 2x1; time cheio; intervalo; entrada sem time | Placar, tempo e gomos iguais ao HUD; `FULL` apagado; recusa `Wait for the next match` |
+| 13 | Scoreboard e times | Abrir com placar 2x1; time cheio; intervalo; entrada sem time | Na escolha de time, só o título e os blocos, com jogadores e capturas certos; no Scoreboard, só o mapa e os jogadores; `FULL` apagado; recusa `Wait for the next match` |
 | 14 | Killfeed sobre o `CHANGE` | Gerar eliminações com o menu aberto | O `X` continua tocável |
 | 15 | Regressão | Morrer com cada aba aberta, intervalo, partida nova, item bloqueado no `Deploy`, selo `NEW` simulado | As mesmas regras de hoje |
 
 ## Critérios de aceite
 
-- [ ] As 8 telas seguem o modelo 14, com a faixa de 52 px do topo livre no `Loadout`, no menu do `CHANGE` e no Scoreboard.
+- [ ] As 8 telas seguem o modelo 14, com a faixa de 52 px do topo livre no `Loadout` e no Scoreboard, e o menu do `CHANGE` enche a tela.
 - [ ] Tudo cabe em 667x375 sem corte, com alvos de 44 px ou mais e texto de 11 ou mais, e escala sem distorção em tela grande.
 - [ ] O mosaico mostra os 4 itens equipados e o `NEXT UNLOCK` correto; o menu do `CHANGE` equipa, compara e vende conforme as regras desta task.
 - [ ] A trilha é navegável no toque e com o mouse.
 - [ ] A Shop não rola em 667x375 e mantém os preços lidos do Roblox, os estados e a regra do `Low`.
 - [ ] O Settings no toque em jogo não cobre o analógico, o pulo nem os botões de ação.
-- [ ] Scoreboard e `Choose a Team` mostram placar, tempo, jogadores e mapa iguais ao estado do server, sem Remote novo.
+- [ ] `Choose a Team` mostra jogadores e capturas de cada time, e o Scoreboard, jogadores e mapa, iguais ao estado do server, sem Remote novo.
 - [ ] A aba `Updates` mostra exatamente os textos aprovados, e o selo `NEW` funciona como antes.
 - [ ] A tela de morte, o resultado, a votação e o loading não mudaram.
 - [ ] O GDD e o `ui-guide.md` descrevem as telas novas, sem regra antiga sobrando.
@@ -232,14 +232,14 @@ Não há Remote novo, então não há cenário de pedido inválido vindo do clie
 ## Checklist
 
 ### Implementação
-- [ ] Fase 1: peças comuns
-- [ ] Fase 2: janela e mosaico do Loadout
-- [ ] Fase 3: menu do `CHANGE`
-- [ ] Fase 4: Shop
-- [ ] Fase 5: Profile, Top 100 e Updates
-- [ ] Fase 6: Settings
-- [ ] Fase 7: Scoreboard
-- [ ] Fase 8: Choose a Team
+- [x] Fase 1: peças comuns
+- [x] Fase 2: janela e mosaico do Loadout
+- [x] Fase 3: menu do `CHANGE`
+- [x] Fase 4: Shop
+- [x] Fase 5: Profile, Top 100 e Updates
+- [x] Fase 6: Settings
+- [x] Fase 7: Scoreboard
+- [x] Fase 8: Choose a Team
 - [ ] Fase 9: GDD e `ui-guide.md`
 
 ### Verificação
@@ -259,5 +259,7 @@ Não há Remote novo, então não há cenário de pedido inválido vindo do clie
 - **Commit antes de começar:** os arquivos da troca de fonte e os que ela mistura com outras mudanças ficam fora do commit inicial; conferir o `git status` antes da fase 1.
 - **[novidades-por-versao/001](../novidades-por-versao/001-aba-de-updates.md) (Test Pending (studio)):** esta task não toca o server, o Remote nem o `UpdatesServiceClient`. Os cenários 3 a 5 dela (selo com versão real) continuam válidos. Os cenários visuais 1 e 2 dela passam a ser os desta task. Recomendado concluí-la antes da fase 5.
 - **Telas fora do escopo:** resultado, votação, loading e tela de morte ficam no visual antigo. Alinhá-las ao modelo 14 seria outra task.
+- **Conta do criador:** ela possui todos os Game Passes, então nenhum item aparece bloqueado no teste dela. O estado bloqueado e a compra precisam de outra conta.
 - **Killfeed:** se o `X` coberto incomodar no teste, a alternativa é esconder o killfeed com o menu do `CHANGE` aberto. Muda uma regra do GDD e exige decisão do usuário.
+- **`X` do canto no toque:** criado pela frente de correções mobile (item 002 de `docs/bugs.md`) durante esta task. Com um menu aberto no toque, os três botões de menu somem e fica esse `X`.
 - **Comportamento em jogo:** só pode ser validado no Studio.

@@ -31,25 +31,25 @@ local DIFFICULTIES: { Difficulty } = table.freeze({
 	-- Fácil
 	table.freeze({
 		Weight = 60,
-		Reaction = range(0.45, 0.75),
-		Error = 5.5,
-		MaxError = 13,
+		Reaction = range(0.4, 0.7),
+		Error = 4.6,
+		MaxError = 11,
 		IsAgile = false,
 		Bursts = table.freeze({
-			MP5 = burst(range(6, 12), range(0.3, 0.6)),
-			M14 = burst(range(2, 3), range(0.8, 1.2)),
+			MP5 = burst(range(9, 16), range(0.2, 0.45)),
+			M14 = burst(range(3, 4), range(0.55, 0.9)),
 		}),
 	}),
 	-- Médio
 	table.freeze({
 		Weight = 40,
 		Reaction = range(0.25, 0.45),
-		Error = 5,
-		MaxError = 12,
+		Error = 4.2,
+		MaxError = 10,
 		IsAgile = true,
 		Bursts = table.freeze({
-			MP5 = burst(range(10, 18), range(0.2, 0.45)),
-			M14 = burst(range(2, 4), range(0.7, 1.1)),
+			MP5 = burst(range(14, 24), range(0.15, 0.35)),
+			M14 = burst(range(3, 6), range(0.45, 0.8)),
 		}),
 	}),
 })
@@ -87,13 +87,13 @@ local BotCombatConfig = {
 
 	Aim = table.freeze({
 		-- O erro começa multiplicado e cai em linha reta até o normal
-		FirstShotScale = 2,
-		SettleTime = 1.5,
-		MovingTargetScale = 1.3,
+		FirstShotScale = 1.8,
+		SettleTime = 1.2,
+		MovingTargetScale = 1.25,
 		MovingSelfScale = 1.25,
 		-- Com o gatilho segurado, o erro cresce em linha reta até SprayScale ao longo de SprayShots tiros
 		-- seguidos, e volta ao normal quando o bot o solta
-		SprayScale = 1.6,
+		SprayScale = 1.45,
 		SprayShots = 5,
 		BlockedRetryDelay = 0.2, -- com um aliado ou uma parede na linha de tiro
 	}),

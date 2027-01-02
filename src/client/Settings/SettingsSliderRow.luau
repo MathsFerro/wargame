@@ -12,7 +12,9 @@ local rowLabel = SettingsElements.RowLabel
 
 local DECREASE_TEXT = "\u{2212}"
 local INCREASE_TEXT = "+"
-local CONTROL_TOP = 32
+local CONTROL_BOTTOM = 4 -- dos botões até o pé do bloco
+-- Os botões ficam logo abaixo do rótulo
+local CONTROL_TOP = menu.SliderHeight - menu.ButtonSize - CONTROL_BOTTOM
 -- Folga entre os botões e a barra, maior que metade da bolinha
 local CONTROL_GAP = 14
 
@@ -85,7 +87,7 @@ local function createTrack(parent: Instance): Frame
 end
 
 local function createKnob(parent: Instance): Frame
-	local knob = SettingsElements.createFrame(menu.AccentColor, 0, parent)
+	local knob = SettingsElements.createFrame(menu.KnobColor, 0, parent)
 	knob.AnchorPoint = Vector2.new(0.5, 0.5)
 	knob.Size = UDim2.fromOffset(menu.KnobSize.X, menu.KnobSize.Y)
 	knob.ZIndex = 2
@@ -98,11 +100,14 @@ end
 function SettingsSliderRow.create(parent: Instance, text: SettingsConfig.Text): View
 	local row = SettingsElements.createCard(ui.CardColor, parent)
 	row.Name = text.Label
-	row.Size = UDim2.new(1, 0, 0, menu.RowHeight)
+	row.Size = UDim2.new(1, 0, 0, menu.SliderHeight)
 
 	createLabel(`{text.Icon} {string.upper(text.Label)}`, Enum.TextXAlignment.Left, row)
 	local hitArea = createHitArea(row)
 	local track = createTrack(hitArea)
+	local valueLabel = createLabel("", Enum.TextXAlignment.Right, row)
+	valueLabel.FontFace = menu.TitleFont
+	valueLabel.TextColor3 = menu.AccentColor
 
 	return {
 		row = row,
@@ -110,9 +115,9 @@ function SettingsSliderRow.create(parent: Instance, text: SettingsConfig.Text): 
 		increase = createStepButton("Increase", INCREASE_TEXT, 1, row),
 		hitArea = hitArea,
 		track = track,
-		fill = SettingsElements.createFrame(menu.TextColor, 0, track),
+		fill = SettingsElements.createFrame(menu.AccentColor, 0, track),
 		knob = createKnob(track),
-		valueLabel = createLabel("", Enum.TextXAlignment.Right, row),
+		valueLabel = valueLabel,
 	}
 end
 

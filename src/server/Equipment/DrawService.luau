@@ -87,13 +87,19 @@ end
 
 -- Um personagem ainda não registrado conta como não sacado. O item também: o aviso da troca chega
 -- depois dela, e um pedido no meio usaria o item novo com o horário do anterior. Em uma escada o item
--- fica na mão, mas nada conta como sacado: é o que recusa todas as ações com item
-function DrawService.isDrawn(player: Player, character: Model, minimumAge: number): boolean
+-- fica na mão, mas só conta como sacado para quem passa isUsableOnLadder (arma e martelo): é o que
+-- recusa as demais ações com item
+function DrawService.isDrawn(
+	player: Player,
+	character: Model,
+	minimumAge: number,
+	isUsableOnLadder: boolean?
+): boolean
 	local state = states[player]
 	if not state or state.character ~= character then
 		return false
 	end
-	if character:GetAttribute(LadderConfig.CharacterAttribute) then
+	if not isUsableOnLadder and character:GetAttribute(LadderConfig.CharacterAttribute) then
 		return false
 	end
 	if state.heldTool ~= character:FindFirstChildWhichIsA("Tool") then

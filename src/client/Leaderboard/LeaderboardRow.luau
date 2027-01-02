@@ -1,5 +1,6 @@
 --!strict
--- Uma linha do ranking, reaproveitada ao trocar de categoria: posição, foto (se houver), nome e valor.
+-- Uma linha do ranking, reaproveitada ao trocar de categoria: posição, nome e valor. A foto é só do
+-- pódio.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,7 +15,6 @@ local config = LeaderboardConfig.Panel
 
 -- Value ausente: os dados do jogador não estão carregados
 export type Content = {
-	UserId: number,
 	Rank: number?,
 	Name: string,
 	Value: number?,
@@ -25,7 +25,6 @@ type State = {
 	frame: Frame,
 	_localBar: Frame,
 	_rank: TextLabel,
-	_avatar: ImageLabel?,
 	_name: TextLabel,
 	_value: TextLabel,
 	_detail: TextLabel,
@@ -47,25 +46,11 @@ local function createLocalBar(frame: Frame): Frame
 	return bar
 end
 
-local function createAvatar(frame: Frame): ImageLabel
-	local avatar = Instance.new("ImageLabel")
-	avatar.Name = "Avatar"
-	avatar.AnchorPoint = Vector2.new(0, 0.5)
-	avatar.Position = UDim2.new(0, NAME_LEFT, 0.5, 0)
-	avatar.Size = UDim2.fromOffset(config.AvatarSize, config.AvatarSize)
-	avatar.BackgroundColor3 = ui.PreviewColor
-	avatar.BorderSizePixel = 0
-	avatar.Parent = frame
-
-	return avatar
-end
-
-local function createName(frame: Frame, hasAvatar: boolean): TextLabel
-	local left = NAME_LEFT + (if hasAvatar then config.AvatarSize + config.AvatarGap else 0)
+local function createName(frame: Frame): TextLabel
 	local name = SettingsElements.createLabel("", config.RowTextSize, frame)
 	name.Name = "PlayerName"
-	name.Position = UDim2.fromOffset(left, 0)
-	name.Size = UDim2.new(1, -(left + VALUE_RIGHT), 1, 0)
+	name.Position = UDim2.fromOffset(NAME_LEFT, 0)
+	name.Size = UDim2.new(1, -(NAME_LEFT + VALUE_RIGHT), 1, 0)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 
 	return name
@@ -91,8 +76,8 @@ local function createDetail(frame: Frame): TextLabel
 	return detail
 end
 
-function LeaderboardRow.new(hasAvatar: boolean, parent: Instance): LeaderboardRow
-	local frame = SettingsElements.createFrame(ui.CardColor, 0, parent)
+function LeaderboardRow.new(parent: Instance): LeaderboardRow
+	local frame = SettingsElements.createFrame(ui.BodyColor, 0, parent)
 	frame.Name = "Row"
 
 	local rank = SettingsElements.createLabel("", config.RowTextSize, frame)
@@ -104,20 +89,10 @@ function LeaderboardRow.new(hasAvatar: boolean, parent: Instance): LeaderboardRo
 		frame = frame,
 		_localBar = createLocalBar(frame),
 		_rank = rank,
-		_avatar = if hasAvatar then createAvatar(frame) else nil,
-		_name = createName(frame, hasAvatar),
+		_name = createName(frame),
 		_value = createValue(frame),
 		_detail = createDetail(frame),
 	}, LeaderboardRow)
-end
-
-local function getAvatarImage(userId: number): string
-	-- Os negativos são os jogadores do teste local, sem conta no Roblox
-	if userId <= 0 then
-		return ""
-	end
-
-	return (string.gsub(LeaderboardConfig.AvatarImage, "{userId}", tostring(userId)))
 end
 
 -- Com detalhe, o valor fica à esquerda dele; sem, ocupa a coluna toda, alinhado à direita
@@ -140,13 +115,10 @@ function LeaderboardRow.show(
 	categoryId: LeaderboardConfig.CategoryId,
 	content: Content
 )
-	self.frame.BackgroundColor3 = if content.IsLocal then ui.SelectedCardColor else ui.CardColor
+	self.frame.BackgroundColor3 = if content.IsLocal then ui.SelectedCardColor else ui.BodyColor
 	self._localBar.Visible = content.IsLocal
 	self._rank.Text = LeaderboardFormat.rank(content.Rank)
 	self._name.Text = content.Name
-	if self._avatar then
-		self._avatar.Image = getAvatarImage(content.UserId)
-	end
 	setValue(self, categoryId, content.Value)
 	self.frame.Visible = true
 end

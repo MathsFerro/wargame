@@ -3,6 +3,7 @@
 -- instâncias; quem monta algo sobre o mapa (terra, bandeiras) é avisado por quem chama.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -84,6 +85,15 @@ function MapService.load(mapId: string): boolean
 	return true
 end
 
+local function pickFirst(available: { string }): string
+	local studioMapId = if RunService:IsStudio() then MapConfig.StudioMapId else nil
+	if studioMapId and table.find(available, studioMapId) then
+		return studioMapId
+	end
+
+	return available[math.random(#available)]
+end
+
 -- Antes de qualquer service mexer no mapa do place, para a cópia dele sair intacta
 function MapService.init()
 	for _, map in MapConfig.Maps do
@@ -95,7 +105,7 @@ function MapService.init()
 
 	local available = MapService.getAvailable()
 	if #available > 0 then
-		MapService.load(available[math.random(#available)])
+		MapService.load(pickFirst(available))
 	end
 end
 

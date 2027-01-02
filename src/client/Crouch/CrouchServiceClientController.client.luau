@@ -47,6 +47,8 @@ local isToggled = false
 -- Numera os pedidos, para a resposta de um antigo não desfazer o atual
 local requestId = 0
 local retryTime = 0
+-- Antes disso não deita nem levanta
+local nextChangeTime = 0
 local jumpGuardEnd = 0
 local ceilingExitTime = 0
 
@@ -66,6 +68,10 @@ local function setJumpEnabled(life: Life, isEnabled: boolean)
 end
 
 local function apply(life: Life, isCrouching: boolean)
+	-- Repetir o pedido recusado embaixo de um teto não é uma troca
+	if CrouchState.isCrouching() ~= isCrouching then
+		nextChangeTime = os.clock() + CrouchConfig.ChangeDelay
+	end
 	CrouchState.setCrouching(isCrouching)
 	local drop = if isCrouching then CrouchConfig.Drop else 0
 	life.hipHeight:SetTarget(CrouchConfig.StandingHipHeight - drop)
@@ -109,12 +115,12 @@ local function isOnGround(humanoid: Humanoid): boolean
 		and state ~= Enum.HumanoidStateType.Freefall
 end
 
--- Sem espaço acima, o pulo fica bloqueado
+-- Sem espaço acima ou logo depois de deitar, o pulo fica bloqueado
 local function checkHeadroom(life: Life): boolean
 	local now = os.clock()
 	life.nextHeadroomCheck = now + CrouchConfig.HeadroomCheckInterval
 	life.canStand = CrouchSpaceModule.canStand(life.character)
-	setJumpEnabled(life, life.canStand)
+	setJumpEnabled(life, life.canStand and now >= nextChangeTime)
 	-- A espera conta da primeira checagem livre depois de um teto, e não da última com teto
 	if life.canStand and life.isUnderCeiling then
 		ceilingExitTime = now + CrouchConfig.CeilingExitDelay
@@ -133,7 +139,8 @@ local function updateCrouched(life: Life)
 		checkHeadroom(life)
 	end
 
-	if not life.canStand or isToggled or now < math.max(retryTime, ceilingExitTime) then
+	local readyTime = math.max(retryTime, ceilingExitTime, nextChangeTime)
+	if not life.canStand or isToggled or now < readyTime then
 		return
 	end
 
@@ -146,7 +153,8 @@ end
 
 local function updateStanding(life: Life)
 	local now = os.clock()
-	if isToggled and now >= math.max(retryTime, jumpGuardEnd) and isOnGround(life.humanoid) then
+	local readyTime = math.max(retryTime, jumpGuardEnd, nextChangeTime)
+	if isToggled and now >= readyTime and isOnGround(life.humanoid) then
 		changeCrouching(life, true)
 	end
 end
@@ -164,7 +172,7 @@ local function update(deltaTime: number)
 	end
 
 	life.hipHeight:Step(deltaTime)
-	-- Escrito todo frame: o valor final que o server replica não pode cortar a transição
+	-- Só o client o escreve: vindo do server, daria um tranco no meio da transição
 	life.humanoid.HipHeight = math.clamp(
 		life.hipHeight:GetPosition(),
 		CrouchConfig.StandingHipHeight - CrouchConfig.Drop,
@@ -179,7 +187,8 @@ local function onJumpRequest()
 	end
 
 	if CrouchState.isCrouching() then
-		if not checkHeadroom(life) then
+		-- Pular também levanta, e não pode furar a espera
+		if not checkHeadroom(life) or os.clock() < nextChangeTime then
 			return
 		end
 
@@ -237,6 +246,7 @@ local function startLife(character: Model)
 	end
 
 	retryTime = 0
+	nextChangeTime = 0
 	jumpGuardEnd = 0
 	ceilingExitTime = 0
 	button:setAlive(true)

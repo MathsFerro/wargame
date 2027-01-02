@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local ActionLock = require(script.Parent.Parent.Input.ActionLock)
 local LoadoutScreenState = require(script.Parent.Parent.Loadout.LoadoutScreenState)
+local MatchScoreState = require(script.Parent.Parent.Match.MatchScoreState)
 local MenuButtons = require(script.Parent.Parent.Hud.MenuButtons)
 local ScoreboardBoard = require(script.Parent.ScoreboardBoard)
 local ScoreboardButton = require(script.Parent.ScoreboardButton)
@@ -21,10 +22,25 @@ local button = ScoreboardButton.new(playerGui)
 
 local isOpen = false
 local isTouch = false
+-- Só há leitura dos times com o quadro aberto
 local stopObserving: (() -> ())? = nil
 
 local function render()
 	board:render(ScoreboardRoster.read())
+	-- O mapa só muda entre as partidas, junto com os times
+	board:setMapName(MatchScoreState.getMapName())
+end
+
+local function observe()
+	stopObserving = ScoreboardRoster.observe(render)
+	render()
+end
+
+local function stopObservation()
+	if stopObserving then
+		stopObserving()
+		stopObserving = nil
+	end
 end
 
 -- A tela de loadout tem botões atrás do quadro. Durante o jogo o toque passa, para andar e pular
@@ -45,11 +61,9 @@ local function setOpen(value: boolean)
 	refreshTouchBlock()
 
 	if value then
-		stopObserving = ScoreboardRoster.observe(render)
-		render()
-	elseif stopObserving then
-		stopObserving()
-		stopObserving = nil
+		observe()
+	else
+		stopObservation()
 	end
 end
 
@@ -59,6 +73,9 @@ TouchInput.observe(function(value: boolean)
 	button:setVisible(value)
 end)
 
+MenuButtons.setScoreboardClose(function()
+	setOpen(false)
+end)
 button:onPressed(function()
 	setOpen(not isOpen)
 end)

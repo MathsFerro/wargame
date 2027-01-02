@@ -31,12 +31,12 @@ local BotBuildConfig = {
 	IsEnabled = true,
 
 	-- A cada parada de propósito (a pausa no meio ou no posto de defesa), sem inimigo à vista
-	Chance = 0.35,
-	FirstDelay = range(15, 60), -- do nascimento até a primeira tentativa
-	Cooldown = range(60, 150), -- do bot, depois de começar uma construção
+	Chance = 0.45,
+	FirstDelay = range(10, 45), -- do nascimento até a primeira tentativa
+	Cooldown = range(45, 110), -- do bot, depois de começar uma construção
 	RetryDelay = 10, -- depois de um lugar que não serviu
 
-	MaxPerTeam = 16, -- peças e obras dos bots de um time no mapa ao mesmo tempo
+	MaxPerTeam = 20, -- peças e obras dos bots de um time no mapa ao mesmo tempo
 	MinSpacing = 18, -- de uma construção nova até outra dos bots do mesmo time
 
 	Distance = 4.5, -- à frente do bot, até a primeira peça

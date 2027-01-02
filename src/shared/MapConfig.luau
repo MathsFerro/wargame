@@ -16,11 +16,15 @@ local maps: { Map } = {
 	table.freeze({ Id = "Trenches", Name = "Trenches", Image = toImage(81481921961102) }),
 	table.freeze({ Id = "Canyon", Name = "Canyon", Image = toImage(127666180072229) }),
 	table.freeze({ Id = "Forest", Name = "Forest", Image = toImage(120419583428524) }),
+	table.freeze({ Id = "Bridge", Name = "Bridge", Image = "" }),
 }
 
 local MapConfig = {
 	Maps = table.freeze(maps),
 	PlaceMapId = "Trenches", -- o que está salvo direto no Workspace do place
+	-- O da primeira partida nos testes do Studio, no lugar do sorteio; nil sorteia. Não vale no jogo
+	-- publicado
+	StudioMapId = "Bridge" :: string?,
 	StorageFolderName = "Maps", -- em ServerStorage, os demais
 	FolderName = "Map", -- o cenário fixo; a terra é o BlockConfig.Mound.ModelName
 
@@ -56,7 +60,7 @@ local MapConfig = {
 		SelectedThickness = 3,
 		TitleTextSize = 16,
 		NameTextSize = 18,
-		CountTextSize = 14,
+		CountTextSize = 16,
 		CountdownTextSize = 15,
 	}),
 

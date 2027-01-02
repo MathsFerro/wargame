@@ -74,9 +74,9 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 
 **Compra na tela de morte**
 
-- Enquanto a janela está aberta, o respawn espera até 30 s (valor inicial).
+- Enquanto a janela está aberta, o respawn espera até 120 s (valor inicial).
 - Confirmada, o jogador revive sozinho. Cancelada, segue o respawn normal: o tempo que falta para os 8 s ou, se já passaram, na hora.
-- Se a janela fechar com a compra feita, o respawn espera até mais 10 s (valor inicial) pelo recibo, 40 s no total.
+- Se a janela fechar com a compra feita, o respawn espera até mais 10 s (valor inicial) pelo recibo, 130 s no total.
 - Compra que não chega a tempo, partida encerrada ou revive recusado: o item fica no saldo, e quem comprou vê uma vez `Self-Revive saved for later`, em branco, também se já tiver nascido ou estiver na tela de loadout. A compra da loja e o revive que deu certo não mostram o aviso. Quem decide é o server.
 - Sem ponto livre, a compra nem abre.
 
@@ -103,7 +103,7 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 
 | Caso | Comportamento |
 | --- | --- |
-| Recibo chega antes do fim da janela | Credita e revive; o fim da janela é ignorado |
+| Recibo chega antes do fim da janela | Credita na hora e revive 1 s depois de a janela fechar; sem ela fechar, revive 30 s depois do crédito |
 | Janela fecha com compra antes do recibo | O respawn continua preso pela folga de 10 s, sem nascer entre os dois |
 | `Edit Loadout` com a janela aberta | Encerra a espera; o jogador nasce só no `Deploy`. A compra, se confirmada, vai para o saldo |
 | Fim da partida com a janela aberta | `endRound` encerra a espera. A compra, se confirmada, vai para o saldo |
@@ -186,7 +186,7 @@ Dar mais peso à morte (8 s de espera) e criar o primeiro consumível pago do jo
 | 11 | Estatísticas | Ser eliminado e reviver | Kill, morte, pontos e sequência iguais aos de uma morte comum |
 | 12 | Desistência | Morrer e tocar em `Edit Loadout`; morrer com a tela de loadout aberta | Sem botão `Revive`; nasce só no `Deploy` |
 | 13 | Compra na tela de morte | Sem saldo, tocar em `Revive` e confirmar a compra simulada, antes e depois dos 8 s | Não nasce na base durante a espera e revive sozinho |
-| 14 | Compra cancelada ou demorada | Cancelar antes e depois dos 8 s; deixar a janela aberta por mais de 30 s | Respawn normal, uma única vez |
+| 14 | Compra cancelada ou demorada | Cancelar antes e depois dos 8 s; deixar a janela aberta por mais de 120 s | Respawn normal, uma única vez |
 | 15 | Janela aberta e outro evento | Com a janela aberta, tocar em `Edit Loadout`; repetir com o fim da partida | A espera acaba, e a compra confirmada vai para o saldo |
 | 16 | Recibo repetido | Entregar o mesmo `PurchaseId` duas vezes | Credita uma vez |
 | 17 | Sem dados carregados | Simular a falha de sessão | Sem compra e sem uso; o recibo não é confirmado |

@@ -25,7 +25,7 @@ local KillFeedConfig = {
 	MaxNameWidth = 90,
 	-- Rótulo à parte ao lado do nome de um bot, para não ser cortado junto com ele
 	BotTag = table.freeze({
-		TextSize = 10,
+		TextSize = 13,
 		Color = Color3.fromRGB(190, 200, 215),
 	}),
 	NeutralColor = Color3.new(1, 1, 1), -- quem não tem time, inclusive bonecos

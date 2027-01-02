@@ -23,18 +23,22 @@ Quadro kanban das tasks criadas pela skill `/new-feature`. Cada task aparece em 
 
 ## Pending
 
-- [001 - Menus no modelo 14](tasks/redesign-dos-menus/001-menus-no-modelo-14.md) · Release 1.0.0
-
 ## Dev Doing
+
+- [001 - Menus no modelo 14](tasks/redesign-dos-menus/001-menus-no-modelo-14.md) · Release 1.0.0
+- [009 - Mapa da ponte](tasks/mapa/009-mapa-da-ponte.md) · Release 1.0.0
 
 ## Dev Done
 
 ## Test Pending (code)
 
+- [008 - Cavar o chão até a bedrock](tasks/mapa/008-cavar-o-chao.md) · Release 1.0.0
+
 ## Test Doing (code)
 
 ## Test Pending (studio)
 
+- [004 - Alerta de bandeira roubada](tasks/captura-a-bandeira/004-alerta-de-bandeira-roubada.md) · Release 1.0.0
 - [001 - Aba de Updates](tasks/novidades-por-versao/001-aba-de-updates.md) · Release 1.0.0
 
 ## Test Done (studio)

@@ -1,31 +1,41 @@
 --!strict
--- Conteúdo da aba "Top 100": as categorias à esquerda e, à direita, a lista (carregando, vazia,
--- indisponível ou com dados) e a linha do próprio jogador.
+-- Conteúdo da aba "Top 100": as categorias à esquerda e, à direita, a lista com o pódio (carregando,
+-- vazia, indisponível ou com dados) e a linha do próprio jogador, fixa embaixo. Os avisos da lista
+-- vão para quem cria o painel, que os mostra ao lado do "Deploy".
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EntranceModule = require(ReplicatedStorage.Shared.Modules.EntranceModule)
 local LeaderboardCategories = require(script.Parent.LeaderboardCategories)
 local LeaderboardConfig = require(ReplicatedStorage.Shared.LeaderboardConfig)
+local LeaderboardFormat = require(script.Parent.LeaderboardFormat)
 local LeaderboardList = require(script.Parent.LeaderboardList)
 local LeaderboardRow = require(script.Parent.LeaderboardRow)
 local LeaderboardServiceClient = require(script.Parent.LeaderboardServiceClient)
+local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
-local ui = require(ReplicatedStorage.Shared.UiConfig)
+local TileElements = require(script.Parent.Parent.Ui.TileElements)
 
 local config = LeaderboardConfig.Panel
 
--- À direita do título e da linha própria, para alinharem com as linhas da lista
-local SCROLL_BAR_SPACE = ui.ScrollBar.Thickness + ui.ScrollBar.Gap
+local menu = SettingsConfig.Menu
 
 type Category = LeaderboardConfig.Category
 
+export type Options = {
+	parent: Instance,
+	player: Player,
+	-- O aviso da categoria aberta; vazio com a aba fechada
+	onNoticeChanged: (notice: string) -> (),
+}
+
 type State = {
 	_player: Player,
+	_onNoticeChanged: (notice: string) -> (),
 	_categories: LeaderboardCategories.LeaderboardCategories,
 	_listColumn: Frame,
-	_valueTitle: TextLabel,
-	_status: TextLabel,
+	_status: Frame,
+	_statusLabel: TextLabel,
 	_list: LeaderboardList.LeaderboardList,
 	_ownRow: LeaderboardRow.LeaderboardRow,
 	_category: Category,
@@ -62,45 +72,31 @@ local function createListColumn(parent: Instance): Frame
 	return column
 end
 
-local function createHeading(text: string, left: number, parent: Instance): TextLabel
-	local heading = SettingsElements.createLabel(text, config.HeadingTextSize, parent)
-	heading.Position = UDim2.fromOffset(left, 0)
-	heading.Size = UDim2.fromOffset(config.ValueWidth, config.HeadingHeight)
-	heading.TextColor3 = ui.MutedTextColor
-
-	return heading
-end
-
--- Os títulos das colunas. Devolve o do valor, que muda com a categoria
-local function createHeadings(parent: Instance): TextLabel
-	createHeading(LeaderboardConfig.RankTitle, config.RankInset, parent)
-	createHeading(LeaderboardConfig.NameTitle, config.RankInset + config.RankWidth, parent)
-
-	local valueTitle = createHeading("", 0, parent)
-	valueTitle.AnchorPoint = Vector2.new(1, 0)
-	valueTitle.Position = UDim2.new(1, -(SCROLL_BAR_SPACE + config.ValueInset), 0, 0)
-	valueTitle.TextXAlignment = Enum.TextXAlignment.Right
-
-	return valueTitle
-end
-
-local function createStatus(position: UDim2, size: UDim2, parent: Instance): TextLabel
-	local status = SettingsElements.createLabel("", config.StatusTextSize, parent)
+-- Bloco no lugar da lista, com a mensagem no meio
+local function createStatus(position: UDim2, size: UDim2, parent: Instance): (Frame, TextLabel)
+	local status = TileElements.createTile(parent)
 	status.Name = "Status"
 	status.Position = position
 	status.Size = size
-	status.TextWrapped = true
-	status.TextXAlignment = Enum.TextXAlignment.Center
 
-	return status
+	local label = SettingsElements.createLabel("", config.StatusTextSize, status)
+	label.Size = UDim2.fromScale(1, 1)
+	label.TextWrapped = true
+	label.TextXAlignment = Enum.TextXAlignment.Center
+
+	return status, label
 end
 
+-- Fixa embaixo da lista, alinhada às linhas dela, com o contorno de destaque
 local function createOwnRow(parent: Instance): LeaderboardRow.LeaderboardRow
-	local row = LeaderboardRow.new(false, parent)
+	local rowWidth = LeaderboardList.RowWidth
+	local row = LeaderboardRow.new(parent)
 	row.frame.Name = "OwnRow"
 	row.frame.AnchorPoint = Vector2.new(0, 1)
-	row.frame.Position = UDim2.fromScale(0, 1)
-	row.frame.Size = UDim2.new(1, -SCROLL_BAR_SPACE, 0, config.OwnRowHeight)
+	row.frame.Position = UDim2.new(0, LeaderboardList.RowLeft, 1, 0)
+	row.frame.Size = UDim2.new(rowWidth.Scale, rowWidth.Offset, 0, config.OwnRowHeight)
+	local border = SettingsElements.addBorder(menu.AccentColor, row.frame)
+	border.Thickness = config.OwnRowBorderThickness
 	row:hide()
 
 	return row
@@ -109,14 +105,13 @@ end
 -- No lugar da lista
 local function showStatus(self: LeaderboardPanel, text: string)
 	self._list:hide()
-	self._status.Text = text
+	self._statusLabel.Text = text
 	self._status.Visible = true
 end
 
 local function showOwnRow(self: LeaderboardPanel, own: LeaderboardConfig.Own)
 	local player = self._player
 	self._ownRow:show(self._category.Id, {
-		UserId = player.UserId,
 		Rank = own.Rank,
 		Name = (LeaderboardConfig.OwnStatusTexts :: any)[own.Status] or player.DisplayName,
 		Value = own.Value,
@@ -174,7 +169,7 @@ end
 local function selectCategory(self: LeaderboardPanel, category: Category, delaySeconds: number)
 	self._category = category
 	self._categories:setSelected(category)
-	self._valueTitle.Text = category.ValueTitle
+	self._onNoticeChanged(LeaderboardFormat.notice(category))
 	load(self, delaySeconds)
 end
 
@@ -185,17 +180,20 @@ local function stopEntrance(self: LeaderboardPanel)
 	end
 end
 
-function LeaderboardPanel.new(parent: Instance, player: Player): LeaderboardPanel
+function LeaderboardPanel.new(options: Options): LeaderboardPanel
 	local self: LeaderboardPanel
+	local parent = options.parent
+	local player = options.player
 	local listColumn = createListColumn(parent)
-	local listPosition = UDim2.fromOffset(0, config.HeadingHeight)
-	local listSize =
-		UDim2.new(1, 0, 1, -(config.HeadingHeight + config.OwnRowGap + config.OwnRowHeight))
+	local listPosition = UDim2.new()
+	local listSize = UDim2.new(1, 0, 1, -(config.OwnRowGap + config.OwnRowHeight))
 	local list = LeaderboardList.new(player.UserId, listColumn)
 	list:setBounds(listPosition, listSize)
+	local status, statusLabel = createStatus(listPosition, listSize, listColumn)
 
 	self = setmetatable({
 		_player = player,
+		_onNoticeChanged = options.onNoticeChanged,
 		_categories = LeaderboardCategories.new(parent, function(category)
 			if category ~= self._category then
 				selectCategory(self, category, LeaderboardConfig.CategoryRequestDelay)
@@ -204,8 +202,8 @@ function LeaderboardPanel.new(parent: Instance, player: Player): LeaderboardPane
 			end
 		end),
 		_listColumn = listColumn,
-		_valueTitle = createHeadings(listColumn),
-		_status = createStatus(listPosition, listSize, listColumn),
+		_status = status,
+		_statusLabel = statusLabel,
 		_list = list,
 		_ownRow = createOwnRow(listColumn),
 		_category = findCategory(LeaderboardConfig.DefaultCategory),
@@ -239,6 +237,7 @@ function LeaderboardPanel.hide(self: LeaderboardPanel)
 	self._request += 1
 	self._list:hide()
 	stopEntrance(self)
+	self._onNoticeChanged("")
 end
 
 function LeaderboardPanel.Destroy(self: LeaderboardPanel)

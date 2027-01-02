@@ -57,7 +57,7 @@ local VERSIONS: { Version } = {
 			{
 				Title = "BOTS",
 				Lines = {
-					"12 vs 12: bots fill the empty spots",
+					"10 vs 10: bots fill the empty spots",
 				},
 			},
 			{
@@ -95,21 +95,35 @@ return table.freeze({
 	UnseenAttribute = "HasUnseenUpdate",
 	RateLimit = table.freeze({ Burst = 4, RefillPerSecond = 1 }),
 
+	TitleText = "WHAT'S NEW",
 	VersionText = "VERSION {version}",
+	ScrollHintText = "SCROLL FOR MORE", -- só quando a lista passa da altura da aba
 
-	-- Medidas em pixels. As cores são as do UiConfig e do SettingsConfig.Menu
+	-- Medidas de desenho da área da aba na tela de loadout: o bloco dourado da versão à esquerda e,
+	-- à direita, a lista com rolagem, em duas colunas de blocos de altura livre. As cores são as do
+	-- UiConfig e do SettingsConfig.Menu
 	Panel = table.freeze({
+		Gap = 6, -- entre os blocos
+		SummaryWidth = 188,
+		SummaryPadding = 10,
+		SummaryTitleHeight = 22,
+		SummaryTitleTextSize = 18,
+		SummaryVersionHeight = 20,
+		SummaryVersionTextSize = 15,
+		HintHeight = 14,
+		HintTextSize = 11,
+
 		ContentPadding = 2, -- para a rolagem não cortar o contorno dos blocos
-		ContentGap = 6,
-		VersionHeight = 28,
-		VersionTextSize = 22,
-		TitleHeight = 20,
-		TitleTextSize = 16,
-		SidePadding = 8, -- dos lados de cada bloco
-		BodyPadding = 4, -- acima e abaixo das linhas de um bloco
-		LineHeight = 20,
-		LineTextSize = 14,
-		BulletSize = 6,
-		BulletGap = 8, -- até o texto
+		Columns = 2,
+		VersionHeight = 20, -- título das versões seguintes, na largura da lista
+		VersionTextSize = 15,
+		BlockPadding = 6, -- dentro de cada bloco
+		TitleHeight = 16,
+		TitleTextSize = 13,
+		LineTextSize = 12,
+		LineGap = 3, -- entre uma linha e outra
+		BulletSize = 5,
+		BulletTop = 5, -- do topo da linha até a marca, para ficar na altura da primeira linha de texto
+		BulletGap = 6, -- até o texto
 	}),
 })

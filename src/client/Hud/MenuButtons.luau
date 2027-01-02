@@ -1,8 +1,9 @@
 --!strict
 -- Onde ficam os botões de Settings, loadout e Scoreboard. No toque, pequenos e discretos, em
--- coluna no meio da borda esquerda. Com uma janela aberta, e fora do toque, ficam na barra do topo,
--- para não cobrir a janela.
+-- coluna no meio da borda esquerda; com um menu aberto eles somem e fica só um "X" no canto superior
+-- direito, que o fecha. Fora do toque, ficam na barra do topo.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LoadoutScreenState = require(script.Parent.Parent.Loadout.LoadoutScreenState)
@@ -11,6 +12,7 @@ local ScreenScaleModule = require(ReplicatedStorage.Shared.Modules.ScreenScaleMo
 local SettingsConfig = require(ReplicatedStorage.Shared.SettingsConfig)
 local SettingsElements = require(script.Parent.Parent.Settings.SettingsElements)
 local SettingsMenuState = require(script.Parent.Parent.Settings.SettingsMenuState)
+local TileElements = require(script.Parent.Parent.Ui.TileElements)
 local TouchInput = require(script.Parent.Parent.Input.TouchInput)
 local UiConfig = require(ReplicatedStorage.Shared.UiConfig)
 
@@ -27,6 +29,13 @@ type Entry = {
 local entries: { Entry } = {}
 local isTouch = false
 local isScoreboardOpen = false
+-- nil com o Scoreboard sem registro
+local closeScoreboard: (() -> ())? = nil
+-- nil quando a tela de loadout não pode ser fechada (morto, só o "Deploy" a fecha)
+local closeLoadout: (() -> ())? = nil
+-- Com o menu do "CHANGE" aberto, o "X" dele volta ao mosaico: o do canto, que fecha a tela, some
+local isLoadoutCloseHidden = false
+local closeButton: TextButton? = nil
 
 local function paint(entry: Entry, isDiscreet: boolean, faceScale: number)
 	local face = entry.face
@@ -43,33 +52,83 @@ local function placeInTopBar(entry: Entry)
 	entry.screen.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	entry.button.Position = UDim2.new(0, x, 0.5, 0)
 	entry.button.Size = UDim2.fromOffset(buttonSize, buttonSize)
+	entry.face.Position = UDim2.fromScale(0.5, 0.5)
 	paint(entry, false, 1)
 end
 
 local function placeInColumn(entry: Entry)
 	local hitSize = buttonSize * ScreenScaleModule.getTouchScale(buttonSize)
 	local fromMiddle = entry.slot - (config.Count - 1) / 2
+	local faceScale = ScreenScaleModule.getScale()
 	entry.screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	entry.button.Position = UDim2.new(0, config.Left, 0.5, fromMiddle * (hitSize + config.Gap))
 	entry.button.Size = UDim2.fromOffset(hitSize, hitSize)
-	paint(entry, true, config.VisualSize * ScreenScaleModule.getScale() / buttonSize)
+	entry.face.Position = UDim2.new(0.5, 0, 0.5, -fromMiddle * config.Pull * faceScale)
+	paint(entry, true, config.VisualSize * faceScale / buttonSize)
+end
+
+-- O que o "X" fecha agora: o menu que está por cima
+local function findClose(): (() -> ())?
+	if SettingsMenuState.isOpen() then
+		return function()
+			SettingsMenuState.setOpen(false)
+		end
+	end
+	if isScoreboardOpen then
+		return closeScoreboard
+	end
+
+	if isLoadoutCloseHidden or not LoadoutScreenState.isOpen() then
+		return nil
+	end
+
+	return closeLoadout
+end
+
+-- Criado no primeiro uso: fica em uma tela própria, acima das janelas
+local function getCloseButton(): TextButton
+	if closeButton then
+		return closeButton
+	end
+
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "MenuCloseButton"
+	screen.ResetOnSpawn = false
+	screen.DisplayOrder = SettingsConfig.Menu.ButtonDisplayOrder
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+	local button = TileElements.createCloseButton(screen)
+	button.AnchorPoint = Vector2.new(1, 0)
+	button.Position = UDim2.new(1, -config.CloseMargin, 0, config.CloseMargin)
+	button.Activated:Connect(function()
+		local close = findClose()
+		if close then
+			close()
+		end
+	end)
+	MenuClickSound.watch(screen)
+	closeButton = button
+
+	return button
 end
 
 local function refresh()
-	local isSettingsOpen = SettingsMenuState.isOpen()
-	local isLoadoutOpen = LoadoutScreenState.isOpen()
-	local isInColumn = isTouch and not (isSettingsOpen or isLoadoutOpen or isScoreboardOpen)
-	-- Com o menu de Settings aberto, fica apenas o botão dele, que o fecha. Os outros não agem nessa
-	-- hora, e cobririam o botão de resetar
-	local isSettingsOnly = isTouch and isSettingsOpen
+	local isMenuOpen = SettingsMenuState.isOpen() or LoadoutScreenState.isOpen() or isScoreboardOpen
 
 	for _, entry in entries do
-		if isInColumn then
+		if isTouch then
 			placeInColumn(entry)
 		else
 			placeInTopBar(entry)
 		end
-		entry.button.Visible = not isSettingsOnly or entry.slot == config.SettingsSlot
+		entry.button.Visible = not (isTouch and isMenuOpen)
+	end
+
+	local canClose = isTouch and findClose() ~= nil
+	if canClose or closeButton then
+		getCloseButton().Visible = canClose
 	end
 end
 
@@ -84,6 +143,23 @@ end
 
 function MenuButtons.setScoreboardOpen(isOpen: boolean)
 	isScoreboardOpen = isOpen
+	refresh()
+end
+
+function MenuButtons.setScoreboardClose(close: () -> ())
+	closeScoreboard = close
+end
+
+-- nil enquanto a tela de loadout não puder ser fechada
+function MenuButtons.setLoadoutClose(close: (() -> ())?)
+	closeLoadout = close
+	refresh()
+end
+
+-- Esconde o "X" do canto enquanto a tela de loadout tiver o próprio botão de fechar por cima. Não
+-- vale com o Settings ou o Scoreboard abertos, que continuam com o "X" deles
+function MenuButtons.setLoadoutCloseHidden(isHidden: boolean)
+	isLoadoutCloseHidden = isHidden
 	refresh()
 end
 

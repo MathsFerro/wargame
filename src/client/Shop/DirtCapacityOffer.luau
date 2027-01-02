@@ -1,5 +1,5 @@
 --!strict
--- O que o card de mais terra da loja mostra, conforme os passes que o jogador tem. Só para a tela:
+-- O que o bloco de mais terra da loja mostra, conforme os passes que o jogador tem. Só para a tela:
 -- o máximo é decidido no server.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,8 +12,7 @@ local ShopConfig = require(ReplicatedStorage.Shared.ShopConfig)
 local texts = ShopConfig.Texts
 
 export type Offer = {
-	title: string,
-	detail: string,
+	detail: string, -- o passo e o máximo carregado, antes e depois da compra
 	passKey: string?, -- o próximo à venda; nil com todos comprados
 }
 
@@ -37,8 +36,7 @@ function DirtCapacityOffer.read(): Offer
 	}
 
 	return {
-		title = fill(texts.DirtTitle, values),
-		detail = fill(if passKey then texts.DirtDescription else texts.DirtFullDescription, values),
+		detail = fill(if passKey then texts.DirtStep else texts.DirtFull, values),
 		passKey = passKey,
 	}
 end

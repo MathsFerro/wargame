@@ -11,12 +11,11 @@ local DeployableBoxModule = require(ReplicatedStorage.Shared.Modules.DeployableB
 local DeployableBoxService = require(script.Parent.Parent.DeployableBox.DeployableBoxService)
 local DestructibleBlockService =
 	require(script.Parent.Parent.DestructibleBlock.DestructibleBlockService)
-local DirtMoundService = require(script.Parent.Parent.DestructibleBlock.DirtMoundService)
-local DirtStripModule = require(ReplicatedStorage.Shared.Modules.DirtStripModule)
 local ParticipantModule = require(ReplicatedStorage.Shared.Modules.ParticipantModule)
 local ShotEffectConfig = require(ReplicatedStorage.Shared.ShotEffectConfig)
 local ShotPatternModule = require(ReplicatedStorage.Shared.Modules.ShotPatternModule)
 local ShotRayModule = require(ReplicatedStorage.Shared.Modules.ShotRayModule)
+local ShotRewind = require(script.Parent.ShotRewind)
 local StatsService = require(script.Parent.Parent.Stats.StatsService)
 local WeaponConfig = require(ReplicatedStorage.Shared.WeaponConfig)
 
@@ -28,6 +27,9 @@ export type Shot = {
 	weapon: WeaponConfig.Weapon,
 	origin: Vector3,
 	direction: Vector3,
+	-- Compensação de atraso, em segundos (ver ShotRewind). Sem ela, como no tiro de um bot, os alvos
+	-- valem onde estão
+	delay: number?,
 }
 
 export type Result = {
@@ -94,15 +96,11 @@ local function addCharacterDamage(shot: Shot, tally: Tally, part: BasePart, posi
 	tally.characters[humanoid] = total
 end
 
--- O tiro de um bot não danifica a terra
-local function canDamageBlock(shooter: Participant, block: BasePart): boolean
-	return not ParticipantModule.isBot(shooter) or BlockHealthModule.isConstruction(block)
-end
-
 local function addToTally(shot: Shot, tally: Tally, part: BasePart, position: Vector3)
 	local block = ConstructionModule.findRoot(part)
 	if DestructibleBlockService.canBeDamaged(block) then
-		if not canDamageBlock(shot.shooter, block) then
+		-- A terra só para a bala: quem a quebra é a pá e a granada
+		if not BlockHealthModule.isConstruction(block) then
 			return
 		end
 		tally.blocks[block] = (tally.blocks[block] or 0) + shot.weapon.BlockDamage
@@ -123,11 +121,7 @@ local function damageStructures(shooter: Participant, tally: Tally)
 	-- Um bot não recebe terra, XP nem estatística pelo que destrói
 	local attacker = if shooter:IsA("Player") then shooter else nil
 	for block, damage in tally.blocks do
-		local response = DestructibleBlockService.applyDamage(block, damage, false, attacker)
-		-- Construções não contam como blocos destruídos
-		if attacker and response.HasBroken and not BlockHealthModule.isConstruction(block) then
-			StatsService.reportBlockDestroyed(attacker)
-		end
+		DestructibleBlockService.applyDamage(block, damage, false, attacker)
 	end
 
 	-- As caixas só levam dano de jogadores
@@ -187,15 +181,11 @@ function ShotResolver.resolve(shot: Shot): Result
 	-- mesmo tiro quebrou
 	for _, direction in ShotPatternModule.getDirections(shot.weapon, shot.direction) do
 		local displacement = direction * shot.weapon.Range
-		local trace = ShotRayModule.trace(shot.shooterCharacter, shot.origin, displacement)
-		local part = trace.Part
-		-- Na faixa do monte, o dano vai para o bloco atingido, recortado agora. O tiro de um bot não
-		-- danifica a terra, e por isso não a recorta
-		if part and DirtStripModule.isStrip(part) and not ParticipantModule.isBot(shot.shooter) then
-			part = DirtMoundService.carveStruck(part, trace.EndPoint, trace.Normal)
-		end
-		if part then
-			addToTally(shot, tally, part, trace.EndPoint)
+		local trace = if shot.delay
+			then ShotRewind.trace(shot.shooterCharacter, shot.origin, displacement, shot.delay)
+			else ShotRayModule.trace(shot.shooterCharacter, shot.origin, displacement)
+		if trace.Part then
+			addToTally(shot, tally, trace.Part, trace.EndPoint)
 		end
 		table.insert(impacts, {
 			EndPoint = trace.EndPoint,

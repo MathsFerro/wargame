@@ -15,6 +15,8 @@ local BODY_PARTS = { HEAD, "Torso", "Left Arm", "Right Arm", "Left Leg", "Right 
 local BODY_REACH = 6
 -- Encolhe cada peça, para o ponto mirado não cair sobre o chão em que ela encosta
 local SURFACE_INSET = Vector3.one * 0.05
+-- Do ponto na superfície até o centro da peça, quanto a âncora entra nela
+local ANCHOR_INSET = 0.6
 -- Mais perto que isto o ponto não tem direção
 local MIN_DISTANCE = 0.001
 
@@ -29,6 +31,7 @@ export type Aim = {
 export type Target = {
 	character: Model,
 	point: Vector3, -- do corpo, à vista e perto da mira
+	anchor: Vector3, -- um pouco para dentro da mesma peça, para onde a mira é puxada
 }
 
 export type SearchLimits = {
@@ -200,7 +203,15 @@ function AimTargets.findNearest(aim: Aim, limits: SearchLimits): Target?
 		local candidate = candidates[index]
 		-- O ponto fica dentro da peça, então o raio chega à superfície dela
 		if castCharacter(aim, candidate.point - aim.origin) == candidate.character then
-			return { character = candidate.character, point = candidate.point }
+			local part = candidate.character:FindFirstChild(candidate.partName) :: BasePart
+			-- Na cabeça a mira não é puxada para o centro, para o tiro não ir sozinho nela
+			local inset = if candidate.partName == HEAD then 0 else ANCHOR_INSET
+
+			return {
+				character = candidate.character,
+				point = candidate.point,
+				anchor = candidate.point:Lerp(part.Position, inset),
+			}
 		end
 	end
 

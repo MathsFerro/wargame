@@ -1,5 +1,5 @@
 --!strict
--- Linha do menu com opções lado a lado, das quais uma fica marcada.
+-- Bloco do menu com o nome em cima e as opções lado a lado, das quais uma fica marcada.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,8 +10,12 @@ local ui = require(ReplicatedStorage.Shared.UiConfig)
 local menu = SettingsConfig.Menu
 local rowLabel = SettingsElements.RowLabel
 
-local OPTIONS_TOP = 32
-local OPTION_GAP = 8
+-- Cor da opção marcada de um liga e desliga. As demais escolhas usam o amarelo de destaque, com o
+-- texto escuro
+local TOGGLE_COLORS: { [string]: Color3 } = {
+	[SettingsConfig.Toggle.Off] = ui.LockedColor,
+	[SettingsConfig.Toggle.On] = ui.DeployColor,
+}
 
 export type Options = {
 	text: SettingsConfig.Text,
@@ -19,9 +23,11 @@ export type Options = {
 	order: number,
 }
 
+type Option = { button: TextButton, border: UIStroke }
+
 type State = {
 	_row: Frame,
-	_buttons: { [string]: TextButton },
+	_options: { [string]: Option },
 	_value: string,
 	_onSelected: (value: string) -> (),
 }
@@ -31,83 +37,99 @@ SettingsChoice.__index = SettingsChoice
 
 export type SettingsChoice = typeof(setmetatable({} :: State, SettingsChoice))
 
+local function paintSelected(name: string, option: Option)
+	local toggleColor = TOGGLE_COLORS[name]
+	option.button.BackgroundColor3 = toggleColor or ui.HighlightButtonColor
+	option.button.TextColor3 = if toggleColor then menu.TextColor else ui.DarkTextColor
+	option.border.Color = menu.SelectedOptionBorderColor
+end
+
 local function render(self: SettingsChoice)
-	for option, button in self._buttons do
-		local isSelected = option == self._value
-		button.BackgroundColor3 = if isSelected then menu.AccentColor else ui.SelectedCardColor
-		button.TextColor3 = if isSelected then ui.DarkTextColor else menu.TextColor
+	for name, option in self._options do
+		if name == self._value then
+			paintSelected(name, option)
+			continue
+		end
+
+		option.button.BackgroundColor3 = ui.SelectedCardColor
+		option.button.TextColor3 = menu.TextColor
+		option.border.Color = ui.BorderColor
 	end
 end
 
-local function createButton(option: string, parent: Instance): TextButton
+local function createOption(name: string, parent: Instance): Option
 	local button = Instance.new("TextButton")
-	button.Name = option
+	button.Name = name
 	button.BorderSizePixel = 0
 	button.FontFace = menu.TitleFont
-	button.Text = string.upper(option)
-	button.TextSize = rowLabel.TextSize
+	button.Text = string.upper(name)
+	button.TextSize = menu.OptionTextSize
 	button.Selectable = false
 	button.Parent = parent
 	SettingsElements.addCorner(button)
-	SettingsElements.addBorder(ui.BorderColor, button)
 
-	return button
+	return { button = button, border = SettingsElements.addBorder(ui.BorderColor, button) }
 end
 
--- A faixa das opções, com a mesma margem nos dois lados
+-- A faixa das opções, no pé do bloco, com a mesma margem nos dois lados
 local function createStrip(parent: Instance): Frame
+	local gap = menu.OptionGap
 	local strip = Instance.new("Frame")
 	strip.Name = "Options"
-	strip.Position = UDim2.fromOffset(rowLabel.SideInset, OPTIONS_TOP)
-	strip.Size = UDim2.new(1, -rowLabel.SideInset * 2, 0, menu.ButtonSize)
+	strip.AnchorPoint = Vector2.new(0, 1)
+	strip.Position = UDim2.new(0, gap, 1, -gap)
+	strip.Size = UDim2.new(1, -gap * 2, 0, menu.OptionHeight)
 	strip.BackgroundTransparency = 1
 	strip.Parent = parent
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, OPTION_GAP)
+	layout.Padding = UDim.new(0, gap)
 	layout.Parent = strip
 
 	return strip
 end
 
-local function createButtons(self: SettingsChoice, options: { string })
+local function createOptions(self: SettingsChoice, names: { string })
 	local strip = createStrip(self._row)
-	local gapShare = OPTION_GAP * (#options - 1) / #options
-	for index, option in options do
-		local button = createButton(option, strip)
-		button.LayoutOrder = index
-		button.Size = UDim2.new(1 / #options, -gapShare, 1, 0)
+	local gapShare = menu.OptionGap * (#names - 1) / #names
+	for index, name in names do
+		local option = createOption(name, strip)
+		option.button.LayoutOrder = index
+		option.button.Size = UDim2.new(1 / #names, -gapShare, 1, 0)
 		-- A conexão acaba junto com o botão, no Destroy
-		button.Activated:Connect(function()
+		option.button.Activated:Connect(function()
 			-- Tocar na opção já marcada não é um ajuste: não pode gravar por cima do salvo
-			if option ~= self._value then
-				self._onSelected(option)
+			if name ~= self._value then
+				self._onSelected(name)
 			end
 		end)
-		self._buttons[option] = button
+		self._options[name] = option
 	end
 end
 
+-- parent é a faixa de escolhas da categoria, que dá a largura e a altura do bloco
 function SettingsChoice.new(parent: Instance, options: Options): SettingsChoice
 	local row = SettingsElements.createCard(ui.CardColor, parent)
 	row.Name = options.text.Label
 	row.LayoutOrder = options.order
-	row.Size = UDim2.new(1, 0, 0, menu.RowHeight)
 
 	local text = `{options.text.Icon} {string.upper(options.text.Label)}`
 	local label = SettingsElements.createLabel(text, rowLabel.TextSize, row)
 	label.Position = UDim2.fromOffset(rowLabel.SideInset, rowLabel.Top)
 	label.Size = UDim2.new(1, -rowLabel.SideInset * 2, 0, rowLabel.Height)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextTruncate = Enum.TextTruncate.AtEnd
 
 	local self = setmetatable({
 		_row = row,
-		_buttons = {} :: { [string]: TextButton },
+		_options = {} :: { [string]: Option },
 		_value = "",
 		_onSelected = function(_value: string) end,
 	}, SettingsChoice)
-	createButtons(self, options.options)
+	createOptions(self, options.options)
+	render(self)
 
 	return self
 end

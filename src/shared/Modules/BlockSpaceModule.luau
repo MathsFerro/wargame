@@ -8,6 +8,7 @@ local ConstructionConfig = require(script.Parent.Parent.ConstructionConfig)
 local ConstructionModule = require(script.Parent.ConstructionModule)
 local ConstructionSiteModule = require(script.Parent.ConstructionSiteModule)
 local CrouchConfig = require(script.Parent.Parent.CrouchConfig)
+local CrouchPoseModule = require(script.Parent.CrouchPoseModule)
 local DeployableBoxModule = require(script.Parent.DeployableBoxModule)
 local FlagConfig = require(script.Parent.Parent.FlagConfig)
 local SlopeModule = require(script.Parent.SlopeModule)
@@ -67,12 +68,20 @@ local function isSolid(part: BasePart): boolean
 	return part.CanCollide and not part:FindFirstAncestorWhichIsA("Accoutrement")
 end
 
--- O HipHeight conta porque deitado a raiz fica mais perto da sola
-local function getRootHeight(character: Model): number
+-- Deitado, a raiz fica mais perto da sola. Só o client do próprio personagem muda o HipHeight; para
+-- os demais ele continua o de pé, e vale o atributo do server
+local function getHipHeight(character: Model): number
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local hipHeight = if humanoid then humanoid.HipHeight else 0
+	local hipHeight = if humanoid then humanoid.HipHeight else CrouchConfig.StandingHipHeight
+	if hipHeight == CrouchConfig.StandingHipHeight and CrouchPoseModule.isProne(character) then
+		return CrouchConfig.StandingHipHeight - CrouchConfig.Drop
+	end
 
-	return BlockPlacementConfig.FeetBelowRoot + hipHeight
+	return hipHeight
+end
+
+local function getRootHeight(character: Model): number
+	return BlockPlacementConfig.FeetBelowRoot + getHipHeight(character)
 end
 
 function BlockSpaceModule.getFeetHeight(character: Model, root: BasePart): number

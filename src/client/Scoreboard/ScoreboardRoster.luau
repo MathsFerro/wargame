@@ -28,7 +28,14 @@ export type Entry = {
 	isVip: boolean,
 }
 
-export type TeamColumn = { title: string, color: Color3, entries: { Entry } }
+export type TeamColumn = {
+	title: string,
+	color: Color3,
+	isOwn: boolean,
+	entries: { Entry },
+}
+
+type TeamSettings = typeof(TeamConfig.Teams[1])
 
 local localPlayer = Players.LocalPlayer
 
@@ -77,17 +84,26 @@ local function isShown(participant: Participant): boolean
 	return participant:GetAttribute(BotConfig.Attributes.Leaving) ~= true
 end
 
-local function readTeam(name: string, color: Color3): TeamColumn
+local function readEntries(teamName: string): { Entry }
 	local entries = {}
 	for _, participant in ParticipantModule.findAll() do
 		local team = ParticipantModule.getTeam(participant)
-		if team and team.Name == name and isShown(participant) then
+		if team and team.Name == teamName and isShown(participant) then
 			table.insert(entries, createEntry(participant))
 		end
 	end
 	table.sort(entries, ranksAbove)
 
-	return { title = string.upper(name), color = color, entries = entries }
+	return entries
+end
+
+local function readTeam(settings: TeamSettings, isOwn: boolean): TeamColumn
+	return {
+		title = string.upper(settings.Name),
+		color = settings.MenuColor,
+		isOwn = isOwn,
+		entries = readEntries(settings.Name),
+	}
 end
 
 -- O time do próprio jogador vem primeiro; sem time, vale a ordem do TeamConfig
@@ -96,8 +112,8 @@ function ScoreboardRoster.read(): { TeamColumn }
 	local teams: { TeamColumn } = {}
 
 	for _, settings in TeamConfig.Teams do
-		local position = if settings.Name == ownName then 1 else #teams + 1
-		table.insert(teams, position, readTeam(settings.Name, settings.HighlightColor))
+		local isOwn = settings.Name == ownName
+		table.insert(teams, if isOwn then 1 else #teams + 1, readTeam(settings, isOwn))
 	end
 
 	return teams

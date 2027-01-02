@@ -88,6 +88,8 @@ export type Aim = {
 	-- Completada a mira, arma e braços saem da tela e entra a luneta (ver ScopeThreshold)
 	HasScope: boolean?,
 	ScopeReticle: ScopeReticle?, -- só com HasScope; sem ele, a cruz fina
+	-- Sem mirar, não há tracinhos na tela: para ter mira, só pela arma
+	HidesHipCrosshair: boolean?,
 	-- Multiplica o Aim Speed enquanto se mira com este item, para o zoom forte não ficar arisco
 	SensitivityScale: number?,
 	-- Limites do zoom ajustável pelo jogador; FieldOfView é o ponto de partida. Quanto mais zoom,
@@ -983,6 +985,7 @@ local AWM: Item = {
 		SwayScale = 0.15, -- quanto do balanço da passada e do atraso de giro sobra mirando
 		ReticlePart = AwmModelModule.EyepiecePartName,
 		HasScope = true,
+		HidesHipCrosshair = true,
 		SensitivityScale = 0.3,
 		Zoom = { MinFieldOfView = 6, MaxFieldOfView = 24 },
 	},

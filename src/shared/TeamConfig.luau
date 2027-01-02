@@ -8,12 +8,16 @@ local TeamConfig = {
 			Name = "Blue",
 			Color = BrickColor.new("Bright blue"),
 			HighlightColor = Color3.fromRGB(0, 110, 255),
+			MenuColor = Color3.fromRGB(42, 95, 168), -- fundo do time no Scoreboard e na escolha de time
+			MenuDarkColor = Color3.fromRGB(27, 58, 104), -- gomo vazio sobre esse fundo
 			SpawnDirection = Vector3.zAxis, -- a base fica em -Z: nasce olhando para o centro
 		}),
 		table.freeze({
 			Name = "Red",
 			Color = BrickColor.new("Bright red"),
 			HighlightColor = Color3.fromRGB(255, 30, 30),
+			MenuColor = Color3.fromRGB(176, 58, 50),
+			MenuDarkColor = Color3.fromRGB(110, 34, 30),
 			SpawnDirection = -Vector3.zAxis,
 		}),
 	}),
@@ -28,28 +32,67 @@ local TeamConfig = {
 	SwitchRequestCooldown = 1, -- segundos entre pedidos de troca
 	ChooseRequestCooldown = 0.5, -- segundos entre pedidos de escolha
 	IsSwitchButtonVisible = false,
-	-- Tela "Choose a Team". Medidas em pixels de desenho: o conjunto é ampliado ou reduzido para
-	-- caber na fração da tela
+	-- Tela "Choose Your Team". Medidas em pixels de desenho: o conjunto (título, blocos dos times e a
+	-- linha da recusa) é ampliado ou reduzido por inteiro para caber na tela
 	SelectScreen = table.freeze({
 		DisplayOrder = 12, -- acima do loadout (10) e abaixo do Settings (15)
-		ScreenFraction = Vector2.new(0.68, 0.74),
 		BackdropTransparency = 0.75,
-		Title = "Choose a Team",
-		TitleHeight = 80,
-		TitleTextSize = 64,
-		CardSize = 320, -- quadrado
-		CardGap = 24,
-		CardTextSize = 100,
-		CardTransparency = 0.2,
-		CardColors = table.freeze({
-			Blue = Color3.fromRGB(30, 100, 150),
-			Red = Color3.fromRGB(145, 55, 45),
+		-- Pixels de tela livres de cada lado do conjunto: à esquerda fica a coluna dos botões de menu
+		SideReserve = 52,
+		Margin = 4, -- pixels de tela até o placar do topo e o pé
+		ScreenFraction = Vector2.new(0.85, 0.85), -- quanto da área abaixo do placar o conjunto ocupa nas telas grandes
+		Gap = 16, -- entre os blocos dos times
+		Title = "CHOOSE YOUR TEAM",
+		TitleSize = Vector2.new(340, 44),
+		TitleTextSize = 23,
+		TitleBorderThickness = 3,
+		TitleGap = 10, -- do título até os blocos
+		-- A recusa de uma escolha, abaixo dos blocos
+		MessageGap = 6,
+		MessageHeight = 20,
+		MessageTextSize = 14,
+		MessageStrokeTransparency = 0.4, -- o texto fica direto sobre o jogo
+
+		-- Bloco de um time, que é o botão inteiro. As distâncias "Top" saem do alto do bloco
+		Tile = table.freeze({
+			Size = Vector2.new(238, 270),
+			BorderThickness = 3,
+			BorderColor = Color3.new(1, 1, 1),
+			FullColor = Color3.fromRGB(74, 80, 99), -- do bloco do time que não aceita a escolha
+			-- Bandeira desenhada por código: o mastro e o pano em degraus, com a ponta para a direita
+			FlagTop = 20,
+			PoleSize = Vector2.new(5, 54),
+			ClothSize = Vector2.new(35, 25),
+			ClothTop = 2, -- do alto do mastro
+			ClothRows = 5,
+			FlagColor = Color3.fromRGB(240, 240, 240),
+			FullFlagTransparency = 0.5,
+			NameTop = 82,
+			NameHeight = 44,
+			NameTextSize = 43,
+			PlayersText = "PLAYERS {count}/{max}",
+			PlayersTop = 126,
+			LineHeight = 16, -- das linhas de jogadores e de capturas
+			LineTextSize = 13,
+			PipsTop = 146,
+			PipsHeight = 10,
+			PipsInset = 19,
+			PipColor = Color3.new(1, 1, 1),
+			FlagsText = "FLAGS {count}/{limit}",
+			FlagsTop = 164,
+			-- Faixa do pé: chama para entrar ou avisa que o time está cheio
+			JoinText = "JOIN {team}",
+			JoinInset = 13,
+			JoinHeight = 52,
+			JoinTextSize = 20,
+			FullText = "TEAM IS FULL",
+			FullTextSize = 13,
+			-- Selo sobre a bandeira do time cheio
+			LockedText = "FULL",
+			BadgeSize = Vector2.new(100, 30),
+			BadgeTop = 33,
+			BadgeTextSize = 23,
 		}),
-		LockedText = "FULL",
-		LockedTransparency = 0.6,
-		LockedTextTransparency = 0.5,
-		NoteTextSize = 30, -- do "FULL" e da mensagem de recusa
-		NoteHeight = 36,
 	}),
 	-- Volta elíptica em torno do centro do mapa, por dentro das colinas
 	OverviewCamera = table.freeze({
@@ -58,9 +101,9 @@ local TeamConfig = {
 		LookAt = Vector3.new(0, 10, 0),
 		LapDuration = 120, -- segundos por volta
 	}),
-	-- Só o contorno, na cor forte do time, através das paredes (valores iniciais)
+	-- Só o contorno, bem suave, na cor forte do time, através das paredes (valores iniciais)
 	AllyHighlight = table.freeze({
-		OutlineTransparency = 0,
+		OutlineTransparency = 0.85,
 		FillTransparency = 1,
 		DepthMode = Enum.HighlightDepthMode.AlwaysOnTop,
 		MaxDistance = 300, -- studs a partir da câmera

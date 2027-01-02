@@ -1,6 +1,6 @@
 --!strict
 -- Regra de quem sobe em uma escada: reconhece pela posição e mantém na mão o item com que ele
--- chegou, sem deixar trocar. As ações com item são recusadas por quem lê o atributo publicado aqui.
+-- chegou, deixando trocar só por uma arma ou pelo martelo. Quem lê o atributo publicado aqui recusa as ações que não valem nela.
 -- Nada vem do client.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockSpaceModule = require(ReplicatedStorage.Shared.Modules.BlockSpaceModule)
 local CharacterModule = require(script.Parent.Parent.Modules.CharacterModule)
 local LadderConfig = require(ReplicatedStorage.Shared.LadderConfig)
+local LadderItemModule = require(ReplicatedStorage.Shared.Modules.LadderItemModule)
 local LadderReachModule = require(ReplicatedStorage.Shared.Modules.LadderReachModule)
 local LeanService = require(script.Parent.Parent.Lean.LeanService)
 local StarterToolService = require(script.Parent.Parent.Equipment.StarterToolService)
@@ -21,7 +22,7 @@ export type Observer = (player: Player) -> ()
 type Climber = {
 	character: Model,
 	humanoid: Humanoid,
-	heldTool: Tool?, -- o que tinha na mão ao entrar; nil de mãos vazias
+	heldTool: Tool?, -- a última aceita na mão; nil de mãos vazias
 }
 
 -- A última conferência de quem está junto a uma escada
@@ -34,7 +35,6 @@ type Sample = {
 local climbers: { [Player]: Climber } = {}
 local samples: { [Player]: Sample } = {}
 local enterObservers: { Observer } = {}
-local exitObservers: { Observer } = {}
 
 local LadderService = {}
 
@@ -79,19 +79,19 @@ local function isClimbing(player: Player, character: Model): boolean
 	return isHanging or (climbers[player] ~= nil and not isStanding)
 end
 
-local function notify(observers: { Observer }, player: Player)
-	for _, observer in observers do
-		observer(player)
-	end
-end
-
--- O item fica na mão. A troca só vem de um client modificado ou de um equipar que cruzou com a
--- entrada na escada, e é desfeita
+-- Aceita a troca por uma arma ou pelo martelo. As outras só vêm de um client modificado ou de um
+-- equipar que cruzou com a entrada na escada, e são desfeitas
 local function holdTool(player: Player, climber: Climber)
 	local character = climber.character
-	local isSameTool = character:FindFirstChildWhichIsA("Tool") == climber.heldTool
-	if isSameTool and not CharacterModule.hasSeveralTools(character) then
-		return
+	local tool = character:FindFirstChildWhichIsA("Tool")
+	if not CharacterModule.hasSeveralTools(character) then
+		if tool == climber.heldTool then
+			return
+		end
+		if tool and LadderItemModule.canSwitchTo(tool.Name) then
+			climber.heldTool = tool
+			return
+		end
 	end
 
 	climber.humanoid:UnequipTools()
@@ -127,7 +127,6 @@ local function leave(player: Player)
 	climbers[player] = nil
 	climber.character:SetAttribute(LadderConfig.CharacterAttribute, false)
 	replaceEmptyThrowable(player, climber)
-	notify(exitObservers, player)
 end
 
 local function enter(player: Player, character: Model, humanoid: Humanoid)
@@ -138,7 +137,9 @@ local function enter(player: Player, character: Model, humanoid: Humanoid)
 	}
 	character:SetAttribute(LadderConfig.CharacterAttribute, true)
 	LeanService.stop(player)
-	notify(enterObservers, player)
+	for _, observer in enterObservers do
+		observer(player)
+	end
 end
 
 local function update(player: Player)
@@ -171,11 +172,6 @@ end
 -- Avisa cada jogador que começa a subir
 function LadderService.observeEnter(observer: Observer)
 	table.insert(enterObservers, observer)
-end
-
--- Avisa cada jogador que deixa a escada, inclusive por morte ou saída do servidor
-function LadderService.observeExit(observer: Observer)
-	table.insert(exitObservers, observer)
 end
 
 function LadderService.init()

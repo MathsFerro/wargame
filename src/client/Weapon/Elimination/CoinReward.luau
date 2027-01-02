@@ -29,7 +29,7 @@ local function createTotalLabel(parent: Instance): TextLabel
 	label.Position = UDim2.new(0.5, CONFIG.Offset.X, 0.5, CONFIG.Offset.Y)
 	label.AutomaticSize = Enum.AutomaticSize.XY
 	label.BackgroundTransparency = 1
-	label.FontFace = UiConfig.Font
+	label.FontFace = UiConfig.TitleFont
 	label.TextSize = CONFIG.TextSize
 	label.TextColor3 = CONFIG.Color
 	label.Visible = false

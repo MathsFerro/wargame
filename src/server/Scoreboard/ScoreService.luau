@@ -65,14 +65,18 @@ function ScoreService.getKillPoints(isHeadshot: boolean): number
 	return POINTS.Kill + (if isHeadshot then POINTS.HeadshotBonus else 0)
 end
 
+function ScoreService.getAssistPoints(damageShare: number): number
+	return math.round(POINTS.Assist * damageShare)
+end
+
 local function onKill(killer: Participant, victim: Participant, isHeadshot: boolean)
 	add(killer, ATTRIBUTES.Kills, 1)
 	awardPoints(killer, ScoreService.getKillPoints(isHeadshot), getXpScale(victim))
 end
 
-local function onAssist(assister: Participant, victim: Participant)
+local function onAssist(assister: Participant, victim: Participant, damageShare: number)
 	add(assister, ATTRIBUTES.Assists, 1)
-	awardPoints(assister, POINTS.Assist, getXpScale(victim))
+	awardPoints(assister, ScoreService.getAssistPoints(damageShare), getXpScale(victim))
 end
 
 local function onDeath(victim: Participant)

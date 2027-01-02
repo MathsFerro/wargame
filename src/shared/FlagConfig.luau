@@ -77,8 +77,8 @@ local FlagConfig = {
 	-- Chamada sobre a bandeira inimiga, na base ou caída
 	StealCallout = table.freeze({
 		Text = "STEAL",
-		TextSize = 8,
-		TextHeight = 11,
+		TextSize = 11,
+		TextHeight = 14,
 		Width = 48,
 		CircleSize = 16,
 		GlyphScale = 0.5, -- sobre o tamanho da bandeirinha do marcador

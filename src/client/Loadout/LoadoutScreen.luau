@@ -1,5 +1,6 @@
 --!strict
--- Tela de loadout: guarda os itens equipados, o que está sendo visto e a aba, e monta as partes.
+-- Tela de loadout: guarda os itens equipados, a aba e o que o menu do "CHANGE" mostra, e monta as
+-- partes.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,14 +9,14 @@ local TweenService = game:GetService("TweenService")
 local EntranceModule = require(ReplicatedStorage.Shared.Modules.EntranceModule)
 local LeaderboardPanel = require(script.Parent.Parent.Leaderboard.LeaderboardPanel)
 local LoadoutCatalog = require(script.Parent.LoadoutCatalog)
+local LoadoutChangeMenu = require(script.Parent.LoadoutChangeMenu)
 local LoadoutConfig = require(ReplicatedStorage.Shared.LoadoutConfig)
 local LoadoutDeployButton = require(script.Parent.LoadoutDeployButton)
-local LoadoutDetails = require(script.Parent.LoadoutDetails)
-local LoadoutItemList = require(script.Parent.LoadoutItemList)
 local LoadoutLayout = require(script.Parent.LoadoutLayout)
 local LoadoutLevelBadge = require(script.Parent.LoadoutLevelBadge)
+local LoadoutMosaic = require(script.Parent.LoadoutMosaic)
+local LoadoutNextUnlock = require(script.Parent.LoadoutNextUnlock)
 local LoadoutPassServiceClient = require(script.Parent.LoadoutPassServiceClient)
-local LoadoutSlots = require(script.Parent.LoadoutSlots)
 local LoadoutTabs = require(script.Parent.LoadoutTabs)
 local LoadoutWarning = require(script.Parent.LoadoutWarning)
 local ProfilePanel = require(script.Parent.Parent.Profile.ProfilePanel)
@@ -29,9 +30,8 @@ local config = LoadoutConfig.Screen
 
 type State = {
 	_layout: LoadoutLayout.Layout,
-	_slots: LoadoutSlots.LoadoutSlots,
-	_items: LoadoutItemList.LoadoutItemList,
-	_details: LoadoutDetails.LoadoutDetails,
+	_mosaic: LoadoutMosaic.LoadoutMosaic,
+	_menu: LoadoutChangeMenu.LoadoutChangeMenu,
 	_deployButton: LoadoutDeployButton.LoadoutDeployButton,
 	_tabs: LoadoutTabs.LoadoutTabs,
 	_levelBadge: LoadoutLevelBadge.LoadoutLevelBadge,
@@ -43,11 +43,14 @@ type State = {
 	_tab: LoadoutTabs.Tab,
 	_isNextRespawn: boolean, -- aberta em vida: a troca só vale no próximo nascimento
 	_equipped: LoadoutConfig.Loadout,
-	_slot: LoadoutConfig.Slot,
-	_viewedId: string,
+	_slot: LoadoutConfig.Slot, -- o do menu do "CHANGE"
+	_viewedId: string, -- o item visto no menu
 	_level: number, -- só para a tela; quem decide o bloqueio é o server
+	_shownLevel: number?, -- nil sem os dados carregados
+	_totalXp: number?, -- nil sem os dados carregados
 	_darkenTween: Tween,
 	_stopEntrance: (() -> ())?,
+	_changeMenuCallback: ((isOpen: boolean) -> ())?,
 }
 
 local LoadoutScreen = {}
@@ -55,27 +58,60 @@ LoadoutScreen.__index = LoadoutScreen
 
 export type LoadoutScreen = typeof(setmetatable({} :: State, LoadoutScreen))
 
-local function render(self: LoadoutScreen)
-	local equippedId = self._equipped[self._slot]
-	local function isLocked(itemId: string): boolean
-		return not UnlockModule.isUnlocked(itemId, self._level)
-			and not LoadoutPassServiceClient.isOwned(itemId)
-	end
-	local isViewedLocked = isLocked(self._viewedId)
-
-	self._slots:setSelected(self._slot)
-	self._items:show(self._slot, self._viewedId, equippedId, isLocked)
-	self._details:show(
-		LoadoutCatalog.Items[self._viewedId],
-		self._viewedId == equippedId,
-		isViewedLocked,
-		if isViewedLocked then LoadoutPassServiceClient.getPrice(self._viewedId) else nil
-	)
+local function isLocked(self: LoadoutScreen, itemId: string): boolean
+	return not UnlockModule.isUnlocked(itemId, self._level)
+		and not LoadoutPassServiceClient.isOwned(itemId)
 end
 
--- O aviso de troca no respawn é só da aba do loadout
+-- Sem os dados carregados não há o que prometer: o bloco some
+local function renderNextUnlock(self: LoadoutScreen)
+	local level = self._shownLevel
+	local totalXp = self._totalXp
+	local item = if level
+		then LoadoutNextUnlock.find(level, LoadoutPassServiceClient.isOwned)
+		else nil
+	if not item or not level or not totalXp then
+		self._mosaic:showNextUnlock(nil, 0)
+		self._profile:showNextUnlock(nil, 0)
+		return
+	end
+
+	local progress = LoadoutNextUnlock.getProgress(item, level, totalXp)
+	self._mosaic:showNextUnlock(item, progress)
+	self._profile:showNextUnlock(item, progress)
+end
+
+local function getMenuView(self: LoadoutScreen): LoadoutChangeMenu.View
+	local viewedId = self._viewedId
+
+	return {
+		slot = self._slot,
+		viewedId = viewedId,
+		equippedId = self._equipped[self._slot],
+		level = self._level,
+		shownLevel = self._shownLevel,
+		isLocked = function(itemId: string): boolean
+			return isLocked(self, itemId)
+		end,
+		price = if isLocked(self, viewedId)
+			then LoadoutPassServiceClient.getPrice(viewedId)
+			else nil,
+	}
+end
+
+local function render(self: LoadoutScreen)
+	self._mosaic:show(self._equipped)
+	renderNextUnlock(self)
+	if self._menu:isOpen() then
+		self._menu:show(getMenuView(self))
+	end
+end
+
+-- O aviso de troca no respawn é só da aba do loadout. O menu do "CHANGE" ocupa o lugar dele
 local function updateWarning(self: LoadoutScreen)
-	self._warning:setVisible(self._isNextRespawn and self._tab == "Loadout")
+	self._warning:setVisible(
+		self._isNextRespawn and self._tab == "Loadout" and not self._menu:isOpen()
+	)
 end
 
 local function stopEntrance(self: LoadoutScreen)
@@ -85,14 +121,9 @@ local function stopEntrance(self: LoadoutScreen)
 	end
 end
 
--- A mesma entrada da loja: as seções, os cartões à vista e o painel do item
+-- A mesma entrada da loja, um bloco do mosaico depois do outro
 local function playEntrance(self: LoadoutScreen)
-	local objects = self._slots:getObjects()
-	for _, card in self._items:getVisibleCards() do
-		table.insert(objects, card)
-	end
-	table.insert(objects, self._layout.detailColumn)
-	self._stopEntrance = EntranceModule.playObjects(objects)
+	self._stopEntrance = EntranceModule.playObjects(self._mosaic:getObjects())
 end
 
 -- Abrir o Profile ou o Top 100 pede os dados de novo; sair descarta o pedido pendente
@@ -105,9 +136,7 @@ local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	local layout = self._layout
 	self._tab = tab
 	self._tabs:setSelected(tab)
-	layout.slotColumn.Visible = isLoadout
-	layout.cardColumn.Visible = isLoadout
-	layout.detailColumn.Visible = isLoadout
+	layout.mosaicColumn.Visible = isLoadout
 	layout.profileColumn.Visible = isProfile
 	layout.shopColumn.Visible = isShop
 	layout.leaderboardColumn.Visible = isLeaderboard
@@ -142,16 +171,30 @@ local function showTab(self: LoadoutScreen, tab: LoadoutTabs.Tab)
 	end
 end
 
--- Um slot abre mostrando o item equipado nele ou, sem nenhum, o primeiro da seção, com a lista
--- já rolada até ele
-local function selectSlot(self: LoadoutScreen, slot: LoadoutConfig.Slot)
+-- Com o menu aberto, o conjunto atrás dele some: os toques não chegam aos botões dele e as miniaturas
+-- não são desenhadas à toa
+local function notifyChangeMenu(self: LoadoutScreen)
+	self._layout.panel.Visible = not self._menu:isOpen()
+	updateWarning(self)
+	if self._changeMenuCallback then
+		self._changeMenuCallback(self._menu:isOpen())
+	end
+end
+
+local function closeMenu(self: LoadoutScreen)
+	self._menu:close()
+	notifyChangeMenu(self)
+end
+
+-- O menu abre no item equipado no slot ou, sem nenhum, no primeiro da trilha, já rolada até ele
+local function openMenu(self: LoadoutScreen, slot: LoadoutConfig.Slot)
 	local equippedId = self._equipped[slot]
 	self._slot = slot
 	self._viewedId = if LoadoutCatalog.Items[equippedId]
 		then equippedId
 		else LoadoutCatalog.findFirstId(slot)
-	render(self)
-	self._items:scrollTo(self._viewedId)
+	self._menu:open(getMenuView(self))
+	notifyChangeMenu(self)
 end
 
 local function view(self: LoadoutScreen, itemId: string)
@@ -159,6 +202,7 @@ local function view(self: LoadoutScreen, itemId: string)
 	render(self)
 end
 
+-- O menu continua aberto: só o "X" volta ao mosaico
 local function equipViewed(self: LoadoutScreen)
 	self._equipped[self._slot] = self._viewedId
 	render(self)
@@ -170,13 +214,8 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 
 	self = setmetatable({
 		_layout = layout,
-		_slots = LoadoutSlots.new(layout.slotColumn, function(slot)
-			selectSlot(self, slot)
-		end),
-		_items = LoadoutItemList.new(layout.cardColumn, function(itemId)
-			view(self, itemId)
-		end),
-		_details = LoadoutDetails.new(layout.detailColumn),
+		_mosaic = LoadoutMosaic.new(layout.mosaicSize, layout.mosaicColumn),
+		_menu = LoadoutChangeMenu.new(layout.changeMenuHost),
 		_deployButton = LoadoutDeployButton.new(layout.footer),
 		_tabs = LoadoutTabs.new(layout.header, function(tab)
 			if tab ~= self._tab then
@@ -189,8 +228,15 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		end),
 		_levelBadge = LoadoutLevelBadge.new(layout.header),
 		_profile = ProfilePanel.new(layout.profileColumn, Players.LocalPlayer),
-		_shop = ShopPanel.new(layout.shopColumn),
-		_leaderboard = LeaderboardPanel.new(layout.leaderboardColumn, Players.LocalPlayer),
+		_shop = ShopPanel.new(layout.mosaicSize, layout.shopColumn),
+		_leaderboard = LeaderboardPanel.new({
+			parent = layout.leaderboardColumn,
+			player = Players.LocalPlayer,
+			-- Os avisos da lista ficam ao lado do "Deploy"
+			onNoticeChanged = function(notice)
+				self._deployButton:setNote(notice)
+			end,
+		}),
 		_updates = UpdatesPanel.new(layout.updatesColumn),
 		_warning = LoadoutWarning.new(playerGui, layout.panel),
 		_tab = "Loadout" :: LoadoutTabs.Tab,
@@ -199,7 +245,10 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		_slot = "Primary" :: LoadoutConfig.Slot,
 		_viewedId = LoadoutConfig.DefaultLoadout.Primary,
 		_level = UnlockConfig.BaseLevel,
+		_shownLevel = nil :: number?,
+		_totalXp = nil :: number?,
 		_stopEntrance = nil :: (() -> ())?,
+		_changeMenuCallback = nil :: ((isOpen: boolean) -> ())?,
 		_darkenTween = TweenService:Create(
 			layout.backdrop,
 			TweenInfo.new(config.DarkenDuration),
@@ -207,7 +256,16 @@ function LoadoutScreen.new(playerGui: Instance): LoadoutScreen
 		),
 	}, LoadoutScreen)
 
-	self._details:onEquipPressed(function()
+	self._mosaic:onChangePressed(function(slot)
+		openMenu(self, slot)
+	end)
+	self._menu:onClosePressed(function()
+		closeMenu(self)
+	end)
+	self._menu:onItemPressed(function(itemId)
+		view(self, itemId)
+	end)
+	self._menu:onEquipPressed(function()
 		equipViewed(self)
 	end)
 	self._updates:onBadgeChanged(function(isVisible)
@@ -221,7 +279,8 @@ end
 function LoadoutScreen.open(self: LoadoutScreen, selection: LoadoutConfig.Loadout)
 	self._equipped = table.clone(selection)
 	self._deployButton:setMessage("")
-	selectSlot(self, "Primary")
+	closeMenu(self)
+	render(self)
 	showTab(self, "Loadout")
 	self._darkenTween:Cancel()
 	self._layout.backdrop.BackgroundTransparency = ui.BackdropTransparency
@@ -230,6 +289,7 @@ end
 
 function LoadoutScreen.close(self: LoadoutScreen)
 	self._layout.screen.Enabled = false
+	closeMenu(self)
 	stopEntrance(self)
 	self._profile:cancel()
 	self._shop:hide()
@@ -251,8 +311,15 @@ end
 
 function LoadoutScreen.setLevel(self: LoadoutScreen, level: number?)
 	self._level = level or UnlockConfig.BaseLevel
+	self._shownLevel = level
 	self._levelBadge:show(level)
 	render(self)
+end
+
+-- XP total do jogador, para a barra do próximo desbloqueio
+function LoadoutScreen.setTotalXp(self: LoadoutScreen, totalXp: number)
+	self._totalXp = totalXp
+	renderNextUnlock(self)
 end
 
 -- Redesenha depois de chegar a posse ou o preço de um item
@@ -270,7 +337,7 @@ function LoadoutScreen.equip(self: LoadoutScreen, itemId: string)
 end
 
 function LoadoutScreen.onBuyPressed(self: LoadoutScreen, callback: (itemId: string) -> ())
-	self._details:onBuyPressed(function()
+	self._menu:onBuyPressed(function()
 		callback(self._viewedId)
 	end)
 end
@@ -285,7 +352,7 @@ function LoadoutScreen.setCountdown(self: LoadoutScreen, remainingSeconds: numbe
 	self._isNextRespawn = false
 	updateWarning(self)
 	self._deployButton:setCountdown(remainingSeconds)
-	self._details:setDeploying(false)
+	self._menu:setDeploying(false)
 end
 
 -- Jogador vivo: confirma a troca para o próximo nascimento, com o aviso
@@ -293,7 +360,7 @@ function LoadoutScreen.setNextRespawn(self: LoadoutScreen)
 	self._isNextRespawn = true
 	updateWarning(self)
 	self._deployButton:setNextRespawn()
-	self._details:setDeploying(false)
+	self._menu:setDeploying(false)
 end
 
 -- Volta ao normal na próxima abertura
@@ -304,11 +371,20 @@ end
 -- Sem "Equip" durante o pedido: o personagem nasce com os itens já enviados
 function LoadoutScreen.setDeploying(self: LoadoutScreen)
 	self._deployButton:setDeploying()
-	self._details:setDeploying(true)
+	self._menu:setDeploying(true)
 end
 
+-- A mensagem fica ao lado do "Deploy", atrás do menu do "CHANGE": com ela, o menu fecha
 function LoadoutScreen.setMessage(self: LoadoutScreen, message: string)
 	self._deployButton:setMessage(message)
+	if message ~= "" then
+		closeMenu(self)
+	end
+end
+
+-- Avisa quando o menu do "CHANGE" abre e fecha, inclusive junto com a tela
+function LoadoutScreen.onChangeMenuToggled(self: LoadoutScreen, callback: (isOpen: boolean) -> ())
+	self._changeMenuCallback = callback
 end
 
 function LoadoutScreen.onDeployPressed(self: LoadoutScreen, callback: () -> ())
@@ -320,9 +396,8 @@ function LoadoutScreen.Destroy(self: LoadoutScreen)
 	for _, connection in self._layout.connections do
 		connection:Disconnect()
 	end
-	self._slots:Destroy()
-	self._items:Destroy()
-	self._details:Destroy()
+	self._mosaic:Destroy()
+	self._menu:Destroy()
 	self._deployButton:Destroy()
 	self._tabs:Destroy()
 	self._profile:Destroy()

@@ -1,6 +1,6 @@
 --!strict
 -- Uma linha de uma coluna do quadro: o nome à esquerda e os números à direita. Também serve de
--- cabeçalho, com os títulos no lugar dos valores.
+-- faixa do time, com o nome dele e os títulos no lugar dos valores.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +14,7 @@ local VipConfig = require(ReplicatedStorage.Shared.VipConfig)
 local ui = require(ReplicatedStorage.Shared.UiConfig)
 
 local menu = SettingsConfig.Menu
+local config = ScoreboardConfig
 
 type State = {
 	_frame: Frame,
@@ -28,20 +29,31 @@ ScoreboardRow.__index = ScoreboardRow
 
 export type ScoreboardRow = typeof(setmetatable({} :: State, ScoreboardRow))
 
+local function getStatsWidth(): number
+	local width = config.StatsInset
+	for _, column in config.StatColumns do
+		width += column.Width
+	end
+
+	return width
+end
+
+local STATS_WIDTH = getStatsWidth()
+
 local function createStatLabels(
 	frame: Frame,
 	textSize: number
 ): { [ScoreboardConfig.StatKey]: TextLabel }
 	local labels = {}
-	local rightOffset = 0
+	local rightOffset = config.StatsInset
 
-	for index = #ScoreboardConfig.StatColumns, 1, -1 do
-		local column = ScoreboardConfig.StatColumns[index]
+	for index = #config.StatColumns, 1, -1 do
+		local column = config.StatColumns[index]
 		local label = SettingsElements.createLabel("", textSize, frame)
 		label.AnchorPoint = Vector2.new(1, 0)
 		label.Position = UDim2.new(1, -rightOffset, 0, 0)
 		label.Size = UDim2.new(0, column.Width, 1, 0)
-		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextXAlignment = Enum.TextXAlignment.Right
 		labels[column.Key] = label
 		rightOffset += column.Width
 	end
@@ -52,31 +64,21 @@ end
 -- O nome começa depois do recuo e acaba onde começam os números, para as reticências não os
 -- invadirem
 local function placeNameLabel(label: TextLabel, inset: number)
-	local statsWidth = 0
-	for _, column in ScoreboardConfig.StatColumns do
-		statsWidth += column.Width
-	end
-
 	label.Position = UDim2.fromOffset(inset, 0)
-	label.Size = UDim2.new(1, -(statsWidth + inset), 1, 0)
+	label.Size = UDim2.new(1, -(STATS_WIDTH + inset), 1, 0)
 end
 
 local function createNameLabel(frame: Frame, textSize: number): TextLabel
 	local label = SettingsElements.createLabel("", textSize, frame)
-	placeNameLabel(label, ScoreboardConfig.NameInset)
+	placeNameLabel(label, config.NameInset)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 
 	return label
 end
 
-local function create(parent: Instance, top: number, height: number, textSize: number)
-	local frame = SettingsElements.createFrame(ui.CardColor, 1, parent)
-	frame.Position = UDim2.fromOffset(0, top)
-	-- 1 px de respiro entre as linhas
-	frame.Size = UDim2.new(1, 0, 0, height - 1)
-
+local function create(frame: Frame, textSize: number): ScoreboardRow
 	local bar = SettingsElements.createFrame(menu.AccentColor, 0, frame)
-	bar.Size = UDim2.new(0, ScoreboardConfig.LocalBarWidth, 1, 0)
+	bar.Size = UDim2.new(0, config.LocalBarWidth, 1, 0)
 	bar.Visible = false
 
 	return setmetatable({
@@ -88,23 +90,37 @@ local function create(parent: Instance, top: number, height: number, textSize: n
 	}, ScoreboardRow)
 end
 
-function ScoreboardRow.createHeading(parent: Instance, top: number): ScoreboardRow
-	local height = ScoreboardConfig.HeadingHeight
-	local row = create(parent, top, height, ScoreboardConfig.HeadingTextSize)
-	row._nameLabel.Text = ScoreboardConfig.NameTitle
-	row._nameLabel.TextColor3 = ui.MutedTextColor
+-- A faixa do alto da coluna, na largura toda. O nome e a cor do time chegam pelo showTitle
+function ScoreboardRow.createHeading(parent: Instance): ScoreboardRow
+	local frame = SettingsElements.createFrame(ui.HeaderColor, 0, parent)
+	frame.Name = "Heading"
+	frame.Size = UDim2.new(1, 0, 0, config.BandHeight)
+	SettingsElements.addCorner(frame)
 
-	for _, column in ScoreboardConfig.StatColumns do
-		local label = row._statLabels[column.Key]
-		label.Text = column.Title
-		label.TextColor3 = ui.MutedTextColor
+	local row = create(frame, config.HeadingTextSize)
+	row._nameLabel.FontFace = menu.TitleFont
+	row._nameLabel.TextSize = config.TextSize
+	for _, column in config.StatColumns do
+		row._statLabels[column.Key].Text = column.Title
 	end
 
 	return row
 end
 
+-- top: do alto da coluna até a linha
 function ScoreboardRow.new(parent: Instance, top: number): ScoreboardRow
-	return create(parent, top, ScoreboardConfig.RowHeight, ScoreboardConfig.TextSize)
+	local gap = config.RowGap
+	local frame = SettingsElements.createFrame(ui.CardColor, 0, parent)
+	frame.Position = UDim2.fromOffset(gap, top)
+	frame.Size = UDim2.new(1, -gap * 2, 0, config.RowHeight - gap)
+	frame.Visible = false
+
+	return create(frame, config.TextSize)
+end
+
+function ScoreboardRow.showTitle(self: ScoreboardRow, title: string, color: Color3)
+	self._nameLabel.Text = title
+	self._frame.BackgroundColor3 = color
 end
 
 local function getValueText(entry: ScoreboardRoster.Entry, key: ScoreboardConfig.StatKey): string
@@ -114,39 +130,39 @@ local function getValueText(entry: ScoreboardRoster.Entry, key: ScoreboardConfig
 
 	local value = entry[key]
 
-	return if value then tostring(value) else ScoreboardConfig.MissingValueText
+	return if value then tostring(value) else config.MissingValueText
 end
 
--- A linha é reaproveitada, então o tamanho é refeito a cada vez: só o rótulo do bot é mais largo que
--- a coluna do nível
+local function isBotLabel(
+	entry: ScoreboardRoster.Entry,
+	column: ScoreboardConfig.StatColumn
+): boolean
+	return column.Key == "level" and entry.isBot
+end
+
+-- A linha é reaproveitada, então o tamanho é refeito a cada vez: só o rótulo do bot pode ser mais
+-- largo que a coluna do nível
 local function getValueSize(
 	entry: ScoreboardRoster.Entry,
 	column: ScoreboardConfig.StatColumn
 ): number
-	if column.Key ~= "level" or not entry.isBot then
-		return ScoreboardConfig.TextSize
+	if not isBotLabel(entry, column) then
+		return config.TextSize
 	end
 
-	return SettingsElements.getFittingTextSize(
-		BotConfig.Label,
-		ScoreboardConfig.TextSize,
-		column.Width
-	)
+	return SettingsElements.getFittingTextSize(BotConfig.Label, config.TextSize, column.Width)
 end
 
 local function createCrown(frame: Frame): Frame
-	local crown = CrownIcon.create(ScoreboardConfig.CrownSize, frame)
-	crown.Position =
-		UDim2.new(0, ScoreboardConfig.NameInset + ScoreboardConfig.CrownSize.X / 2, 0.5, 0)
+	local crown = CrownIcon.create(config.CrownSize, frame)
+	crown.Position = UDim2.new(0, config.NameInset + config.CrownSize.X / 2, 0.5, 0)
 
 	return crown
 end
 
 -- A linha é reaproveitada: sem VIP, a cor, a coroa e o recuo são desfeitos
 local function showName(self: ScoreboardRow, entry: ScoreboardRoster.Entry)
-	local crownWidth = if entry.isVip
-		then ScoreboardConfig.CrownSize.X + ScoreboardConfig.CrownGap
-		else 0
+	local crownWidth = if entry.isVip then config.CrownSize.X + config.CrownGap else 0
 
 	if entry.isVip and not self._crown then
 		self._crown = createCrown(self._frame)
@@ -156,7 +172,7 @@ local function showName(self: ScoreboardRow, entry: ScoreboardRoster.Entry)
 	end
 	self._nameLabel.Text = entry.name
 	self._nameLabel.TextColor3 = if entry.isVip then VipConfig.GoldColor else menu.TextColor
-	placeNameLabel(self._nameLabel, ScoreboardConfig.NameInset + crownWidth)
+	placeNameLabel(self._nameLabel, config.NameInset + crownWidth)
 end
 
 -- Sem entrada, a linha fica escondida
@@ -167,14 +183,14 @@ function ScoreboardRow.show(self: ScoreboardRow, entry: ScoreboardRoster.Entry?)
 	end
 
 	self._frame.BackgroundColor3 = if entry.isLocal then ui.SelectedCardColor else ui.CardColor
-	self._frame.BackgroundTransparency = 0
 	self._bar.Visible = entry.isLocal
 	showName(self, entry)
 
-	for _, column in ScoreboardConfig.StatColumns do
+	for _, column in config.StatColumns do
 		local label = self._statLabels[column.Key]
 		label.Text = getValueText(entry, column.Key)
 		label.TextSize = getValueSize(entry, column)
+		label.TextColor3 = if isBotLabel(entry, column) then ui.MutedTextColor else menu.TextColor
 	end
 end
 
